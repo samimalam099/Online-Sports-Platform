@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../domain/entities/marketplace_enums.dart';
+import '../providers/marketplace_providers.dart';
+
+class OrderDetailPage extends ConsumerWidget {
+  final String orderId;
+
+  const OrderDetailPage({super.key, required this.orderId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orderAsync = ref.watch(orderDetailProvider(orderId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Order Details'),
+      ),
+      body: orderAsync.when(
+        data: (order) {
+          if (order == null) {
+            return const Center(child: Text('Order record not found.'));
+          }
+
+          final isCancellable =
+              order.orderStatus == MarketplaceOrderStatus.pending ||
+                  order.orderStatus == MarketplaceOrderStatus.confirmed ||
+                  order.orderStatus == MarketplaceOrderStatus.processing;
+
+          return SingleChildScrollView(
+            padding: AppSpacing.insetAllLg,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Card
+                Container(
+                  width: double.infinity,
+                  padding: AppSpacing.insetAllMd,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(15),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.primary.withAlpha(50)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(order.orderNumber,
+                              style: AppTypography.h2
+                                  .copyWith(color: AppColors.primary)),
+                          Text(
+                            'Placed on ${order.createdAt.toString().substring(0, 10)}',
+                            style: AppTypography.caption,
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: order.orderStatus ==
+                                  MarketplaceOrderStatus.cancelled
+                              ? AppColors.error.withAlpha(20)
+                              : Colors.green.withAlpha(20),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          order.orderStatus.name.toUpperCase(),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: order.orderStatus ==
+                                    MarketplaceOrderStatus.cancelled
+                                ? AppColors.error
+                                : Colors.green.shade800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.gapLg,
+
+                // Status Timeline
+                Text('Order Status Timeline', style: AppTypography.h3),
+                AppSpacing.gapSm,
+                _buildTimeline(order.orderStatus),
+                AppSpacing.gapLg,
+
+                // Order Items (Historical Snapshot)
+                Text('Items Ordered (${order.items.length})',
+                    style: AppTypography.h3),
+                AppSpacing.gapSm,
+                ...order.items.map((item) {
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: const Icon(Icons.sports_baseball_rounded,
+                          color: AppColors.primary),
+                      title: Text(item.productNameSnapshot,
+                          style: AppTypography.h3),
+                      subtitle: Text(
+                        '${item.variantSnapshot != null ? "Variant: ${item.variantSnapshot} • " : ""}Qty: ${item.quantity}',
+                        style: AppTypography.caption,
+                      ),
+                      trailing: Text(
+                        '₹${item.subtotalInRupees.toStringAsFixed(0)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  );
+                }),
+                AppSpacing.gapLg,
+
+                // Shipping & Payment Summary
+                Card(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  child: Padding(
+                    padding: AppSpacing.insetAllMd,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Shipping Address', style: AppTypography.h3),
+                        AppSpacing.gapXs,
+                        Text(order.shippingAddress.name,
+                            style: AppTypography.bodyMedium),
+                        Text(order.shippingAddress.formattedAddress,
+                            style: AppTypography.caption),
+                        const Divider(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Payment Status',
+                                style: AppTypography.caption),
+                            Text(
+                              order.paymentStatus.name.toUpperCase(),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Total Amount Paid', style: AppTypography.h3),
+                            Text(
+                              '₹${order.totalInRupees.toStringAsFixed(0)}',
+                              style: AppTypography.h3
+                                  .copyWith(color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                AppSpacing.gapLg,
+
+                // Order Cancellation Button
+                if (isCancellable) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
+                      ),
+                      icon: const Icon(Icons.cancel_outlined),
+                      label: const Text('Cancel Order'),
+                      onPressed: () {
+                        _showCancellationDialog(context, ref, order.id);
+                      },
+                    ),
+                  ),
+                  AppSpacing.gapLg,
+                ],
+              ],
+            ),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, _) => Center(child: Text('Error loading order: $err')),
+      ),
+    );
+  }
+
+  Widget _buildTimeline(MarketplaceOrderStatus status) {
+    final isConfirmed = status == MarketplaceOrderStatus.confirmed ||
+        status == MarketplaceOrderStatus.processing ||
+        status == MarketplaceOrderStatus.shipped ||
+        status == MarketplaceOrderStatus.delivered;
+
+    final isProcessing = status == MarketplaceOrderStatus.processing ||
+        status == MarketplaceOrderStatus.shipped ||
+        status == MarketplaceOrderStatus.delivered;
+
+    final isShipped = status == MarketplaceOrderStatus.shipped ||
+        status == MarketplaceOrderStatus.delivered;
+
+    final isDelivered = status == MarketplaceOrderStatus.delivered;
+
+    return Row(
+      children: [
+        _buildTimelineNode('Confirmed', isConfirmed),
+        _buildTimelineConnector(isProcessing),
+        _buildTimelineNode('Processing', isProcessing),
+        _buildTimelineConnector(isShipped),
+        _buildTimelineNode('Shipped', isShipped),
+        _buildTimelineConnector(isDelivered),
+        _buildTimelineNode('Delivered', isDelivered),
+      ],
+    );
+  }
+
+  Widget _buildTimelineNode(String title, bool isDone) {
+    return Column(
+      children: [
+        Icon(
+          isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+          color: isDone ? Colors.green : Colors.grey,
+          size: 20,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: isDone ? FontWeight.bold : FontWeight.normal,
+            color: isDone ? Colors.black : Colors.grey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimelineConnector(bool isDone) {
+    return Expanded(
+      child: Container(
+        height: 2,
+        color: isDone ? Colors.green : Colors.grey.shade300,
+      ),
+    );
+  }
+
+  void _showCancellationDialog(
+      BuildContext context, WidgetRef ref, String orderId) {
+    final reasonController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Cancel Marketplace Order'),
+          content: TextField(
+            controller: reasonController,
+            decoration: const InputDecoration(
+              hintText: 'Enter reason for cancellation...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Back'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+              ),
+              onPressed: () async {
+                Navigator.pop(context);
+                await ref.read(marketplaceOrderRepositoryProvider).cancelOrder(
+                      orderId: orderId,
+                      reason: reasonController.text.isNotEmpty
+                          ? reasonController.text
+                          : 'User requested cancellation',
+                    );
+                ref.invalidate(orderDetailProvider(orderId));
+                ref.invalidate(marketplaceOrdersProvider(null));
+              },
+              child: const Text('Confirm Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

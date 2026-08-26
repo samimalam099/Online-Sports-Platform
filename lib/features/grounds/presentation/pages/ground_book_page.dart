@@ -1,0 +1,322 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/ground_booking_price_calculator.dart';
+import '../../domain/entities/bookable_resource.dart';
+import '../../domain/entities/time_slot.dart';
+import '../../domain/entities/venue_equipment.dart';
+import '../providers/ground_providers.dart';
+import '../widgets/slot_selection_widget.dart';
+
+class GroundBookPage extends ConsumerStatefulWidget {
+  final String groundId;
+
+  const GroundBookPage({super.key, required this.groundId});
+
+  @override
+  ConsumerState<GroundBookPage> createState() => _GroundBookPageState();
+}
+
+class _GroundBookPageState extends ConsumerState<GroundBookPage> {
+  BookableResource? _selectedResource;
+  TimeSlot? _selectedSlot;
+  List<VenueEquipment> _selectedEquipments = [];
+  bool _isReserving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final venueAsync = ref.watch(venueDetailsProvider(widget.groundId));
+    final resourcesAsync = ref.watch(venueResourcesProvider(widget.groundId));
+    final equipmentsAsync = ref.watch(venueEquipmentsProvider(widget.groundId));
+    final selectedDate = ref.watch(selectedBookingDateProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Select Court & Time Slot'),
+      ),
+      body: venueAsync.when(
+        data: (venue) {
+          if (venue == null)
+            return const Center(child: Text('Venue not found'));
+
+          return resourcesAsync.when(
+            data: (resources) {
+              if (resources.isEmpty) {
+                return const Center(
+                    child: Text(
+                        'No bookable courts/grounds found for this venue.'));
+              }
+
+              // Default select first resource if null
+              _selectedResource ??= resources.first;
+
+              final availabilityAsync = ref.watch(
+                resourceAvailabilityProvider((
+                  resourceId: _selectedResource!.id,
+                  date: selectedDate,
+                )),
+              );
+
+              return SingleChildScrollView(
+                padding: AppSpacing.insetAllMd,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Venue Header Info
+                    Text(venue.name,
+                        style: AppTypography.h2
+                            .copyWith(fontWeight: FontWeight.bold)),
+                    Text(
+                      '${venue.facilityType} • ${venue.city}',
+                      style: AppTypography.bodySmall
+                          .copyWith(color: AppColors.textSecondary),
+                    ),
+                    const Divider(height: AppSpacing.lg),
+
+                    // 1. Select Bookable Resource (Court / Field / Arena)
+                    Text('1. Select Court / Ground',
+                        style: AppTypography.h3
+                            .copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: AppSpacing.xs),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: resources.map((res) {
+                          final isSelected = _selectedResource?.id == res.id;
+                          final priceText =
+                              GroundBookingPriceCalculator.formatPaiseToRupees(
+                                  res.hourlyPriceInPaise);
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8.0),
+                            child: ChoiceChip(
+                              label: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(res.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold)),
+                                  Text(
+                                      '${res.sportId.toUpperCase()} • $priceText/hr',
+                                      style: const TextStyle(fontSize: 10)),
+                                ],
+                              ),
+                              selected: isSelected,
+                              onSelected: (val) {
+                                if (val) {
+                                  setState(() {
+                                    _selectedResource = res;
+                                    _selectedSlot = null;
+                                  });
+                                }
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // 2. Date & Time Slot Selection
+                    availabilityAsync.when(
+                      data: (slots) {
+                        return SlotSelectionWidget(
+                          slots: slots,
+                          selectedSlot: _selectedSlot,
+                          selectedDate: selectedDate,
+                          onDateSelected: (newDate) {
+                            ref
+                                .read(selectedBookingDateProvider.notifier)
+                                .state = newDate;
+                            setState(() => _selectedSlot = null);
+                          },
+                          onSlotSelected: (slot) {
+                            setState(() => _selectedSlot = slot);
+                          },
+                        );
+                      },
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (err, __) => Text('Failed to load slots: $err'),
+                    ),
+                    const Divider(height: AppSpacing.lg),
+
+                    // 3. Optional Equipment Rental Checklist
+                    equipmentsAsync.when(
+                      data: (equipments) {
+                        if (equipments.isEmpty) return const SizedBox();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('3. Optional Equipment Rental',
+                                style: AppTypography.h3
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                            const SizedBox(height: AppSpacing.xs),
+                            ...equipments.map((eq) {
+                              final isChecked =
+                                  _selectedEquipments.any((e) => e.id == eq.id);
+                              final eqPrice = GroundBookingPriceCalculator
+                                  .formatPaiseToRupees(
+                                      eq.pricePerSessionInPaise);
+                              return CheckboxListTile(
+                                value: isChecked,
+                                title: Text(eq.name),
+                                subtitle: Text('$eqPrice / session'),
+                                onChanged: (val) {
+                                  setState(() {
+                                    if (val == true) {
+                                      _selectedEquipments.add(eq);
+                                    } else {
+                                      _selectedEquipments
+                                          .removeWhere((e) => e.id == eq.id);
+                                    }
+                                  });
+                                },
+                              );
+                            }),
+                            const Divider(height: AppSpacing.lg),
+                          ],
+                        );
+                      },
+                      loading: () => const SizedBox(),
+                      error: (_, __) => const SizedBox(),
+                    ),
+
+                    // Price Summary Preview
+                    if (_selectedSlot != null) ...[
+                      Builder(builder: (context) {
+                        final eqTotalPaise = _selectedEquipments.fold(0,
+                            (sum, item) => sum + item.pricePerSessionInPaise);
+                        final breakdown =
+                            GroundBookingPriceCalculator.calculateBreakdown(
+                          baseSlotPriceInPaise: _selectedSlot!.priceInPaise,
+                          equipmentFeeInPaise: eqTotalPaise,
+                        );
+
+                        return Container(
+                          padding: AppSpacing.insetAllMd,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Estimated Total',
+                                  style: AppTypography.caption.copyWith(
+                                      color: AppColors.textSecondary)),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    breakdown.totalRupees,
+                                    style: AppTypography.h1.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    '(Includes 2% platform fee & 18% GST)',
+                                    style: AppTypography.caption.copyWith(
+                                        color: AppColors.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+
+                    // Action Button: Continue to Summary
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: (_selectedSlot != null && !_isReserving)
+                            ? () async {
+                                setState(() => _isReserving = true);
+                                try {
+                                  final bookingRepo =
+                                      ref.read(groundBookingRepositoryProvider);
+                                  final reservation =
+                                      await bookingRepo.reserveSlot(
+                                    userId: 'current_user',
+                                    venueId: venue.id,
+                                    resourceId: _selectedResource!.id,
+                                    date: selectedDate,
+                                    startTime: _selectedSlot!.startTime,
+                                    endTime: _selectedSlot!.endTime,
+                                  );
+
+                                  // Update state providers
+                                  ref
+                                      .read(selectedResourceProvider.notifier)
+                                      .state = _selectedResource;
+                                  ref
+                                      .read(selectedTimeSlotProvider.notifier)
+                                      .state = _selectedSlot;
+                                  ref
+                                      .read(activeSlotReservationProvider
+                                          .notifier)
+                                      .state = reservation;
+                                  ref
+                                      .read(selectedEquipmentsProvider.notifier)
+                                      .state = _selectedEquipments;
+
+                                  if (mounted) {
+                                    context.push(
+                                        '/ground/${venue.id}/book/summary');
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content:
+                                              Text('Reservation failed: $e')),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted)
+                                    setState(() => _isReserving = false);
+                                }
+                              }
+                            : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: _isReserving
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                    color: Colors.white, strokeWidth: 2),
+                              )
+                            : const Text('Proceed to Summary',
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, __) =>
+                Center(child: Text('Error loading courts: $err')),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, __) => Center(child: Text('Error loading venue: $err')),
+      ),
+    );
+  }
+}

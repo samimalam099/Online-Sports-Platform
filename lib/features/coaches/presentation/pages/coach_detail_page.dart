@@ -1,0 +1,417 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/coach_booking_price_calculator.dart';
+import '../../domain/entities/coach_enums.dart';
+import '../providers/coach_providers.dart';
+import '../widgets/report_coach_dialog.dart';
+
+class CoachDetailPage extends ConsumerWidget {
+  final String coachId;
+
+  const CoachDetailPage({super.key, required this.coachId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final coachAsync = ref.watch(coachDetailsProvider(coachId));
+    final reviewsAsync = ref.watch(coachReviewsProvider(coachId));
+    final favorites = ref.watch(favoriteCoachesProvider);
+
+    return Scaffold(
+      body: coachAsync.when(
+        data: (coach) {
+          if (coach == null) {
+            return const Center(child: Text('Coach profile not found.'));
+          }
+
+          final isFav = favorites.contains(coach.id);
+
+          return CustomScrollView(
+            slivers: [
+              // Header Sliver
+              SliverAppBar(
+                expandedHeight: 260,
+                pinned: true,
+                actions: [
+                  IconButton(
+                    icon: Icon(
+                      isFav ? Icons.favorite : Icons.favorite_border,
+                      color: isFav ? Colors.red : Colors.white,
+                    ),
+                    onPressed: () {
+                      ref
+                          .read(favoriteCoachesProvider.notifier)
+                          .toggleFavorite(coach.id);
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.share),
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content:
+                                Text('Sharing profile link for ${coach.name}')),
+                      );
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.flag_outlined),
+                    tooltip: 'Report Profile',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => ReportCoachDialog(
+                          coachId: coach.id,
+                          coachName: coach.name,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+                flexibleSpace: FlexibleSpaceBar(
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.network(
+                        coach.profileImage,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: AppColors.surfaceContainerHigh,
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withOpacity(0.8),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 16,
+                        left: 16,
+                        right: 16,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  coach.name,
+                                  style: AppTypography.h1.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                if (coach.isVerified)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: const Text(
+                                      '✓ VERIFIED',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${coach.sports.map((s) => s.toUpperCase()).join(' • ')} COACH',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Profile Content Body
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: AppSpacing.insetAllMd,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Quick Stats Bar
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildStatItem('⭐ ${coach.rating.toStringAsFixed(1)}',
+                              '${coach.reviewCount} reviews'),
+                          _buildStatItem(
+                              '${coach.experienceYears}+ Yrs', 'Experience'),
+                          _buildStatItem(coach.city, 'Location'),
+                        ],
+                      ),
+                      const Divider(height: AppSpacing.lg),
+
+                      // About & Philosophy
+                      Text('About Coach',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(coach.bio, style: AppTypography.bodyMedium),
+                      const SizedBox(height: AppSpacing.md),
+
+                      Text('Coaching Philosophy',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      Container(
+                        padding: AppSpacing.insetAllMd,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: AppColors.primary.withOpacity(0.2)),
+                        ),
+                        child: Text(
+                          '"${coach.coachingPhilosophy}"',
+                          style: AppTypography.bodyMedium.copyWith(
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+
+                      // Qualifications
+                      Text('Qualifications & Certifications',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      ...coach.qualifications.map((q) => Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: const Icon(Icons.card_membership,
+                                  color: AppColors.primary),
+                              title: Text(q.title,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14)),
+                              subtitle: Text('${q.issuer} • ${q.year}'),
+                              trailing: q.verificationStatus ==
+                                      VerificationStatus.verified
+                                  ? const Icon(Icons.check_circle,
+                                      color: AppColors.success, size: 18)
+                                  : null,
+                            ),
+                          )),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // Experience History
+                      Text('Coaching Experience',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      ...coach.experiences.map((exp) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.work_outline,
+                                color: AppColors.textSecondary),
+                            title: Text(exp.role,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 14)),
+                            subtitle: Text(
+                                '${exp.organization} (${exp.startDate} - ${exp.endDate ?? "Present"})\n${exp.description}'),
+                          )),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // Academy Associations
+                      if (coach.academyAssociations.isNotEmpty) ...[
+                        Text('Academy Associations',
+                            style: AppTypography.h3
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: AppSpacing.xs),
+                        ...coach.academyAssociations.map((assoc) => Chip(
+                              avatar: const Icon(Icons.business, size: 16),
+                              label:
+                                  Text('${assoc.academyName} (${assoc.role})'),
+                            )),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+
+                      // Specializations & Languages
+                      Text('Specializations',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: coach.specializations
+                            .map((spec) => Chip(label: Text(spec)))
+                            .toList(),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      Text('Languages Spoken',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(coach.languages.join(', '),
+                          style: AppTypography.bodyMedium),
+                      const SizedBox(height: AppSpacing.lg),
+
+                      // Pricing Plans Overview
+                      Text('Pricing Plans',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      ...coach.pricingPlans.map((plan) => Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: AppSpacing.insetAllMd,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(plan.coachingType.displayName,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold)),
+                                    Text(
+                                        '${plan.durationInMinutes} mins • ${plan.description}',
+                                        style: AppTypography.caption),
+                                  ],
+                                ),
+                                Text(
+                                  CoachBookingPriceCalculator
+                                      .formatPaiseToRupees(plan.priceInPaise),
+                                  style: AppTypography.h3.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          )),
+                      const SizedBox(height: AppSpacing.lg),
+
+                      // Reviews & Ratings Breakdown
+                      Text('Ratings & Reviews',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.xs),
+                      reviewsAsync.when(
+                        data: (reviews) => Column(
+                          children: reviews
+                              .map((r) => Card(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    child: Padding(
+                                      padding: AppSpacing.insetAllMd,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(r.userName,
+                                                  style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold)),
+                                              Row(
+                                                children: [
+                                                  const Icon(Icons.star,
+                                                      size: 14,
+                                                      color: Colors.amber),
+                                                  const SizedBox(width: 2),
+                                                  Text(r.rating
+                                                      .toStringAsFixed(1)),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(r.comment,
+                                              style: AppTypography.bodySmall),
+                                        ],
+                                      ),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                        loading: () => const CircularProgressIndicator(),
+                        error: (_, __) => const SizedBox(),
+                      ),
+
+                      const SizedBox(
+                          height: 80), // Padding for sticky bottom button
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) => Center(child: Text('Error: $err')),
+      ),
+      bottomSheet: coachAsync.asData?.value == null
+          ? null
+          : Container(
+              padding: AppSpacing.insetAllMd,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () {
+                    context.push('/coach/$coachId/book');
+                  },
+                  child: const Text('Book Coach Now',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildStatItem(String mainText, String subText) {
+    return Column(
+      children: [
+        Text(mainText,
+            style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 2),
+        Text(subText, style: AppTypography.caption),
+      ],
+    );
+  }
+}

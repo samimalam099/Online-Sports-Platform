@@ -1,0 +1,58 @@
+import 'app_environment.dart';
+
+class EnvConfig {
+  final AppEnvironment environment;
+  final String apiBaseUrl;
+  final String googleMapsApiKey;
+  final String firebaseProjectId;
+  final int connectTimeoutMs;
+  final int receiveTimeoutMs;
+
+  const EnvConfig._({
+    required this.environment,
+    required this.apiBaseUrl,
+    required this.googleMapsApiKey,
+    required this.firebaseProjectId,
+    required this.connectTimeoutMs,
+    required this.receiveTimeoutMs,
+  });
+
+  static late EnvConfig _instance;
+
+  static EnvConfig get instance => _instance;
+
+  static void initialize({required AppEnvironment environment}) {
+    switch (environment) {
+      case AppEnvironment.dev:
+        _instance = const EnvConfig._(
+          environment: AppEnvironment.dev,
+          apiBaseUrl: 'https://dev-api.sportsplatform.com/api/v1',
+          googleMapsApiKey: 'DEV_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
+          firebaseProjectId: 'sports-platform-dev',
+          connectTimeoutMs: 15000,
+          receiveTimeoutMs: 15000,
+        );
+        break;
+      case AppEnvironment.staging:
+        _instance = const EnvConfig._(
+          environment: AppEnvironment.staging,
+          apiBaseUrl: 'https://staging-api.sportsplatform.com/api/v1',
+          googleMapsApiKey: 'STAGING_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
+          firebaseProjectId: 'sports-platform-staging',
+          connectTimeoutMs: 15000,
+          receiveTimeoutMs: 15000,
+        );
+        break;
+      case AppEnvironment.prod:
+        _instance = const EnvConfig._(
+          environment: AppEnvironment.prod,
+          apiBaseUrl: 'https://api.sportsplatform.com/api/v1',
+          googleMapsApiKey: 'PROD_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
+          firebaseProjectId: 'sports-platform-prod',
+          connectTimeoutMs: 10000,
+          receiveTimeoutMs: 10000,
+        );
+        break;
+    }
+  }
+}

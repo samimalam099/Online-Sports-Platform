@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../app/theme/app_colors.dart';
+import '../../../../../app/theme/app_spacing.dart';
+import '../../../../../app/theme/app_typography.dart';
+import '../../../presentation/providers/partner_providers.dart';
+
+class CoachAvailabilityPage extends ConsumerWidget {
+  const CoachAvailabilityPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const coachId = 'coach_1';
+    final availAsync = ref.watch(coachAvailabilityProvider(coachId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Manage Coach Availability'),
+      ),
+      body: availAsync.when(
+        data: (availabilities) {
+          if (availabilities.isEmpty) {
+            return const Center(
+                child: Text('No recurring availability configured.'));
+          }
+
+          return ListView.builder(
+            padding: AppSpacing.insetAllMd,
+            itemCount: availabilities.length,
+            itemBuilder: (context, index) {
+              final a = availabilities[index];
+              final dayName = _getDayName(a.dayOfWeek);
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.primary.withAlpha(20),
+                    child: const Icon(Icons.access_time_filled_rounded,
+                        color: AppColors.primary),
+                  ),
+                  title: Text(dayName, style: AppTypography.h3),
+                  subtitle: Text(
+                      'Working Hours: ${a.startTime} - ${a.endTime} (${a.timezone})',
+                      style: AppTypography.caption),
+                  trailing: Switch(
+                    value: true,
+                    activeColor: AppColors.primary,
+                    onChanged: (val) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content:
+                                Text('Availability updated for $dayName.')),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, _) =>
+            Center(child: Text('Error loading availability: $err')),
+      ),
+    );
+  }
+
+  String _getDayName(int day) {
+    switch (day) {
+      case 1:
+        return 'Monday';
+      case 2:
+        return 'Tuesday';
+      case 3:
+        return 'Wednesday';
+      case 4:
+        return 'Thursday';
+      case 5:
+        return 'Friday';
+      case 6:
+        return 'Saturday';
+      case 7:
+        return 'Sunday';
+      default:
+        return 'Day $day';
+    }
+  }
+}

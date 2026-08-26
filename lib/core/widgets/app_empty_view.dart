@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_spacing.dart';
+import 'app_button.dart';
+
+class AppEmptyView extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final String? actionText;
+  final VoidCallback? onAction;
+
+  const AppEmptyView({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.icon = Icons.inbox_rounded,
+    this.actionText,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: AppSpacing.insetAllLg,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 72,
+              color: AppColors.primary.withAlpha(180),
+            ),
+            AppSpacing.gapMd,
+            Text(
+              title,
+              style: theme.textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            AppSpacing.gapXs,
+            Text(
+              subtitle,
+              style: theme.textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            if (actionText != null && onAction != null) ...[
+              AppSpacing.gapLg,
+              AppButton(
+                text: actionText!,
+                onPressed: onAction,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

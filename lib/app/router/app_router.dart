@@ -1,0 +1,937 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/constants/app_constants.dart';
+import '../../core/providers/core_providers.dart';
+import '../../core/widgets/app_shell.dart';
+import '../../features/academies/presentation/pages/academies_page.dart';
+import '../../features/academies/presentation/pages/academy_detail_page.dart';
+import '../../features/academies/presentation/pages/book_session_page.dart';
+import '../../features/academies/presentation/pages/join_academy_page.dart';
+import '../../features/academies/presentation/pages/my_academies_page.dart';
+import '../../features/academies/presentation/pages/my_bookings_page.dart';
+import '../../features/academies/presentation/pages/payment_history_page.dart';
+import '../../features/ai_assistant/presentation/pages/ai_assistant_page.dart';
+import '../../features/ai_assistant/presentation/pages/ai_conversation_history_page.dart';
+import '../../features/ai_assistant/presentation/pages/ai_voice_page.dart';
+import '../../features/auth/domain/entities/user_role.dart';
+import '../../features/auth/presentation/pages/create_profile_page.dart';
+import '../../features/auth/presentation/pages/dashboards/academy_owner_dashboard_page.dart';
+import '../../features/auth/presentation/pages/dashboards/ground_owner_dashboard_page.dart';
+import '../../features/auth/presentation/pages/dashboards/seller_dashboard_page.dart';
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/otp_verification_page.dart';
+import '../../features/auth/presentation/pages/role_selection_page.dart';
+import '../../features/auth/presentation/pages/splash_page.dart';
+import '../../features/auth/presentation/providers/auth_notifier.dart';
+import '../../features/auth/presentation/providers/auth_state.dart';
+import '../../features/admin/presentation/pages/admin_analytics_page.dart';
+import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
+import '../../features/admin/presentation/pages/admin_marketplace_page.dart';
+import '../../features/admin/presentation/pages/admin_users_page.dart';
+import '../../features/admin/presentation/pages/audit_logs_page.dart';
+import '../../features/admin/presentation/pages/report_center_page.dart';
+import '../../features/admin/presentation/pages/verification_center_page.dart';
+import '../../features/partner_dashboards/academy/presentation/pages/academy_attendance_page.dart';
+import '../../features/partner_dashboards/academy/presentation/pages/academy_batches_page.dart';
+import '../../features/partner_dashboards/academy/presentation/pages/academy_dashboard_page.dart';
+import '../../features/partner_dashboards/academy/presentation/pages/academy_players_page.dart';
+import '../../features/partner_dashboards/coach/presentation/pages/coach_availability_page.dart';
+import '../../features/partner_dashboards/coach/presentation/pages/coach_dashboard_page.dart';
+import '../../features/partner_dashboards/coach/presentation/pages/coach_earnings_page.dart';
+import '../../features/partner_dashboards/coach/presentation/pages/coach_notes_page.dart';
+import '../../features/grounds/presentation/pages/venue_map_page.dart';
+import '../../features/grounds/presentation/pages/venue_owner_dashboard_page.dart';
+import '../../features/tournaments/presentation/pages/organizer_tournament_dashboard_page.dart';
+import '../../features/tournaments/presentation/pages/player_tournament_dashboard_page.dart';
+import '../../features/partner_dashboards/organizer/presentation/pages/organizer_create_tournament_page.dart';
+import '../../features/partner_dashboards/organizer/presentation/pages/organizer_dashboard_page.dart';
+import '../../features/partner_dashboards/organizer/presentation/pages/organizer_fixtures_page.dart';
+import '../../features/partner_dashboards/presentation/pages/workspace_selection_page.dart';
+import '../../features/player_performance/presentation/pages/player_goals_page.dart';
+import '../../features/player_performance/presentation/pages/player_performance_dashboard_page.dart';
+import '../../features/player_performance/presentation/pages/player_performance_report_page.dart';
+import '../../features/player_performance/presentation/pages/player_records_page.dart';
+import '../../features/player_performance/presentation/pages/training_history_page.dart';
+import '../../features/player_performance/presentation/pages/video_analysis_detail_page.dart';
+import '../../features/payments/presentation/pages/checkout_page.dart'
+    as central_checkout;
+import '../../features/payments/presentation/pages/invoice_detail_page.dart';
+import '../../features/payments/presentation/pages/partner_earnings_page.dart';
+import '../../features/payments/presentation/pages/payment_history_page.dart'
+    as central_payments;
+import '../../features/payments/presentation/pages/subscription_plans_page.dart';
+import '../../features/payments/presentation/pages/wallet_page.dart';
+import '../../features/academies/presentation/pages/academy_admin_dashboard_page.dart';
+import '../../features/academies/presentation/pages/player_academy_dashboard_page.dart';
+import '../../features/coaches/presentation/pages/coach_management_dashboard_page.dart';
+import '../../features/coaches/domain/entities/coach_booking.dart';
+import '../../features/coaches/domain/entities/coach_enums.dart';
+import '../../features/coaches/presentation/pages/coach_book_page.dart';
+import '../../features/coaches/presentation/pages/coach_booking_confirmation_page.dart';
+import '../../features/coaches/presentation/pages/coach_booking_detail_page.dart';
+import '../../features/coaches/presentation/pages/coach_booking_summary_page.dart';
+import '../../features/coaches/presentation/pages/coach_detail_page.dart';
+import '../../features/coaches/presentation/pages/coaches_page.dart';
+import '../../features/coaches/presentation/pages/my_coach_bookings_page.dart';
+import '../../features/grounds/domain/entities/ground_booking.dart';
+import '../../features/grounds/domain/entities/ground_enums.dart';
+import '../../features/grounds/presentation/pages/ground_book_page.dart';
+import '../../features/grounds/presentation/pages/ground_booking_confirmation_page.dart';
+import '../../features/grounds/presentation/pages/ground_booking_detail_page.dart';
+import '../../features/grounds/presentation/pages/ground_booking_summary_page.dart';
+import '../../features/grounds/presentation/pages/ground_detail_page.dart';
+import '../../features/grounds/presentation/pages/grounds_page.dart';
+import '../../features/grounds/presentation/pages/my_ground_bookings_page.dart';
+import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/marketplace/presentation/pages/cart_page.dart';
+import '../../features/marketplace/presentation/pages/checkout_page.dart';
+import '../../features/marketplace/presentation/pages/marketplace_page.dart';
+import '../../features/marketplace/presentation/pages/order_confirmation_page.dart';
+import '../../features/marketplace/presentation/pages/order_detail_page.dart';
+import '../../features/marketplace/presentation/pages/orders_history_page.dart';
+import '../../features/marketplace/presentation/pages/product_comparison_page.dart';
+import '../../features/marketplace/presentation/pages/product_detail_page.dart';
+import '../../features/marketplace/presentation/pages/product_list_page.dart';
+import '../../features/marketplace/presentation/pages/return_request_page.dart';
+import '../../features/marketplace/presentation/pages/seller_dashboard_page.dart'
+    as marketplace_seller;
+import '../../features/marketplace/presentation/pages/seller_detail_page.dart';
+import '../../features/marketplace/presentation/pages/seller_inventory_page.dart';
+import '../../features/marketplace/presentation/pages/seller_orders_page.dart';
+import '../../features/marketplace/presentation/pages/seller_products_page.dart';
+import '../../features/marketplace/presentation/pages/shipment_tracking_page.dart';
+import '../../features/marketplace/presentation/pages/wishlist_page.dart';
+
+import '../../features/matches/presentation/pages/match_detail_page.dart';
+import '../../features/matches/presentation/pages/matches_page.dart';
+import '../../features/notifications/presentation/pages/notification_settings_page.dart';
+import '../../features/notifications/presentation/pages/notifications_page.dart';
+import '../../features/notifications/presentation/pages/permission_explanation_page.dart';
+import '../../features/onboarding/presentation/pages/onboarding_page.dart';
+import '../../features/player_profile/presentation/pages/player_profile_page.dart';
+
+import '../../features/sports/presentation/pages/sport_discovery_page.dart';
+import '../../features/sports/presentation/pages/sports_page.dart';
+import '../../features/sports_feed/presentation/pages/followed_entities_page.dart';
+import '../../features/sports_feed/presentation/pages/sports_feed_page.dart';
+import '../../features/sports_feed/presentation/pages/sports_news_page.dart';
+import '../../features/sports_places/presentation/pages/map_discovery_page.dart';
+import '../../features/sports_places/presentation/pages/place_detail_placeholder_page.dart';
+import '../../features/tournaments/presentation/pages/team_detail_page.dart';
+import '../../features/tournaments/presentation/pages/tournament_detail_page.dart';
+import '../../features/tournaments/presentation/pages/tournament_fixtures_page.dart';
+import '../../features/tournaments/presentation/pages/tournament_registration_confirmation_page.dart';
+import '../../features/tournaments/presentation/pages/tournament_registration_page.dart';
+import '../../features/tournaments/presentation/pages/tournament_registration_summary_page.dart';
+import '../../features/tournaments/presentation/pages/tournament_standings_page.dart';
+import '../../features/tournaments/presentation/pages/tournament_teams_page.dart';
+import '../../features/tournaments/presentation/pages/tournaments_page.dart';
+import '../../features/video_analysis/presentation/pages/progress_comparison_page.dart';
+import '../../features/video_analysis/presentation/pages/select_sport_analysis_page.dart';
+import '../../features/video_analysis/presentation/pages/video_analysis_history_page.dart';
+import '../../features/video_analysis/presentation/pages/video_analysis_home_page.dart';
+import '../../features/video_analysis/presentation/pages/video_analysis_report_page.dart';
+import '../../features/video_analysis/presentation/pages/video_processing_page.dart';
+import '../../features/video_analysis/presentation/pages/video_upload_preview_page.dart';
+import 'app_routes.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+  final authState = ref.watch(authNotifierProvider);
+  final storageService = ref.watch(storageServiceProvider);
+
+  return GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: AppRoutes.splash,
+    redirect: (context, state) {
+      final loc = state.matchedLocation;
+      final onboardingDone =
+          storageService.getBool(AppConstants.onboardingCompletedKey) ?? false;
+
+      final isAuthFlow = loc == AppRoutes.splash ||
+          loc == AppRoutes.onboarding ||
+          loc == AppRoutes.login ||
+          loc == AppRoutes.otp ||
+          loc == AppRoutes.profileSetup ||
+          loc == AppRoutes.roleSelection;
+
+      switch (authState) {
+        case AuthInitial():
+          return loc == AppRoutes.splash ? null : AppRoutes.splash;
+
+        case Unauthenticated() || AuthError():
+          if (!onboardingDone) {
+            return loc == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+          }
+          if (loc != AppRoutes.login && loc != AppRoutes.onboarding) {
+            return AppRoutes.login;
+          }
+          return null;
+
+        case OtpSent():
+          return loc == AppRoutes.otp ? null : AppRoutes.otp;
+
+        case ProfileIncomplete():
+          if (loc != AppRoutes.profileSetup && loc != AppRoutes.roleSelection) {
+            return AppRoutes.profileSetup;
+          }
+          return null;
+
+        case Authenticated(activeRole: final role):
+          if (isAuthFlow) {
+            switch (role) {
+              case UserRole.player:
+                return AppRoutes.home;
+              case UserRole.coach:
+                return AppRoutes.coachDashboard;
+              case UserRole.academyOwner:
+                return AppRoutes.academyOwnerDashboard;
+              case UserRole.groundOwner:
+                return AppRoutes.groundOwnerDashboard;
+              case UserRole.organizer:
+                return AppRoutes.organizerDashboard;
+              case UserRole.seller:
+                return AppRoutes.sellerDashboard;
+              case UserRole.admin:
+                return AppRoutes.home;
+            }
+          }
+          return null;
+
+        case Authenticating():
+          return null;
+      }
+    },
+    routes: [
+      // Auth Flow Pages
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.otp,
+        builder: (context, state) {
+          final phone = state.extra as String?;
+          return OtpVerificationPage(phone: phone);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.profileSetup,
+        builder: (context, state) => const CreateProfilePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.roleSelection,
+        builder: (context, state) {
+          final extraMap = state.extra as Map<String, dynamic>?;
+          return RoleSelectionPage(profileData: extraMap);
+        },
+      ),
+
+      // App Shell with Persistent Navigation
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.sports,
+                builder: (context, state) => const SportsPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.grounds,
+                builder: (context, state) => const GroundsPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.matches,
+                builder: (context, state) => const MatchesPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.player,
+                builder: (context, state) => const PlayerProfilePage(),
+              ),
+            ],
+          ),
+        ],
+      ),
+
+      // Map & Discovery Routes
+      GoRoute(
+        path: AppRoutes.discoverMap,
+        builder: (context, state) => const MapDiscoveryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.placeDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return PlaceDetailPlaceholderPage(placeId: id);
+        },
+      ),
+
+      // Sport Discovery Detail Route
+      GoRoute(
+        path: '/sports/:sportId',
+        builder: (context, state) {
+          final sportId = state.pathParameters['sportId'] ?? 'cricket';
+          return SportDiscoveryPage(sportId: sportId);
+        },
+      ),
+
+      // Role Dashboards Placeholders
+      GoRoute(
+        path: AppRoutes.coachDashboard,
+        builder: (context, state) => const CoachDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.academyOwnerDashboard,
+        builder: (context, state) => const AcademyOwnerDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.groundOwnerDashboard,
+        builder: (context, state) => const GroundOwnerDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.organizerDashboard,
+        builder: (context, state) => const OrganizerDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.sellerDashboard,
+        builder: (context, state) => const SellerDashboardPage(),
+      ),
+
+      // Feature Detail Routes
+      GoRoute(
+        path: AppRoutes.academies,
+        builder: (context, state) => const AcademiesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.academyDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return AcademyDetailPage(academyId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.academyJoin,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return JoinAcademyPage(academyId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.academyBookSession,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return BookSessionPage(academyId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.myAcademies,
+        builder: (context, state) => const MyAcademiesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.bookings,
+        builder: (context, state) => const MyBookingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.payments,
+        builder: (context, state) => const PaymentHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.groundDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return GroundDetailPage(groundId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.groundBook,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return GroundBookPage(groundId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.groundBookSummary,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return GroundBookingSummaryPage(groundId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.groundBookConfirmation,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          final booking = state.extra as GroundBooking?;
+          if (booking == null) {
+            return GroundBookingConfirmationPage(
+              booking: GroundBooking(
+                id: 'gb_demo',
+                bookingNumber: 'GRD-948102',
+                userId: 'current_user',
+                venueId: id,
+                venueName: 'Demo Sports Arena',
+                resourceId: 'res_1_1',
+                resourceName: 'Badminton Court 1',
+                sportId: 'badminton',
+                sportName: 'BADMINTON',
+                date: '2026-08-26',
+                startTime: '06:00 PM',
+                endTime: '07:00 PM',
+                status: GroundBookingStatus.confirmed,
+                paymentId: 'PAY-ORD-9912',
+                amountInPaise: 40000,
+                platformFeeInPaise: 800,
+                taxInPaise: 7344,
+                totalAmountInPaise: 48144,
+                currency: 'INR',
+                selectedEquipments: [],
+                qrCodeData: 'GRD-948102|venue_1|res_1_1|current_user',
+                createdAt: DateTime.now(),
+              ),
+            );
+          }
+          return GroundBookingConfirmationPage(booking: booking);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.myGroundBookings,
+        builder: (context, state) => const MyGroundBookingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.groundBookingDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          final booking = state.extra as GroundBooking?;
+          return GroundBookingDetailPage(
+              bookingId: id, initialBooking: booking);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.coaches,
+        builder: (context, state) => const CoachesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return CoachDetailPage(coachId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.coachBook,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return CoachBookPage(coachId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.coachBookSummary,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          return CoachBookingSummaryPage(bookingData: extra);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.coachBookConfirmation,
+        builder: (context, state) {
+          final booking = state.extra as CoachBooking?;
+          if (booking == null) {
+            final fallback = CoachBooking(
+              id: 'c_bk_demo',
+              bookingNumber: 'COACH-982104',
+              userId: 'current_user',
+              coachId: 'coach_1',
+              coachName: 'Rahul Sharma',
+              pricingPlanId: 'plan_1_1',
+              coachingType: CoachingType.oneToOne,
+              sportId: 'cricket',
+              sportName: 'CRICKET',
+              date: '2026-08-26',
+              startTime: '06:00 AM',
+              endTime: '07:00 AM',
+              status: CoachBookingStatus.confirmed,
+              paymentId: 'PAY-ORD-4412',
+              amountInPaise: 80000,
+              platformFeeInPaise: 1600,
+              taxInPaise: 14688,
+              totalAmountInPaise: 96288,
+              currency: 'INR',
+              qrCodeData: 'COACH-982104|coach_1|current_user',
+              createdAt: DateTime.now(),
+            );
+            return CoachBookingConfirmationPage(booking: fallback);
+          }
+          return CoachBookingConfirmationPage(booking: booking);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.myCoachBookings,
+        builder: (context, state) => const MyCoachBookingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachBookingDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return CoachBookingDetailPage(bookingId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournaments,
+        builder: (context, state) => const TournamentsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.matchDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return MatchDetailPage(matchId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return TournamentDetailPage(tournamentId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentFixtures,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return TournamentFixturesPage(tournamentId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentStandings,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return TournamentStandingsPage(tournamentId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentTeams,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return TournamentTeamsPage(tournamentId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentRegister,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return TournamentRegistrationPage(tournamentId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentRegisterSummary,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          final teamId = state.uri.queryParameters['teamId'];
+          final type = state.uri.queryParameters['type'];
+          return TournamentRegistrationSummaryPage(
+            tournamentId: id,
+            teamId: teamId,
+            type: type,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.tournamentRegisterConfirmation,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          final regId = state.uri.queryParameters['regId'] ?? 'REG-DEMO99';
+          return TournamentRegistrationConfirmationPage(
+            tournamentId: id,
+            regId: regId,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.teamDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return TeamDetailPage(teamId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.ai,
+        builder: (context, state) => const AiAssistantPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.aiHistory,
+        builder: (context, state) => const AiConversationHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.videoAnalysis,
+        builder: (context, state) => const VideoAnalysisHomePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.videoAnalysisUpload,
+        builder: (context, state) => const VideoUploadPreviewPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.videoAnalysisSelectSport,
+        builder: (context, state) {
+          final sportId = state.extra as String?;
+          return SelectSportAnalysisPage(initialSportId: sportId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.videoAnalysisProcessing,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return VideoProcessingPage(sessionId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.videoAnalysisReport,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return VideoAnalysisReportPage(sessionId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.videoAnalysisHistory,
+        builder: (context, state) => const VideoAnalysisHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.videoAnalysisProgress,
+        builder: (context, state) => const ProgressComparisonPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.marketplace,
+        builder: (context, state) => const MarketplacePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.marketplaceProducts,
+        builder: (context, state) => const ProductListPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.productDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return ProductDetailPage(productId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.cart,
+        builder: (context, state) => const CartPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.wishlist,
+        builder: (context, state) => const WishlistPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.checkout,
+        builder: (context, state) => const CheckoutPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.orderConfirmation,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return OrderConfirmationPage(orderId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.orders,
+        builder: (context, state) => const OrdersHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.orderDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return OrderDetailPage(orderId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.sellerDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return SellerDetailPage(sellerId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => const NotificationsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.notificationSettings,
+        builder: (context, state) => const NotificationSettingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.permissionExplanation,
+        builder: (context, state) => const PermissionExplanationPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.sportsFeed,
+        builder: (context, state) => const SportsFeedPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.sportsNews,
+        builder: (context, state) => const SportsNewsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.followedEntities,
+        builder: (context, state) => const FollowedEntitiesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.admin,
+        builder: (context, state) => const AdminDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminUsers,
+        builder: (context, state) => const AdminUsersPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminVerification,
+        builder: (context, state) => const VerificationCenterPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminReports,
+        builder: (context, state) => const ReportCenterPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminAuditLogs,
+        builder: (context, state) => const AuditLogsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminAnalytics,
+        builder: (context, state) => const AdminAnalyticsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminMarketplace,
+        builder: (context, state) => const AdminMarketplacePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.workspaceSelection,
+        builder: (context, state) => const WorkspaceSelectionPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.academyDashboard,
+        builder: (context, state) => const AcademyDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.academyPlayers,
+        builder: (context, state) => const AcademyPlayersPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.academyBatches,
+        builder: (context, state) => const AcademyBatchesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.academyAttendance,
+        builder: (context, state) => const AcademyAttendancePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachDashboard,
+        builder: (context, state) => const CoachDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachAvailability,
+        builder: (context, state) => const CoachAvailabilityPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachNotes,
+        builder: (context, state) => const CoachNotesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachEarnings,
+        builder: (context, state) => const CoachEarningsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.organizerDashboard,
+        builder: (context, state) => const OrganizerDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.organizerCreateTournament,
+        builder: (context, state) => const OrganizerCreateTournamentPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.organizerFixtures,
+        builder: (context, state) => const OrganizerFixturesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const Placeholder(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerPerformance,
+        builder: (context, state) => const PlayerPerformanceDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerTraining,
+        builder: (context, state) => const TrainingHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerGoals,
+        builder: (context, state) => const PlayerGoalsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerRecords,
+        builder: (context, state) => const PlayerRecordsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerReport,
+        builder: (context, state) => const PlayerPerformanceReportPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerVideoAnalysisDetail,
+        builder: (context, state) {
+          final videoId = state.uri.queryParameters['videoId'] ?? 'vid_101';
+          return VideoAnalysisDetailPage(videoId: videoId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.payments,
+        builder: (context, state) =>
+            const central_payments.PaymentHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.checkout,
+        builder: (context, state) {
+          final purpose =
+              state.uri.queryParameters['purpose'] ?? 'groundBooking';
+          final refId = state.uri.queryParameters['referenceId'] ?? 'GRD-101';
+          final baseAmt = double.tryParse(
+                  state.uri.queryParameters['baseAmount'] ?? '800.0') ??
+              800.0;
+          return central_checkout.CheckoutPage(
+            purpose: purpose,
+            referenceId: refId,
+            baseAmount: baseAmt,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.wallet,
+        builder: (context, state) => const WalletPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.subscriptions,
+        builder: (context, state) => const SubscriptionPlansPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.partnerEarnings,
+        builder: (context, state) => const PartnerEarningsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.invoiceDetail,
+        builder: (context, state) => const InvoiceDetailPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.academyAdminDashboard,
+        builder: (context, state) => const AcademyAdminDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerAcademyDashboard,
+        builder: (context, state) => const PlayerAcademyDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.coachManagementDashboard,
+        builder: (context, state) => const CoachManagementDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.venueMap,
+        builder: (context, state) => const VenueMapPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.venueOwnerDashboard,
+        builder: (context, state) => const VenueOwnerDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.playerTournamentDashboard,
+        builder: (context, state) => const PlayerTournamentDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.organizerTournamentDashboard,
+        builder: (context, state) => const OrganizerTournamentDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.aiVoice,
+        builder: (context, state) => const AiVoicePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.productCompare,
+        builder: (context, state) => const ProductComparisonPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.shipmentTracking,
+        builder: (context, state) {
+          final trackingNumber = state.extra as String? ?? 'TRK1001';
+          return ShipmentTrackingPage(trackingNumber: trackingNumber);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.returnRequest,
+        builder: (context, state) {
+          final args = state.extra as Map<String, dynamic>? ?? {};
+          return ReturnRequestPage(
+            orderId: args['orderId'] as String? ?? '',
+            orderItemId: args['orderItemId'] as String? ?? '',
+            userId: args['userId'] as String? ?? '',
+            itemPriceInPaise: args['itemPriceInPaise'] as int? ?? 0,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.sellerDashboard,
+        builder: (context, state) {
+          final sellerId = state.extra as String? ?? 'seller_1';
+          return marketplace_seller.SellerDashboardPage(sellerId: sellerId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.sellerProducts,
+        builder: (context, state) {
+          final sellerId = state.extra as String? ?? 'seller_1';
+          return SellerProductsPage(sellerId: sellerId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.sellerInventory,
+        builder: (context, state) {
+          final sellerId = state.extra as String? ?? 'seller_1';
+          return SellerInventoryPage(sellerId: sellerId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.sellerOrders,
+        builder: (context, state) {
+          final sellerId = state.extra as String? ?? 'seller_1';
+          return SellerOrdersPage(sellerId: sellerId);
+        },
+      ),
+    ],
+  );
+});

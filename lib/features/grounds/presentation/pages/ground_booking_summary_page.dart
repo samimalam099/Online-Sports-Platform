@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/ground_booking_price_calculator.dart';
+import '../../../academies/presentation/providers/booking_providers.dart';
+import '../providers/ground_providers.dart';
+import '../widgets/reservation_countdown_timer.dart';
+
+class GroundBookingSummaryPage extends ConsumerStatefulWidget {
+  final String groundId;
+
+  const GroundBookingSummaryPage({super.key, required this.groundId});
+
+  @override
+  ConsumerState<GroundBookingSummaryPage> createState() =>
+      _GroundBookingSummaryPageState();
+}
+
+class _GroundBookingSummaryPageState
+    extends ConsumerState<GroundBookingSummaryPage> {
+  bool _isProcessingPayment = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final venueAsync = ref.watch(venueDetailsProvider(widget.groundId));
+    final resource = ref.watch(selectedResourceProvider);
+    final date = ref.watch(selectedBookingDateProvider);
+    final slot = ref.watch(selectedTimeSlotProvider);
+    final reservation = ref.watch(activeSlotReservationProvider);
+    final selectedEquipments = ref.watch(selectedEquipmentsProvider);
+
+    if (resource == null || slot == null || reservation == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Booking Summary')),
+        body: const Center(
+            child: Text('Invalid booking session. Please select slot again.')),
+      );
+    }
+
+    final eqTotalPaise = selectedEquipments.fold(
+        0, (sum, item) => sum + item.pricePerSessionInPaise);
+    final breakdown = GroundBookingPriceCalculator.calculateBreakdown(
+      baseSlotPriceInPaise: slot.priceInPaise,
+      equipmentFeeInPaise: eqTotalPaise,
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Review Booking Summary')),
+      body: venueAsync.when(
+        data: (venue) {
+          if (venue == null)
+            return const Center(child: Text('Venue not found'));
+
+          return Padding(
+            padding: AppSpacing.insetAllMd,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Active Reservation Countdown Timer
+                ReservationCountdownTimer(
+                  expiresAt: reservation.expiresAt,
+                  onExpired: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('Reservation expired! Slot released.')),
+                    );
+                    context.pop();
+                  },
+                ),
+                const SizedBox(height: AppSpacing.md),
+
+                Expanded(
+                  child: ListView(
+                    children: [
+                      // Venue & Slot Summary Card
+                      Container(
+                        padding: AppSpacing.insetAllMd,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(venue.name,
+                                style: AppTypography.h2
+                                    .copyWith(fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${resource.name} • ${resource.sportId.toUpperCase()}',
+                              style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                            const Divider(height: AppSpacing.md),
+                            Row(
+                              children: [
+                                const Icon(Icons.calendar_today,
+                                    size: 16, color: AppColors.textSecondary),
+                                const SizedBox(width: 6),
+                                Text('Date: $date',
+                                    style: AppTypography.bodySmall
+                                        .copyWith(fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(Icons.access_time,
+                                    size: 16, color: AppColors.textSecondary),
+                                const SizedBox(width: 6),
+                                Text(
+                                    'Slot Time: ${slot.startTime} – ${slot.endTime}',
+                                    style: AppTypography.bodySmall
+                                        .copyWith(fontWeight: FontWeight.w600)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // Equipment Rental Items (if any)
+                      if (selectedEquipments.isNotEmpty) ...[
+                        Text('Selected Equipment',
+                            style: AppTypography.h3
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: AppSpacing.xs),
+                        ...selectedEquipments.map((eq) {
+                          final price =
+                              GroundBookingPriceCalculator.formatPaiseToRupees(
+                                  eq.pricePerSessionInPaise);
+                          return ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(eq.name),
+                            trailing: Text(price,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold)),
+                          );
+                        }),
+                        const Divider(height: AppSpacing.md),
+                      ],
+
+                      // Financial Fee Breakdown
+                      Text('Fee Breakdown',
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: AppSpacing.sm),
+                      _buildRow(
+                          'Base Slot Price', breakdown.baseSlotPriceRupees),
+                      if (breakdown.equipmentFeeInPaise > 0)
+                        _buildRow(
+                            'Equipment Rental', breakdown.equipmentFeeRupees),
+                      _buildRow('Subtotal', breakdown.subtotalRupees),
+                      _buildRow(
+                          'Platform Fee (2%)', breakdown.platformFeeRupees),
+                      _buildRow('GST Tax (18%)', breakdown.taxRupees),
+                      const Divider(height: AppSpacing.md),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Total Payable',
+                              style: AppTypography.h2
+                                  .copyWith(fontWeight: FontWeight.bold)),
+                          Text(
+                            breakdown.totalRupees,
+                            style: AppTypography.h1.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Pay Now Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _isProcessingPayment
+                        ? null
+                        : () async {
+                            setState(() => _isProcessingPayment = true);
+                            try {
+                              // Reuse Phase 6 Payment Repository Architecture
+                              final paymentRepo =
+                                  ref.read(paymentRepositoryProvider);
+                              final bookingRepo =
+                                  ref.read(groundBookingRepositoryProvider);
+
+                              // 1. Create Payment Order
+                              final orderResult =
+                                  await paymentRepo.createPaymentOrder(
+                                bookingId: reservation.id,
+                                amountInPaise: breakdown.totalInPaise,
+                                idempotencyKey: 'idem_${reservation.id}',
+                              );
+                              final order = orderResult.dataOrNull;
+                              if (order == null) {
+                                throw Exception(
+                                    'Failed to create payment order');
+                              }
+
+                              // 2. Mock payment verification
+                              final verifyResult =
+                                  await paymentRepo.verifyPayment(
+                                orderId: order.orderId,
+                                transactionId:
+                                    'txn_mock_${DateTime.now().millisecondsSinceEpoch}',
+                              );
+                              final verifiedOrder = verifyResult.dataOrNull;
+
+                              if (verifiedOrder == null) {
+                                throw Exception('Payment verification failed');
+                              }
+
+                              // 3. Confirm Ground Booking
+                              final confirmedBooking =
+                                  await bookingRepo.createBooking(
+                                reservationId: reservation.id,
+                                userId: 'current_user',
+                                venueId: venue.id,
+                                venueName: venue.name,
+                                resourceId: resource.id,
+                                resourceName: resource.name,
+                                sportId: resource.sportId,
+                                sportName: resource.sportId.toUpperCase(),
+                                date: date,
+                                startTime: slot.startTime,
+                                endTime: slot.endTime,
+                                paymentId: verifiedOrder.id,
+                                amountInPaise: breakdown.baseSlotPriceInPaise,
+                                platformFeeInPaise:
+                                    breakdown.platformFeeInPaise,
+                                taxInPaise: breakdown.taxInPaise,
+                                totalAmountInPaise: breakdown.totalInPaise,
+                                selectedEquipments: selectedEquipments,
+                              );
+
+                              // Add to my bookings state
+                              await ref
+                                  .read(myGroundBookingsProvider.notifier)
+                                  .addBooking(confirmedBooking);
+
+                              if (mounted) {
+                                context.go(
+                                    '/ground/${venue.id}/book/confirmation',
+                                    extra: confirmedBooking);
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Payment failed: $e')),
+                                );
+                              }
+                            } finally {
+                              if (mounted)
+                                setState(() => _isProcessingPayment = false);
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: _isProcessingPayment
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                                color: Colors.white, strokeWidth: 2),
+                          )
+                        : Text('Pay ${breakdown.totalRupees} & Confirm',
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, __) => Center(child: Text('Error: $err')),
+      ),
+    );
+  }
+
+  Widget _buildRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label,
+              style: AppTypography.bodySmall
+                  .copyWith(color: AppColors.textSecondary)),
+          Text(value,
+              style: AppTypography.bodySmall
+                  .copyWith(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+}
