@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class AcademyOwnerDashboardPage extends ConsumerWidget {
+  const AcademyOwnerDashboardPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Academy Owner & Admin Dashboard')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              _buildStatCard('Active Members', '48', Colors.blue),
+              _buildStatCard('Active Batches', '6', Colors.green),
+            ],
+          ),
+          Row(
+            children: [
+              _buildStatCard('Monthly Revenue', '₹1,20,000', Colors.purple),
+              _buildStatCard('Attendance Rate', '92%', Colors.orange),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Text('Management Actions',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.group, color: Colors.blue),
+            title: const Text('Manage Batches & Capacity'),
+            subtitle: const Text('Configure age groups, coaches & seats'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {},
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.card_membership, color: Colors.purple),
+            title: const Text('Manage Membership Plans'),
+            subtitle: const Text('Monthly, Quarterly & Annual pricing'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {},
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.campaign, color: Colors.amber),
+            title: const Text('Create Announcement'),
+            subtitle: const Text('Broadcast notices to all members'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {},
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, Color color) {
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Text(value,
+                  style: TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+              const SizedBox(height: 4),
+              Text(title,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

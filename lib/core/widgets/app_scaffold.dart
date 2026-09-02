@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../utils/navigation_utils.dart';
 
 class AppScaffold extends StatelessWidget {
   final String? title;
@@ -10,6 +12,8 @@ class AppScaffold extends StatelessWidget {
   final bool showAppBar;
   final bool centerTitle;
   final Widget? leading;
+  final String fallbackRoute;
+  final bool automaticallyImplyLeading;
 
   const AppScaffold({
     super.key,
@@ -22,17 +26,27 @@ class AppScaffold extends StatelessWidget {
     this.showAppBar = true,
     this.centerTitle = false,
     this.leading,
+    this.fallbackRoute = '/home',
+    this.automaticallyImplyLeading = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    Widget? effectiveLeading = leading;
+
+    if (effectiveLeading == null && automaticallyImplyLeading) {
+      if (context.canPop()) {
+        effectiveLeading = AppBackButton(fallbackRoute: fallbackRoute);
+      }
+    }
+
     return Scaffold(
       appBar: showAppBar
           ? AppBar(
               title: titleWidget ?? (title != null ? Text(title!) : null),
               actions: actions,
               centerTitle: centerTitle,
-              leading: leading,
+              leading: effectiveLeading,
             )
           : null,
       body: SafeArea(child: body),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../utils/navigation_utils.dart';
 import 'app_button.dart';
 import 'app_card.dart';
 
@@ -69,14 +69,12 @@ class PlaceholderPage extends StatelessWidget {
                   style: theme.textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
-                if (GoRouter.of(context).canPop()) ...[
-                  AppSpacing.gapLg,
-                  AppButton(
-                    text: 'Back',
-                    variant: AppButtonVariant.outlined,
-                    onPressed: () => context.pop(),
-                  ),
-                ],
+                AppSpacing.gapLg,
+                AppButton(
+                  text: 'Back',
+                  variant: AppButtonVariant.outlined,
+                  onPressed: () => context.safePop(),
+                ),
               ],
             ),
           ),

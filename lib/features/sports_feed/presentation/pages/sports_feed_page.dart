@@ -25,6 +25,17 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+        ),
         title: const Text('Personalized Sports Feed'),
         actions: [
           IconButton(

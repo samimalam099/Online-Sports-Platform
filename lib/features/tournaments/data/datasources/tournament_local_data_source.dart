@@ -1,42 +1,40 @@
-import '../../domain/entities/competition.dart';
 import '../../domain/entities/fixture.dart';
 import '../../domain/entities/fixture_generator.dart';
-import '../../domain/entities/match_official.dart';
+import '../../domain/entities/match_official_assignment.dart';
 import '../../domain/entities/match_score.dart';
-import '../../domain/entities/sport_competition_config.dart';
+import '../../domain/entities/points_table.dart';
+import '../../domain/entities/reschedule_request.dart';
 import '../../domain/entities/sports_player_profile.dart';
 import '../../domain/entities/sports_team.dart';
 import '../../domain/entities/standing.dart';
 import '../../domain/entities/team_invitation.dart';
-import '../../domain/entities/team_member.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_announcement.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_organizer.dart';
 import '../../domain/entities/tournament_organizer_profile.dart';
-import '../../domain/entities/tournament_profile.dart';
 import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_review.dart';
 import '../../domain/entities/tournament_standing.dart';
+import '../../domain/entities/tournament_stats_and_leaderboard.dart';
 
 class TournamentLocalDataSource {
   final List<Tournament> _tournaments = [];
   final List<SportsTeam> _teams = [];
   final Map<String, List<TournamentStanding>> _standings = {};
-  final Map<String, List<TournamentAnnouncement>> _announcements = {};
   final List<TournamentRegistration> _registrations = [];
   final Set<String> _followedTournamentIds = {};
   final List<TeamInvitation> _invitations = [];
   final List<Fixture> _fixtures = [];
   final Map<String, MatchScore> _scores = {};
-  final List<MatchOfficial> _officials = [];
+  final List<MatchOfficialAssignment> _officialAssignments = [];
+  final List<RescheduleRequest> _rescheduleRequests = [];
 
   TournamentLocalDataSource() {
     _initDemoTournaments();
   }
 
   void _initDemoTournaments() {
-    // Demo Organizer
     const organizer = TournamentOrganizer(
       id: 'org_1',
       name: 'Rajasthan Sports Association',
@@ -51,33 +49,41 @@ class TournamentLocalDataSource {
     _tournaments.addAll([
       Tournament(
         id: 'tourn_1',
+        organizerId: 'org_1',
         name: 'Jaipur Local Cricket Cup',
-        sportId: 'cricket',
-        sportName: 'Cricket',
-        coverImage:
-            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
         description:
             'Annual T20 championship open to registered clubs and independent teams in Jaipur.',
+        sportId: 'cricket',
+        sportName: 'Cricket',
+        level: TournamentLevel.local,
+        format: CompetitionFormat.groupKnockout,
+        participantType: ParticipantType.team,
+        location: 'Sawai Mansingh Stadium Complex',
         city: 'Jaipur',
         state: 'Rajasthan',
         country: 'India',
         latitude: 26.8530,
         longitude: 75.7684,
+        venueId: 'venue_1',
+        venueName: 'Demo Sports Ground',
         startDate: '2026-08-26',
         endDate: '2026-08-30',
-        registrationDeadline: '2026-08-25',
-        status: TournamentStatus.registrationOpen,
-        tournamentType: TournamentType.groupAndKnockout,
-        allowedRegistrationType: RegistrationType.team,
-        maxTeams: 16,
+        registrationStart: '2026-08-01',
+        registrationEnd: '2026-08-25',
+        maxParticipants: 16,
         currentRegisteredTeams: 12,
-        entryFeeInPaise: 150000, // ₹1,500
+        entryFee: 1500,
+        entryFeeInPaise: 150000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
         prizePoolText: '₹50,000 Cash Prize + Trophy',
         rulesSummary:
             '1. Standard ICC T20 rules.\n2. White leather ball.\n3. Maximum 15 players per squad.',
         organizer: organizer,
-        venueId: 'venue_1',
-        venueName: 'Demo Sports Ground',
+        isOfficialVerified: true,
         announcements: [
           TournamentAnnouncement(
             id: 'ann_1',
@@ -88,89 +94,293 @@ class TournamentLocalDataSource {
             createdAt: DateTime(2026, 8, 20),
             priority: 'info',
           ),
-          TournamentAnnouncement(
-            id: 'ann_2',
-            tournamentId: 'tourn_1',
-            title: 'Captain Meeting Reminder',
-            message:
-                'Mandatory pre-tournament briefing at Demo Sports Complex Club House on Aug 25, 6 PM.',
-            createdAt: DateTime(2026, 8, 22),
-            priority: 'warning',
-          ),
         ],
         createdAt: DateTime(2026, 8, 1),
         updatedAt: DateTime.now(),
       ),
       Tournament(
         id: 'tourn_2',
-        name: 'Capital Football Trophy',
-        sportId: 'football',
-        sportName: 'Football',
-        coverImage:
-            'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=800',
+        organizerId: 'org_1',
+        name: 'National Academy Badminton Series',
         description:
-            '7-a-side knock-out football tournament for amateur clubs across NCR.',
+            'Inter-academy singles and doubles badminton series for registered academy players.',
+        sportId: 'badminton',
+        sportName: 'Badminton',
+        level: TournamentLevel.academy,
+        format: CompetitionFormat.knockout,
+        participantType: ParticipantType.individual,
+        location: 'Indira Gandhi Sports Complex',
         city: 'New Delhi',
         state: 'Delhi',
         country: 'India',
         latitude: 28.5828,
         longitude: 77.2344,
+        venueId: 'venue_2',
+        venueName: 'DDA Badminton Hub',
         startDate: '2026-09-01',
         endDate: '2026-09-05',
-        registrationDeadline: '2026-08-29',
-        status: TournamentStatus.registrationOpen,
-        tournamentType: TournamentType.knockout,
-        allowedRegistrationType: RegistrationType.team,
-        maxTeams: 32,
+        registrationStart: '2026-08-05',
+        registrationEnd: '2026-08-29',
+        maxParticipants: 32,
         currentRegisteredTeams: 24,
-        entryFeeInPaise: 200000, // ₹2,000
-        prizePoolText: '₹75,000 Winner Trophy',
-        rulesSummary: '7-a-side, 20-min halves, rolling substitutions allowed.',
+        entryFee: 800,
+        entryFeeInPaise: 80000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800',
+        prizePoolText: '₹30,000 + Academy Medals',
+        rulesSummary: 'BWF 21-point 3-set match format.',
         organizer: organizer,
-        venueId: 'venue_2',
-        venueName: 'JLN Sports Complex',
+        isOfficialVerified: true,
         announcements: [],
         createdAt: DateTime(2026, 8, 5),
         updatedAt: DateTime.now(),
       ),
       Tournament(
         id: 'tourn_3',
-        name: 'All India Badminton Championship',
-        sportId: 'badminton',
-        sportName: 'Badminton',
-        coverImage:
-            'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800',
-        description: 'Open singles and doubles badminton championship.',
-        city: 'New Delhi',
-        state: 'Delhi',
+        organizerId: 'org_1',
+        name: 'District Football League 2026',
+        description:
+            'Official District Association 11-a-side league championship.',
+        sportId: 'football',
+        sportName: 'Football',
+        level: TournamentLevel.district,
+        format: CompetitionFormat.league,
+        participantType: ParticipantType.team,
+        location: 'Jaipur Football Ground',
+        city: 'Jaipur',
+        state: 'Rajasthan',
         country: 'India',
-        latitude: 28.6271,
-        longitude: 77.2472,
-        startDate: '2026-08-24',
-        endDate: '2026-08-25',
-        registrationDeadline: '2026-08-22',
-        status: TournamentStatus.completed,
-        tournamentType: TournamentType.knockout,
-        allowedRegistrationType: RegistrationType.individual,
-        maxTeams: 64,
-        currentRegisteredTeams: 64,
-        entryFeeInPaise: 50000, // ₹500
-        prizePoolText: '₹25,000 Prize Pool',
-        rulesSummary: 'BWF scoring format (Best of 3 sets, 21 points).',
-        organizer: organizer,
+        latitude: 26.9124,
+        longitude: 75.7873,
         venueId: 'venue_3',
-        venueName: 'Indira Gandhi Indoor Stadium',
+        venueName: 'SMS Stadium Turf',
+        startDate: '2026-09-10',
+        endDate: '2026-09-25',
+        registrationStart: '2026-08-10',
+        registrationEnd: '2026-09-05',
+        maxParticipants: 10,
+        currentRegisteredTeams: 8,
+        entryFee: 5000,
+        entryFeeInPaise: 500000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=800',
+        prizePoolText: '₹1,50,000 District Championship Cup',
+        rulesSummary: 'AIFF Official 90-minute rules.',
+        organizer: organizer,
+        isOfficialVerified: true,
         announcements: [],
         createdAt: DateTime(2026, 8, 10),
         updatedAt: DateTime.now(),
       ),
+      Tournament(
+        id: 'tourn_4',
+        organizerId: 'org_1',
+        name: 'Rajasthan State Basketball Championship',
+        description: 'State-level championship for verified district teams.',
+        sportId: 'basketball',
+        sportName: 'Basketball',
+        level: TournamentLevel.state,
+        format: CompetitionFormat.groupKnockout,
+        participantType: ParticipantType.team,
+        location: 'Mewar Sports Complex',
+        city: 'Udaipur',
+        state: 'Rajasthan',
+        country: 'India',
+        latitude: 24.5854,
+        longitude: 73.7125,
+        venueId: 'venue_4',
+        venueName: 'Mewar Sports Indoor Arena',
+        startDate: '2026-10-01',
+        endDate: '2026-10-05',
+        registrationStart: '2026-08-15',
+        registrationEnd: '2026-09-25',
+        maxParticipants: 16,
+        currentRegisteredTeams: 14,
+        entryFee: 4000,
+        entryFeeInPaise: 400000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800',
+        prizePoolText: '₹2,00,000 State Trophy',
+        rulesSummary: 'FIBA 4x10 min quarters.',
+        organizer: organizer,
+        isOfficialVerified: true,
+        announcements: [],
+        createdAt: DateTime(2026, 8, 15),
+        updatedAt: DateTime.now(),
+      ),
+      Tournament(
+        id: 'tourn_5',
+        organizerId: 'org_1',
+        name: 'All India National Tennis Masters',
+        description: 'AITA Ranking National Masters Tennis Tournament.',
+        sportId: 'tennis',
+        sportName: 'Tennis',
+        level: TournamentLevel.national,
+        format: CompetitionFormat.knockout,
+        participantType: ParticipantType.individual,
+        location: 'MSLTA Tennis Complex',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        latitude: 19.0760,
+        longitude: 72.8777,
+        venueId: 'venue_5',
+        venueName: 'MSLTA Tennis Complex',
+        startDate: '2026-10-15',
+        endDate: '2026-10-20',
+        registrationStart: '2026-08-20',
+        registrationEnd: '2026-10-05',
+        maxParticipants: 64,
+        currentRegisteredTeams: 48,
+        entryFee: 2500,
+        entryFeeInPaise: 250000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800',
+        prizePoolText: '₹5,00,000 Total Prize Purse',
+        rulesSummary: 'ITF rules, 3 Advantage Sets.',
+        organizer: organizer,
+        isOfficialVerified: true,
+        announcements: [],
+        createdAt: DateTime(2026, 8, 20),
+        updatedAt: DateTime.now(),
+      ),
+      Tournament(
+        id: 'tourn_6',
+        organizerId: 'org_1',
+        name: 'Rajasthan T20 Super Cup 2026',
+        description:
+            'Premier T20 Cricket championship with floodlight night matches.',
+        sportId: 'cricket',
+        sportName: 'Cricket',
+        level: TournamentLevel.state,
+        format: CompetitionFormat.groupKnockout,
+        participantType: ParticipantType.team,
+        location: 'SMS Stadium Outer Ground',
+        city: 'Jaipur',
+        state: 'Rajasthan',
+        country: 'India',
+        latitude: 26.8920,
+        longitude: 75.8050,
+        venueId: 'venue_6',
+        venueName: 'SMS Stadium Complex',
+        startDate: '2026-09-15',
+        endDate: '2026-09-28',
+        registrationStart: '2026-08-01',
+        registrationEnd: '2026-09-10',
+        maxParticipants: 16,
+        currentRegisteredTeams: 12,
+        entryFee: 7500,
+        entryFeeInPaise: 750000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+        prizePoolText: '₹3,50,000 Cash Prize + Trophy',
+        rulesSummary: 'BCCI T20 Playing Conditions, White Leather Ball.',
+        organizer: organizer,
+        isOfficialVerified: true,
+        announcements: [],
+        createdAt: DateTime(2026, 8, 1),
+        updatedAt: DateTime.now(),
+      ),
+      Tournament(
+        id: 'tourn_7',
+        organizerId: 'org_1',
+        name: 'Jaipur Badminton Open Championship 2026',
+        description: 'Open singles and doubles badminton championship.',
+        sportId: 'badminton',
+        sportName: 'Badminton',
+        level: TournamentLevel.district,
+        format: CompetitionFormat.knockout,
+        participantType: ParticipantType.individual,
+        location: 'Sawai Mansingh Badminton Indoor Hall',
+        city: 'Jaipur',
+        state: 'Rajasthan',
+        country: 'India',
+        latitude: 26.8920,
+        longitude: 75.8050,
+        venueId: 'venue_7',
+        venueName: 'SMS Indoor Hall',
+        startDate: '2026-09-20',
+        endDate: '2026-09-22',
+        registrationStart: '2026-08-10',
+        registrationEnd: '2026-09-15',
+        maxParticipants: 32,
+        currentRegisteredTeams: 24,
+        entryFee: 1500,
+        entryFeeInPaise: 150000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800',
+        prizePoolText: '₹1,20,000 Cash & Yonex Gear',
+        rulesSummary: 'BWF 21-point 3-set scoring rules.',
+        organizer: organizer,
+        isOfficialVerified: true,
+        announcements: [],
+        createdAt: DateTime(2026, 8, 10),
+        updatedAt: DateTime.now(),
+      ),
+      Tournament(
+        id: 'tourn_8',
+        organizerId: 'org_1',
+        name: 'All India Pickleball Masters 2026',
+        description: 'National level Pickleball tournament for all categories.',
+        sportId: 'pickleball',
+        sportName: 'Pickleball',
+        level: TournamentLevel.national,
+        format: CompetitionFormat.knockout,
+        participantType: ParticipantType.individual,
+        location: 'Urban Sports Arena',
+        city: 'Jaipur',
+        state: 'Rajasthan',
+        country: 'India',
+        latitude: 26.8850,
+        longitude: 75.8010,
+        venueId: 'venue_8',
+        venueName: 'Urban Pickleball Arena',
+        startDate: '2026-10-01',
+        endDate: '2026-10-04',
+        registrationStart: '2026-08-15',
+        registrationEnd: '2026-09-25',
+        maxParticipants: 48,
+        currentRegisteredTeams: 36,
+        entryFee: 2000,
+        entryFeeInPaise: 200000,
+        currency: 'INR',
+        status: TournamentStatus.registrationOpen,
+        verificationStatus: TournamentVerificationStatus.verified,
+        coverImage:
+            'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800',
+        prizePoolText: '₹1,50,000 Cash & Trophies',
+        rulesSummary: 'USAPA official pickleball rules, 11-point sets.',
+        organizer: organizer,
+        isOfficialVerified: true,
+        announcements: [],
+        createdAt: DateTime(2026, 8, 15),
+        updatedAt: DateTime.now(),
+      ),
     ]);
 
-    // Demo Teams
+    // Mock Teams
     _teams.addAll([
       const SportsTeam(
         id: 'team_1',
-        name: 'Demo Warriors',
+        name: 'Jaipur Royals CC',
         logo: '🏏',
         sportId: 'cricket',
         sportName: 'Cricket',
@@ -182,30 +392,62 @@ class TournamentLocalDataSource {
         isVerified: true,
         players: [
           SportsPlayerProfile(
-            userId: 'user_101',
+            userId: 'usr_101',
             name: 'Rahul Sharma',
-            avatar: 'https://i.pravatar.cc/150?img=11',
+            avatar: '👤',
             sportId: 'cricket',
-            position: 'All-Rounder',
-            skillLevel: 'Advanced',
-            preferredHand: 'Right-hand bat / Right-arm fast',
-            experienceYears: 8,
+            position: 'Captain / All-Rounder',
+            skillLevel: 'State Level',
+            experienceYears: 6,
+            age: 26,
+            phone: '+91 98290 12345',
+            email: 'rahul.sharma@sports.org',
+            jerseyNumber: 18,
           ),
           SportsPlayerProfile(
-            userId: 'user_102',
-            name: 'Aman Verma',
-            avatar: 'https://i.pravatar.cc/150?img=33',
+            userId: 'usr_102',
+            name: 'Virat Meena',
+            avatar: '👤',
             sportId: 'cricket',
-            position: 'Wicket-Keeper Batsman',
+            position: 'Opening Batsman',
             skillLevel: 'Advanced',
-            preferredHand: 'Right-hand bat',
+            experienceYears: 4,
+            age: 23,
+            phone: '+91 98290 67890',
+            email: 'virat.m@sports.org',
+            jerseyNumber: 7,
+          ),
+          SportsPlayerProfile(
+            userId: 'usr_103',
+            name: 'Suresh Kumar',
+            avatar: '👤',
+            sportId: 'cricket',
+            position: 'Fast Bowler',
+            skillLevel: 'Advanced',
             experienceYears: 5,
+            age: 25,
+            phone: '+91 98290 11223',
+            email: 'suresh.k@sports.org',
+            jerseyNumber: 99,
+          ),
+          SportsPlayerProfile(
+            userId: 'usr_104',
+            name: 'Anish Verma',
+            avatar: '👤',
+            sportId: 'cricket',
+            position: 'Wicket Keeper',
+            skillLevel: 'Intermediate',
+            experienceYears: 3,
+            age: 21,
+            phone: '+91 98290 44556',
+            email: 'anish.v@sports.org',
+            jerseyNumber: 1,
           ),
         ],
       ),
       const SportsTeam(
         id: 'team_2',
-        name: 'Demo Strikers',
+        name: 'Pink City Strikers',
         logo: '⚡',
         sportId: 'cricket',
         sportName: 'Cricket',
@@ -217,67 +459,76 @@ class TournamentLocalDataSource {
         isVerified: true,
         players: [
           SportsPlayerProfile(
-            userId: 'user_103',
+            userId: 'usr_201',
             name: 'Karan Patel',
-            avatar: 'https://i.pravatar.cc/150?img=12',
+            avatar: '👤',
             sportId: 'cricket',
-            position: 'Opening Batsman',
-            skillLevel: 'Intermediate',
-            preferredHand: 'Left-hand bat',
-            experienceYears: 6,
+            position: 'Captain / Right-Arm Off-Spinner',
+            skillLevel: 'State Level',
+            experienceYears: 7,
+            age: 28,
+            phone: '+91 94140 98765',
+            email: 'karan.patel@sports.org',
+            jerseyNumber: 45,
+          ),
+          SportsPlayerProfile(
+            userId: 'usr_202',
+            name: 'Manish Rawat',
+            avatar: '👤',
+            sportId: 'cricket',
+            position: 'Middle Order Batter',
+            skillLevel: 'Advanced',
+            experienceYears: 4,
+            age: 24,
+            phone: '+91 94140 54321',
+            email: 'manish.r@sports.org',
+            jerseyNumber: 12,
+          ),
+          SportsPlayerProfile(
+            userId: 'usr_203',
+            name: 'Praveen Shekhawat',
+            avatar: '👤',
+            sportId: 'cricket',
+            position: 'Left-Arm Medium Pacer',
+            skillLevel: 'Advanced',
+            experienceYears: 5,
+            age: 26,
+            phone: '+91 94140 11223',
+            email: 'praveen.s@sports.org',
+            jerseyNumber: 23,
           ),
         ],
       ),
     ]);
 
-    // Demo Standings
-    _standings['tourn_1'] = [
-      const TournamentStanding(
-        id: 'st_1',
-        tournamentId: 'tourn_1',
-        teamId: 'team_1',
-        teamName: 'Demo Warriors',
-        teamLogo: '🏏',
-        played: 3,
-        won: 3,
-        lost: 0,
-        drawn: 0,
-        points: 6,
-        scoreDifference: 45,
-        netRunRate: 1.45,
+    // Mock Reschedule Requests
+    _rescheduleRequests.add(
+      const RescheduleRequest(
+        id: 'rr_1',
+        matchId: 'match_101',
+        oldTime: '2026-08-27 10:00 AM',
+        newTime: '2026-08-27 02:00 PM',
+        reason: 'Heavy monsoon morning rain forecast',
+        requestedBy: 'Captain Rahul Sharma',
+        status: 'pending',
       ),
-      const TournamentStanding(
-        id: 'st_2',
-        tournamentId: 'tourn_1',
-        teamId: 'team_2',
-        teamName: 'Demo Strikers',
-        teamLogo: '⚡',
-        played: 3,
-        won: 2,
-        lost: 1,
-        drawn: 0,
-        points: 4,
-        scoreDifference: 12,
-        netRunRate: 0.32,
-      ),
-      const TournamentStanding(
-        id: 'st_3',
-        tournamentId: 'tourn_1',
-        teamId: 'team_3',
-        teamName: 'Jaipur Super Kings',
-        teamLogo: '🦁',
-        played: 3,
-        won: 1,
-        lost: 2,
-        drawn: 0,
-        points: 2,
-        scoreDifference: -15,
-        netRunRate: -0.42,
-      ),
-    ];
+    );
   }
 
-  List<Tournament> getTournaments() => List.unmodifiable(_tournaments);
+  List<Tournament> getTournaments({
+    TournamentLevel? level,
+    ParticipantType? participantType,
+  }) {
+    var result = List<Tournament>.from(_tournaments);
+    if (level != null) {
+      result = result.where((t) => t.level == level).toList();
+    }
+    if (participantType != null) {
+      result =
+          result.where((t) => t.participantType == participantType).toList();
+    }
+    return result;
+  }
 
   Tournament? getTournamentById(String id) {
     try {
@@ -287,13 +538,190 @@ class TournamentLocalDataSource {
     }
   }
 
-  List<TournamentStanding> getTournamentStandings(String tournamentId) {
-    return _standings[tournamentId] ?? [];
+  Tournament createTournament(Tournament tournament) {
+    _tournaments.insert(0, tournament);
+    return tournament;
   }
 
-  List<SportsTeam> getTournamentTeams(String tournamentId) {
-    return _teams;
+  List<TournamentStanding> getTournamentStandings(String tournamentId) {
+    return _standings[tournamentId] ??
+        [
+          const TournamentStanding(
+            id: 'st_1',
+            tournamentId: 'tourn_1',
+            teamId: 'team_1',
+            teamName: 'Jaipur Royals CC',
+            teamLogo: '🏏',
+            played: 3,
+            won: 3,
+            lost: 0,
+            drawn: 0,
+            points: 6,
+            scoreDifference: 45,
+            netRunRate: 1.45,
+          ),
+          const TournamentStanding(
+            id: 'st_2',
+            tournamentId: 'tourn_1',
+            teamId: 'team_2',
+            teamName: 'Pink City Strikers',
+            teamLogo: '⚡',
+            played: 3,
+            won: 2,
+            lost: 1,
+            drawn: 0,
+            points: 4,
+            scoreDifference: 12,
+            netRunRate: 0.32,
+          ),
+        ];
   }
+
+  PointsTable getPointsTable(String tournamentId) {
+    return PointsTable(
+      tournamentId: tournamentId,
+      groupName: 'Group A',
+      entries: const [
+        PointsTableEntry(
+          rank: 1,
+          participantId: 'team_1',
+          participantName: 'Jaipur Royals CC',
+          participantLogo: '🏏',
+          played: 3,
+          won: 3,
+          lost: 0,
+          drawn: 0,
+          points: 6,
+          netRunRate: 1.45,
+          recentForm: 'W-W-W',
+        ),
+        PointsTableEntry(
+          rank: 2,
+          participantId: 'team_2',
+          participantName: 'Pink City Strikers',
+          participantLogo: '⚡',
+          played: 3,
+          won: 2,
+          lost: 1,
+          drawn: 0,
+          points: 4,
+          netRunRate: 0.32,
+          recentForm: 'W-L-W',
+        ),
+      ],
+    );
+  }
+
+  TournamentLeaderboard getLeaderboard(String tournamentId) {
+    return TournamentLeaderboard(
+      tournamentId: tournamentId,
+      topPlayers: const [
+        TournamentPlayerStat(
+          id: 'ps_1',
+          tournamentId: 'tourn_1',
+          playerId: 'user_101',
+          playerName: 'Rahul Sharma',
+          playerAvatar: 'https://i.pravatar.cc/150?img=11',
+          sportId: 'cricket',
+          matches: 3,
+          wins: 3,
+          losses: 0,
+          sportMetrics: {'runs': 185, 'wickets': 6},
+        ),
+        TournamentPlayerStat(
+          id: 'ps_2',
+          tournamentId: 'tourn_1',
+          playerId: 'user_103',
+          playerName: 'Karan Patel',
+          playerAvatar: 'https://i.pravatar.cc/150?img=12',
+          sportId: 'cricket',
+          matches: 3,
+          wins: 2,
+          losses: 1,
+          sportMetrics: {'runs': 142, 'wickets': 4},
+        ),
+      ],
+      topTeams: const [
+        TournamentTeamStat(
+          teamId: 'team_1',
+          teamName: 'Jaipur Royals CC',
+          teamLogo: '🏏',
+          matches: 3,
+          wins: 3,
+          draws: 0,
+          losses: 0,
+          points: 6,
+          sportMetrics: {'netRunRate': 1.45},
+        ),
+      ],
+    );
+  }
+
+  List<TournamentPlayerStat> getPlayerStats(String tournamentId) {
+    return getLeaderboard(tournamentId).topPlayers;
+  }
+
+  List<RescheduleRequest> getRescheduleRequests(String tournamentId) {
+    return List.unmodifiable(_rescheduleRequests);
+  }
+
+  RescheduleRequest submitRescheduleRequest(RescheduleRequest request) {
+    _rescheduleRequests.add(request);
+    return request;
+  }
+
+  bool approveRescheduleRequest(String requestId) {
+    final idx = _rescheduleRequests.indexWhere((r) => r.id == requestId);
+    if (idx != -1) {
+      final old = _rescheduleRequests[idx];
+      _rescheduleRequests[idx] = RescheduleRequest(
+        id: old.id,
+        matchId: old.matchId,
+        oldTime: old.oldTime,
+        newTime: old.newTime,
+        reason: old.reason,
+        requestedBy: old.requestedBy,
+        status: 'approved',
+      );
+      return true;
+    }
+    return false;
+  }
+
+  MatchScore updateMatchLiveScore({
+    required String matchId,
+    required String sportId,
+    required String homeScoreText,
+    required String awayScoreText,
+    String statusText = 'Match Live',
+    int homePoints = 0,
+    int awayPoints = 0,
+  }) {
+    final score = MatchScore(
+      matchId: matchId,
+      sportId: sportId,
+      homeScoreText: homeScoreText,
+      awayScoreText: awayScoreText,
+      currentStatusText: statusText,
+      homePoints: homePoints,
+      awayPoints: awayPoints,
+      lastUpdated: DateTime.now(),
+    );
+    _scores[matchId] = score;
+    return score;
+  }
+
+  MatchOfficialAssignment assignMatchOfficial(
+      MatchOfficialAssignment assignment) {
+    _officialAssignments.add(assignment);
+    return assignment;
+  }
+
+  List<MatchOfficialAssignment> getMatchOfficialsForMatch(String matchId) {
+    return _officialAssignments.where((a) => a.matchId == matchId).toList();
+  }
+
+  List<SportsTeam> getTournamentTeams(String tournamentId) => _teams;
 
   SportsTeam? getTeamById(String teamId) {
     try {
@@ -320,6 +748,14 @@ class TournamentLocalDataSource {
     required int totalAmountInPaise,
   }) {
     final tourn = getTournamentById(tournamentId);
+
+    // Waitlist check if capacity reached
+    final isCapacityFull =
+        (tourn?.currentRegisteredTeams ?? 0) >= (tourn?.maxParticipants ?? 16);
+    final regStatus = isCapacityFull
+        ? RegistrationStatus.pending // waitlisted
+        : RegistrationStatus.approved;
+
     final reg = TournamentRegistration(
       id: 'REG-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}',
       tournamentId: tournamentId,
@@ -328,7 +764,7 @@ class TournamentLocalDataSource {
       teamId: teamId,
       teamName: teamId != null ? getTeamById(teamId)?.name : null,
       registrationType: registrationType,
-      status: RegistrationStatus.approved,
+      status: regStatus,
       paymentId: paymentId,
       amountInPaise: amountInPaise,
       platformFeeInPaise: platformFeeInPaise,
@@ -362,7 +798,7 @@ class TournamentLocalDataSource {
     return _followedTournamentIds.toList();
   }
 
-  // Phase 21 Methods
+  // Legacy compatibility methods
   List<TeamInvitation> getTeamInvitations(String playerId) {
     return _invitations.where((i) => i.playerId == playerId).toList();
   }
@@ -399,6 +835,7 @@ class TournamentLocalDataSource {
       sportId: sportId,
       homeScoreText: homeScore,
       awayScoreText: awayScore,
+      lastUpdated: DateTime.now(),
     );
     _scores[matchId] = score;
     return score;

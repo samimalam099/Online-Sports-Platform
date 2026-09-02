@@ -10,6 +10,7 @@ class RoleSwitcherDialog extends ConsumerWidget {
 
   static Future<void> show(BuildContext context) {
     return showModalBottomSheet(
+      isScrollControlled: true,
       context: context,
       backgroundColor: Theme.of(context).cardTheme.color,
       shape: const RoundedRectangleBorder(
@@ -27,78 +28,82 @@ class RoleSwitcherDialog extends ConsumerWidget {
 
     if (user == null) return const SizedBox.shrink();
 
-    return Padding(
-      padding: AppSpacing.insetAllLg,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Switch Active Role',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+    return SingleChildScrollView(
+      child: Padding(
+        padding: AppSpacing.insetAllLg,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Switch Active Role',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-          AppSpacing.gapSm,
-          Text(
-            'Your account has ${user.roles.length} roles assigned. Switch active context:',
-            style: theme.textTheme.bodyMedium,
-          ),
-          AppSpacing.gapMd,
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: user.roles.length,
-            separatorBuilder: (_, __) => AppSpacing.gapSm,
-            itemBuilder: (context, index) {
-              final role = user.roles[index];
-              final isCurrent = role == activeRole;
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            AppSpacing.gapSm,
+            Text(
+              'Your account has ${user.roles.length} roles assigned. Switch active context:',
+              style: theme.textTheme.bodyMedium,
+            ),
+            AppSpacing.gapMd,
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: user.roles.length,
+              separatorBuilder: (_, __) => AppSpacing.gapSm,
+              itemBuilder: (context, index) {
+                final role = user.roles[index];
+                final isCurrent = role == activeRole;
 
-              return ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                    color: isCurrent ? AppColors.primary : AppColors.darkBorder,
-                    width: isCurrent ? 2 : 1,
+                return ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color:
+                          isCurrent ? AppColors.primary : AppColors.darkBorder,
+                      width: isCurrent ? 2 : 1,
+                    ),
                   ),
-                ),
-                tileColor: isCurrent ? AppColors.primary.withAlpha(20) : null,
-                leading: Icon(
-                  isCurrent
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color:
-                      isCurrent ? AppColors.primary : AppColors.darkTextMuted,
-                ),
-                title: Text(
-                  role.displayName,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                    color: isCurrent ? AppColors.primary : null,
+                  tileColor: isCurrent ? AppColors.primary.withAlpha(20) : null,
+                  leading: Icon(
+                    isCurrent
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color:
+                        isCurrent ? AppColors.primary : AppColors.darkTextMuted,
                   ),
-                ),
-                subtitle: Text(role.description,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                onTap: () {
-                  ref
-                      .read(authNotifierProvider.notifier)
-                      .switchActiveRole(role);
-                  Navigator.of(context).pop();
-                },
-              );
-            },
-          ),
-          AppSpacing.gapMd,
-        ],
+                  title: Text(
+                    role.displayName,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight:
+                          isCurrent ? FontWeight.bold : FontWeight.normal,
+                      color: isCurrent ? AppColors.primary : null,
+                    ),
+                  ),
+                  subtitle: Text(role.description,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: () {
+                    ref
+                        .read(authNotifierProvider.notifier)
+                        .switchActiveRole(role);
+                    Navigator.of(context).pop();
+                  },
+                );
+              },
+            ),
+            AppSpacing.gapMd,
+          ],
+        ),
       ),
     );
   }

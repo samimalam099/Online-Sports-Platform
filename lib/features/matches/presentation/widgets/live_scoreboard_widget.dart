@@ -53,73 +53,89 @@ class LiveScoreboardWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               // Team A
-              Column(
-                children: [
-                  Text(match.teamALogo, style: const TextStyle(fontSize: 36)),
-                  AppSpacing.gapXs,
-                  Text(
-                    match.teamAName,
-                    style: AppTypography.h2,
-                  ),
-                  if (score != null) ...[
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(match.teamALogo, style: const TextStyle(fontSize: 36)),
                     AppSpacing.gapXs,
                     Text(
-                      score.homeSummary,
-                      style: AppTypography.h1.copyWith(
-                        color: AppColors.primary,
-                      ),
+                      match.teamAName,
+                      style: AppTypography.h2,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                ],
-              ),
-
-              // VS / Center Text
-              Column(
-                children: [
-                  Text(
-                    'VS',
-                    style: AppTypography.caption,
-                  ),
-                  if (score != null && score.matchStatusSummary.isNotEmpty) ...[
-                    AppSpacing.gapXs,
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardTheme.color,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        score.matchStatusSummary,
-                        style: AppTypography.caption.copyWith(
-                          fontWeight: FontWeight.bold,
+                    if (score != null) ...[
+                      AppSpacing.gapXs,
+                      Text(
+                        score.homeSummary,
+                        style: AppTypography.h1.copyWith(
+                          color: AppColors.primary,
                         ),
                         textAlign: TextAlign.center,
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
+              ),
+
+              // VS / Center Text
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                child: Column(
+                  children: [
+                    Text(
+                      'VS',
+                      style: AppTypography.caption,
+                    ),
+                    if (score != null &&
+                        score.matchStatusSummary.isNotEmpty) ...[
+                      AppSpacing.gapXs,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardTheme.color,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          score.matchStatusSummary,
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
 
               // Team B
-              Column(
-                children: [
-                  Text(match.teamBLogo, style: const TextStyle(fontSize: 36)),
-                  AppSpacing.gapXs,
-                  Text(
-                    match.teamBName,
-                    style: AppTypography.h2,
-                  ),
-                  if (score != null) ...[
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(match.teamBLogo, style: const TextStyle(fontSize: 36)),
                     AppSpacing.gapXs,
                     Text(
-                      score.awaySummary,
-                      style: AppTypography.h1.copyWith(
-                        color: AppColors.primary,
-                      ),
+                      match.teamBName,
+                      style: AppTypography.h2,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    if (score != null) ...[
+                      AppSpacing.gapXs,
+                      Text(
+                        score.awaySummary,
+                        style: AppTypography.h1.copyWith(
+                          color: AppColors.primary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
           ),

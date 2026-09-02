@@ -17,10 +17,13 @@ final academyRepositoryProvider = Provider<AcademyRepository>((ref) {
 
 final academySearchQueryProvider = StateProvider<String>((ref) => '');
 
+final academySelectedSportsProvider =
+    StateProvider<Set<String>>((ref) => {'all'});
+
 final academySportFilterProvider = StateProvider<String>((ref) => 'all');
 
-final academySortOptionProvider =
-    StateProvider<AcademySortOption>((ref) => AcademySortOption.recommended);
+final academySortOptionsProvider = StateProvider<Set<AcademySortOption>>(
+    (ref) => {AcademySortOption.recommended});
 
 final academyVerifiedOnlyFilterProvider = StateProvider<bool>((ref) => false);
 
@@ -33,23 +36,28 @@ final filteredAcademiesProvider =
   final repo = ref.watch(academyRepositoryProvider);
   final locationAsync = ref.watch(locationProvider);
   final query = ref.watch(academySearchQueryProvider);
-  final sport = ref.watch(academySportFilterProvider);
-  final sortOption = ref.watch(academySortOptionProvider);
+  final selectedSports = ref.watch(academySelectedSportsProvider);
+  final singleSport = ref.watch(academySportFilterProvider);
+  final sortOptions = ref.watch(academySortOptionsProvider);
   final verifiedOnly = ref.watch(academyVerifiedOnlyFilterProvider);
   final minRating = ref.watch(academyMinRatingFilterProvider);
   final priceRange = ref.watch(academyPriceRangeFilterProvider);
 
   final loc = locationAsync.valueOrNull;
 
+  final sportsList = selectedSports.contains('all') || selectedSports.isEmpty
+      ? (singleSport == 'all' ? null : [singleSport])
+      : selectedSports.toList();
+
   final result = await repo.getAcademies(
     userLat: loc?.latitude ?? 26.9124,
     userLng: loc?.longitude ?? 75.7873,
     searchQuery: query,
-    sport: sport == 'all' ? null : sport,
+    sports: sportsList,
     verifiedOnly: verifiedOnly,
     minRating: minRating,
     priceRange: priceRange,
-    sortOption: sortOption,
+    sortOptions: sortOptions,
   );
 
   return result.fold(

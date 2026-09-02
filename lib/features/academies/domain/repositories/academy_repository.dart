@@ -8,11 +8,13 @@ abstract class AcademyRepository {
     double? userLng,
     double radiusKm = 50,
     String? sport,
+    List<String>? sports,
     String? searchQuery,
     bool? verifiedOnly,
     double? minRating,
     String? priceRange,
-    AcademySortOption sortOption = AcademySortOption.recommended,
+    AcademySortOption? sortOption,
+    Set<AcademySortOption> sortOptions = const {AcademySortOption.recommended},
   });
 
   Future<Result<AcademyEntity?>> getAcademyById(String id);

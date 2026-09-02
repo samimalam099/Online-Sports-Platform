@@ -1,412 +1,564 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/utils/admission_price_calculator.dart';
-import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_error_view.dart';
-import '../../../../core/widgets/app_loading.dart';
-import '../../../auth/presentation/providers/auth_notifier.dart';
-import '../../domain/entities/academy_batch.dart';
-import '../../domain/entities/academy_membership.dart';
-import '../../domain/entities/pricing_plan.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/app_month_strip.dart';
 import '../providers/academy_providers.dart';
-import '../providers/booking_providers.dart';
-import '../widgets/admission_summary_card.dart';
-import '../widgets/digital_membership_card.dart';
+import '../providers/academy_system_providers.dart';
 
 class JoinAcademyPage extends ConsumerStatefulWidget {
   final String academyId;
+  final String? initialPlanId;
 
-  const JoinAcademyPage({super.key, required this.academyId});
+  const JoinAcademyPage({
+    super.key,
+    required this.academyId,
+    this.initialPlanId,
+  });
 
   @override
   ConsumerState<JoinAcademyPage> createState() => _JoinAcademyPageState();
 }
 
 class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
-  int _currentStep =
-      0; // 0: Batch & Plan, 1: Summary & Confirm, 2: Payment, 3: Success Result
-  AcademyBatch? _selectedBatch;
-  AcademyPricingPlan? _selectedPlan;
-  AcademyMembership? _createdMembership;
-  bool _isProcessingPayment = false;
+  final Set<String> _selectedSports = {'badminton'};
+  Set<String> _selectedMonths = {'2026-09'};
+  String _selectedBatchId = 'batch_101';
+  String _selectedPlanId = 'plan_101_monthly';
+  String _paymentMethod = 'UPI';
+  bool _isLoading = false;
+
+  final List<Map<String, dynamic>> _mockBatches = [
+    {
+      'id': 'batch_101',
+      'time': '06:00 AM',
+      'label': 'Morning Junior',
+      'status': 'available',
+      'price': 2500,
+    },
+    {
+      'id': 'batch_102',
+      'time': '07:00 AM',
+      'label': 'Morning Pro',
+      'status': 'available',
+      'price': 2500,
+    },
+    {
+      'id': 'batch_103',
+      'time': '08:00 AM',
+      'label': 'Morning Elite',
+      'status': 'available',
+      'price': 2500,
+    },
+    {
+      'id': 'batch_104',
+      'time': '04:00 PM',
+      'label': 'Evening Beginner',
+      'status': 'booked', // Closed / Full
+      'price': 2500,
+    },
+    {
+      'id': 'batch_105',
+      'time': '05:00 PM',
+      'label': 'Evening Advanced',
+      'status': 'available',
+      'price': 2500,
+    },
+    {
+      'id': 'batch_106',
+      'time': '06:00 PM',
+      'label': 'Night League',
+      'status': 'available',
+      'price': 2500,
+    },
+  ];
+
+  static const List<String> _sportsList = [
+    'Cricket',
+    'Football',
+    'Badminton',
+    'Tennis',
+    'Basketball',
+    'Volleyball',
+    'Table Tennis',
+    'Athletics',
+    'Chess',
+    'Combat Sports',
+    'Swimming',
+    'Squash',
+    'Golf',
+    'Hockey',
+    'Skating',
+    'Kabaddi',
+    'Archery',
+    'Shooting',
+    'Martial Arts',
+    'Esports',
+  ];
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final academyAsync = ref.watch(academyDetailProvider(widget.academyId));
-    final user = ref.watch(currentUserProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Join Academy Admission'),
-      ),
-      body: SafeArea(
-        child: academyAsync.when(
-          data: (academy) {
-            if (academy == null) {
-              return const AppErrorView(message: 'Academy details not found.');
-            }
-
-            _selectedBatch ??=
-                academy.batches.isNotEmpty ? academy.batches.first : null;
-            _selectedPlan ??= academy.pricingPlans.isNotEmpty
-                ? academy.pricingPlans.first
-                : null;
-
-            return SingleChildScrollView(
-              padding: AppSpacing.insetAllMd,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Step Indicator Header
-                  Row(
-                    children: [
-                      _buildStepIndicator(0, 'Batch & Plan'),
-                      const Expanded(child: Divider()),
-                      _buildStepIndicator(1, 'Review'),
-                      const Expanded(child: Divider()),
-                      _buildStepIndicator(2, 'Payment'),
-                    ],
-                  ),
-                  AppSpacing.gapLg,
-
-                  // STEP 0: Batch & Plan Selection
-                  if (_currentStep == 0) ...[
-                    Text('Select Batch & Timing',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold)),
-                    AppSpacing.gapSm,
-                    Column(
-                      children: academy.batches.map((b) {
-                        final isSelected = _selectedBatch?.id == b.id;
-                        return AppCard(
-                          onTap: () => setState(() => _selectedBatch = b),
-                          backgroundColor: isSelected
-                              ? AppColors.primary.withAlpha(25)
-                              : null,
-                          child: Row(
-                            children: [
-                              Radio<String>(
-                                value: b.id,
-                                groupValue: _selectedBatch?.id,
-                                onChanged: (_) =>
-                                    setState(() => _selectedBatch = b),
-                                activeColor: AppColors.primary,
-                              ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(b.name,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold)),
-                                    Text(
-                                        '${b.days.join(" / ")} • ${b.startTime} - ${b.endTime}',
-                                        style: theme.textTheme.bodySmall),
-                                    Text(
-                                        '${b.availableSeats}/${b.capacity} seats available',
-                                        style: const TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.primary)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    AppSpacing.gapLg,
-                    Text('Select Membership Plan',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold)),
-                    AppSpacing.gapSm,
-                    Column(
-                      children: academy.pricingPlans.map((p) {
-                        final isSelected = _selectedPlan?.id == p.id;
-                        return AppCard(
-                          onTap: () => setState(() => _selectedPlan = p),
-                          backgroundColor: isSelected
-                              ? AppColors.primary.withAlpha(25)
-                              : null,
-                          child: Row(
-                            children: [
-                              Radio<String>(
-                                value: p.id,
-                                groupValue: _selectedPlan?.id,
-                                onChanged: (_) =>
-                                    setState(() => _selectedPlan = p),
-                                activeColor: AppColors.primary,
-                              ),
-                              Expanded(
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(p.name,
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold)),
-                                        Text(p.duration,
-                                            style: theme.textTheme.bodySmall),
-                                      ],
-                                    ),
-                                    Text('₹${p.price.toInt()}',
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
-                                            color: AppColors.primary)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    AppSpacing.gapLg,
-                    AppButton(
-                      text: 'Continue to Summary',
-                      onPressed:
-                          (_selectedBatch != null && _selectedPlan != null)
-                              ? () => setState(() => _currentStep = 1)
-                              : null,
-                    ),
-                  ]
-
-                  // STEP 1: Admission Summary & Player Details Confirmation
-                  else if (_currentStep == 1) ...[
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Player Profile Information',
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold)),
-                          AppSpacing.gapSm,
-                          Text('Name: ${user?.name ?? "Player Name"}',
-                              style: theme.textTheme.bodyMedium),
-                          Text('Phone: ${user?.phone ?? "+91 9876543210"}',
-                              style: theme.textTheme.bodyMedium),
-                          Text('Selected Sport: ${academy.sports.first}',
-                              style: theme.textTheme.bodyMedium),
-                          Text('Selected Batch: ${_selectedBatch?.name}',
-                              style: theme.textTheme.bodyMedium),
-                        ],
-                      ),
-                    ),
-                    AppSpacing.gapLg,
-
-                    // Summary Fee Breakdown Card
-                    AdmissionSummaryCard(
-                      basePaise: AdmissionPriceCalculator.rupeesToPaise(
-                          _selectedPlan?.price ?? 2000),
-                      platformFeePaise: AdmissionPriceCalculator.rupeesToPaise(
-                          (_selectedPlan?.price ?? 2000) * 0.02),
-                      taxPaise: AdmissionPriceCalculator.rupeesToPaise(
-                          (_selectedPlan?.price ?? 2000) * 1.02 * 0.18),
-                      totalPaise: AdmissionPriceCalculator.rupeesToPaise(
-                          (_selectedPlan?.price ?? 2000) * 1.02 * 1.18),
-                    ),
-                    AppSpacing.gapLg,
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppButton(
-                            text: 'Back',
-                            variant: AppButtonVariant.outlined,
-                            onPressed: () => setState(() => _currentStep = 0),
-                          ),
-                        ),
-                        AppSpacing.gapMd,
-                        Expanded(
-                          child: AppButton(
-                            text: 'Proceed to Payment',
-                            onPressed: () => _startPayment(academy.name),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ]
-
-                  // STEP 2: Mock Payment Processing
-                  else if (_currentStep == 2) ...[
-                    if (_isProcessingPayment)
-                      const Column(
-                        children: [
-                          AppLoading(
-                              message:
-                                  'Verifying payment with backend gateway...'),
-                          AppSpacing.gapMd,
-                          Text('Idempotency key verified. Reserving seat...'),
-                        ],
-                      )
-                    else
-                      Column(
-                        children: [
-                          const Icon(Icons.payment_rounded,
-                              size: 64, color: AppColors.primary),
-                          AppSpacing.gapMd,
-                          Text('Payment Initiated',
-                              style: theme.textTheme.titleLarge),
-                          AppSpacing.gapSm,
-                          const Text(
-                              'Click button below to simulate successful payment order.'),
-                          AppSpacing.gapLg,
-                          AppButton(
-                            text: 'Simulate Successful Payment',
-                            onPressed: () =>
-                                _simulatePaymentSuccess(academy.name),
-                          ),
-                        ],
-                      ),
-                  ]
-
-                  // STEP 3: Digital Membership Result Screen
-                  else if (_currentStep == 3 && _createdMembership != null) ...[
-                    const Center(
-                      child: Column(
-                        children: [
-                          Icon(Icons.check_circle_rounded,
-                              size: 64, color: AppColors.success),
-                          AppSpacing.gapSm,
-                          Text(
-                            'Admission Confirmed!',
-                            style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.success),
-                          ),
-                          Text('Welcome to your new sports academy family.'),
-                        ],
-                      ),
-                    ),
-                    AppSpacing.gapLg,
-
-                    // Digital Membership Badge Widget
-                    DigitalMembershipCard(membership: _createdMembership!),
-                    AppSpacing.gapLg,
-
-                    AppButton(
-                      text: 'Go to My Academies',
-                      onPressed: () {
-                        context.go('/my-academies');
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
-          loading: () =>
-              const AppLoading(message: 'Loading admission options...'),
-          error: (err, _) => AppErrorView(message: err.toString()),
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    if (widget.initialPlanId != null) {
+      _selectedPlanId = widget.initialPlanId!;
+    }
   }
 
-  Widget _buildStepIndicator(int step, String label) {
-    final isActive = _currentStep >= step;
+  Future<void> _handleJoin() async {
+    setState(() => _isLoading = true);
+    try {
+      final repo = ref.read(academyMembershipRepoProvider);
+      final res = await repo.joinAcademy(
+        userId: 'usr_101',
+        academyId: widget.academyId,
+        sportId: _selectedSports.first,
+        batchId: _selectedBatchId,
+        planId: _selectedPlanId,
+        paymentMethod: _paymentMethod,
+      );
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      if (res.isSuccess && res.dataOrNull != null) {
+        context.push('/academies/membership/success?id=${res.dataOrNull!.id}');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content:
+                  Text(res.failureOrNull?.message ?? 'Failed to join academy')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: ${e.toString()}')),
+      );
+    }
+  }
+
+  Widget _buildLegendItem(Color color, String label) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        CircleAvatar(
-          radius: 12,
-          backgroundColor: isActive ? AppColors.primary : AppColors.darkBorder,
-          child: Text(
-            '${step + 1}',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: isActive ? AppColors.darkBackground : Colors.white,
-            ),
-          ),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        AppSpacing.gapXs,
+        const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-          ),
+          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
         ),
       ],
     );
   }
 
-  void _startPayment(String academyName) async {
-    setState(() {
-      _currentStep = 2;
-      _isProcessingPayment = true;
-    });
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final academyAsync = ref.watch(academyDetailProvider(widget.academyId));
 
-    await Future.delayed(const Duration(milliseconds: 1000));
-    _simulatePaymentSuccess(academyName);
-  }
+    final monthsCount = _selectedMonths.isEmpty ? 1 : _selectedMonths.length;
+    const baseMonthlyFee = 2500;
+    final grossTotal = baseMonthlyFee * monthsCount;
+    final discountPercent = monthsCount >= 6
+        ? 15
+        : monthsCount >= 3
+            ? 10
+            : 0;
+    final discountAmount = (grossTotal * discountPercent / 100).toInt();
+    final netTotal = grossTotal - discountAmount;
 
-  void _simulatePaymentSuccess(String academyName) async {
-    setState(() => _isProcessingPayment = true);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Academy Membership Enrollment'),
+      ),
+      body: SingleChildScrollView(
+        padding: AppSpacing.insetAllMd,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Academy Profile Summary Header
+            academyAsync.when(
+              data: (academy) {
+                if (academy == null) return const SizedBox.shrink();
+                return Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: theme.cardTheme.color,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                        color: AppColors.primary.withAlpha(40), width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(20),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.school_rounded,
+                            color: AppColors.primary, size: 28),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    academy.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.h3.copyWith(
+                                        fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                                if (academy.isVerified) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.verified_rounded,
+                                      color: Color(0xFF16A34A), size: 18),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${academy.address}, ${academy.city} • ⭐ ${academy.rating} (${academy.reviewCount} reviews)',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall
+                                  .copyWith(color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+            ),
+            const SizedBox(height: 20),
 
-    final admissionRepo = ref.read(academyAdmissionRepositoryProvider);
-    final paymentRepo = ref.read(paymentRepositoryProvider);
+            // Step 1: Select Sport (Horizontal Scrollable Sports Navigation Bar)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Step 1: Select Sport',
+                    style: AppTypography.h3
+                        .copyWith(fontWeight: FontWeight.bold)),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(20),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${_selectedSports.length} Selected',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 42,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _sportsList.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final sport = _sportsList[index];
+                  final sportKey = sport.toLowerCase();
+                  final isSelected = _selectedSports.contains(sportKey);
+                  return FilterChip(
+                    showCheckmark: isSelected,
+                    label: Text(sport),
+                    selected: isSelected,
+                    selectedColor: AppColors.primary,
+                    backgroundColor: theme.cardTheme.color,
+                    labelStyle: TextStyle(
+                      color: isSelected ? Colors.white : null,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.normal,
+                    ),
+                    onSelected: (val) {
+                      setState(() {
+                        if (val) {
+                          _selectedSports.add(sportKey);
+                        } else {
+                          if (_selectedSports.length > 1) {
+                            _selectedSports.remove(sportKey);
+                          }
+                        }
+                      });
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 22),
 
-    // 1. Create Draft
-    final draftResult = await admissionRepo.createAdmissionDraft(
-      academyId: widget.academyId,
-      academyName: academyName,
-      sportName: _selectedBatch?.sportName ?? 'Cricket',
-      batchId: _selectedBatch?.id ?? 'b1',
-      batchName: _selectedBatch?.name ?? 'Beginner Batch',
-      planId: _selectedPlan?.id ?? 'p1',
-      planName: _selectedPlan?.name ?? 'Monthly',
-      basePriceInRupees: _selectedPlan?.price ?? 2000,
+            // Step 2: Select Month (1 Month to 1 Year Extended Enrollment)
+            AppMonthStrip(
+              selectedMonths: _selectedMonths,
+              onMonthsChanged: (months) {
+                setState(() => _selectedMonths = months);
+              },
+            ),
+            const SizedBox(height: 22),
+
+            // Step 3: Available Training Batches & Timings (Green / Blue / Red Cards Grid)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Step 3: Available Training Batches',
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold)),
+                      const Text(
+                        'Select preferred training time & batch schedule',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 11, color: AppColors.lightTextSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _buildLegendItem(const Color(0xFF2563EB), 'Selected'),
+                    _buildLegendItem(Colors.grey.shade400, 'Available'),
+                    _buildLegendItem(const Color(0xFFEF4444), 'Closed'),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                childAspectRatio: 2.0,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemCount: _mockBatches.length,
+              itemBuilder: (context, index) {
+                final batch = _mockBatches[index];
+                final isSelected = _selectedBatchId == batch['id'];
+                final isBooked = batch['status'] == 'booked';
+
+                Color bgColor;
+                Color borderColor;
+                Color textColor;
+                Color subTextColor;
+
+                if (isSelected) {
+                  bgColor = const Color(0xFF2563EB); // Electric Blue
+                  borderColor = const Color(0xFF2563EB);
+                  textColor = Colors.white;
+                  subTextColor = Colors.white.withAlpha(220);
+                } else if (!isBooked) {
+                  bgColor = theme.cardTheme.color ?? Colors.white;
+                  borderColor = const Color(0xFF22C55E); // Green border
+                  textColor = isDark ? Colors.white : AppColors.textPrimary;
+                  subTextColor = AppColors.textSecondary;
+                } else {
+                  bgColor = const Color(0xFFEF4444); // Red fill
+                  borderColor = const Color(0xFFEF4444);
+                  textColor = Colors.white;
+                  subTextColor = Colors.white.withAlpha(220);
+                }
+
+                return InkWell(
+                  onTap: isBooked
+                      ? null
+                      : () {
+                          setState(() => _selectedBatchId = batch['id']);
+                        },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: bgColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: borderColor, width: 1.5),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          batch['time'],
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isBooked ? 'FULL' : '₹${batch['price']}/mo',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight:
+                                isBooked ? FontWeight.w900 : FontWeight.bold,
+                            color: subTextColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 22),
+
+            // Step 4: Payment Method
+            Text('Step 4: Select Payment Method',
+                style:
+                    AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(
+                    value: 'UPI',
+                    label: Text('UPI / GPay'),
+                    icon: Icon(Icons.qr_code_rounded)),
+                ButtonSegment(
+                    value: 'Card',
+                    label: Text('Card'),
+                    icon: Icon(Icons.credit_card_rounded)),
+                ButtonSegment(
+                    value: 'NetBanking',
+                    label: Text('NetBanking'),
+                    icon: Icon(Icons.account_balance_rounded)),
+              ],
+              selected: {_paymentMethod},
+              onSelectionChanged: (set) =>
+                  setState(() => _paymentMethod = set.first),
+            ),
+            const SizedBox(height: 22),
+
+            // Multi-Month Fee Summary Card
+            Container(
+              padding: AppSpacing.insetAllMd,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                    color: AppColors.primary.withAlpha(50), width: 1),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Monthly Tuition ($monthsCount Month(s))',
+                          style: const TextStyle(
+                              fontSize: 13, color: AppColors.textSecondary)),
+                      Text('₹$grossTotal',
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  if (discountAmount > 0) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                            'Multi-Month Discount ($discountPercent% Bundle OFF)',
+                            style: const TextStyle(
+                                fontSize: 12, color: Color(0xFF16A34A))),
+                        Text('-₹$discountAmount',
+                            style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF16A34A),
+                                fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Taxes & Registration',
+                          style: TextStyle(
+                              fontSize: 12, color: AppColors.textSecondary)),
+                      Text('Included',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF16A34A),
+                              fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  const Divider(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total Enrollment Amount',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.bold)),
+                      Text('₹$netTotal',
+                          style: AppTypography.h2.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            // Submit Button
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: _isLoading ? null : _handleJoin,
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        'PROCEED TO PAY & JOIN ($monthsCount Month(s) - ₹$netTotal)',
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-
-    if (draftResult.isSuccess) {
-      final booking = draftResult.dataOrNull!;
-
-      // 2. Create Payment Order
-      final orderResult = await paymentRepo.createPaymentOrder(
-        bookingId: booking.id,
-        amountInPaise: booking.totalAmountInPaise,
-        idempotencyKey: 'idemp_${booking.id}',
-      );
-
-      if (orderResult.isSuccess) {
-        final order = orderResult.dataOrNull!;
-
-        // 3. Verify Payment & Confirm Membership
-        await paymentRepo.verifyPayment(
-          orderId: order.orderId,
-          transactionId: 'txn_mock_${DateTime.now().millisecondsSinceEpoch}',
-        );
-
-        final memResult = await admissionRepo.confirmAdmission(
-          bookingId: booking.id,
-          paymentId: order.id,
-        );
-
-        if (memResult.isSuccess) {
-          ref.invalidate(myMembershipsProvider);
-          ref.invalidate(myBookingsProvider);
-          ref.invalidate(paymentHistoryProvider);
-
-          setState(() {
-            _createdMembership = memResult.dataOrNull;
-            _currentStep = 3;
-            _isProcessingPayment = false;
-          });
-        }
-      }
-    }
   }
 }
+

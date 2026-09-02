@@ -1,24 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/datasources/notification_local_data_source.dart';
-import '../../data/repositories/notification_repository_impl.dart';
-import '../../data/services/deep_link_service_impl.dart';
-import '../../data/services/mock_push_notification_service.dart';
-import '../../domain/entities/app_notification.dart';
-import '../../domain/entities/notification_enums.dart';
-import '../../domain/entities/notification_preference.dart';
-import '../../domain/repositories/notification_repository.dart';
-import '../../domain/services/deep_link_service.dart';
-import '../../domain/services/push_notification_service.dart';
+import 'package:sports_platform/features/notifications/data/datasources/notification_local_data_source.dart';
+import 'package:sports_platform/features/notifications/data/repositories/notification_repository_impl.dart';
+import 'package:sports_platform/features/notifications/data/services/deep_link_service_impl.dart';
+import 'package:sports_platform/features/notifications/data/services/mock_push_notification_service.dart';
+import 'package:sports_platform/features/notifications/data/services/mock_realtime_service.dart';
+import 'package:sports_platform/features/notifications/domain/entities/app_notification.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_enums.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_preference.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_template.dart';
+import 'package:sports_platform/features/notifications/domain/events/event_bus.dart';
+import 'package:sports_platform/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:sports_platform/features/notifications/domain/services/deep_link_service.dart';
+import 'package:sports_platform/features/notifications/domain/services/notification_processor.dart';
+import 'package:sports_platform/features/notifications/domain/services/push_notification_service.dart';
 
-// Infrastructure Providers
 final notificationLocalDataSourceProvider =
     Provider<NotificationLocalDataSource>((ref) {
   return NotificationLocalDataSource();
 });
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
-  final ds = ref.watch(notificationLocalDataSourceProvider);
-  return NotificationRepositoryImpl(ds);
+  final dataSource = ref.watch(notificationLocalDataSourceProvider);
+  return NotificationRepositoryImpl(dataSource);
 });
 
 final pushNotificationServiceProvider =
@@ -30,105 +33,68 @@ final deepLinkServiceProvider = Provider<DeepLinkService>((ref) {
   return DeepLinkServiceImpl();
 });
 
-// Unread Count Provider
-final unreadNotificationCountProvider = StreamProvider<int>((ref) async* {
-  final repo = ref.watch(notificationRepositoryProvider);
-  while (true) {
-    final count = await repo.getUnreadCount('current_user');
-    yield count;
-    await Future.delayed(const Duration(seconds: 2));
-  }
+final eventBusProvider = Provider<EventBus>((ref) {
+  return EventBus();
 });
 
-// Filtered Notification List Notifier
-class NotificationListNotifier
-    extends StateNotifier<AsyncValue<List<AppNotification>>> {
-  final NotificationRepository _repository;
-  final String _userId = 'current_user';
-  NotificationType? _currentType;
-
-  NotificationListNotifier(this._repository)
-      : super(const AsyncValue.loading()) {
-    loadNotifications();
-  }
-
-  Future<void> loadNotifications({NotificationType? type}) async {
-    try {
-      _currentType = type;
-      state = const AsyncValue.loading();
-      final items = await _repository.getNotifications(
-        userId: _userId,
-        type: _currentType,
-      );
-      state = AsyncValue.data(items);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<void> markRead(String notificationId) async {
-    await _repository.markRead(userId: _userId, notificationId: notificationId);
-    await loadNotifications(type: _currentType);
-  }
-
-  Future<void> markAllRead() async {
-    await _repository.markAllRead(_userId);
-    await loadNotifications(type: _currentType);
-  }
-
-  Future<void> archiveNotification(String notificationId) async {
-    await _repository.archiveNotification(
-      userId: _userId,
-      notificationId: notificationId,
-    );
-    await loadNotifications(type: _currentType);
-  }
-
-  Future<void> publishEvent(NotificationEvent event) async {
-    await _repository.publishNotificationEvent(event);
-    await loadNotifications(type: _currentType);
-  }
-}
-
-final notificationListProvider = StateNotifierProvider<NotificationListNotifier,
-    AsyncValue<List<AppNotification>>>((ref) {
-  final repo = ref.watch(notificationRepositoryProvider);
-  return NotificationListNotifier(repo);
+final mockRealtimeServiceProvider = Provider<MockRealtimeService>((ref) {
+  return MockRealtimeService();
 });
 
-// Notification Preferences Notifier
-class NotificationPreferencesNotifier
-    extends StateNotifier<AsyncValue<NotificationPreference>> {
-  final NotificationRepository _repository;
-  final String _userId = 'current_user';
+class DefaultChannelSender implements NotificationChannelSender {
+  final NotificationLocalDataSource _dataSource;
+  final MockRealtimeService _realtimeService;
 
-  NotificationPreferencesNotifier(this._repository)
-      : super(const AsyncValue.loading()) {
-    loadPreferences();
-  }
+  DefaultChannelSender(this._dataSource, this._realtimeService);
 
-  Future<void> loadPreferences() async {
-    try {
-      state = const AsyncValue.loading();
-      final prefs = await _repository.getPreferences(_userId);
-      state = AsyncValue.data(prefs);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<void> updatePreferences(NotificationPreference preference) async {
-    try {
-      final updated = await _repository.updatePreferences(preference);
-      state = AsyncValue.data(updated);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+  @override
+  Future<void> send({
+    required AppNotification notification,
+    required NotificationChannel channel,
+  }) async {
+    if (channel == NotificationChannel.inApp) {
+      _dataSource.addNotification(notification);
+    } else if (channel == NotificationChannel.realtime) {
+      _realtimeService.emitNotification(notification);
     }
   }
 }
 
-final notificationPreferencesProvider = StateNotifierProvider<
-    NotificationPreferencesNotifier, AsyncValue<NotificationPreference>>((ref) {
-  final repo = ref.watch(notificationRepositoryProvider);
-  return NotificationPreferencesNotifier(repo);
+final notificationProcessorProvider = Provider<NotificationProcessor>((ref) {
+  final eventBus = ref.watch(eventBusProvider);
+  final dataSource = ref.watch(notificationLocalDataSourceProvider);
+  final realtime = ref.watch(mockRealtimeServiceProvider);
+
+  return NotificationProcessor(
+    eventBus: eventBus,
+    preferenceProvider: (userId) => dataSource.getPreferences(userId),
+    templateProvider: (eventType) => NotificationTemplate(
+      eventType: eventType,
+      titleTemplate: 'Notification: {$eventType}',
+      bodyTemplate: 'Event details: {message}',
+    ),
+    sender: DefaultChannelSender(dataSource, realtime),
+  );
+});
+
+final selectedNotificationCategoryProvider =
+    StateProvider<NotificationCategory?>((ref) => null);
+
+final notificationsListProvider =
+    FutureProvider<List<AppNotification>>((ref) async {
+  final repository = ref.watch(notificationRepositoryProvider);
+  final category = ref.watch(selectedNotificationCategoryProvider);
+  return repository.getNotifications(
+      userId: 'current_user', category: category);
+});
+
+final unreadNotificationCountProvider = FutureProvider<int>((ref) async {
+  final repository = ref.watch(notificationRepositoryProvider);
+  return repository.getUnreadCount(userId: 'current_user');
+});
+
+final notificationPreferenceStateProvider =
+    FutureProvider<NotificationPreference>((ref) async {
+  final repository = ref.watch(notificationRepositoryProvider);
+  return repository.getPreferences('current_user');
 });

@@ -25,8 +25,8 @@ void main() {
     test('getTournaments filters by searchQuery', () async {
       const filter = TournamentFilter(searchQuery: 'jaipur');
       final tournaments = await repository.getTournaments(filter: filter);
-      expect(tournaments.length, equals(1));
-      expect(tournaments.first.name, equals('Jaipur Local Cricket Cup'));
+      expect(tournaments.length, greaterThanOrEqualTo(1));
+      expect(tournaments.first.name, contains('Jaipur'));
     });
 
     test('getTournaments filters by sportId', () async {

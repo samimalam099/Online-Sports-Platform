@@ -32,12 +32,45 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
 
   void _toggleRole(UserRole role) {
     setState(() {
-      if (_selectedRoles.contains(role)) {
-        if (_selectedRoles.length > 1) {
-          _selectedRoles.remove(role);
+      if (role == UserRole.organizer) {
+        // Organizer is an exclusive single-select role. Clear all other roles.
+        final hadOtherRoles = _selectedRoles.any((r) => r != UserRole.organizer);
+        _selectedRoles.clear();
+        _selectedRoles.add(UserRole.organizer);
+        if (hadOtherRoles && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Tournament Organizer is an exclusive role. Other roles were deselected.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
         }
       } else {
-        _selectedRoles.add(role);
+        // Selecting any non-organizer role automatically removes Organizer if present.
+        final hadOrganizer = _selectedRoles.contains(UserRole.organizer);
+        if (hadOrganizer) {
+          _selectedRoles.remove(UserRole.organizer);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Switched to Multi-Role mode. Organizer role deselected.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        }
+
+        if (_selectedRoles.contains(role)) {
+          if (_selectedRoles.length > 1) {
+            _selectedRoles.remove(role);
+          }
+        } else {
+          _selectedRoles.add(role);
+        }
+
+        if (_selectedRoles.isEmpty) {
+          _selectedRoles.add(UserRole.player);
+        }
       }
     });
   }
@@ -89,7 +122,7 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
               ),
               AppSpacing.gapXs,
               Text(
-                'Select all roles that apply. You can select multiple roles and switch contexts anytime.',
+                'Select your roles. Note: "Tournament Organizer" is an exclusive role and cannot be combined with other roles. All other roles can be multi-selected together.',
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.gapLg,

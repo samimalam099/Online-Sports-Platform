@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/navigation_utils.dart';
 import '../providers/partner_providers.dart';
 
 class WorkspaceSelectionPage extends ConsumerWidget {
@@ -13,10 +14,10 @@ class WorkspaceSelectionPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(fallbackRoute: AppRoutes.home),
         title: const Text('Choose Workspace'),
-        automaticallyImplyLeading: false,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

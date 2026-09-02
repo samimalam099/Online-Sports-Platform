@@ -48,7 +48,13 @@ class AppButton extends StatelessWidget {
           prefixIcon!,
           const SizedBox(width: 8),
         ],
-        Text(text),
+        Flexible(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+          ),
+        ),
         if (!isLoading && suffixIcon != null) ...[
           const SizedBox(width: 8),
           suffixIcon!,

@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../domain/entities/organizer_dashboard_data.dart';
+import 'live_points_table_modal.dart';
+
+class MatchCard extends StatelessWidget {
+  final OrganizerMatchItem match;
+  final VoidCallback onViewMatch;
+
+  const MatchCard({
+    super.key,
+    required this.match,
+    required this.onViewMatch,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final dummyEvent = OrganizerEventItem(
+      id: match.id,
+      title: '${match.teamA} vs ${match.teamB}',
+      sport: match.sport,
+      format: 'League Match',
+      date: match.date,
+      venue: match.venue,
+      teamsCount: 16,
+      status: 'Live',
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurfaceVariant : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? Colors.white.withAlpha(12) : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withAlpha(20),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.sports_soccer_rounded, color: Colors.blue, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${match.teamA} vs ${match.teamB}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${match.sport} • ${match.date} at ${match.time}',
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                    Text(
+                      match.venue,
+                      style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () {
+                    LivePointsTableModal.show(context, dummyEvent);
+                  },
+                  icon: const Icon(Icons.leaderboard_rounded, size: 14, color: AppColors.primary),
+                  label: const Text('Live Points Table', style: TextStyle(fontSize: 11)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: onViewMatch,
+                  icon: const Icon(Icons.sensors_rounded, size: 14),
+                  label: const Text('Live Score', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

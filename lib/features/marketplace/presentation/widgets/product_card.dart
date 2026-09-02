@@ -133,28 +133,32 @@ class ProductCard extends ConsumerWidget {
               ),
               AppSpacing.gapXs,
               // Price row
-              Row(
-                children: [
-                  Text(
-                    '₹${product.priceInRupees.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  if (product.compareAtPriceInRupees != null) ...[
-                    const SizedBox(width: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
                     Text(
-                      '₹${product.compareAtPriceInRupees!.toStringAsFixed(0)}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        decoration: TextDecoration.lineThrough,
-                        color: Colors.grey.shade600,
+                      '₹${product.priceInRupees.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: AppColors.primary,
                       ),
                     ),
+                    if (product.compareAtPriceInRupees != null) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '₹${product.compareAtPriceInRupees!.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          decoration: TextDecoration.lineThrough,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
               const SizedBox(height: 2),
               Row(

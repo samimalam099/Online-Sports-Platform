@@ -78,14 +78,32 @@ final coachReviewsProvider =
   return repo.getCoachReviews(coachId);
 });
 
-// Booking Selection State Providers
+// Multi-Selection Booking State Providers
+final selectedCoachingTypesProvider =
+    StateProvider<Set<CoachingType>>((ref) => {CoachingType.oneToOne});
+
 final selectedCoachingTypeProvider =
     StateProvider<CoachingType>((ref) => CoachingType.oneToOne);
+
+final selectedCoachDatesProvider = StateProvider<Set<String>>((ref) {
+  final now = DateTime.now();
+  final dateStr =
+      '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  return {dateStr};
+});
+
+final selectedCoachMonthsProvider = StateProvider<Set<String>>((ref) {
+  final now = DateTime.now();
+  return {'${now.year}-${now.month.toString().padLeft(2, '0')}'};
+});
 
 final selectedCoachDateProvider = StateProvider<String>((ref) {
   final now = DateTime.now();
   return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 });
+
+final selectedCoachTimeSlotsProvider =
+    StateProvider<Set<TimeSlot>>((ref) => {});
 
 final selectedCoachTimeSlotProvider = StateProvider<TimeSlot?>((ref) => null);
 

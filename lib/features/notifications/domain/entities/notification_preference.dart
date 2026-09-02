@@ -12,54 +12,80 @@ class QuietHours {
 
 class NotificationPreference {
   final String userId;
-  final bool matchesEnabled;
-  final bool tournamentsEnabled;
-  final bool academiesEnabled;
-  final bool coachesEnabled;
-  final bool groundsEnabled;
-  final bool marketplaceEnabled;
-  final bool videoAnalysisEnabled;
-  final bool sportsNewsEnabled;
+  final bool pushEnabled;
+  final bool inAppEnabled;
+  final bool matchAlerts;
+  final bool tournamentAlerts;
+  final bool academyAlerts;
+  final bool bookingAlerts;
+  final bool marketplaceAlerts;
+  final bool coachAlerts;
+  final bool videoAlerts;
+  final bool aiAlerts;
   final bool marketingEnabled;
   final QuietHours quietHours;
 
   const NotificationPreference({
     required this.userId,
-    this.matchesEnabled = true,
-    this.tournamentsEnabled = true,
-    this.academiesEnabled = true,
-    this.coachesEnabled = true,
-    this.groundsEnabled = true,
-    this.marketplaceEnabled = true,
-    this.videoAnalysisEnabled = true,
-    this.sportsNewsEnabled = true,
-    this.marketingEnabled = false, // Marketing disabled by default
+    this.pushEnabled = true,
+    this.inAppEnabled = true,
+    this.matchAlerts = true,
+    this.tournamentAlerts = true,
+    this.academyAlerts = true,
+    this.bookingAlerts = true,
+    this.marketplaceAlerts = true,
+    this.coachAlerts = true,
+    this.videoAlerts = true,
+    this.aiAlerts = true,
+    this.marketingEnabled = false,
     this.quietHours = const QuietHours(enabled: false),
   });
 
+  // Alias Getters for Backward Compatibility
+  bool get matchesEnabled => matchAlerts;
+  bool get tournamentsEnabled => tournamentAlerts;
+  bool get academiesEnabled => academyAlerts;
+  bool get coachesEnabled => coachAlerts;
+  bool get groundsEnabled => bookingAlerts;
+  bool get videoAnalysisEnabled => videoAlerts;
+  bool get sportsNewsEnabled => true;
+
   NotificationPreference copyWith({
     String? userId,
+    bool? pushEnabled,
+    bool? inAppEnabled,
+    bool? matchAlerts,
+    bool? tournamentAlerts,
+    bool? academyAlerts,
+    bool? bookingAlerts,
+    bool? marketplaceAlerts,
+    bool? coachAlerts,
+    bool? videoAlerts,
+    bool? aiAlerts,
+    bool? marketingEnabled,
+    QuietHours? quietHours,
+    // Alias params
     bool? matchesEnabled,
     bool? tournamentsEnabled,
     bool? academiesEnabled,
     bool? coachesEnabled,
     bool? groundsEnabled,
-    bool? marketplaceEnabled,
     bool? videoAnalysisEnabled,
     bool? sportsNewsEnabled,
-    bool? marketingEnabled,
-    QuietHours? quietHours,
   }) {
     return NotificationPreference(
       userId: userId ?? this.userId,
-      matchesEnabled: matchesEnabled ?? this.matchesEnabled,
-      tournamentsEnabled: tournamentsEnabled ?? this.tournamentsEnabled,
-      academiesEnabled: academiesEnabled ?? this.academiesEnabled,
-      coachesEnabled: coachesEnabled ?? this.coachesEnabled,
-      groundsEnabled: groundsEnabled ?? this.groundsEnabled,
-      marketplaceEnabled: marketplaceEnabled ?? this.marketplaceEnabled,
-      videoAnalysisEnabled: videoAnalysisEnabled ?? this.videoAnalysisEnabled,
-      sportsNewsEnabled: sportsNewsEnabled ?? this.sportsNewsEnabled,
+      pushEnabled: pushEnabled ?? this.pushEnabled,
+      inAppEnabled: inAppEnabled ?? this.inAppEnabled,
+      matchAlerts: matchAlerts ?? matchesEnabled ?? this.matchAlerts,
+      tournamentAlerts:
+          tournamentAlerts ?? tournamentsEnabled ?? this.tournamentAlerts,
+      academyAlerts: academyAlerts ?? academiesEnabled ?? this.academyAlerts,
+      bookingAlerts: bookingAlerts ?? groundsEnabled ?? this.bookingAlerts,
+      marketplaceAlerts: marketplaceAlerts ?? this.marketplaceAlerts,
+      coachAlerts: coachAlerts ?? coachesEnabled ?? this.coachAlerts,
+      videoAlerts: videoAlerts ?? videoAnalysisEnabled ?? this.videoAlerts,
+      aiAlerts: aiAlerts ?? this.aiAlerts,
       marketingEnabled: marketingEnabled ?? this.marketingEnabled,
       quietHours: quietHours ?? this.quietHours,
     );

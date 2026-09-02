@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loading.dart';
 import '../providers/academy_providers.dart';
 import '../providers/favorite_academies_provider.dart';
+import '../widgets/academy_practice_slots_widget.dart';
 import '../widgets/batch_card_widget.dart';
 import '../widgets/operating_hours_widget.dart';
 import '../widgets/pricing_plan_card.dart';
@@ -228,12 +229,11 @@ class AcademyDetailPage extends ConsumerWidget {
                   ),
                   AppSpacing.gapLg,
 
-                  // Operating Hours Schedule
-                  Text('Operating Hours',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  AppSpacing.gapSm,
-                  OperatingHoursWidget(hours: academy.operatingHours),
+                  // Enrollment Month & Practice Slots Section
+                  AcademyPracticeSlotsWidget(
+                    academyId: academy.id,
+                    baseMonthlyFee: academy.startingPrice,
+                  ),
                   AppSpacing.gapLg,
 
                   // Facilities Grid

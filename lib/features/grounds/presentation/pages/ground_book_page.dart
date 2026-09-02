@@ -8,6 +8,7 @@ import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../domain/entities/bookable_resource.dart';
 import '../../domain/entities/time_slot.dart';
 import '../../domain/entities/venue_equipment.dart';
+import '../../../../core/utils/navigation_utils.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/slot_selection_widget.dart';
 
@@ -22,7 +23,7 @@ class GroundBookPage extends ConsumerStatefulWidget {
 
 class _GroundBookPageState extends ConsumerState<GroundBookPage> {
   BookableResource? _selectedResource;
-  TimeSlot? _selectedSlot;
+  final List<TimeSlot> _selectedSlots = [];
   List<VenueEquipment> _selectedEquipments = [];
   bool _isReserving = false;
 
@@ -35,12 +36,14 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(fallbackRoute: '/grounds'),
         title: const Text('Select Court & Time Slot'),
       ),
       body: venueAsync.when(
         data: (venue) {
-          if (venue == null)
+          if (venue == null) {
             return const Center(child: Text('Venue not found'));
+          }
 
           return resourcesAsync.when(
             data: (resources) {
@@ -108,7 +111,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                 if (val) {
                                   setState(() {
                                     _selectedResource = res;
-                                    _selectedSlot = null;
+                                    _selectedSlots.clear();
                                   });
                                 }
                               },
@@ -119,21 +122,28 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // 2. Date & Time Slot Selection
+                    // 2. Date & Multi-Time Slot Selection
                     availabilityAsync.when(
                       data: (slots) {
                         return SlotSelectionWidget(
                           slots: slots,
-                          selectedSlot: _selectedSlot,
+                          selectedSlots: _selectedSlots,
                           selectedDate: selectedDate,
                           onDateSelected: (newDate) {
                             ref
                                 .read(selectedBookingDateProvider.notifier)
                                 .state = newDate;
-                            setState(() => _selectedSlot = null);
+                            setState(() => _selectedSlots.clear());
                           },
-                          onSlotSelected: (slot) {
-                            setState(() => _selectedSlot = slot);
+                          onSlotToggled: (slot) {
+                            setState(() {
+                              if (_selectedSlots.any((s) => s.id == slot.id)) {
+                                _selectedSlots
+                                    .removeWhere((s) => s.id == slot.id);
+                              } else {
+                                _selectedSlots.add(slot);
+                              }
+                            });
                           },
                         );
                       },
@@ -184,14 +194,16 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                       error: (_, __) => const SizedBox(),
                     ),
 
-                    // Price Summary Preview
-                    if (_selectedSlot != null) ...[
+                    // Combined Price Summary Preview
+                    if (_selectedSlots.isNotEmpty) ...[
                       Builder(builder: (context) {
+                        final totalSlotsPaise = _selectedSlots.fold(
+                            0, (sum, s) => sum + s.priceInPaise);
                         final eqTotalPaise = _selectedEquipments.fold(0,
                             (sum, item) => sum + item.pricePerSessionInPaise);
                         final breakdown =
                             GroundBookingPriceCalculator.calculateBreakdown(
-                          baseSlotPriceInPaise: _selectedSlot!.priceInPaise,
+                          baseSlotPriceInPaise: totalSlotsPaise,
                           equipmentFeeInPaise: eqTotalPaise,
                         );
 
@@ -205,9 +217,26 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Estimated Total',
-                                  style: AppTypography.caption.copyWith(
-                                      color: AppColors.textSecondary)),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Estimated Total',
+                                      style: AppTypography.caption.copyWith(
+                                          color: AppColors.textSecondary)),
+                                  Chip(
+                                    visualDensity: VisualDensity.compact,
+                                    label: Text(
+                                      '${_selectedSlots.length} Slots Selected',
+                                      style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white),
+                                    ),
+                                    backgroundColor: const Color(0xFF2563EB),
+                                  ),
+                                ],
+                              ),
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
@@ -220,7 +249,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                     ),
                                   ),
                                   Text(
-                                    '(Includes 2% platform fee & 18% GST)',
+                                    '(Includes 2% fee & 18% GST)',
                                     style: AppTypography.caption.copyWith(
                                         color: AppColors.textSecondary),
                                   ),
@@ -238,20 +267,23 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: (_selectedSlot != null && !_isReserving)
+                        onPressed: (_selectedSlots.isNotEmpty && !_isReserving)
                             ? () async {
                                 setState(() => _isReserving = true);
                                 try {
                                   final bookingRepo =
                                       ref.read(groundBookingRepositoryProvider);
+                                  final firstSlot = _selectedSlots.first;
+                                  final lastSlot = _selectedSlots.last;
+
                                   final reservation =
                                       await bookingRepo.reserveSlot(
                                     userId: 'current_user',
                                     venueId: venue.id,
                                     resourceId: _selectedResource!.id,
                                     date: selectedDate,
-                                    startTime: _selectedSlot!.startTime,
-                                    endTime: _selectedSlot!.endTime,
+                                    startTime: firstSlot.startTime,
+                                    endTime: lastSlot.endTime,
                                   );
 
                                   // Update state providers
@@ -260,7 +292,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       .state = _selectedResource;
                                   ref
                                       .read(selectedTimeSlotProvider.notifier)
-                                      .state = _selectedSlot;
+                                      .state = firstSlot;
                                   ref
                                       .read(activeSlotReservationProvider
                                           .notifier)
@@ -282,13 +314,14 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                     );
                                   }
                                 } finally {
-                                  if (mounted)
+                                  if (mounted) {
                                     setState(() => _isReserving = false);
+                                  }
                                 }
                               }
                             : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
+                          backgroundColor: const Color(0xFF2563EB),
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
@@ -300,9 +333,12 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                 child: CircularProgressIndicator(
                                     color: Colors.white, strokeWidth: 2),
                               )
-                            : const Text('Proceed to Summary',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.bold)),
+                            : Text(
+                                _selectedSlots.isEmpty
+                                    ? 'Select Slots to Proceed'
+                                    : 'Proceed to Summary (${_selectedSlots.length} Slots Selected)',
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],

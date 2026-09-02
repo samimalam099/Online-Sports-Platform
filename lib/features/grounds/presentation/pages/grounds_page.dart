@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/distance_calculator.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../../sports_places/presentation/pages/map_discovery_page.dart';
+import '../../../sports_places/presentation/widgets/map_filter_bar.dart';
 import '../../domain/entities/ground_enums.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/ground_card.dart';
@@ -22,6 +23,25 @@ class GroundsPage extends ConsumerStatefulWidget {
 
 class _GroundsPageState extends ConsumerState<GroundsPage> {
   final TextEditingController _searchController = TextEditingController();
+
+  final List<({String id, String label, String icon})> _gamesCategories =
+      const [
+    (id: 'all', label: 'All Grounds Game', icon: '🏆'),
+    (id: 'cricket', label: 'Cricket (All)', icon: '🏏'),
+    (id: 'tennis-cricket', label: 'Tennis Cricket', icon: '🎾'),
+    (id: 'leather-cricket', label: 'Leather Cricket', icon: '🔴'),
+    (id: 'football', label: 'Football', icon: '⚽'),
+    (id: 'badminton', label: 'Badminton', icon: '🏸'),
+    (id: 'tennis', label: 'Tennis', icon: '🎾'),
+    (id: 'basketball', label: 'Basketball', icon: '🏀'),
+    (id: 'volleyball', label: 'Volleyball', icon: '🏐'),
+    (id: 'pickleball', label: 'Pickleball', icon: '🏓'),
+    (id: 'table-tennis', label: 'Table Tennis', icon: '🏓'),
+    (id: 'hockey', label: 'Hockey', icon: '🏑'),
+    (id: 'squash', label: 'Squash', icon: '🧱'),
+    (id: 'swimming', label: 'Swimming', icon: '🏊'),
+    (id: 'athletics', label: 'Athletics', icon: '🏃'),
+  ];
 
   @override
   void initState() {
@@ -58,6 +78,17 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -114,27 +145,73 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                // Filter, Sort & Map/List Toggle Row
+
+                // Sports & Games Category Filter Strip
+                SizedBox(
+                  height: 38,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _gamesCategories.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (ctx, index) {
+                      final game = _gamesCategories[index];
+                      final currentSports = filter.selectedSportIds;
+                      final isSelected = game.id == 'all'
+                          ? currentSports.isEmpty
+                          : currentSports.contains(game.id);
+
+                      return FilterChip(
+                        showCheckmark: false,
+                        avatar: Text(game.icon,
+                            style: const TextStyle(fontSize: 14)),
+                        label: Text(
+                          game.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                isSelected ? FontWeight.bold : FontWeight.w500,
+                            color: isSelected
+                                ? Colors.white
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                        selected: isSelected,
+                        selectedColor: AppColors.primary,
+                        backgroundColor: AppColors.surfaceContainerHigh,
+                        onSelected: (_) {
+                          List<String> updatedSports =
+                              List<String>.from(filter.selectedSportIds);
+
+                          if (game.id == 'all') {
+                            updatedSports.clear();
+                          } else {
+                            if (updatedSports.contains(game.id)) {
+                              updatedSports.remove(game.id);
+                            } else {
+                              updatedSports.add(game.id);
+                            }
+                          }
+
+                          ref.read(venueFilterProvider.notifier).state =
+                              filter.copyWith(
+                            selectedSportIds: updatedSports,
+                            sportId: updatedSports.isEmpty
+                                ? null
+                                : updatedSports.first,
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                // Filter, Sort & Radius Row
                 Row(
                   children: [
                     // Filter Sheet Button
                     Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.filter_list, size: 18),
-                        label: Text(
-                          filter.hasActiveFilters
-                              ? 'Filters (Active)'
-                              : 'Filters',
-                          style: TextStyle(
-                            color: filter.hasActiveFilters
-                                ? AppColors.primary
-                                : AppColors.textPrimary,
-                            fontWeight: filter.hasActiveFilters
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                        onPressed: () {
+                      child: InkWell(
+                        onTap: () {
                           showModalBottomSheet(
                             context: context,
                             isScrollControlled: true,
@@ -148,47 +225,146 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                             ),
                           );
                         },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: filter.hasActiveFilters
+                                ? AppColors.primary.withAlpha(20)
+                                : AppColors.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: filter.hasActiveFilters
+                                  ? AppColors.primary
+                                  : AppColors.lightBorder,
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.tune_rounded,
+                                size: 16,
+                                color: filter.hasActiveFilters
+                                    ? AppColors.primary
+                                    : AppColors.textPrimary,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  filter.hasActiveFilters
+                                      ? 'Filters (${filter.activeFilterCount})'
+                                      : 'Filters',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: filter.hasActiveFilters
+                                        ? FontWeight.bold
+                                        : FontWeight.w600,
+                                    color: filter.hasActiveFilters
+                                        ? AppColors.primary
+                                        : AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // Sorting Dropdown
-                    DropdownButton<VenueSortOption>(
-                      value: sortOption,
-                      underline: const SizedBox(),
-                      icon: const Icon(Icons.sort, size: 20),
-                      onChanged: (val) {
-                        if (val != null) {
-                          ref.read(venueSortOptionProvider.notifier).state =
-                              val;
+                    // Multi-Choice Sorting Selector Button
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final selectedSorts =
+                            ref.watch(venueSortOptionsProvider);
+                        final isCustomSort = selectedSorts.isNotEmpty &&
+                            !(selectedSorts.length == 1 &&
+                                selectedSorts.first ==
+                                    VenueSortOption.recommended);
+
+                        String sortLabelText = 'Recommended';
+                        if (selectedSorts.isNotEmpty) {
+                          if (selectedSorts.length == 1) {
+                            sortLabelText = selectedSorts.first.label;
+                          } else if (selectedSorts
+                                  .contains(VenueSortOption.nearest) &&
+                              (selectedSorts.contains(
+                                      VenueSortOption.highestRated) ||
+                                  selectedSorts.contains(
+                                      VenueSortOption.recommended))) {
+                            sortLabelText = 'Nearest + Top Rated';
+                          } else {
+                            sortLabelText =
+                                '${selectedSorts.first.label} (+${selectedSorts.length - 1})';
+                          }
                         }
-                      },
-                      items: VenueSortOption.values.map((opt) {
-                        return DropdownMenuItem(
-                          value: opt,
-                          child:
-                              Text(opt.label, style: AppTypography.bodySmall),
+
+                        return InkWell(
+                          onTap: () => _showMultiSortBottomSheet(context),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            height: 38,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            decoration: BoxDecoration(
+                              color: isCustomSort
+                                  ? AppColors.primary.withAlpha(20)
+                                  : AppColors.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isCustomSort
+                                    ? AppColors.primary
+                                    : AppColors.lightBorder,
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.swap_vert_rounded,
+                                  size: 16,
+                                  color: isCustomSort
+                                      ? AppColors.primary
+                                      : AppColors.textPrimary,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    sortLabelText,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: isCustomSort
+                                          ? FontWeight.bold
+                                          : FontWeight.w600,
+                                      color: isCustomSort
+                                          ? AppColors.primary
+                                          : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  Icons.arrow_drop_down_rounded,
+                                  size: 18,
+                                  color: isCustomSort
+                                      ? AppColors.primary
+                                      : AppColors.textSecondary,
+                                ),
+                              ],
+                            ),
+                          ),
                         );
-                      }).toList(),
+                      },
                     ),
                     const SizedBox(width: 8),
-                    // Map / List Toggle
-                    ToggleButtons(
-                      isSelected: [
-                        viewMode == VenueViewMode.list,
-                        viewMode == VenueViewMode.map,
-                      ],
-                      onPressed: (index) {
-                        ref.read(venueViewModeProvider.notifier).state =
-                            index == 0 ? VenueViewMode.list : VenueViewMode.map;
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      constraints:
-                          const BoxConstraints(minWidth: 40, minHeight: 36),
-                      children: const [
-                        Icon(Icons.view_list, size: 20),
-                        Icon(Icons.map, size: 20),
-                      ],
-                    ),
+                    // Distance Radius Selector Chip ("10 km")
+                    const RadiusSelectorChip(),
                   ],
                 ),
               ],
@@ -279,5 +455,146 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
         ],
       ),
     );
+  }
+
+  void _showMultiSortBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Consumer(
+        builder: (context, ref, _) {
+          final selectedSorts = ref.watch(venueSortOptionsProvider);
+
+          return SafeArea(
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withAlpha(100),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Sort & Priority Filters',
+                        style: AppTypography.h3.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          ref.read(venueSortOptionsProvider.notifier).state = [
+                            VenueSortOption.recommended
+                          ];
+                        },
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                  const Text(
+                    'Select multiple options to combine sorting priorities (e.g. Nearest + Top Rated)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.lightTextSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...VenueSortOption.values.map((opt) {
+                    final isChecked = selectedSorts.contains(opt);
+                    return CheckboxListTile(
+                      value: isChecked,
+                      activeColor: AppColors.primary,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        opt.label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight:
+                              isChecked ? FontWeight.bold : FontWeight.w500,
+                          color: isChecked
+                              ? AppColors.primary
+                              : AppColors.lightTextPrimary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _getSortSubtitle(opt),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.lightTextSecondary,
+                        ),
+                      ),
+                      onChanged: (val) {
+                        List<VenueSortOption> updated =
+                            List.from(selectedSorts);
+                        if (val == true) {
+                          if (!updated.contains(opt)) updated.add(opt);
+                        } else {
+                          updated.remove(opt);
+                        }
+                        if (updated.isEmpty) {
+                          updated.add(VenueSortOption.recommended);
+                        }
+                        ref.read(venueSortOptionsProvider.notifier).state =
+                            updated;
+                      },
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text('Apply Sorting'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _getSortSubtitle(VenueSortOption opt) {
+    switch (opt) {
+      case VenueSortOption.recommended:
+        return 'AI recommended grounds based on popularity';
+      case VenueSortOption.nearest:
+        return 'Sort by closest distance from your location';
+      case VenueSortOption.highestRated:
+        return 'Prioritize venues with top customer ratings (4.5+ ★)';
+      case VenueSortOption.lowestPrice:
+        return 'Show budget-friendly lowest hourly rates first';
+      case VenueSortOption.highestPrice:
+        return 'Show premium high-end venues first';
+      case VenueSortOption.mostAvailable:
+        return 'Venues with max available instant booking slots';
+    }
   }
 }

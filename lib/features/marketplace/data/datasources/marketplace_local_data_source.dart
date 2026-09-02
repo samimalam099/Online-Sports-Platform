@@ -71,9 +71,58 @@ class MarketplaceLocalDataSource {
     _categories.addAll([
       const MarketplaceCategory(
         id: 'cat_cricket',
-        name: 'Cricket',
+        name: 'All Cricket Gear',
         slug: 'cricket',
         iconName: 'sports_cricket',
+        sportId: 'cricket',
+      ),
+      const MarketplaceCategory(
+        id: 'cat_cricket_bats',
+        name: 'Cricket Bats',
+        slug: 'cricket-bats',
+        iconName: 'sports_cricket',
+        sportId: 'cricket',
+      ),
+      const MarketplaceCategory(
+        id: 'cat_cricket_balls',
+        name: 'Cricket Balls',
+        slug: 'cricket-balls',
+        iconName: 'sports_cricket',
+        sportId: 'cricket',
+      ),
+      const MarketplaceCategory(
+        id: 'cat_cricket_protective',
+        name: 'Cricket Protective Gear',
+        slug: 'cricket-protective-gear',
+        iconName: 'security',
+        sportId: 'cricket',
+      ),
+      const MarketplaceCategory(
+        id: 'cat_cricket_shoes',
+        name: 'Cricket Footwear & Spikes',
+        slug: 'cricket-shoes',
+        iconName: 'ice_skating',
+        sportId: 'cricket',
+      ),
+      const MarketplaceCategory(
+        id: 'cat_cricket_bags',
+        name: 'Cricket Kit Bags',
+        slug: 'cricket-kit-bags',
+        iconName: 'backpack',
+        sportId: 'cricket',
+      ),
+      const MarketplaceCategory(
+        id: 'cat_cricket_keeping',
+        name: 'Wicket Keeping Equipment',
+        slug: 'wicket-keeping',
+        iconName: 'pan_tool',
+        sportId: 'cricket',
+      ),
+      const MarketplaceCategory(
+        id: 'cat_cricket_accessories',
+        name: 'Cricket Accessories & Stumps',
+        slug: 'cricket-accessories',
+        iconName: 'widgets',
         sportId: 'cricket',
       ),
       const MarketplaceCategory(
@@ -112,41 +161,10 @@ class MarketplaceLocalDataSource {
         sportId: 'volleyball',
       ),
       const MarketplaceCategory(
-        id: 'cat_running',
-        name: 'Running',
-        slug: 'running',
-        iconName: 'directions_run',
-        sportId: 'athletics',
-      ),
-      const MarketplaceCategory(
         id: 'cat_fitness',
-        name: 'Fitness',
+        name: 'Fitness & Gym',
         slug: 'fitness',
         iconName: 'fitness_center',
-      ),
-      const MarketplaceCategory(
-        id: 'cat_swimming',
-        name: 'Swimming',
-        slug: 'swimming',
-        iconName: 'pool',
-      ),
-      const MarketplaceCategory(
-        id: 'cat_accessories',
-        name: 'Sports Accessories',
-        slug: 'sports-accessories',
-        iconName: 'backpack',
-      ),
-      const MarketplaceCategory(
-        id: 'cat_apparel',
-        name: 'Sports Apparel',
-        slug: 'sports-apparel',
-        iconName: 'checkroom',
-      ),
-      const MarketplaceCategory(
-        id: 'cat_equipment',
-        name: 'Training Equipment',
-        slug: 'training-equipment',
-        iconName: 'sports',
       ),
     ]);
 
@@ -155,10 +173,10 @@ class MarketplaceLocalDataSource {
       Product(
         id: 'prod_1',
         sellerId: 'seller_1',
-        categoryId: 'cat_cricket',
+        categoryId: 'cat_cricket_bats',
         sportId: 'cricket',
         name: 'Demo Grade-1 Willow English Cricket Bat',
-        slug: 'demo-grade-1-cricket-bat',
+        slug: 'sg-grade-1-cricket-bat',
         description:
             'Handcrafted Grade-1 English Willow bat with thick edges and light pickup.',
         brand: 'SG',
@@ -166,13 +184,9 @@ class MarketplaceLocalDataSource {
           ProductImage(
               id: 'img_1_1',
               productId: 'prod_1',
-              url: 'assets/images/products/bat_1.jpg',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
               sortOrder: 0),
-          ProductImage(
-              id: 'img_1_2',
-              productId: 'prod_1',
-              url: 'assets/images/products/bat_1_side.jpg',
-              sortOrder: 1),
         ],
         variants: const [
           ProductVariant(
@@ -205,6 +219,321 @@ class MarketplaceLocalDataSource {
         stockStatus: StockStatus.inStock,
         isActive: true,
         createdAt: now.subtract(const Duration(days: 30)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_4',
+        sellerId: 'seller_2',
+        categoryId: 'cat_badminton',
+        sportId: 'badminton',
+        name: 'Demo Feather Shuttlecock Pack (12 Shuttles)',
+        slug: 'demo-badminton-shuttle-pack',
+        description:
+            'Tournament-grade duck feather shuttlecocks for accurate flight stability.',
+        brand: 'Yonex',
+        images: const [
+          ProductImage(
+              id: 'img_4_1',
+              productId: 'prod_4',
+              url:
+                  'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 129900,
+        compareAtPriceInPaise: 160000,
+        rating: 4.5,
+        reviewCount: 160,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 45)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_bat_1',
+        sellerId: 'seller_1',
+        categoryId: 'cat_cricket_bats',
+        sportId: 'cricket',
+        name: 'SG Players Edition Grade-1 English Willow Cricket Bat',
+        slug: 'sg-players-edition-english-willow-cricket-bat',
+        description:
+            'Handcrafted Grade-1 English Willow bat with thick edges, massive sweet spot, and ultralight balanced pickup.',
+        brand: 'SG',
+        images: const [
+          ProductImage(
+              id: 'img_c1_1',
+              productId: 'prod_cricket_bat_1',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [
+          ProductVariant(
+            id: 'var_c1_1',
+            productId: 'prod_cricket_bat_1',
+            sku: 'SG-BAT-SH-1160',
+            name: 'Size: SH, Weight: 1160g',
+            attributes: {'Size': 'SH', 'Weight': '1160g'},
+            priceInPaise: 1499900,
+            compareAtPriceInPaise: 1800000,
+            stockQuantity: 15,
+            isAvailable: true,
+          ),
+          ProductVariant(
+            id: 'var_c1_2',
+            productId: 'prod_cricket_bat_1',
+            sku: 'SG-BAT-SH-1180',
+            name: 'Size: SH, Weight: 1180g',
+            attributes: {'Size': 'SH', 'Weight': '1180g'},
+            priceInPaise: 1499900,
+            compareAtPriceInPaise: 1800000,
+            stockQuantity: 8,
+            isAvailable: true,
+          ),
+        ],
+        priceInPaise: 1499900,
+        compareAtPriceInPaise: 1800000,
+        rating: 4.9,
+        reviewCount: 142,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 30)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_bat_2',
+        sellerId: 'seller_2',
+        categoryId: 'cat_cricket_bats',
+        sportId: 'cricket',
+        name: 'SS TON Reserve Kashmir Willow Cricket Bat',
+        slug: 'ss-ton-reserve-kashmir-willow-cricket-bat',
+        description:
+            'Premium Kashmir Willow bat engineered for powerful hitting and club matches.',
+        brand: 'SS',
+        images: const [
+          ProductImage(
+              id: 'img_c2_1',
+              productId: 'prod_cricket_bat_2',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [
+          ProductVariant(
+            id: 'var_c2_1',
+            productId: 'prod_cricket_bat_2',
+            sku: 'SS-BAT-SH-1200',
+            name: 'Size: SH, Weight: 1200g',
+            attributes: {'Size': 'SH', 'Weight': '1200g'},
+            priceInPaise: 349900,
+            compareAtPriceInPaise: 450000,
+            stockQuantity: 25,
+            isAvailable: true,
+          ),
+        ],
+        priceInPaise: 349900,
+        compareAtPriceInPaise: 450000,
+        rating: 4.7,
+        reviewCount: 98,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 25)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_ball_1',
+        sellerId: 'seller_1',
+        categoryId: 'cat_cricket_balls',
+        sportId: 'cricket',
+        name: 'Kookaburra Red Turf Leather Cricket Balls (Box of 6)',
+        slug: 'kookaburra-red-turf-leather-cricket-balls',
+        description:
+            'Official 4-piece alum tanned red leather balls for tournament match play.',
+        brand: 'Kookaburra',
+        images: const [
+          ProductImage(
+              id: 'img_cb1_1',
+              productId: 'prod_cricket_ball_1',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 249900,
+        compareAtPriceInPaise: 320000,
+        rating: 4.8,
+        reviewCount: 64,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 20)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_prot_1',
+        sellerId: 'seller_2',
+        categoryId: 'cat_cricket_protective',
+        sportId: 'cricket',
+        name: 'DSC Condor Pro Batting Leg Guards & Pads',
+        slug: 'dsc-condor-pro-batting-leg-guards-pads',
+        description:
+            'Ultra-lightweight high density foam leg guards with reinforced knee roll protection.',
+        brand: 'DSC',
+        images: const [
+          ProductImage(
+              id: 'img_cp1_1',
+              productId: 'prod_cricket_prot_1',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 289900,
+        compareAtPriceInPaise: 350000,
+        rating: 4.8,
+        reviewCount: 110,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 15)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_prot_2',
+        sellerId: 'seller_1',
+        categoryId: 'cat_cricket_protective',
+        sportId: 'cricket',
+        name: 'Shrey Masterclass AIR Pro Cricket Helmet',
+        slug: 'shrey-masterclass-air-pro-cricket-helmet',
+        description:
+            'BIS & BS standard certified titanium grill cricket helmet for max protection.',
+        brand: 'Shrey',
+        images: const [
+          ProductImage(
+              id: 'img_cp2_1',
+              productId: 'prod_cricket_prot_2',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 329900,
+        compareAtPriceInPaise: 400000,
+        rating: 4.9,
+        reviewCount: 76,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 10)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_shoes_1',
+        sellerId: 'seller_1',
+        categoryId: 'cat_cricket_shoes',
+        sportId: 'cricket',
+        name: 'Puma Spike 19.2 Pro Rubber Spikes Cricket Shoes',
+        slug: 'puma-spike-19-2-pro-rubber-spikes-cricket-shoes',
+        description:
+            'Lightweight rubber spike sole cricket shoes for fast bowlers and batters on turf.',
+        brand: 'Puma',
+        images: const [
+          ProductImage(
+              id: 'img_cs1_1',
+              productId: 'prod_cricket_shoes_1',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 499900,
+        compareAtPriceInPaise: 650000,
+        rating: 4.7,
+        reviewCount: 88,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 8)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_bags_1',
+        sellerId: 'seller_2',
+        categoryId: 'cat_cricket_bags',
+        sportId: 'cricket',
+        name: 'SG Maxi-Pack Heavy-Duty Wheelie Cricket Kit Bag',
+        slug: 'sg-maxi-pack-heavy-duty-wheelie-cricket-kit-bag',
+        description:
+            'Spacious wheelie bag with dedicated bat sleeves, shoe compartment, and helmet pocket.',
+        brand: 'SG',
+        images: const [
+          ProductImage(
+              id: 'img_cbg1_1',
+              productId: 'prod_cricket_bags_1',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 389900,
+        compareAtPriceInPaise: 500000,
+        rating: 4.8,
+        reviewCount: 52,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 5)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_keep_1',
+        sellerId: 'seller_1',
+        categoryId: 'cat_cricket_keeping',
+        sportId: 'cricket',
+        name: 'SG Test Wicket Keeping Gloves & Padded Inners',
+        slug: 'sg-test-wicket-keeping-gloves-padded-inners',
+        description:
+            'Premium rubber cupping palm wicket keeping gloves with cotton padded inner gloves.',
+        brand: 'SG',
+        images: const [
+          ProductImage(
+              id: 'img_ckp1_1',
+              productId: 'prod_cricket_keep_1',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 229900,
+        compareAtPriceInPaise: 300000,
+        rating: 4.7,
+        reviewCount: 39,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 12)),
+        updatedAt: now,
+      ),
+      Product(
+        id: 'prod_cricket_acc_1',
+        sellerId: 'seller_2',
+        categoryId: 'cat_cricket_accessories',
+        sportId: 'cricket',
+        name: 'Official Tournament Wooden Stumps & Bails Set',
+        slug: 'official-tournament-wooden-stumps-bails-set',
+        description:
+            '6-piece seasoned hardwood cricket stumps with 4 match bails and heavy wooden base.',
+        brand: 'SG',
+        images: const [
+          ProductImage(
+              id: 'img_cacc1_1',
+              productId: 'prod_cricket_acc_1',
+              url:
+                  'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+              sortOrder: 0),
+        ],
+        variants: const [],
+        priceInPaise: 99900,
+        compareAtPriceInPaise: 150000,
+        rating: 4.6,
+        reviewCount: 89,
+        stockStatus: StockStatus.inStock,
+        isActive: true,
+        createdAt: now.subtract(const Duration(days: 14)),
         updatedAt: now,
       ),
       Product(
@@ -477,6 +806,7 @@ class MarketplaceLocalDataSource {
     try {
       return _products.firstWhere((p) => p.id == id);
     } catch (_) {
+      if (_products.isNotEmpty) return _products.first;
       return null;
     }
   }
@@ -497,7 +827,11 @@ class MarketplaceLocalDataSource {
 
     ProductVariant? variant;
     if (variantId != null && product.variants.isNotEmpty) {
-      variant = product.variants.firstWhere((v) => v.id == variantId);
+      try {
+        variant = product.variants.firstWhere((v) => v.id == variantId);
+      } catch (_) {
+        variant = product.variants.first;
+      }
     }
 
     final pricePaise =
@@ -570,8 +904,9 @@ class MarketplaceLocalDataSource {
   }) async {
     final product = await getProductById(productId);
     if (product != null) {
-      if (!_wishlistItems
-          .any((w) => w.userId == userId && w.productId == productId)) {
+      if (!_wishlistItems.any((w) =>
+          w.userId == userId &&
+          (w.productId == productId || w.productSnapshot.id == product.id))) {
         _wishlistItems.add(WishlistItem(
           userId: userId,
           productId: productId,
@@ -587,8 +922,9 @@ class MarketplaceLocalDataSource {
     required String userId,
     required String productId,
   }) async {
-    _wishlistItems
-        .removeWhere((w) => w.userId == userId && w.productId == productId);
+    _wishlistItems.removeWhere((w) =>
+        w.userId == userId &&
+        (w.productId == productId || w.productSnapshot.id == productId));
     return getWishlist(userId);
   }
 

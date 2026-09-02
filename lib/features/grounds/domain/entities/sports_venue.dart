@@ -57,4 +57,6 @@ class SportsVenue {
     required this.createdAt,
     required this.updatedAt,
   });
+
+  bool get isAvailable => true;
 }

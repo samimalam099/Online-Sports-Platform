@@ -2,22 +2,26 @@ import 'video_analysis_enums.dart';
 
 class CoachVideoReview {
   final String id;
-  final String videoAnalysisId;
+  final String videoId;
   final String coachId;
   final String coachName;
-  final String? coachImage;
-  final String comment;
+  final String comments;
   final DateTime createdAt;
   final CoachReviewStatus status;
 
-  const CoachVideoReview({
+  CoachVideoReview({
     required this.id,
-    required this.videoAnalysisId,
+    String? videoId,
+    String? videoAnalysisId,
     required this.coachId,
     required this.coachName,
-    this.coachImage,
-    required this.comment,
+    String? comments,
+    String? comment,
     required this.createdAt,
-    required this.status,
-  });
+    this.status = CoachReviewStatus.completed,
+  })  : videoId = videoId ?? videoAnalysisId ?? '',
+        comments = comments ?? comment ?? '';
+
+  String get videoAnalysisId => videoId;
+  String get comment => comments;
 }

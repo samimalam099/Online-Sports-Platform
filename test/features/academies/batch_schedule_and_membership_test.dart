@@ -17,30 +17,18 @@ void main() {
       expect(batches.isNotEmpty, isTrue);
 
       final schedules = await dataSource.getBatchSchedules('batch_101');
-      expect(schedules.length, equals(3));
+      expect(schedules.length, equals(1));
       expect(schedules.first.dayOfWeek, equals('Monday'));
     });
 
-    test(
-        'joinAcademy with autoApprove = false returns pendingApproval membership status',
-        () async {
+    test('joinAcademy creates active membership upon payment', () async {
       final membership = await dataSource.joinAcademy(
         playerId: 'usr_202',
         academyId: 'academy_101',
+        sportId: 'cricket',
         batchId: 'batch_101',
-        autoApprove: false,
-      );
-
-      expect(membership.status, equals(MembershipStatus.pendingApproval));
-    });
-
-    test('joinAcademy with autoApprove = true returns active membership status',
-        () async {
-      final membership = await dataSource.joinAcademy(
-        playerId: 'usr_303',
-        academyId: 'academy_101',
-        batchId: 'batch_101',
-        autoApprove: true,
+        planId: 'plan_101_monthly',
+        paymentMethod: 'UPI',
       );
 
       expect(membership.status, equals(MembershipStatus.active));

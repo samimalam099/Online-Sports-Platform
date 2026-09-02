@@ -1,241 +1,171 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
-import '../../domain/entities/notification_enums.dart';
-import '../providers/notification_providers.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_enums.dart';
+import 'package:sports_platform/features/notifications/presentation/providers/notification_providers.dart';
 
-class NotificationsPage extends ConsumerStatefulWidget {
+class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
 
   @override
-  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
-}
-
-class _NotificationsPageState extends ConsumerState<NotificationsPage> {
-  NotificationType? _selectedType;
-
-  @override
-  Widget build(BuildContext context) {
-    final notificationsAsync = ref.watch(notificationListProvider);
-    final unreadAsync = ref.watch(unreadNotificationCountProvider);
-    final deepLinkService = ref.watch(deepLinkServiceProvider);
-
-    final unreadCount = unreadAsync.when(
-      data: (cnt) => cnt,
-      loading: () => 0,
-      error: (_, __) => 0,
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notificationsAsync = ref.watch(notificationsListProvider);
+    final selectedCategory = ref.watch(selectedNotificationCategoryProvider);
+    final unreadCountAsync = ref.watch(unreadNotificationCountProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Notification Center'),
-            if (unreadCount > 0) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.error,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '$unreadCount Unread',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+            const Flexible(
+              child: Text(
+                'Notification Center',
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
+            ),
+            const SizedBox(width: 8),
+            unreadCountAsync.when(
+              data: (count) => count > 0
+                  ? Badge(
+                      label: Text('$count'),
+                      backgroundColor: Colors.red,
+                    )
+                  : const SizedBox.shrink(),
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+            ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.done_all_rounded),
+            icon: const Icon(Icons.done_all),
             tooltip: 'Mark All as Read',
-            onPressed: () {
-              ref.read(notificationListProvider.notifier).markAllRead();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('All notifications marked as read.')),
-              );
+            onPressed: () async {
+              final repo = ref.read(notificationRepositoryProvider);
+              await repo.markAllRead(userId: 'current_user');
+              ref.invalidate(notificationsListProvider);
+              ref.invalidate(unreadNotificationCountProvider);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('All notifications marked as read.')),
+                );
+              }
             },
           ),
           IconButton(
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(Icons.settings),
             tooltip: 'Notification Settings',
-            onPressed: () => context.push(AppRoutes.notificationSettings),
+            onPressed: () => context.push('/notification-settings'),
           ),
         ],
       ),
       body: Column(
         children: [
-          // Filter Tabs
+          // Category Filter Chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: AppSpacing.insetAllMd,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
-                ChoiceChip(
+                FilterChip(
                   label: const Text('All'),
-                  selected: _selectedType == null,
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(() => _selectedType = null);
-                      ref
-                          .read(notificationListProvider.notifier)
-                          .loadNotifications(type: null);
-                    }
+                  selected: selectedCategory == null,
+                  onSelected: (_) {
+                    ref
+                        .read(selectedNotificationCategoryProvider.notifier)
+                        .state = null;
                   },
                 ),
                 const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Matches'),
-                  selected: _selectedType == NotificationType.match,
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(() => _selectedType = NotificationType.match);
-                      ref
-                          .read(notificationListProvider.notifier)
-                          .loadNotifications(type: NotificationType.match);
-                    }
-                  },
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Coaches'),
-                  selected: _selectedType == NotificationType.coach,
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(() => _selectedType = NotificationType.coach);
-                      ref
-                          .read(notificationListProvider.notifier)
-                          .loadNotifications(type: NotificationType.coach);
-                    }
-                  },
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Marketplace'),
-                  selected: _selectedType == NotificationType.marketplace,
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(
-                          () => _selectedType = NotificationType.marketplace);
-                      ref
-                          .read(notificationListProvider.notifier)
-                          .loadNotifications(
-                              type: NotificationType.marketplace);
-                    }
-                  },
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('AI / Video'),
-                  selected: _selectedType == NotificationType.videoAnalysis,
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(
-                          () => _selectedType = NotificationType.videoAnalysis);
-                      ref
-                          .read(notificationListProvider.notifier)
-                          .loadNotifications(
-                              type: NotificationType.videoAnalysis);
-                    }
-                  },
-                ),
+                ...NotificationCategory.values.map((cat) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: Text(cat.label),
+                      selected: selectedCategory == cat,
+                      onSelected: (selected) {
+                        ref
+                            .read(selectedNotificationCategoryProvider.notifier)
+                            .state = selected ? cat : null;
+                      },
+                    ),
+                  );
+                }),
               ],
             ),
           ),
           const Divider(height: 1),
-
           Expanded(
             child: notificationsAsync.when(
               data: (notifications) {
                 if (notifications.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.notifications_none_rounded,
-                            size: 64, color: Colors.grey),
-                        AppSpacing.gapMd,
-                        Text('No Notifications', style: AppTypography.h2),
-                        AppSpacing.gapXs,
-                        Text(
-                          'You are all caught up! New sports alerts will appear here.',
-                          style: AppTypography.caption,
-                        ),
-                      ],
-                    ),
+                  return const Center(
+                    child: Text('No notifications in this category.'),
                   );
                 }
 
                 return ListView.builder(
-                  padding: AppSpacing.insetAllMd,
+                  padding: const EdgeInsets.all(16),
                   itemCount: notifications.length,
                   itemBuilder: (context, index) {
-                    final n = notifications[index];
+                    final item = notifications[index];
                     return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(
-                          color: !n.isRead
-                              ? AppColors.primary
-                              : Colors.transparent,
-                          width: 1.5,
-                        ),
-                      ),
+                      color: item.isRead ? Colors.white : Colors.blue.shade50,
+                      margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: !n.isRead
-                              ? AppColors.primary.withAlpha(20)
-                              : Colors.grey.shade200,
+                          backgroundColor: item.isRead
+                              ? Colors.grey.shade300
+                              : Colors.blue.shade200,
                           child: Icon(
-                            _getIconForType(n.type),
-                            color: !n.isRead ? AppColors.primary : Colors.grey,
+                            _getCategoryIcon(item.category),
+                            color: Colors.blue.shade900,
                           ),
                         ),
-                        title: Row(
-                          children: [
-                            Expanded(
-                              child: Text(n.title, style: AppTypography.h3),
-                            ),
-                            if (!n.isRead)
-                              const CircleAvatar(
-                                radius: 4,
-                                backgroundColor: AppColors.primary,
-                              ),
-                          ],
+                        title: Text(
+                          item.title,
+                          style: TextStyle(
+                            fontWeight: item.isRead
+                                ? FontWeight.normal
+                                : FontWeight.bold,
+                          ),
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            AppSpacing.gapXs,
-                            Text(n.body, style: AppTypography.bodyMedium),
-                            AppSpacing.gapXs,
+                            const SizedBox(height: 4),
+                            Text(item.body),
+                            const SizedBox(height: 4),
                             Text(
-                              n.createdAt.toString().substring(0, 16),
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey.shade600,
-                              ),
+                              item.createdAt.toString().split('.')[0],
+                              style: const TextStyle(
+                                  fontSize: 11, color: Colors.grey),
                             ),
                           ],
                         ),
+                        trailing: IconButton(
+                          icon: Icon(
+                            item.isRead
+                                ? Icons.mark_email_read_outlined
+                                : Icons.mark_email_unread,
+                            color: item.isRead ? Colors.grey : Colors.blue,
+                          ),
+                          onPressed: () async {
+                            final repo =
+                                ref.read(notificationRepositoryProvider);
+                            await repo.markRead(item.id);
+                            ref.invalidate(notificationsListProvider);
+                            ref.invalidate(unreadNotificationCountProvider);
+                          },
+                        ),
                         onTap: () {
-                          ref
-                              .read(notificationListProvider.notifier)
-                              .markRead(n.id);
-                          if (n.deepLink != null) {
-                            deepLinkService.navigate(context, n.deepLink!);
+                          if (item.deepLink != null &&
+                              item.deepLink!.isNotEmpty) {
+                            context.push(item.deepLink!);
+                          } else {
+                            context.push('/notifications/${item.id}');
                           }
                         },
                       ),
@@ -244,7 +174,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, stack) => Center(child: Text('Error: $err')),
             ),
           ),
         ],
@@ -252,24 +182,26 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     );
   }
 
-  IconData _getIconForType(NotificationType type) {
-    switch (type) {
-      case NotificationType.match:
-        return Icons.sports_cricket_rounded;
-      case NotificationType.tournament:
-        return Icons.emoji_events_rounded;
-      case NotificationType.coach:
-        return Icons.person_rounded;
-      case NotificationType.academy:
-        return Icons.school_rounded;
-      case NotificationType.venue:
-        return Icons.place_rounded;
-      case NotificationType.marketplace:
-        return Icons.shopping_bag_rounded;
-      case NotificationType.videoAnalysis:
-        return Icons.auto_awesome_rounded;
-      default:
-        return Icons.notifications_rounded;
+  IconData _getCategoryIcon(NotificationCategory category) {
+    switch (category) {
+      case NotificationCategory.booking:
+        return Icons.event_available;
+      case NotificationCategory.academy:
+        return Icons.school;
+      case NotificationCategory.coach:
+        return Icons.sports;
+      case NotificationCategory.tournament:
+        return Icons.emoji_events;
+      case NotificationCategory.match:
+        return Icons.scoreboard;
+      case NotificationCategory.marketplace:
+        return Icons.shopping_bag;
+      case NotificationCategory.video:
+        return Icons.video_library;
+      case NotificationCategory.ai:
+        return Icons.smart_toy;
+      case NotificationCategory.system:
+        return Icons.security;
     }
   }
 }

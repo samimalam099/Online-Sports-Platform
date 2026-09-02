@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
+import '../../../sports_places/presentation/providers/sports_place_providers.dart';
 import '../../data/datasources/ground_local_data_source.dart';
 import '../../data/repositories/ground_booking_repository_impl.dart';
 import '../../data/repositories/venue_repository_impl.dart';
@@ -43,6 +44,9 @@ final venueFilterProvider =
 final venueSortOptionProvider =
     StateProvider<VenueSortOption>((ref) => VenueSortOption.recommended);
 
+final venueSortOptionsProvider = StateProvider<List<VenueSortOption>>(
+    (ref) => const [VenueSortOption.recommended]);
+
 final venueViewModeProvider =
     StateProvider<VenueViewMode>((ref) => VenueViewMode.list);
 
@@ -51,10 +55,15 @@ final venuesListProvider = FutureProvider<List<SportsVenue>>((ref) async {
   final repo = ref.watch(venueRepositoryProvider);
   final filter = ref.watch(venueFilterProvider);
   final sortOption = ref.watch(venueSortOptionProvider);
+  final sortOptions = ref.watch(venueSortOptionsProvider);
   final query = ref.watch(venueSearchQueryProvider);
   final locationAsync = ref.watch(locationProvider);
+  final selectedRadius = ref.watch(selectedRadiusProvider);
 
-  final updatedFilter = filter.copyWith(searchQuery: query);
+  final updatedFilter = filter.copyWith(
+    searchQuery: query,
+    maxDistanceKm: selectedRadius,
+  );
 
   final locationData = locationAsync.asData?.value;
   final lat = locationData?.latitude;
@@ -63,6 +72,7 @@ final venuesListProvider = FutureProvider<List<SportsVenue>>((ref) async {
   return repo.getVenues(
     filter: updatedFilter,
     sortOption: sortOption,
+    sortOptions: sortOptions,
     userLat: lat,
     userLng: lng,
   );

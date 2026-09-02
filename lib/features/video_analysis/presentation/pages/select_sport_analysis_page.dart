@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
+import '../../domain/entities/sport_video_analysis_configuration.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 import '../providers/video_analysis_providers.dart';
 
@@ -100,8 +101,12 @@ class _SelectSportAnalysisPageState
                     'General movement analysis will be applied for this sport.',
                   );
                 }
+                final configList = analysisTypes;
+                final types = configList.isNotEmpty
+                    ? configList.first.analysisTypes
+                    : <AnalysisTypeInfo>[];
                 return Column(
-                  children: analysisTypes.map((type) {
+                  children: types.map((type) {
                     final isSelected = type.id == selectedAnalysisType;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
@@ -147,11 +152,12 @@ class _SelectSportAnalysisPageState
             AppSpacing.gapLg,
 
             // Upload Progress Bar if uploading
-            if (uploadState.status == UploadStatus.uploading) ...[
-              LinearProgressIndicator(value: uploadState.progress),
+            if (uploadState.value?.status == UploadStatus.uploading) ...[
+              LinearProgressIndicator(
+                  value: uploadState.value?.progress ?? 0.0),
               AppSpacing.gapSm,
               Text(
-                'Uploading Video... ${(uploadState.progress * 100).toStringAsFixed(0)}%',
+                'Uploading Video... ${((uploadState.value?.progress ?? 0.0) * 100).toStringAsFixed(0)}%',
                 style: AppTypography.caption,
               ),
               AppSpacing.gapMd,
@@ -160,7 +166,7 @@ class _SelectSportAnalysisPageState
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: (uploadState.status == UploadStatus.uploading)
+                onPressed: (uploadState.value?.status == UploadStatus.uploading)
                     ? null
                     : () async {
                         final videoAsset = await ref

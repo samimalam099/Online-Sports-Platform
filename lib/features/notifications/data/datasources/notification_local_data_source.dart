@@ -1,228 +1,235 @@
-import '../../domain/entities/app_notification.dart';
-import '../../domain/entities/device_registration.dart';
-import '../../domain/entities/notification_enums.dart';
-import '../../domain/entities/notification_preference.dart';
-import '../../domain/repositories/notification_repository.dart';
+import 'package:sports_platform/features/notifications/domain/entities/app_notification.dart';
+import 'package:sports_platform/features/notifications/domain/entities/device_token.dart';
+import 'package:sports_platform/features/notifications/domain/entities/failed_notification.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_enums.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_follows.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_preference.dart';
 
 class NotificationLocalDataSource {
   final List<AppNotification> _notifications = [];
-  final List<DeviceRegistration> _devices = [];
+  final List<DeviceToken> _deviceTokens = [];
   final Map<String, NotificationPreference> _preferences = {};
-  final Set<String> _processedEventIds = {};
+  final List<MatchFollow> _matchFollows = [];
+  final List<TournamentFollow> _tournamentFollows = [];
+  final List<AcademyFollow> _academyFollows = [];
+  final List<FailedNotification> _failedNotifications = [];
 
   NotificationLocalDataSource() {
-    _seedData();
+    _initMockData();
   }
 
-  void _seedData() {
-    final now = DateTime.now();
-
+  void _initMockData() {
+    const userId = 'current_user';
     _notifications.addAll([
       AppNotification(
-        id: 'notif_1',
-        userId: 'current_user',
+        id: 'notif_101',
+        userId: userId,
+        eventId: 'evt_m101',
         type: NotificationType.match,
-        title: '🏏 Match Started',
-        body: 'Demo Warriors vs Demo Strikers live match has started.',
-        priority: NotificationPriority.high,
-        isRead: false,
-        status: NotificationStatus.unread,
-        createdAt: now.subtract(const Duration(minutes: 15)),
-        deepLink: 'sports://match/match_1',
-      ),
-      AppNotification(
-        id: 'notif_2',
-        userId: 'current_user',
-        type: NotificationType.coach,
-        title: '🧑‍🏫 Coach Booking Confirmed',
+        category: NotificationCategory.match,
+        title: 'Match Score Update',
         body:
-            'Your Tennis coaching session with Coach Alex is confirmed for tomorrow.',
-        priority: NotificationPriority.normal,
-        isRead: false,
-        status: NotificationStatus.unread,
-        createdAt: now.subtract(const Duration(hours: 2)),
-        deepLink: 'sports://coach-booking/bk_coach_1',
+            'Jaipur Royals CC 190/5 (20.0) won by 2 runs vs Pink City Strikers!',
+        createdAt: DateTime.now().subtract(const Duration(minutes: 10)),
+        deepLink: '/matches/match_101',
       ),
       AppNotification(
-        id: 'notif_3',
-        userId: 'current_user',
+        id: 'notif_102',
+        userId: userId,
+        eventId: 'evt_b101',
+        type: NotificationType.booking,
+        category: NotificationCategory.booking,
+        title: 'Court Booking Confirmed',
+        body: 'Sawai Mansingh Stadium Court A booked tomorrow 06:00 PM.',
+        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+        deepLink: '/booking/b_101',
+      ),
+      AppNotification(
+        id: 'notif_103',
+        userId: userId,
+        eventId: 'evt_o101',
         type: NotificationType.marketplace,
-        title: '🛒 Order Shipped',
-        body: 'Your order ORD-9921 for Demo Cricket Bat has been shipped.',
-        priority: NotificationPriority.normal,
-        isRead: false,
-        status: NotificationStatus.unread,
-        createdAt: now.subtract(const Duration(hours: 5)),
-        deepLink: 'sports://order/order_1',
+        category: NotificationCategory.marketplace,
+        title: 'Order Shipped!',
+        body:
+            'SG Grade-1 English Willow Bat has been shipped via Express Courier.',
+        createdAt: DateTime.now().subtract(const Duration(days: 1)),
+        deepLink: '/orders/ord_101',
       ),
       AppNotification(
-        id: 'notif_4',
-        userId: 'current_user',
+        id: 'notif_104',
+        userId: userId,
+        eventId: 'evt_v101',
         type: NotificationType.videoAnalysis,
-        title: '🎥 AI Video Analysis Ready',
-        body:
-            'Your tennis serve technique analysis report is complete with high confidence.',
-        priority: NotificationPriority.normal,
-        isRead: true,
-        status: NotificationStatus.read,
-        createdAt: now.subtract(const Duration(days: 1)),
-        deepLink: 'sports://video-analysis/sess_101',
-      ),
-      AppNotification(
-        id: 'notif_5',
-        userId: 'current_user',
-        type: NotificationType.tournament,
-        title: '🏆 Tournament Registration Open',
-        body:
-            'Registration is now open for Premier Badminton Super League 2026.',
-        priority: NotificationPriority.normal,
-        isRead: true,
-        status: NotificationStatus.read,
-        createdAt: now.subtract(const Duration(days: 2)),
-        deepLink: 'sports://tournament/tourn_1',
+        category: NotificationCategory.video,
+        title: 'AI Video Analysis Ready',
+        body: 'Your cover drive masterclass practice analysis has completed.',
+        createdAt: DateTime.now().subtract(const Duration(days: 2)),
+        deepLink: '/video-analysis/v_101',
       ),
     ]);
 
-    _preferences['current_user'] = const NotificationPreference(
-      userId: 'current_user',
-      matchesEnabled: true,
-      tournamentsEnabled: true,
-      academiesEnabled: true,
-      coachesEnabled: true,
-      groundsEnabled: true,
-      marketplaceEnabled: true,
-      videoAnalysisEnabled: true,
-      sportsNewsEnabled: true,
-      marketingEnabled: false,
-      quietHours: QuietHours(enabled: false),
+    _deviceTokens.add(
+      DeviceToken(
+        id: 'token_dev_1',
+        userId: userId,
+        token: 'fcm_token_abc_123_xyz',
+        platform: DevicePlatform.android,
+        appVersion: '2.1.0',
+        lastSeenAt: DateTime.now(),
+        status: DeviceTokenStatus.active,
+      ),
     );
+
+    _preferences[userId] = const NotificationPreference(userId: userId);
   }
 
-  Future<List<AppNotification>> getNotifications({
-    required String userId,
-    NotificationType? type,
-  }) async {
-    var list = _notifications.where((n) => n.userId == userId).toList();
-    if (type != null) {
-      list = list.where((n) => n.type == type).toList();
+  List<AppNotification> getNotifications({
+    String? userId,
+    NotificationCategory? category,
+  }) {
+    var list = _notifications
+        .where((n) => n.userId == (userId ?? 'current_user'))
+        .toList();
+    if (category != null) {
+      list = list.where((n) => n.category == category).toList();
     }
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
 
-  Future<int> getUnreadCount(String userId) async {
-    return _notifications.where((n) => n.userId == userId && !n.isRead).length;
+  void addNotification(AppNotification notification) {
+    _notifications.insert(0, notification);
   }
 
-  Future<void> markRead(
-      {required String userId, required String notificationId}) async {
-    final idx = _notifications
-        .indexWhere((n) => n.id == notificationId && n.userId == userId);
-    if (idx >= 0) {
-      _notifications[idx] = _notifications[idx].copyWith(
+  int getUnreadCount({String? userId}) {
+    return _notifications
+        .where((n) => n.userId == (userId ?? 'current_user') && !n.isRead)
+        .length;
+  }
+
+  void markRead(String notificationId) {
+    final idx = _notifications.indexWhere((n) => n.id == notificationId);
+    if (idx != -1) {
+      final old = _notifications[idx];
+      _notifications[idx] = old.copyWith(
         isRead: true,
         status: NotificationStatus.read,
+        readAt: DateTime.now(),
       );
     }
   }
 
-  Future<void> markAllRead(String userId) async {
+  void markAllRead({String? userId}) {
+    final uId = userId ?? 'current_user';
     for (int i = 0; i < _notifications.length; i++) {
-      if (_notifications[i].userId == userId) {
+      if (_notifications[i].userId == uId) {
         _notifications[i] = _notifications[i].copyWith(
           isRead: true,
           status: NotificationStatus.read,
+          readAt: DateTime.now(),
         );
       }
     }
   }
 
-  Future<void> archiveNotification({
-    required String userId,
-    required String notificationId,
-  }) async {
-    final idx = _notifications
-        .indexWhere((n) => n.id == notificationId && n.userId == userId);
-    if (idx >= 0) {
-      _notifications[idx] = _notifications[idx].copyWith(
-        status: NotificationStatus.archived,
-      );
-    }
+  DeviceToken registerDevice(DeviceToken token) {
+    _deviceTokens.removeWhere((t) => t.token == token.token);
+    _deviceTokens.add(token);
+    return token;
   }
 
-  Future<AppNotification?> publishNotificationEvent(
-      NotificationEvent event) async {
-    // Idempotency check
-    if (_processedEventIds.contains(event.eventId)) {
-      return null;
-    }
-    _processedEventIds.add(event.eventId);
-
-    NotificationType type;
-    switch (event.entityType.toLowerCase()) {
-      case 'match':
-        type = NotificationType.match;
-        break;
-      case 'tournament':
-        type = NotificationType.tournament;
-        break;
-      case 'coach':
-        type = NotificationType.coach;
-        break;
-      case 'academy':
-        type = NotificationType.academy;
-        break;
-      case 'venue':
-      case 'ground':
-        type = NotificationType.venue;
-        break;
-      case 'order':
-      case 'marketplace':
-        type = NotificationType.marketplace;
-        break;
-      case 'videoanalysis':
-        type = NotificationType.videoAnalysis;
-        break;
-      default:
-        type = NotificationType.system;
-        break;
-    }
-
-    final notif = AppNotification(
-      id: 'notif_${DateTime.now().millisecondsSinceEpoch}',
-      userId: event.userId,
-      type: type,
-      title: event.title,
-      body: event.body,
-      createdAt: event.createdAt,
-      deepLink: event.deepLink,
-      metadata: event.metadata,
-    );
-
-    _notifications.insert(0, notif);
-    return notif;
+  void unregisterDevice(String tokenId) {
+    _deviceTokens.removeWhere((t) => t.id == tokenId);
   }
 
-  Future<NotificationPreference> getPreferences(String userId) async {
+  List<DeviceToken> getActiveDeviceTokens(String userId) {
+    return _deviceTokens
+        .where((t) => t.userId == userId && t.isActive)
+        .toList();
+  }
+
+  void purgeStaleTokens(String userId) {
+    _deviceTokens.removeWhere((t) => t.userId == userId && !t.isActive);
+  }
+
+  NotificationPreference getPreferences(String userId) {
     return _preferences[userId] ?? NotificationPreference(userId: userId);
   }
 
-  Future<NotificationPreference> updatePreferences(
-      NotificationPreference preference) async {
+  NotificationPreference updatePreferences(NotificationPreference preference) {
     _preferences[preference.userId] = preference;
     return preference;
   }
 
-  Future<List<DeviceRegistration>> getDevices(String userId) async {
-    return _devices.where((d) => d.userId == userId && d.isActive).toList();
+  MatchFollow followMatch(MatchFollow follow) {
+    _matchFollows.removeWhere(
+        (f) => f.userId == follow.userId && f.matchId == follow.matchId);
+    _matchFollows.add(follow);
+    return follow;
   }
 
-  Future<void> registerDevice(DeviceRegistration device) async {
-    _devices.removeWhere((d) => d.deviceId == device.deviceId);
-    _devices.add(device);
+  void unfollowMatch(String userId, String matchId) {
+    _matchFollows
+        .removeWhere((f) => f.userId == userId && f.matchId == matchId);
   }
 
-  Future<void> unregisterDevice(String deviceId) async {
-    _devices.removeWhere((d) => d.deviceId == deviceId);
+  bool isMatchFollowed(String userId, String matchId) {
+    return _matchFollows.any((f) => f.userId == userId && f.matchId == matchId);
+  }
+
+  TournamentFollow followTournament(TournamentFollow follow) {
+    _tournamentFollows.removeWhere((f) =>
+        f.userId == follow.userId && f.tournamentId == follow.tournamentId);
+    _tournamentFollows.add(follow);
+    return follow;
+  }
+
+  void unfollowTournament(String userId, String tournamentId) {
+    _tournamentFollows.removeWhere(
+        (f) => f.userId == userId && f.tournamentId == tournamentId);
+  }
+
+  bool isTournamentFollowed(String userId, String tournamentId) {
+    return _tournamentFollows
+        .any((f) => f.userId == userId && f.tournamentId == tournamentId);
+  }
+
+  AcademyFollow followAcademy(AcademyFollow follow) {
+    _academyFollows.removeWhere(
+        (f) => f.userId == follow.userId && f.academyId == follow.academyId);
+    _academyFollows.add(follow);
+    return follow;
+  }
+
+  void unfollowAcademy(String userId, String academyId) {
+    _academyFollows
+        .removeWhere((f) => f.userId == userId && f.academyId == academyId);
+  }
+
+  bool isAcademyFollowed(String userId, String academyId) {
+    return _academyFollows
+        .any((f) => f.userId == userId && f.academyId == academyId);
+  }
+
+  List<FailedNotification> getFailedNotifications() {
+    return List.unmodifiable(_failedNotifications);
+  }
+
+  bool retryFailedNotification(String failedId) {
+    final idx = _failedNotifications.indexWhere((f) => f.id == failedId);
+    if (idx != -1) {
+      final old = _failedNotifications[idx];
+      _failedNotifications[idx] = FailedNotification(
+        id: old.id,
+        notificationId: old.notificationId,
+        error: old.error,
+        attemptCount: old.attemptCount + 1,
+        lastAttemptAt: DateTime.now(),
+        status: FailedNotificationStatus.resolved,
+      );
+      return true;
+    }
+    return false;
   }
 }

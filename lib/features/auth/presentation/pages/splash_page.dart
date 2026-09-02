@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:video_player/video_player.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../providers/auth_notifier.dart';
@@ -12,61 +14,134 @@ class SplashPage extends ConsumerStatefulWidget {
 }
 
 class _SplashPageState extends ConsumerState<SplashPage> {
+  VideoPlayerController? _controller;
+  bool _isVideoInitialized = false;
+
   @override
   void initState() {
     super.initState();
     Future.microtask(() {
       ref.read(authNotifierProvider.notifier).checkAuthStatus();
     });
+
+    _initVideo();
+  }
+
+  Future<void> _initVideo() async {
+    try {
+      final controller = VideoPlayerController.asset('assets/videos/splash_intro.mp4');
+      _controller = controller;
+      await controller.initialize();
+      if (mounted) {
+        setState(() {
+          _isVideoInitialized = true;
+        });
+        controller.setVolume(0.0); // Voice muted as requested
+        controller.setLooping(true);
+        controller.play();
+      }
+    } catch (err) {
+      debugPrint('Splash video initialization error handled: $err');
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.darkBackground,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: AppSpacing.insetAllLg,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withAlpha(30),
-                shape: BoxShape.circle,
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          // Background Fullscreen Muted Video Player
+          if (_isVideoInitialized && _controller != null)
+            SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: _controller!.value.size.width,
+                  height: _controller!.value.size.height,
+                  child: VideoPlayer(_controller!),
+                ),
               ),
-              child: const Icon(
-                Icons.sports_rounded,
-                size: 72,
-                color: AppColors.primary,
+            )
+          else
+            Container(color: AppColors.darkBackground),
+
+          // Dark Overlay Gradient
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withAlpha(120),
+                  Colors.black.withAlpha(180),
+                ],
               ),
             ),
-            AppSpacing.gapLg,
-            Text(
-              'SPORTS PLATFORM',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2.0,
-                    color: AppColors.darkTextPrimary,
+          ),
+
+          // PlayXera Brand & Loading Indicator Overlay
+          SafeArea(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Spacer(),
+                  Image.asset(
+                    'assets/images/playxera_logo.png',
+                    height: 90,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Container(
+                      padding: AppSpacing.insetAllLg,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(50),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.sports_rounded,
+                        size: 72,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
-            ),
-            AppSpacing.gapSm,
-            Text(
-              'India\'s Sports Super Ecosystem',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.primary,
+                  AppSpacing.gapLg,
+                  Text(
+                    'PLAYXERA',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 3.0,
+                          color: Colors.white,
+                        ),
                   ),
-            ),
-            AppSpacing.gapXl,
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  AppSpacing.gapXs,
+                  Text(
+                    'India\'s Sports Super Ecosystem',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: Colors.white.withAlpha(200),
+                          letterSpacing: 1.2,
+                        ),
+                  ),
+                  const Spacer(),
+                  const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

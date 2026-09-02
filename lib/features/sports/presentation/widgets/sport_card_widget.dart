@@ -50,32 +50,36 @@ class SportCardWidget extends StatelessWidget {
       return SizedBox(
         width: 140,
         child: AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           onTap: () => context.push('/sports/${sport.slug}'),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: AppSpacing.insetAllMd,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withAlpha(25),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(iconData, size: 36, color: AppColors.primary),
+                child: Icon(iconData, size: 28, color: AppColors.primary),
               ),
-              AppSpacing.gapSm,
-              Text(
-                sport.name,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              const SizedBox(height: 6),
+              Flexible(
+                child: Text(
+                  sport.name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
-              AppSpacing.gapXs,
+              const SizedBox(height: 2),
               Text(
                 sport.categories.map((c) => c.displayName).take(1).join(),
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

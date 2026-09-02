@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/tournament_local_data_source.dart';
 import '../../domain/entities/fixture.dart';
-import '../../domain/entities/match_score.dart';
 import '../../domain/entities/standing.dart';
 import '../../domain/entities/team_invitation.dart';
 import '../../domain/entities/tournament_organizer_profile.dart';

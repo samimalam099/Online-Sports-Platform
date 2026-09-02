@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../domain/entities/venue_profile.dart';
 import '../providers/venue_management_providers.dart';
 
@@ -131,35 +132,68 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                         Row(
                           children: [
                             const Icon(Icons.star_rounded,
-                                color: Colors.amber, size: 20),
+                                color: Colors.amber, size: 18),
                             Text(
-                                ' ${activeVenue.rating} (${activeVenue.reviewCount} reviews)'),
-                            const Spacer(),
-                            ElevatedButton.icon(
-                              icon: const Icon(Icons.directions_rounded,
-                                  size: 18),
-                              label: const Text('Directions'),
-                              onPressed: () async {
-                                final url = await mapsService.getDirections(
-                                  originLat: 26.8920,
-                                  originLng: 75.8050,
-                                  destLat: activeVenue.latitude,
-                                  destLng: activeVenue.longitude,
-                                );
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                        content:
-                                            Text('Opening Directions: $url')),
-                                  );
-                                }
-                              },
+                              ' ${activeVenue.rating} (${activeVenue.reviewCount} reviews)',
+                              style: AppTypography.bodySmall
+                                  .copyWith(fontWeight: FontWeight.w600),
                             ),
-                            AppSpacing.gapSm,
-                            ElevatedButton(
-                              onPressed: () =>
-                                  context.go('/ground/${activeVenue.venueId}'),
-                              child: const Text('View & Book'),
+                          ],
+                        ),
+                        AppSpacing.gapSm,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.md),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.directions_rounded,
+                                    size: 18),
+                                label: const Text('Directions',
+                                    style: TextStyle(fontSize: 13)),
+                                onPressed: () async {
+                                  final url = await mapsService.getDirections(
+                                    originLat: 26.8920,
+                                    originLng: 75.8050,
+                                    destLat: activeVenue.latitude,
+                                    destLng: activeVenue.longitude,
+                                  );
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content:
+                                              Text('Opening Directions: $url')),
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.md),
+                                  ),
+                                ),
+                                onPressed: () => context
+                                    .go('/ground/${activeVenue.venueId}'),
+                                child: const Text('View & Book',
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold)),
+                              ),
                             ),
                           ],
                         ),

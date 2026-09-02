@@ -3,21 +3,22 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
+import '../../../../core/widgets/app_calendar_strip.dart';
 import '../../domain/entities/ground_enums.dart';
 import '../../domain/entities/time_slot.dart';
 
 class SlotSelectionWidget extends StatelessWidget {
   final List<TimeSlot> slots;
-  final TimeSlot? selectedSlot;
-  final ValueChanged<TimeSlot> onSlotSelected;
+  final List<TimeSlot> selectedSlots;
+  final ValueChanged<TimeSlot> onSlotToggled;
   final String selectedDate;
   final ValueChanged<String> onDateSelected;
 
   const SlotSelectionWidget({
     super.key,
     required this.slots,
-    required this.selectedSlot,
-    required this.onSlotSelected,
+    required this.selectedSlots,
+    required this.onSlotToggled,
     required this.selectedDate,
     required this.onDateSelected,
   });
@@ -29,54 +30,84 @@ class SlotSelectionWidget extends StatelessWidget {
     return '$y-$m-$d';
   }
 
+  DateTime _parseSelectedDate() {
+    try {
+      final parts = selectedDate.split('-');
+      if (parts.length == 3) {
+        return DateTime(
+            int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+      }
+    } catch (_) {}
+    return DateTime.now();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final todayStr = _formatDateLabel(now);
-    final tomorrowStr = _formatDateLabel(now.add(const Duration(days: 1)));
-    final dayAfterStr = _formatDateLabel(now.add(const Duration(days: 2)));
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    // Color definitions requested by user:
+    // Selected = Blue (Color(0xFF2563EB))
+    // Booked = Red (Color(0xFFEF4444))
+    // Available = White (Colors.white)
+    const Color selectedBlue = Color(0xFF2563EB);
+    const Color bookedRed = Color(0xFFEF4444);
+    final Color availableWhite =
+        isDark ? AppColors.darkSurfaceVariant : Colors.white;
+
+    final currentDt = _parseSelectedDate();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Date Selector Bar
-        Text('Select Date',
+        // 1. 30-Day Multi-Date Calendar Strip Component
+        Text('Select Date (1 Month Extended Booking)',
             style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: AppSpacing.xs),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _buildDateChip('Today', todayStr),
-              const SizedBox(width: 8),
-              _buildDateChip('Tomorrow', tomorrowStr),
-              const SizedBox(width: 8),
-              _buildDateChip('Day After', dayAfterStr),
-            ],
-          ),
+        AppCalendarStrip(
+          selectedDate: currentDt,
+          daysCount: 30, // 1 full month booking extension
+          onDateSelected: (newDt) {
+            onDateSelected(_formatDateLabel(newDt));
+          },
         ),
         const SizedBox(height: AppSpacing.md),
 
-        // Time Slot Legend
+        // 2. Time Slot Section Header & Legend
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Available Slots',
-                style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Available Slots',
+                    style:
+                        AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+                if (selectedSlots.isNotEmpty)
+                  Text(
+                    '${selectedSlots.length} slot(s) selected',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: selectedBlue,
+                    ),
+                  ),
+              ],
+            ),
             Row(
               children: [
-                _buildLegendItem(AppColors.primary, 'Selected'),
+                _buildLegendItem(selectedBlue, 'Selected'),
                 const SizedBox(width: 8),
-                _buildLegendItem(AppColors.success, 'Available'),
+                _buildLegendItem(Colors.grey.shade400, 'Available'),
                 const SizedBox(width: 8),
-                _buildLegendItem(Colors.grey, 'Booked'),
+                _buildLegendItem(bookedRed, 'Booked'),
               ],
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
 
-        // Slot Grid
+        // 3. Time Slot Grid (Multi-Slot Selection)
         if (slots.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24.0),
@@ -97,7 +128,7 @@ class SlotSelectionWidget extends StatelessWidget {
             itemCount: slots.length,
             itemBuilder: (context, index) {
               final slot = slots[index];
-              final isSelected = selectedSlot?.id == slot.id;
+              final isSelected = selectedSlots.any((s) => s.id == slot.id);
               final isAvailable = slot.status == SlotStatus.available;
               final priceText =
                   GroundBookingPriceCalculator.formatPaiseToRupees(
@@ -106,50 +137,82 @@ class SlotSelectionWidget extends StatelessWidget {
               Color bgColor;
               Color borderColor;
               Color textColor;
+              Color subTextColor;
 
               if (isSelected) {
-                bgColor = AppColors.primary;
-                borderColor = AppColors.primary;
+                // Selected Slot = Blue
+                bgColor = selectedBlue;
+                borderColor = selectedBlue;
                 textColor = Colors.white;
+                subTextColor = Colors.white.withAlpha(220);
               } else if (isAvailable) {
-                bgColor = AppColors.surface;
+                // Available Slot = White
+                bgColor = availableWhite;
                 borderColor = AppColors.success;
-                textColor = AppColors.textPrimary;
+                textColor = isDark ? Colors.white : AppColors.textPrimary;
+                subTextColor = AppColors.textSecondary;
               } else {
-                bgColor = Colors.grey.shade200;
-                borderColor = Colors.grey.shade300;
-                textColor = Colors.grey.shade500;
+                // Booked Slot = Red
+                bgColor = bookedRed;
+                borderColor = bookedRed;
+                textColor = Colors.white;
+                subTextColor = Colors.white.withAlpha(220);
               }
 
               return InkWell(
-                onTap: isAvailable ? () => onSlotSelected(slot) : null,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
+                onTap: isAvailable ? () => onSlotToggled(slot) : null,
+                borderRadius: BorderRadius.circular(10),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   decoration: BoxDecoration(
                     color: bgColor,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                        color: borderColor, width: isSelected ? 2 : 1),
+                        color: borderColor, width: isSelected ? 2.5 : 1.2),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: selectedBlue.withAlpha(100),
+                              blurRadius: 6,
+                              offset: const Offset(0, 3),
+                            )
+                          ]
+                        : null,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        slot.startTime,
-                        style: AppTypography.bodySmall.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (isSelected)
+                            const Padding(
+                              padding: EdgeInsets.only(right: 2.0),
+                              child: Icon(Icons.check_circle_rounded,
+                                  size: 12, color: Colors.white),
+                            ),
+                          Text(
+                            slot.startTime,
+                            style: AppTypography.bodySmall.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                              decoration: !isAvailable && !isSelected
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                        ],
                       ),
                       Text(
-                        priceText,
+                        isAvailable
+                            ? priceText
+                            : (isSelected ? priceText : 'BOOKED'),
                         style: AppTypography.caption.copyWith(
-                          color: isSelected
-                              ? Colors.white70
-                              : AppColors.textSecondary,
+                          color: subTextColor,
                           fontSize: 10,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
@@ -159,24 +222,6 @@ class SlotSelectionWidget extends StatelessWidget {
             },
           ),
       ],
-    );
-  }
-
-  Widget _buildDateChip(String label, String dateStr) {
-    final isSelected = selectedDate == dateStr;
-    return ChoiceChip(
-      label: Column(
-        children: [
-          Text(label,
-              style:
-                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-          Text(dateStr, style: const TextStyle(fontSize: 10)),
-        ],
-      ),
-      selected: isSelected,
-      onSelected: (val) {
-        if (val) onDateSelected(dateStr);
-      },
     );
   }
 

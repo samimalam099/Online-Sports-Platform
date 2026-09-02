@@ -7,7 +7,7 @@ abstract class AppButtonStyles {
   static ButtonStyle primary({required bool isDark}) {
     return ElevatedButton.styleFrom(
       backgroundColor: AppColors.primary,
-      foregroundColor: AppColors.darkBackground,
+      foregroundColor: Colors.white,
       elevation: 0,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,

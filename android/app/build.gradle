@@ -26,7 +26,8 @@ if (flutterVersionName == null) {
 android {
     namespace = "com.example.sports_platform"
     compileSdk = 34
-    ndkVersion = "27.0.12077973"
+    buildToolsVersion = "34.0.0"
+    ndkVersion = "25.1.8937393"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8

@@ -90,7 +90,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                   Icon(Icons.smart_toy_rounded, size: 18, color: Colors.white),
             ),
             AppSpacing.gapSm,
-            const Text('Sports AI Assistant'),
+            const Flexible(
+              child: Text(
+                'Sports AI Assistant',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
         actions: [

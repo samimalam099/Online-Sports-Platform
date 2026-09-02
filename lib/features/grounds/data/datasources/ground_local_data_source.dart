@@ -45,7 +45,7 @@ class GroundLocalDataSource {
         country: 'India',
         latitude: 26.8912,
         longitude: 75.7684,
-        sports: ['badminton', 'tennis', 'cricket'],
+        sports: ['badminton', 'tennis', 'cricket', 'tennis-cricket', 'leather-cricket'],
         facilities: [
           'Parking',
           'Changing Room',
@@ -93,7 +93,7 @@ class GroundLocalDataSource {
         country: 'India',
         latitude: 26.9124,
         longitude: 75.7431,
-        sports: ['football', 'cricket'],
+        sports: ['football', 'cricket', 'tennis-cricket', 'leather-cricket'],
         facilities: [
           'Parking',
           'Floodlights',

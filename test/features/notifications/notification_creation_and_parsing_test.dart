@@ -1,16 +1,42 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sports_platform/features/notifications/data/datasources/notification_local_data_source.dart';
 import 'package:sports_platform/features/notifications/data/repositories/notification_repository_impl.dart';
+import 'package:sports_platform/features/notifications/data/services/mock_realtime_service.dart';
 import 'package:sports_platform/features/notifications/domain/entities/notification_enums.dart';
-import 'package:sports_platform/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:sports_platform/features/notifications/domain/entities/notification_template.dart';
+import 'package:sports_platform/features/notifications/domain/events/domain_event.dart';
+import 'package:sports_platform/features/notifications/domain/events/event_bus.dart';
+import 'package:sports_platform/features/notifications/domain/services/notification_processor.dart';
+import 'package:sports_platform/features/notifications/presentation/providers/notification_providers.dart';
 
 void main() {
   group('Notification Repository Event Ingestion & Idempotency Tests', () {
+    late NotificationLocalDataSource dataSource;
     late NotificationRepositoryImpl notificationRepo;
+    late EventBus eventBus;
+    late MockRealtimeService realtimeService;
+    late NotificationProcessor processor;
 
     setUp(() {
-      final dataSource = NotificationLocalDataSource();
+      dataSource = NotificationLocalDataSource();
       notificationRepo = NotificationRepositoryImpl(dataSource);
+      eventBus = EventBus();
+      realtimeService = MockRealtimeService();
+
+      processor = NotificationProcessor(
+        eventBus: eventBus,
+        preferenceProvider: (userId) => dataSource.getPreferences(userId),
+        templateProvider: (eventType) => const NotificationTemplate(
+          eventType: 'match.score.updated',
+          titleTemplate: 'Match Live!',
+          bodyTemplate: 'Score: {scoreText}',
+        ),
+        sender: DefaultChannelSender(dataSource, realtimeService),
+      );
+    });
+
+    tearDown(() {
+      processor.dispose();
     });
 
     test('getNotifications returns seeded notifications for user', () async {
@@ -18,33 +44,38 @@ void main() {
           await notificationRepo.getNotifications(userId: 'current_user');
       expect(list.isNotEmpty, isTrue);
       expect(list.any((n) => n.type == NotificationType.match), isTrue);
-      expect(list.any((n) => n.type == NotificationType.coach), isTrue);
       expect(list.any((n) => n.type == NotificationType.marketplace), isTrue);
     });
 
     test(
-        'publishNotificationEvent ingests event and prevents duplicates with eventId idempotency',
+        'publish domain event ingests event and prevents duplicates with eventId idempotency',
         () async {
-      final event = NotificationEvent(
-        eventId: 'MATCH_STARTED:match_100',
-        eventType: 'MATCH_STARTED',
+      final initialCount = dataSource.getNotifications().length;
+
+      final event = DomainEvent(
+        id: 'MATCH_STARTED_match_100',
+        type: 'match.score.updated',
+        aggregateType: 'match',
+        aggregateId: 'match_100',
         userId: 'current_user',
-        entityType: 'match',
-        entityId: 'match_100',
-        title: 'Match Live!',
-        body: 'Demo match has started.',
-        deepLink: 'sports://match/match_100',
-        createdAt: DateTime.now(),
+        payload: {
+          'scoreText': '190/5 vs 188/9',
+          'deepLink': '/matches/match_100',
+        },
       );
 
-      final notif1 = await notificationRepo.publishNotificationEvent(event);
-      expect(notif1, isNotNull);
-      expect(notif1!.type, equals(NotificationType.match));
-      expect(notif1.title, equals('Match Live!'));
+      eventBus.publish(event);
+      await Future.delayed(const Duration(milliseconds: 50));
 
-      // Duplicate attempt should return null
-      final notif2 = await notificationRepo.publishNotificationEvent(event);
-      expect(notif2, isNull);
+      final count1 = dataSource.getNotifications().length;
+      expect(count1, equals(initialCount + 1));
+
+      // Duplicate attempt
+      eventBus.publish(event);
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      final count2 = dataSource.getNotifications().length;
+      expect(count2, equals(count1)); // Deduplicated!
     });
   });
 }

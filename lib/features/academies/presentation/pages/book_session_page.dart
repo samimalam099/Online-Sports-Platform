@@ -5,11 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_calendar_strip.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loading.dart';
 import '../providers/academy_providers.dart';
 import '../providers/booking_providers.dart';
+
+import '../../../../core/utils/navigation_utils.dart';
 
 class BookSessionPage extends ConsumerStatefulWidget {
   final String academyId;
@@ -32,6 +35,7 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const AppBackButton(fallbackRoute: '/academies'),
         title: const Text('Book Extra Training Session'),
       ),
       body: SafeArea(
@@ -95,41 +99,11 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
                   ),
                   AppSpacing.gapLg,
 
-                  // Select Date
-                  Text('Select Training Date',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  AppSpacing.gapSm,
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: _selectedDate,
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 30)),
-                      );
-                      if (picked != null) {
-                        setState(() => _selectedDate = picked);
-                      }
+                  AppCalendarStrip(
+                    selectedDate: _selectedDate,
+                    onDateSelected: (date) {
+                      setState(() => _selectedDate = date);
                     },
-                    child: Container(
-                      padding: AppSpacing.insetAllMd,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.darkBorder),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                              'Date: ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
-                          const Icon(Icons.calendar_month_rounded,
-                              color: AppColors.primary),
-                        ],
-                      ),
-                    ),
                   ),
                   AppSpacing.gapLg,
 

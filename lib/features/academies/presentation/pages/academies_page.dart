@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_empty_view.dart';
@@ -21,24 +23,56 @@ class AcademiesPage extends ConsumerWidget {
     'Football',
     'Badminton',
     'Tennis',
-    'Pickleball',
+    'Basketball',
+    'Volleyball',
+    'Table Tennis',
+    'Athletics',
+    'Chess',
+    'Combat Sports',
+    'Swimming',
+    'Squash',
+    'Golf',
+    'Hockey',
+    'Skating',
+    'Kabaddi',
+    'Archery',
+    'Shooting',
+    'Martial Arts',
+    'Esports',
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final academiesAsync = ref.watch(filteredAcademiesProvider);
-    final selectedSport = ref.watch(academySportFilterProvider);
-    final currentSort = ref.watch(academySortOptionProvider);
+    final selectedSports = ref.watch(academySelectedSportsProvider);
+    final currentSorts = ref.watch(academySortOptionsProvider);
     final verifiedOnly = ref.watch(academyVerifiedOnlyFilterProvider);
     final minRating = ref.watch(academyMinRatingFilterProvider);
     final priceRange = ref.watch(academyPriceRangeFilterProvider);
+
+    final sortLabel = currentSorts.isEmpty
+        ? 'Sort'
+        : currentSorts.length == 1
+            ? currentSorts.first.displayName
+            : '${currentSorts.first.displayName} (+${currentSorts.length - 1})';
 
     final hasActiveFilters =
         verifiedOnly || minRating != null || priceRange != null;
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+        ),
         title: const Text('Find Academies'),
       ),
       body: SafeArea(
@@ -97,27 +131,24 @@ class AcademiesPage extends ConsumerWidget {
                   ),
                   const Spacer(),
 
-                  // Sort Option Dropdown
-                  PopupMenuButton<AcademySortOption>(
-                    initialValue: currentSort,
-                    onSelected: (option) {
-                      ref.read(academySortOptionProvider.notifier).state =
-                          option;
-                    },
-                    itemBuilder: (ctx) =>
-                        AcademySortOption.values.map((option) {
-                      return PopupMenuItem<AcademySortOption>(
-                        value: option,
-                        child: Text(option.displayName),
-                      );
-                    }).toList(),
+                  // Multi-Select Sort Button
+                  InkWell(
+                    onTap: () => _showMultiSortBottomSheet(context, ref),
+                    borderRadius: BorderRadius.circular(20),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: theme.cardTheme.color,
+                        color: currentSorts.length > 1
+                            ? AppColors.primary.withAlpha(20)
+                            : theme.cardTheme.color,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.darkBorder),
+                        border: Border.all(
+                          color: currentSorts.length > 1
+                              ? AppColors.primary
+                              : AppColors.darkBorder,
+                          width: currentSorts.length > 1 ? 1.5 : 1.0,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -125,8 +156,13 @@ class AcademiesPage extends ConsumerWidget {
                               size: 16, color: AppColors.primary),
                           AppSpacing.gapXs,
                           Text(
-                            currentSort.displayName,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            sortLabel,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: currentSorts.length > 1
+                                  ? AppColors.primary
+                                  : null,
+                            ),
                           ),
                           const Icon(Icons.arrow_drop_down_rounded,
                               color: AppColors.primary),
@@ -138,27 +174,50 @@ class AcademiesPage extends ConsumerWidget {
               ),
               AppSpacing.gapSm,
 
-              // Sport Category Filter Chips
+              // Multi-Choice Sport Category Filter Chips
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: _sportsFilters.map((sport) {
-                    final isSelected =
-                        selectedSport.toLowerCase() == sport.toLowerCase();
+                    final normSport = sport.toLowerCase();
+                    final isSelected = selectedSports.contains(normSport) ||
+                        (normSport == 'all' && selectedSports.isEmpty);
+
                     return Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
+                      child: FilterChip(
+                        showCheckmark: isSelected && normSport != 'all',
                         label: Text(sport == 'all' ? 'All Sports' : sport),
                         selected: isSelected,
                         selectedColor: AppColors.primary,
+                        backgroundColor: theme.cardTheme.color,
                         labelStyle: TextStyle(
                           color: isSelected ? AppColors.darkBackground : null,
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                         onSelected: (_) {
-                          ref.read(academySportFilterProvider.notifier).state =
-                              sport;
+                          final currentSet = Set<String>.from(
+                              ref.read(academySelectedSportsProvider));
+
+                          if (normSport == 'all') {
+                            currentSet.clear();
+                            currentSet.add('all');
+                          } else {
+                            currentSet.remove('all');
+                            if (currentSet.contains(normSport)) {
+                              currentSet.remove(normSport);
+                              if (currentSet.isEmpty) {
+                                currentSet.add('all');
+                              }
+                            } else {
+                              currentSet.add(normSport);
+                            }
+                          }
+
+                          ref
+                              .read(academySelectedSportsProvider.notifier)
+                              .state = currentSet;
                         },
                       ),
                     );
@@ -211,6 +270,126 @@ class AcademiesPage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  void _showMultiSortBottomSheet(BuildContext context, WidgetRef ref) {
+    final tempSelected = Set<AcademySortOption>.from(
+        ref.read(academySortOptionsProvider));
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.sort_rounded,
+                                color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Sort Academies',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setModalState(() {
+                              tempSelected.clear();
+                              tempSelected.add(AcademySortOption.recommended);
+                            });
+                          },
+                          child: const Text('Reset'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Select one or multiple options (e.g. Recommended + Nearest + High Rating)',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                    ),
+                    const SizedBox(height: 12),
+                    ...AcademySortOption.values.map((option) {
+                      final isChecked = tempSelected.contains(option);
+                      return CheckboxListTile(
+                        value: isChecked,
+                        activeColor: AppColors.primary,
+                        title: Text(
+                          option.displayName,
+                          style: TextStyle(
+                            fontWeight: isChecked
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                        onChanged: (val) {
+                          setModalState(() {
+                            if (val == true) {
+                              tempSelected.add(option);
+                            } else {
+                              if (tempSelected.length > 1) {
+                                tempSelected.remove(option);
+                              }
+                            }
+                          });
+                        },
+                      );
+                    }),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          ref.read(academySortOptionsProvider.notifier).state =
+                              Set<AcademySortOption>.from(tempSelected);
+                          Navigator.of(ctx).pop();
+                        },
+                        child: Text(
+                          'APPLY SORTING (${tempSelected.length})',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

@@ -4,6 +4,9 @@ import '../../../matches/presentation/providers/match_providers.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../data/datasources/tournament_local_data_source.dart';
 import '../../data/repositories/tournament_repository_impl.dart';
+import '../../domain/entities/match_official_assignment.dart';
+import '../../domain/entities/points_table.dart';
+import '../../domain/entities/reschedule_request.dart';
 import '../../domain/entities/sports_team.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_announcement.dart';
@@ -11,6 +14,7 @@ import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_filter.dart';
 import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_standing.dart';
+import '../../domain/entities/tournament_stats_and_leaderboard.dart';
 import '../../domain/repositories/tournament_repository.dart';
 
 final tournamentLocalDataSourceProvider =
@@ -28,6 +32,10 @@ final tournamentRepositoryProvider = Provider<TournamentRepository>((ref) {
 final tournamentSearchQueryProvider = StateProvider<String>((ref) => '');
 final tournamentFilterProvider =
     StateProvider<TournamentFilter>((ref) => const TournamentFilter());
+final selectedTournamentLevelProvider =
+    StateProvider<TournamentLevel?>((ref) => null);
+final selectedParticipantTypeProvider =
+    StateProvider<ParticipantType?>((ref) => null);
 final tournamentSortOptionProvider = StateProvider<TournamentSortOption>(
     (ref) => TournamentSortOption.recommended);
 
@@ -36,6 +44,8 @@ final tournamentsListProvider = FutureProvider<List<Tournament>>((ref) async {
   final repository = ref.watch(tournamentRepositoryProvider);
   final query = ref.watch(tournamentSearchQueryProvider);
   final filter = ref.watch(tournamentFilterProvider);
+  final level = ref.watch(selectedTournamentLevelProvider);
+  final participantType = ref.watch(selectedParticipantTypeProvider);
   final sortOption = ref.watch(tournamentSortOptionProvider);
   final locationAsync = ref.watch(locationProvider);
 
@@ -46,6 +56,8 @@ final tournamentsListProvider = FutureProvider<List<Tournament>>((ref) async {
 
   return repository.getTournaments(
     filter: updatedFilter,
+    level: level,
+    participantType: participantType,
     sortOption: sortOption,
     userLat: userLat,
     userLng: userLng,
@@ -72,6 +84,45 @@ final tournamentStandingsProvider =
         (ref, tournamentId) async {
   final repository = ref.watch(tournamentRepositoryProvider);
   return repository.getTournamentStandings(tournamentId);
+});
+
+// Points Table Provider
+final pointsTableProvider =
+    FutureProvider.family<PointsTable, String>((ref, tournamentId) async {
+  final repository = ref.watch(tournamentRepositoryProvider);
+  return repository.getPointsTable(tournamentId);
+});
+
+// Leaderboard Provider
+final tournamentLeaderboardProvider =
+    FutureProvider.family<TournamentLeaderboard, String>(
+        (ref, tournamentId) async {
+  final repository = ref.watch(tournamentRepositoryProvider);
+  return repository.getLeaderboard(tournamentId);
+});
+
+// Player Stats Provider
+final tournamentPlayerStatsProvider =
+    FutureProvider.family<List<TournamentPlayerStat>, String>(
+        (ref, tournamentId) async {
+  final repository = ref.watch(tournamentRepositoryProvider);
+  return repository.getPlayerStats(tournamentId);
+});
+
+// Reschedule Requests Provider
+final rescheduleRequestsProvider =
+    FutureProvider.family<List<RescheduleRequest>, String>(
+        (ref, tournamentId) async {
+  final repository = ref.watch(tournamentRepositoryProvider);
+  return repository.getRescheduleRequests(tournamentId);
+});
+
+// Match Officials Provider
+final matchOfficialsProvider =
+    FutureProvider.family<List<MatchOfficialAssignment>, String>(
+        (ref, matchId) async {
+  final repository = ref.watch(tournamentRepositoryProvider);
+  return repository.getMatchOfficialsForMatch(matchId);
 });
 
 // Tournament Teams Provider

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_empty_view.dart';
@@ -31,28 +33,54 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
     final radius = ref.watch(selectedRadiusProvider);
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+        ),
         title: const Text('Find Nearby Facilities'),
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Search Bar & Filter Controls
+            // Top Controls: Search Bar + 10 km Radius Selector
             Padding(
-              padding: AppSpacing.insetAllMd,
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              child: Row(
                 children: [
-                  SearchBarWidget(
-                    hintText: 'Search academy, ground or coach in India...',
-                    onChanged: (val) {
-                      ref.read(placeSearchQueryProvider.notifier).state = val;
-                    },
+                  Expanded(
+                    child: SearchBarWidget(
+                      hintText: 'Search academy, ground or coach...',
+                      onChanged: (val) {
+                        ref.read(placeSearchQueryProvider.notifier).state = val;
+                      },
+                    ),
                   ),
-                  AppSpacing.gapSm,
-                  const MapFilterBar(),
+                  const SizedBox(width: 8),
+                  const RadiusSelectorChip(),
                 ],
               ),
             ),
+
+            // Second Row: Map | List Toggle
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: const [
+                  MapListSegmentControl(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
 
             if (_showPermissionBanner)
               LocationPermissionBanner(
@@ -66,7 +94,7 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
                 },
               ),
 
-            // Content Area (Map or List View)
+            // Content Area (MAP VIEW)
             Expanded(
               child: Stack(
                 children: [
@@ -90,9 +118,9 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
                         return MapViewWidget(places: places);
                       }
 
-                      // List View sorted by distance
+                      // List View
                       return ListView.separated(
-                        padding: AppSpacing.insetAllMd,
+                        padding: const EdgeInsets.all(16),
                         itemCount: places.length,
                         separatorBuilder: (_, __) => AppSpacing.gapSm,
                         itemBuilder: (ctx, i) =>
@@ -112,6 +140,19 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
                       bottom: 0,
                       child: PlacePreviewSheet(place: selectedPlace),
                     ),
+                ],
+              ),
+            ),
+
+            // Bottom Filter Chips Section (Placed below Map)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  FacilityTypeFilterChips(),
+                  SizedBox(height: 6),
+                  SportFilterChips(),
                 ],
               ),
             ),

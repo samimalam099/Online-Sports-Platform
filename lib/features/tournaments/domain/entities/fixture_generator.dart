@@ -66,4 +66,38 @@ class FixtureGenerator {
     }
     return fixtures;
   }
+
+  static List<Fixture> generateGroupAndKnockout({
+    required String competitionId,
+    required List<String> participantIds,
+    required List<String> participantNames,
+    required String venueId,
+    required String venueName,
+    required DateTime startDate,
+  }) {
+    final groupFixtures = generateRoundRobin(
+      competitionId: competitionId,
+      participantIds: participantIds,
+      participantNames: participantNames,
+      venueId: venueId,
+      venueName: venueName,
+      startDate: startDate,
+    );
+
+    final finalMatch = Fixture(
+      id: 'fix_final_$competitionId',
+      competitionId: competitionId,
+      round: 'Final',
+      homeParticipantId: participantIds.first,
+      homeParticipantName: '${participantNames.first} (Group A Winner)',
+      awayParticipantId: participantIds.last,
+      awayParticipantName: '${participantNames.last} (Group B Winner)',
+      scheduledAt: startDate.add(const Duration(days: 3)),
+      venueId: venueId,
+      venueName: venueName,
+      status: FixtureStatus.scheduled,
+    );
+
+    return [...groupFixtures, finalMatch];
+  }
 }

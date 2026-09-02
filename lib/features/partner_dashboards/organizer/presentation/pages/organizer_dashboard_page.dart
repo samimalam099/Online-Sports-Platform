@@ -5,6 +5,8 @@ import '../../../../../app/router/app_routes.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
 
+import '../../../../../core/utils/navigation_utils.dart';
+
 class OrganizerDashboardPage extends ConsumerWidget {
   const OrganizerDashboardPage({super.key});
 
@@ -12,6 +14,8 @@ class OrganizerDashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
+        leading:
+            const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
         title: const Text('Tournament Organizer Dashboard'),
         actions: [
           IconButton(
@@ -43,60 +47,91 @@ class OrganizerDashboardPage extends ConsumerWidget {
                         Icon(Icons.emoji_events_rounded, color: Colors.white),
                   ),
                   AppSpacing.gapMd,
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Tournament Director Workspace',
-                          style: AppTypography.h2),
-                      Text('Create & Manage Competitive Leagues & Knockouts',
-                          style: AppTypography.caption),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tournament Director Workspace',
+                          style: AppTypography.h2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text('Manage tournaments, fixtures & official scores',
+                            style: AppTypography.bodySmall,
+                            overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
             AppSpacing.gapLg,
 
-            Text('Tournament Summary', style: AppTypography.h2),
-            AppSpacing.gapSm,
-
+            // Quick Actions & Metrics Overview
             GridView.count(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: MediaQuery.of(context).size.width > 600 ? 4 : 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.4,
               children: [
-                _buildStatCard('Active Tournaments', '2 Tournaments',
-                    Icons.emoji_events_rounded, Colors.teal),
-                _buildStatCard('Registered Teams', '16 Teams',
-                    Icons.groups_rounded, Colors.blue),
-                _buildStatCard('Upcoming Matches', '8 Matches',
-                    Icons.sports_cricket_rounded, Colors.orange),
-                _buildStatCard('Completed Matches', '12 Matches',
-                    Icons.check_circle_rounded, Colors.green),
+                _buildStatCard(
+                  title: 'Active Tournaments',
+                  value: '8',
+                  icon: Icons.emoji_events_outlined,
+                  color: Colors.teal,
+                  onTap: () => context.push(AppRoutes.tournaments),
+                ),
+                _buildStatCard(
+                  title: 'Upcoming Matches',
+                  value: '12',
+                  icon: Icons.event,
+                  color: Colors.blue,
+                  onTap: () => context.push('/tournament/t_101/fixtures'),
+                ),
+                _buildStatCard(
+                  title: 'Registered Teams',
+                  value: '32',
+                  icon: Icons.groups_outlined,
+                  color: Colors.orange,
+                  onTap: () => context.push('/tournament/t_101/teams'),
+                ),
+                _buildStatCard(
+                  title: 'Fixtures Generated',
+                  value: '18',
+                  icon: Icons.account_tree_outlined,
+                  color: Colors.purple,
+                  onTap: () => context.push(AppRoutes.organizerFixtures),
+                ),
               ],
             ),
             AppSpacing.gapLg,
 
-            Text('Organizer Operations', style: AppTypography.h2),
-            AppSpacing.gapSm,
-
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            // Action Shortcuts
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ElevatedButton.icon(
                   onPressed: () =>
                       context.push(AppRoutes.organizerCreateTournament),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.add_circle_outline_rounded),
                   label: const Text('Create New Tournament'),
                 ),
+                AppSpacing.gapSm,
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.organizerFixtures),
-                  icon: const Icon(Icons.calendar_month_rounded),
-                  label: const Text('Generate & View Fixtures'),
+                  icon: const Icon(Icons.table_chart_outlined),
+                  label: const Text('Generate & Manage Fixtures'),
+                ),
+                AppSpacing.gapSm,
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => context.push('/tournament/t_101/teams'),
+                  icon: const Icon(Icons.groups_rounded),
+                  label: const Text('View Team Registrations & Player Details'),
                 ),
               ],
             ),
@@ -106,21 +141,47 @@ class OrganizerDashboardPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatCard(
-      String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+    VoidCallback? onTap,
+  }) {
     return Card(
       elevation: 2,
-      child: Padding(
-        padding: AppSpacing.insetAllMd,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            AppSpacing.gapSm,
-            Text(value, style: AppTypography.h1),
-            Text(title, style: AppTypography.caption),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: AppSpacing.insetAllSm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(icon, color: color, size: 20),
+                  Icon(Icons.open_in_new_rounded,
+                      size: 14, color: Colors.grey.shade400),
+                ],
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value, style: AppTypography.h2),
+              ),
+              Text(
+                title,
+                style: AppTypography.caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
         ),
       ),
     );

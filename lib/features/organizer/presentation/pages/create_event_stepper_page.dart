@@ -1,0 +1,1073 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../domain/entities/organizer_event.dart';
+import '../../domain/entities/sport_config.dart';
+import '../providers/organizer_auth_providers.dart';
+
+class CreateEventStepperPage extends ConsumerStatefulWidget {
+  const CreateEventStepperPage({super.key});
+
+  @override
+  ConsumerState<CreateEventStepperPage> createState() =>
+      _CreateEventStepperPageState();
+}
+
+class _CreateEventStepperPageState
+    extends ConsumerState<CreateEventStepperPage> {
+  int _currentStep = 0;
+  final _formKey1 = GlobalKey<FormState>();
+  final _customGameFormKey = GlobalKey<FormState>();
+
+  // Step 1: Basic Information Controllers
+  final _eventNameController = TextEditingController();
+  final _eventDescController = TextEditingController();
+  final _bannerUrlController = TextEditingController();
+  final _orgNameController = TextEditingController();
+  final _contactInfoController = TextEditingController();
+  final _venueController = TextEditingController();
+  final _cityController = TextEditingController(text: 'Jaipur');
+
+  DateTime _startDate = DateTime.now().add(const Duration(days: 14));
+  DateTime _endDate = DateTime.now().add(const Duration(days: 21));
+  DateTime _registrationStart = DateTime.now();
+  DateTime _registrationEnd = DateTime.now().add(const Duration(days: 10));
+
+  // Step 2: Selected Sport
+  SportConfig _selectedSport = SportConfigRegistry.allSports.first; // Cricket default
+
+  // Step 3: Format & Custom Game
+  late SportFormatConfig _selectedFormat;
+  final _customGameNameController = TextEditingController();
+  final _customGameDescController = TextEditingController();
+  final _customPlayersCountController = TextEditingController(text: '2');
+  final _customDurationController = TextEditingController(text: '30 mins');
+  final _customScoringController = TextEditingController(text: 'Points System');
+  final _customMatchFormatController = TextEditingController(text: 'Best of 3 Sets');
+  final _customSubsRulesController = TextEditingController(text: 'Rolling Substitutions');
+  final _customRulesTextController = TextEditingController();
+  bool _customIsTeamBased = true;
+
+  // Step 4: Tournament Configuration & Registration Settings
+  String _tournamentType = 'Group Stage + Knockout';
+  final List<String> _tournamentTypes = [
+    'Group Stage + Knockout',
+    'Knockout',
+    'League',
+    'Round Robin',
+    'Double Elimination',
+    'Friendly Match',
+    'Custom',
+  ];
+
+  final _maxTeamsController = TextEditingController(text: '16');
+  final _minTeamsController = TextEditingController(text: '8');
+  final _playersPerTeamController = TextEditingController(text: '11');
+  final _maxSquadSizeController = TextEditingController(text: '15');
+  final _substitutesController = TextEditingController(text: '4');
+  final _maxPlayersController = TextEditingController(text: '128');
+
+  bool _isFreeEvent = false;
+  final _registrationFeeController = TextEditingController(text: '1500');
+  bool _isApprovalRequired = true;
+
+  // Step 5: Rules & Regulations
+  List<String> _rules = [];
+  final _newRuleController = TextEditingController();
+
+  // Step 6: Status
+  String _eventStatus = 'Registration Open';
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedFormat = _selectedSport.formats.first;
+    _rules = List.from(_selectedSport.defaultRules);
+  }
+
+  @override
+  void dispose() {
+    _eventNameController.dispose();
+    _eventDescController.dispose();
+    _bannerUrlController.dispose();
+    _orgNameController.dispose();
+    _contactInfoController.dispose();
+    _venueController.dispose();
+    _cityController.dispose();
+
+    _customGameNameController.dispose();
+    _customGameDescController.dispose();
+    _customPlayersCountController.dispose();
+    _customDurationController.dispose();
+    _customScoringController.dispose();
+    _customMatchFormatController.dispose();
+    _customSubsRulesController.dispose();
+    _customRulesTextController.dispose();
+
+    _maxTeamsController.dispose();
+    _minTeamsController.dispose();
+    _playersPerTeamController.dispose();
+    _maxSquadSizeController.dispose();
+    _substitutesController.dispose();
+    _maxPlayersController.dispose();
+    _registrationFeeController.dispose();
+    _newRuleController.dispose();
+    super.dispose();
+  }
+
+  void _onSportChanged(SportConfig sport) {
+    setState(() {
+      _selectedSport = sport;
+      _selectedFormat = sport.formats.first;
+      _rules = List.from(sport.defaultRules);
+      if (sport.id == 'cricket') {
+        _playersPerTeamController.text = '11';
+        _maxSquadSizeController.text = '15';
+      } else if (sport.id == 'football') {
+        _playersPerTeamController.text = '11';
+        _maxSquadSizeController.text = '18';
+      } else if (sport.id == 'basketball') {
+        _playersPerTeamController.text = '5';
+        _maxSquadSizeController.text = '12';
+      } else if (!sport.isTeamSport) {
+        _playersPerTeamController.text = '1';
+        _maxSquadSizeController.text = '1';
+      }
+    });
+  }
+
+  void _onFormatChanged(SportFormatConfig format) {
+    setState(() {
+      _selectedFormat = format;
+      if (format.defaultPlayersPerTeam > 0) {
+        _playersPerTeamController.text = '${format.defaultPlayersPerTeam}';
+      }
+    });
+  }
+
+  Future<void> _selectDate(BuildContext context, DateTime initialDate,
+      ValueChanged<DateTime> onSelected) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      onSelected(picked);
+    }
+  }
+
+  void _saveEvent({required bool isDraft}) {
+    final authState = ref.read(organizerAuthStateProvider);
+    final organizerId = authState.organizer?.id ?? 'org_001';
+
+    final customConfig = _selectedSport.id == 'custom_game'
+        ? CustomGameConfig(
+            gameName: _customGameNameController.text.trim(),
+            gameDescription: _customGameDescController.text.trim(),
+            numberOfPlayers:
+                int.tryParse(_customPlayersCountController.text) ?? 2,
+            isTeamBased: _customIsTeamBased,
+            matchDuration: _customDurationController.text.trim(),
+            scoringSystem: _customScoringController.text.trim(),
+            matchFormat: _customMatchFormatController.text.trim(),
+            substitutionRules: _customSubsRulesController.text.trim(),
+            customRules: _customRulesTextController.text.trim(),
+          )
+        : null;
+
+    final event = OrganizerEvent(
+      id: 'event_${DateTime.now().millisecondsSinceEpoch}',
+      organizerId: organizerId,
+      name: _eventNameController.text.trim().isEmpty
+          ? 'New Tournament Event'
+          : _eventNameController.text.trim(),
+      description: _eventDescController.text.trim(),
+      bannerUrl: _bannerUrlController.text.trim().isEmpty
+          ? 'assets/images/playxera_logo.png'
+          : _bannerUrlController.text.trim(),
+      organizationName: _orgNameController.text.trim().isEmpty
+          ? (authState.organizer?.organizationName ?? 'PlayXera Sports')
+          : _orgNameController.text.trim(),
+      contactInfo: _contactInfoController.text.trim(),
+      sportId: _selectedSport.id,
+      formatId: _selectedFormat.id,
+      tournamentType: _tournamentType,
+      venue: _venueController.text.trim().isEmpty
+          ? 'Jaipur Sports Arena'
+          : _venueController.text.trim(),
+      city: _cityController.text.trim(),
+      startDate: _startDate,
+      endDate: _endDate,
+      registrationStart: _registrationStart,
+      registrationEnd: _registrationEnd,
+      registrationFee: _isFreeEvent
+          ? 0.0
+          : (double.tryParse(_registrationFeeController.text) ?? 0.0),
+      isPaid: !_isFreeEvent,
+      isApprovalRequired: _isApprovalRequired,
+      maxTeams: int.tryParse(_maxTeamsController.text) ?? 16,
+      minTeams: int.tryParse(_minTeamsController.text) ?? 4,
+      playersPerTeam: int.tryParse(_playersPerTeamController.text) ?? 1,
+      maxSquadSize: int.tryParse(_maxSquadSizeController.text) ?? 15,
+      substitutes: int.tryParse(_substitutesController.text) ?? 4,
+      maxPlayers: int.tryParse(_maxPlayersController.text) ?? 128,
+      status: isDraft ? 'Draft' : _eventStatus,
+      rules: _rules,
+      customGameConfig: customConfig,
+      createdAt: DateTime.now(),
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isDraft
+              ? 'Event draft saved successfully!'
+              : 'Tournament "${event.name}" published successfully!',
+        ),
+        backgroundColor: AppColors.primaryGreen,
+      ),
+    );
+
+    context.go(AppRoutes.organizerEvents);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back to Organizer Dashboard',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go(AppRoutes.organizerDashboard);
+            }
+          },
+        ),
+        title: const Text('Create Tournament / Event'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => _saveEvent(isDraft: true),
+            icon: const Icon(Icons.save_as_outlined, size: 16),
+            label: const Text('Save Draft'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Stepper(
+        type: MediaQuery.of(context).size.width > 720
+            ? StepperType.horizontal
+            : StepperType.vertical,
+        currentStep: _currentStep,
+        onStepTapped: (step) {
+          setState(() {
+            _currentStep = step;
+          });
+        },
+        onStepContinue: () {
+          if (_currentStep == 0) {
+            if (!_formKey1.currentState!.validate()) return;
+          }
+          if (_currentStep < 5) {
+            setState(() {
+              _currentStep += 1;
+            });
+          } else {
+            _showPublishConfirmationDialog(context);
+          }
+        },
+        onStepCancel: () {
+          if (_currentStep > 0) {
+            setState(() {
+              _currentStep -= 1;
+            });
+          } else {
+            context.pop();
+          }
+        },
+        steps: [
+          // Step 1: Basic Information
+          Step(
+            title: const Text('Basic Info'),
+            isActive: _currentStep >= 0,
+            content: _buildStep1BasicInfo(isDark),
+          ),
+
+          // Step 2: Select Sport/Game
+          Step(
+            title: const Text('Sport'),
+            isActive: _currentStep >= 1,
+            content: _buildStep2SelectSport(isDark),
+          ),
+
+          // Step 3: Format & Custom Game
+          Step(
+            title: const Text('Format'),
+            isActive: _currentStep >= 2,
+            content: _buildStep3FormatAndCustom(isDark),
+          ),
+
+          // Step 4: Tournament & Registration Config
+          Step(
+            title: const Text('Settings'),
+            isActive: _currentStep >= 3,
+            content: _buildStep4TournamentSettings(isDark),
+          ),
+
+          // Step 5: Rules & Regulations
+          Step(
+            title: const Text('Rules'),
+            isActive: _currentStep >= 4,
+            content: _buildStep5Rules(isDark),
+          ),
+
+          // Step 6: Preview & Publish
+          Step(
+            title: const Text('Preview'),
+            isActive: _currentStep >= 5,
+            content: _buildStep6Preview(isDark),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // STEP 1: Basic Info Form
+  Widget _buildStep1BasicInfo(bool isDark) {
+    return Form(
+      key: _formKey1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Step 1: Event Basic Information', style: AppTypography.h3),
+          const SizedBox(height: 16),
+
+          TextFormField(
+            controller: _eventNameController,
+            decoration: const InputDecoration(
+              labelText: 'Event / Tournament Name *',
+              hintText: 'e.g. Jaipur Cricket Premier League 2026',
+              prefixIcon: Icon(Icons.emoji_events_outlined),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Please enter event name';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+
+          TextFormField(
+            controller: _eventDescController,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Event Description *',
+              hintText: 'Describe tournament format, prize pool, and eligibility criteria...',
+              prefixIcon: Icon(Icons.description_outlined),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Please enter event description';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+
+          TextFormField(
+            controller: _orgNameController,
+            decoration: const InputDecoration(
+              labelText: 'Organizer / Organization Name *',
+              hintText: 'e.g. Jaipur Sports Association',
+              prefixIcon: Icon(Icons.business_outlined),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Please enter organization name';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _venueController,
+                  decoration: const InputDecoration(
+                    labelText: 'Venue *',
+                    hintText: 'Stadium / Ground Name',
+                    prefixIcon: Icon(Icons.location_on_outlined),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Please enter venue';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _cityController,
+                  decoration: const InputDecoration(
+                    labelText: 'City *',
+                    hintText: 'e.g. Jaipur',
+                    prefixIcon: Icon(Icons.location_city_outlined),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Please enter city';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Date Selection Row
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _selectDate(context, _startDate, (d) {
+                    setState(() => _startDate = d);
+                  }),
+                  icon: const Icon(Icons.calendar_month_outlined, size: 16),
+                  label: Text('Start: ${_startDate.day}/${_startDate.month}/${_startDate.year}'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _selectDate(context, _endDate, (d) {
+                    setState(() => _endDate = d);
+                  }),
+                  icon: const Icon(Icons.event_available_outlined, size: 16),
+                  label: Text('End: ${_endDate.day}/${_endDate.month}/${_endDate.year}'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Registration Window Dates
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _selectDate(context, _registrationStart, (d) {
+                    setState(() => _registrationStart = d);
+                  }),
+                  icon: const Icon(Icons.timer_outlined, size: 16),
+                  label: Text('Reg Start: ${_registrationStart.day}/${_registrationStart.month}'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _selectDate(context, _registrationEnd, (d) {
+                    setState(() => _registrationEnd = d);
+                  }),
+                  icon: const Icon(Icons.timer_off_outlined, size: 16),
+                  label: Text('Reg End: ${_registrationEnd.day}/${_registrationEnd.month}'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // STEP 2: Select Sport Grid
+  Widget _buildStep2SelectSport(bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Step 2: Select Sport / Game', style: AppTypography.h3),
+        const SizedBox(height: 6),
+        const Text('Choose the primary sport or select Other / Custom Game.'),
+        const SizedBox(height: 16),
+
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: MediaQuery.of(context).size.width > 900 ? 4 : 2,
+            childAspectRatio: 2.2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+          ),
+          itemCount: SportConfigRegistry.allSports.length,
+          itemBuilder: (ctx, index) {
+            final sport = SportConfigRegistry.allSports[index];
+            final isSelected = _selectedSport.id == sport.id;
+
+            return InkWell(
+              onTap: () => _onSportChanged(sport),
+              borderRadius: BorderRadius.circular(12),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppColors.primary.withAlpha(isDark ? 50 : 20)
+                      : (isDark ? AppColors.darkSurfaceVariant : Colors.white),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.primary
+                        : (isDark ? Colors.white12 : Colors.grey[300]!),
+                    width: isSelected ? 2 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.primary.withAlpha(20),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        sport.icon,
+                        color: isSelected ? Colors.white : AppColors.primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            sport.name,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : null,
+                            ),
+                          ),
+                          Text(
+                            sport.isTeamSport ? 'Team Sport' : 'Individual',
+                            style: const TextStyle(fontSize: 10, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  // STEP 3: Format & Custom Game Configuration
+  Widget _buildStep3FormatAndCustom(bool isDark) {
+    final isCustomGame = _selectedSport.id == 'custom_game';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isCustomGame
+              ? 'Step 3: Custom Game Configuration'
+              : 'Step 3: Select ${_selectedSport.name} Format',
+          style: AppTypography.h3,
+        ),
+        const SizedBox(height: 16),
+
+        if (!isCustomGame) ...[
+          const Text('Available Sport Formats:'),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: _selectedSport.formats.map((fmt) {
+              final isSelected = _selectedFormat.id == fmt.id;
+              return ChoiceChip(
+                label: Text(fmt.name),
+                selected: isSelected,
+                selectedColor: AppColors.primary,
+                labelStyle: TextStyle(
+                  color: isSelected ? Colors.white : null,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                ),
+                onSelected: (_) => _onFormatChanged(fmt),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withAlpha(15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _selectedFormat.description,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
+          // Custom Game Configuration Form
+          Form(
+            key: _customGameFormKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: _customGameNameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Custom Game Name *',
+                    hintText: 'e.g. Dodgeball, Ultimate Frisbee, Carrom',
+                    prefixIcon: Icon(Icons.sports_esports_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _customGameDescController,
+                  decoration: const InputDecoration(
+                    labelText: 'Game Description',
+                    hintText: 'Brief description of custom game...',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _customPlayersCountController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Players per Side',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _customDurationController,
+                        decoration: const InputDecoration(
+                          labelText: 'Match Duration',
+                          hintText: 'e.g. 30 mins',
+                          prefixIcon: Icon(Icons.timer_outlined),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  title: const Text('Is Team-based Game?'),
+                  value: _customIsTeamBased,
+                  onChanged: (val) {
+                    setState(() {
+                      _customIsTeamBased = val;
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _customScoringController,
+                  decoration: const InputDecoration(
+                    labelText: 'Scoring System',
+                    hintText: 'e.g. Points to 21, Goals, Round Wins',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  // STEP 4: Tournament Settings & Registration
+  Widget _buildStep4TournamentSettings(bool isDark) {
+    final isTeamSport = _selectedSport.isTeamSport;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Step 4: Tournament & Registration Settings', style: AppTypography.h3),
+        const SizedBox(height: 16),
+
+        // Tournament Format Dropdown
+        DropdownButtonFormField<String>(
+          value: _tournamentType,
+          decoration: const InputDecoration(
+            labelText: 'Tournament Structure / Type *',
+            prefixIcon: Icon(Icons.account_tree_outlined),
+          ),
+          items: _tournamentTypes.map((t) {
+            return DropdownMenuItem(value: t, child: Text(t));
+          }).toList(),
+          onChanged: (val) {
+            if (val != null) setState(() => _tournamentType = val);
+          },
+        ),
+        const SizedBox(height: 14),
+
+        // Dynamically show team vs individual limits
+        if (isTeamSport) ...[
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _maxTeamsController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Max Teams *',
+                    prefixIcon: Icon(Icons.groups_outlined),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _playersPerTeamController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Playing XI / Team Size',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _maxSquadSizeController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Max Squad Roster',
+                    prefixIcon: Icon(Icons.assignment_ind_outlined),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _substitutesController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Substitutes Allowed',
+                    prefixIcon: Icon(Icons.people_outline),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ] else ...[
+          TextFormField(
+            controller: _maxPlayersController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Maximum Individual Participants *',
+              hintText: 'e.g. 64',
+              prefixIcon: Icon(Icons.person_search_outlined),
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+
+        // Registration Fee Settings
+        SwitchListTile(
+          title: const Text('Free Registration Event?'),
+          subtitle: const Text('No entry fee will be collected from participants.'),
+          value: _isFreeEvent,
+          onChanged: (val) {
+            setState(() => _isFreeEvent = val);
+          },
+        ),
+        if (!_isFreeEvent) ...[
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _registrationFeeController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Registration Fee per Team/Player (₹) *',
+              prefixIcon: Icon(Icons.currency_rupee_rounded),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+
+        SwitchListTile(
+          title: const Text('Require Organizer Approval for Registration?'),
+          subtitle: const Text('Review team roster details before accepting entry.'),
+          value: _isApprovalRequired,
+          onChanged: (val) {
+            setState(() => _isApprovalRequired = val);
+          },
+        ),
+      ],
+    );
+  }
+
+  // STEP 5: Rules & Regulations Editor
+  Widget _buildStep5Rules(bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Step 5: Event Rules & Regulations', style: AppTypography.h3),
+            TextButton.icon(
+              onPressed: () {
+                setState(() {
+                  _rules = List.from(_selectedSport.defaultRules);
+                });
+              },
+              icon: const Icon(Icons.restore_rounded, size: 16),
+              label: const Text('Reset Defaults'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text('Default rules loaded for ${_selectedSport.name} (${_selectedFormat.name}). Customize as needed.'),
+        const SizedBox(height: 14),
+
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _newRuleController,
+                decoration: const InputDecoration(
+                  hintText: 'Add custom rule...',
+                  prefixIcon: Icon(Icons.add_task_rounded),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: () {
+                if (_newRuleController.text.trim().isNotEmpty) {
+                  setState(() {
+                    _rules.add(_newRuleController.text.trim());
+                    _newRuleController.clear();
+                  });
+                }
+              },
+              child: const Text('Add Rule'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _rules.length,
+          itemBuilder: (ctx, index) {
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: CircleAvatar(
+                  radius: 12,
+                  backgroundColor: AppColors.primary,
+                  child: Text(
+                    '${index + 1}',
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                ),
+                title: Text(_rules[index], style: const TextStyle(fontSize: 13)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.red, size: 18),
+                  onPressed: () {
+                    setState(() {
+                      _rules.removeAt(index);
+                    });
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  // STEP 6: Event Preview
+  Widget _buildStep6Preview(bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Step 6: Event Summary & Preview', style: AppTypography.h3),
+        const SizedBox(height: 16),
+
+        Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _eventNameController.text.isEmpty
+                            ? 'Jaipur Championship 2026'
+                            : _eventNameController.text,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    Chip(
+                      label: Text(_eventStatus),
+                      backgroundColor: AppColors.primaryGreen,
+                      labelStyle: const TextStyle(color: Colors.white, fontSize: 11),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _eventDescController.text.isEmpty
+                      ? 'No description provided.'
+                      : _eventDescController.text,
+                  style: const TextStyle(fontSize: 13, color: Colors.grey),
+                ),
+                const Divider(height: 24),
+
+                Row(
+                  children: [
+                    const Icon(Icons.sports_rounded, color: AppColors.primary, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${_selectedSport.name} (${_selectedFormat.name})',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.account_tree_outlined, color: Colors.purple, size: 18),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _tournamentType,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                Row(
+                  children: [
+                    const Icon(Icons.location_on_outlined, color: Colors.red, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${_venueController.text}, ${_cityController.text}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                Row(
+                  children: [
+                    const Icon(Icons.currency_rupee_rounded, color: Colors.teal, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _isFreeEvent
+                            ? 'FREE ENTRY'
+                            : '₹${_registrationFeeController.text} Registration Fee',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        DropdownButtonFormField<String>(
+          value: _eventStatus,
+          decoration: const InputDecoration(
+            labelText: 'Publish Status *',
+            prefixIcon: Icon(Icons.publish_rounded),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'Registration Open', child: Text('Registration Open')),
+            DropdownMenuItem(value: 'Published', child: Text('Published')),
+            DropdownMenuItem(value: 'Draft', child: Text('Save as Draft')),
+          ],
+          onChanged: (val) {
+            if (val != null) setState(() => _eventStatus = val);
+          },
+        ),
+      ],
+    );
+  }
+
+  void _showPublishConfirmationDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Publish Event?'),
+        content: Text(
+            'Are you sure you want to publish "${_eventNameController.text}" to PlayXera sports platform?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Edit Details'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _saveEvent(isDraft: false);
+            },
+            child: const Text('Publish Event', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+}

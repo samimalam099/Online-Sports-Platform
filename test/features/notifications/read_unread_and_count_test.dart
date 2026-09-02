@@ -15,26 +15,25 @@ void main() {
         'getUnreadCount returns correct unread count and markRead updates state',
         () async {
       final initialUnread =
-          await notificationRepo.getUnreadCount('current_user');
+          await notificationRepo.getUnreadCount(userId: 'current_user');
       expect(initialUnread, greaterThan(0));
 
       final notifications =
           await notificationRepo.getNotifications(userId: 'current_user');
       final unreadNotif = notifications.firstWhere((n) => !n.isRead);
 
-      await notificationRepo.markRead(
-        userId: 'current_user',
-        notificationId: unreadNotif.id,
-      );
+      await notificationRepo.markRead(unreadNotif.id);
 
-      final newUnread = await notificationRepo.getUnreadCount('current_user');
+      final newUnread =
+          await notificationRepo.getUnreadCount(userId: 'current_user');
       expect(newUnread, equals(initialUnread - 1));
     });
 
     test('markAllRead updates all unread notifications to read status',
         () async {
-      await notificationRepo.markAllRead('current_user');
-      final unreadCount = await notificationRepo.getUnreadCount('current_user');
+      await notificationRepo.markAllRead(userId: 'current_user');
+      final unreadCount =
+          await notificationRepo.getUnreadCount(userId: 'current_user');
       expect(unreadCount, equals(0));
     });
   });

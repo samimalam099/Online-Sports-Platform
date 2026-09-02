@@ -232,7 +232,13 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                               ),
                               title: Row(
                                 children: [
-                                  Text(seller.name, style: AppTypography.h3),
+                                  Flexible(
+                                    child: Text(
+                                      seller.name,
+                                      style: AppTypography.h3,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                                   if (seller.isVerified) ...[
                                     const SizedBox(width: 4),
                                     const Icon(Icons.verified_rounded,

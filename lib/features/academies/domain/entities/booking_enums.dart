@@ -24,7 +24,9 @@ enum PaymentStatus {
 }
 
 enum MembershipStatus {
+  pending,
   active,
+  paused,
   pendingApproval,
   expired,
   cancelled,

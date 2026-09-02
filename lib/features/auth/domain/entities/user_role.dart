@@ -1,5 +1,6 @@
 enum UserRole {
   player,
+  captain,
   coach,
   academyOwner,
   groundOwner,
@@ -13,6 +14,8 @@ extension UserRoleX on UserRole {
     switch (this) {
       case UserRole.player:
         return 'PLAYER';
+      case UserRole.captain:
+        return 'CAPTAIN';
       case UserRole.coach:
         return 'COACH';
       case UserRole.academyOwner:
@@ -32,6 +35,8 @@ extension UserRoleX on UserRole {
     switch (this) {
       case UserRole.player:
         return 'Player';
+      case UserRole.captain:
+        return 'Team Captain';
       case UserRole.coach:
         return 'Coach';
       case UserRole.academyOwner:
@@ -51,6 +56,8 @@ extension UserRoleX on UserRole {
     switch (this) {
       case UserRole.player:
         return 'Book grounds, join academies, find matches & track your sports profile.';
+      case UserRole.captain:
+        return 'Manage team roster, challenge opposing teams & register for tournaments.';
       case UserRole.coach:
         return 'Offer coaching sessions, manage trainees & showcase qualifications.';
       case UserRole.academyOwner:
@@ -70,6 +77,8 @@ extension UserRoleX on UserRole {
     switch (roleStr.toUpperCase()) {
       case 'PLAYER':
         return UserRole.player;
+      case 'CAPTAIN':
+        return UserRole.captain;
       case 'COACH':
         return UserRole.coach;
       case 'ACADEMY_OWNER':

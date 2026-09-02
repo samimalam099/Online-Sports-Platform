@@ -76,10 +76,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<bool> sendOtp(String phone) async {
     state = const Authenticating();
-    final result = await _repository.sendOtp(phone);
+    // Directly verify and log in without OTP code requirement
+    final result = await _repository.verifyOtp(phone: phone, otp: '123456');
     return result.fold(
-      onSuccess: (_) {
-        state = OtpSent(phone: phone);
+      onSuccess: (user) {
+        if (!user.isProfileCompleted) {
+          state = ProfileIncomplete(user: user);
+        } else {
+          state = Authenticated(user: user, activeRole: user.activeRole);
+        }
         return true;
       },
       onFailure: (failure) {

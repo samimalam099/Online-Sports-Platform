@@ -20,6 +20,8 @@ class RoleCardWidget extends StatelessWidget {
     switch (role) {
       case UserRole.player:
         return Icons.sports_score_rounded;
+      case UserRole.captain:
+        return Icons.groups_rounded;
       case UserRole.coach:
         return Icons.sports_rounded;
       case UserRole.academyOwner:
@@ -72,12 +74,38 @@ class RoleCardWidget extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        role.displayName,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? AppColors.primary : null,
-                        ),
+                      Row(
+                        children: [
+                          Text(
+                            role.displayName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isSelected ? AppColors.primary : null,
+                            ),
+                          ),
+                          if (role == UserRole.organizer) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withAlpha(30),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                    color: Colors.orange.withAlpha(100),
+                                    width: 0.5),
+                              ),
+                              child: const Text(
+                                'Exclusive Role',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.orange,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       if (isSelected)
                         const Icon(

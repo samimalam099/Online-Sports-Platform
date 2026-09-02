@@ -136,14 +136,14 @@ class AcademyModel {
           sportName: b['sportName'] as String? ?? sports.first,
           name: b['name'] as String? ?? 'General Batch',
           level: b['level'] as String? ?? 'Beginner',
-          days: (b['days'] as List<dynamic>?)
+          daysOfWeek: (b['days'] as List<dynamic>?)
                   ?.map((e) => e.toString())
                   .toList() ??
               ['Mon', 'Wed', 'Fri'],
           startTime: b['startTime'] as String? ?? '6:00 AM',
           endTime: b['endTime'] as String? ?? '7:30 AM',
           capacity: b['capacity'] as int? ?? 20,
-          availableSeats: b['availableSeats'] as int? ?? 12,
+          currentEnrollment: b['currentEnrollment'] as int? ?? 8,
           price: (b['price'] as num?)?.toDouble() ?? startingPrice,
           pricePeriod: b['pricePeriod'] as String? ?? 'month',
           coachName: b['coachName'] as String?,

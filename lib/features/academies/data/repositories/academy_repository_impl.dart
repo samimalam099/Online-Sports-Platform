@@ -19,12 +19,16 @@ class AcademyRepositoryImpl implements AcademyRepository {
     double? userLng,
     double radiusKm = 50,
     String? sport,
+    List<String>? sports,
     String? searchQuery,
     bool? verifiedOnly,
     double? minRating,
     String? priceRange,
-    AcademySortOption sortOption = AcademySortOption.recommended,
+    AcademySortOption? sortOption,
+    Set<AcademySortOption> sortOptions = const {AcademySortOption.recommended},
   }) async {
+    final effectiveSortOptions =
+        sortOption != null ? {sortOption} : sortOptions;
     try {
       final models = await _localDataSource.getAllAcademies();
       final lat = userLat ?? 26.9124;
@@ -32,6 +36,10 @@ class AcademyRepositoryImpl implements AcademyRepository {
 
       final results = <AcademyEntity>[];
       final normSport = sport?.trim().toLowerCase();
+      final targetSports = (sports ?? [])
+          .where((s) => s.isNotEmpty && s.toLowerCase() != 'all')
+          .map((s) => s.toLowerCase())
+          .toList();
       final normQuery = searchQuery?.trim().toLowerCase();
 
       for (final model in models) {
@@ -51,8 +59,14 @@ class AcademyRepositoryImpl implements AcademyRepository {
         // Min rating filter
         if (minRating != null && model.rating < minRating) continue;
 
-        // Sport filter
-        if (normSport != null && normSport.isNotEmpty && normSport != 'all') {
+        // Multi-Sport filter
+        if (targetSports.isNotEmpty) {
+          final hasMatchingSport = model.sports
+              .any((s) => targetSports.contains(s.toLowerCase()));
+          if (!hasMatchingSport) continue;
+        } else if (normSport != null &&
+            normSport.isNotEmpty &&
+            normSport != 'all') {
           final hasSport =
               model.sports.any((s) => s.toLowerCase() == normSport);
           if (!hasSport) continue;
@@ -97,24 +111,20 @@ class AcademyRepositoryImpl implements AcademyRepository {
         results.add(model.toEntity(calculatedDistance: dist));
       }
 
-      // Apply Sorting
-      results.sort((a, b) {
-        switch (sortOption) {
-          case AcademySortOption.recommended:
-            return (b.rating * b.reviewCount)
-                .compareTo(a.rating * a.reviewCount);
-          case AcademySortOption.nearest:
-            return (a.distanceInKm ?? 0).compareTo(b.distanceInKm ?? 0);
-          case AcademySortOption.highestRated:
-            return b.rating.compareTo(a.rating);
-          case AcademySortOption.lowestPrice:
-            return a.startingPrice.compareTo(b.startingPrice);
-          case AcademySortOption.highestPrice:
-            return b.startingPrice.compareTo(a.startingPrice);
-          case AcademySortOption.mostPopular:
-            return b.reviewCount.compareTo(a.reviewCount);
-        }
-      });
+      // Apply Multi-Choice Composite Sorting
+      if (effectiveSortOptions.isEmpty) {
+        results.sort((a, b) =>
+            (b.rating * b.reviewCount).compareTo(a.rating * a.reviewCount));
+      } else if (effectiveSortOptions.length == 1) {
+        final single = effectiveSortOptions.first;
+        results.sort((a, b) => _compareBySingleOption(a, b, single));
+      } else {
+        results.sort((a, b) {
+          final scoreA = _computeCompositeScore(a, effectiveSortOptions);
+          final scoreB = _computeCompositeScore(b, effectiveSortOptions);
+          return scoreB.compareTo(scoreA);
+        });
+      }
 
       return Result.success(results);
     } on AppException catch (e) {
@@ -141,5 +151,55 @@ class AcademyRepositoryImpl implements AcademyRepository {
       return Result.failure(UIErrorFailure(
           message: 'Failed to fetch academy details: ${e.toString()}'));
     }
+  }
+
+  int _compareBySingleOption(
+      AcademyEntity a, AcademyEntity b, AcademySortOption option) {
+    switch (option) {
+      case AcademySortOption.recommended:
+        return (b.rating * b.reviewCount).compareTo(a.rating * a.reviewCount);
+      case AcademySortOption.nearest:
+        return (a.distanceInKm ?? 0).compareTo(b.distanceInKm ?? 0);
+      case AcademySortOption.highestRated:
+        return b.rating.compareTo(a.rating);
+      case AcademySortOption.lowestPrice:
+        return a.startingPrice.compareTo(b.startingPrice);
+      case AcademySortOption.highestPrice:
+        return b.startingPrice.compareTo(a.startingPrice);
+      case AcademySortOption.mostPopular:
+        return b.reviewCount.compareTo(a.reviewCount);
+    }
+  }
+
+  double _computeCompositeScore(
+      AcademyEntity academy, Set<AcademySortOption> options) {
+    double totalScore = 0.0;
+
+    for (final opt in options) {
+      switch (opt) {
+        case AcademySortOption.recommended:
+          totalScore += (academy.rating / 5.0) * 0.4 +
+              ((academy.isVerified ? 1 : 0) * 0.3);
+          break;
+        case AcademySortOption.nearest:
+          final dist = academy.distanceInKm ?? 10.0;
+          totalScore += (1.0 / (1.0 + dist)) * 1.5;
+          break;
+        case AcademySortOption.highestRated:
+          totalScore += (academy.rating / 5.0) * 1.2;
+          break;
+        case AcademySortOption.lowestPrice:
+          totalScore += (1.0 / (1.0 + academy.startingPrice / 500.0)) * 1.0;
+          break;
+        case AcademySortOption.highestPrice:
+          totalScore += (academy.startingPrice / 5000.0) * 1.0;
+          break;
+        case AcademySortOption.mostPopular:
+          totalScore += (academy.reviewCount / 200.0).clamp(0.0, 1.0) * 1.0;
+          break;
+      }
+    }
+
+    return totalScore;
   }
 }

@@ -7,6 +7,10 @@ class SportsPlayerProfile {
   final String skillLevel;
   final String preferredHand;
   final int experienceYears;
+  final int age;
+  final String phone;
+  final String email;
+  final int jerseyNumber;
   final Map<String, dynamic> statistics;
 
   const SportsPlayerProfile({
@@ -18,6 +22,10 @@ class SportsPlayerProfile {
     required this.skillLevel,
     this.preferredHand = 'Right',
     required this.experienceYears,
+    this.age = 24,
+    this.phone = '+91 98765 43210',
+    this.email = 'player@sportsplatform.com',
+    this.jerseyNumber = 7,
     this.statistics = const {},
   });
 }

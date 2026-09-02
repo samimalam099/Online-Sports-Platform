@@ -61,6 +61,10 @@ class VideoAnalysisReportPage extends ConsumerWidget {
       ),
       body: reportAsync.when(
         data: (report) {
+          if (report == null) {
+            return const Center(child: Text('No report available.'));
+          }
+
           return SingleChildScrollView(
             padding: AppSpacing.insetAllLg,
             child: Column(

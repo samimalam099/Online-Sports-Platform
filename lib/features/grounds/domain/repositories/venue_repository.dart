@@ -10,6 +10,7 @@ abstract class VenueRepository {
   Future<List<SportsVenue>> getVenues({
     VenueFilter? filter,
     VenueSortOption sortOption = VenueSortOption.recommended,
+    List<VenueSortOption> sortOptions = const [],
     double? userLat,
     double? userLng,
   });

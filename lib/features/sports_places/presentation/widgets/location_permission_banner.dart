@@ -35,7 +35,7 @@ class LocationPermissionBanner extends StatelessWidget {
             ),
             child: const Icon(
               Icons.location_on_rounded,
-              color: AppColors.darkBackground,
+              color: Colors.white,
               size: 24,
             ),
           ),

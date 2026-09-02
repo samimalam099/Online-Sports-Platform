@@ -1,0 +1,863 @@
+import 'package:flutter/material.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../domain/entities/organizer_dashboard_data.dart';
+
+class RegisterTeamPlayerModal extends StatefulWidget {
+  final OrganizerEventItem event;
+
+  const RegisterTeamPlayerModal({
+    super.key,
+    required this.event,
+  });
+
+  static Future<void> show(BuildContext context, OrganizerEventItem event) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => RegisterTeamPlayerModal(event: event),
+    );
+  }
+
+  @override
+  State<RegisterTeamPlayerModal> createState() =>
+      _RegisterTeamPlayerModalState();
+}
+
+class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final _teamFormKey = GlobalKey<FormState>();
+  final _playerFormKey = GlobalKey<FormState>();
+
+  // Team Registration Controllers
+  final _teamNameController = TextEditingController();
+  final _captainNameController = TextEditingController();
+  final _captainPhoneController = TextEditingController();
+
+  // Dynamic Roster List Controllers per Player (Name, Age, Phone, Role)
+  late List<TextEditingController> _playerNamesControllers;
+  late List<TextEditingController> _playerAgesControllers;
+  late List<TextEditingController> _playerPhonesControllers;
+  late List<String> _playerSelectedRoles;
+
+  // Individual Solo Player Controllers
+  final _soloPlayerNameController = TextEditingController();
+  final _soloPlayerAgeController = TextEditingController(text: '22');
+  late String _soloSelectedRole;
+  final _soloPlayerPhoneController = TextEditingController();
+  final _soloTeamAssignController = TextEditingController(text: 'Free Agent / Assign to Team');
+
+  late ({
+    int playingCount,
+    int totalSquadCount,
+    bool isTeamSport,
+    String defaultRole,
+    List<String> officialRoles
+  }) _sportRequirement;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+
+    _sportRequirement = _calculateSportRequirements(widget.event.sport, widget.event.format);
+
+    // Initialize player names, ages, phones, and role selections
+    _playerNamesControllers = List.generate(
+      _sportRequirement.playingCount,
+      (index) => TextEditingController(
+          text: index == 0 ? 'Captain' : 'Player ${index + 1}'),
+    );
+
+    _playerAgesControllers = List.generate(
+      _sportRequirement.playingCount,
+      (index) => TextEditingController(text: '${20 + (index % 6)}'),
+    );
+
+    _playerPhonesControllers = List.generate(
+      _sportRequirement.playingCount,
+      (index) => TextEditingController(text: '98765432${10 + index}'),
+    );
+
+    _playerSelectedRoles = List.generate(
+      _sportRequirement.playingCount,
+      (index) {
+        final roles = _sportRequirement.officialRoles;
+        return roles[index % roles.length];
+      },
+    );
+
+    _soloSelectedRole = _sportRequirement.officialRoles.first;
+  }
+
+  ({
+    int playingCount,
+    int totalSquadCount,
+    bool isTeamSport,
+    String defaultRole,
+    List<String> officialRoles
+  }) _calculateSportRequirements(String sportName, String formatName) {
+    final s = '$sportName $formatName'.toLowerCase();
+
+    if (s.contains('cricket')) {
+      return (
+        playingCount: 11,
+        totalSquadCount: 15,
+        isTeamSport: true,
+        defaultRole: 'All-Rounder',
+        officialRoles: [
+          'Captain & All-Rounder',
+          'Opening Batsman',
+          'Top-Order Batsman',
+          'Middle-Order Batsman',
+          'Wicketkeeper Batsman',
+          'Fast Bowler (Pacer)',
+          'Spin Bowler (Spinner)',
+          'All-Rounder',
+          'Finisher / Hard Hitter',
+          'Substitute Fielder',
+        ],
+      );
+    } else if (s.contains('football') || s.contains('futsal')) {
+      if (s.contains('5v5')) {
+        return (
+          playingCount: 5,
+          totalSquadCount: 8,
+          isTeamSport: true,
+          defaultRole: 'Midfielder',
+          officialRoles: [
+            'Goalkeeper (GK)',
+            'Defender (CB)',
+            'Central Midfielder (CM)',
+            'Attacking Winger',
+            'Striker / Forward (ST)',
+            'Futsal Pivot / Anchor',
+          ],
+        );
+      } else if (s.contains('7v7')) {
+        return (
+          playingCount: 7,
+          totalSquadCount: 12,
+          isTeamSport: true,
+          defaultRole: 'Midfielder',
+          officialRoles: [
+            'Goalkeeper (GK)',
+            'Center Back (CB)',
+            'Full Back (LB/RB)',
+            'Central Midfielder (CM)',
+            'Attacking Winger (LW/RW)',
+            'Striker (ST)',
+          ],
+        );
+      } else {
+        return (
+          playingCount: 11,
+          totalSquadCount: 18,
+          isTeamSport: true,
+          defaultRole: 'Midfielder',
+          officialRoles: [
+            'Goalkeeper (GK)',
+            'Center Back (CB)',
+            'Left/Right Fullback (LB/RB)',
+            'Defensive Midfielder (CDM)',
+            'Central Midfielder (CM)',
+            'Attacking Midfielder (CAM)',
+            'Winger (LW/RW)',
+            'Striker / Forward (ST)',
+          ],
+        );
+      }
+    } else if (s.contains('basketball')) {
+      if (s.contains('3v3') || s.contains('3x3')) {
+        return (
+          playingCount: 3,
+          totalSquadCount: 4,
+          isTeamSport: true,
+          defaultRole: 'Point Guard',
+          officialRoles: [
+            'Point Guard (PG)',
+            'Shooting Guard (SG)',
+            'Small Forward (SF)',
+            'Big Man / Center (C)',
+          ],
+        );
+      } else {
+        return (
+          playingCount: 5,
+          totalSquadCount: 12,
+          isTeamSport: true,
+          defaultRole: 'Point Guard',
+          officialRoles: [
+            'Point Guard (PG)',
+            'Shooting Guard (SG)',
+            'Small Forward (SF)',
+            'Power Forward (PF)',
+            'Center (C)',
+            'Sixth Man Bench',
+          ],
+        );
+      }
+    } else if (s.contains('volleyball')) {
+      return (
+        playingCount: 6,
+        totalSquadCount: 12,
+        isTeamSport: true,
+        defaultRole: 'Setter',
+        officialRoles: [
+          'Setter (Playmaker)',
+          'Outside Hitter (Spiker)',
+          'Middle Blocker',
+          'Opposite Hitter',
+          'Libero (Defensive Specialist)',
+          'Serving Specialist',
+        ],
+      );
+    } else if (s.contains('kabaddi')) {
+      return (
+        playingCount: 7,
+        totalSquadCount: 12,
+        isTeamSport: true,
+        defaultRole: 'Main Raider',
+        officialRoles: [
+          'Main Raider',
+          'Do-or-Die Raider',
+          'Right Corner Defender',
+          'Left Corner Defender',
+          'Right Cover Defender',
+          'Left Cover Defender',
+          'All-Rounder (Raider & Defender)',
+        ],
+      );
+    } else if (s.contains('hockey')) {
+      return (
+        playingCount: 11,
+        totalSquadCount: 16,
+        isTeamSport: true,
+        defaultRole: 'Midfielder',
+        officialRoles: [
+          'Goalkeeper (GK)',
+          'Fullback (Defender)',
+          'Halfback (Midfielder)',
+          'Inside Forward',
+          'Center Forward (Striker)',
+        ],
+      );
+    } else if (s.contains('tennis') || s.contains('badminton') || s.contains('table tennis') || s.contains('pickleball') || s.contains('squash') || s.contains('padel')) {
+      if (s.contains('doubles') || s.contains('mixed')) {
+        return (
+          playingCount: 2,
+          totalSquadCount: 2,
+          isTeamSport: true,
+          defaultRole: 'Doubles Specialist',
+          officialRoles: [
+            'Net Control Specialist',
+            'Baseline Power Hitter',
+            'Serve & Volleyer',
+            'Doubles Combination Partner',
+          ],
+        );
+      } else {
+        return (
+          playingCount: 1,
+          totalSquadCount: 1,
+          isTeamSport: false,
+          defaultRole: 'Singles Player',
+          officialRoles: [
+            'Attacking Singles Player',
+            'Defensive Counter Striker',
+            'All-Court Player',
+          ],
+        );
+      }
+    } else if (s.contains('esports')) {
+      return (
+        playingCount: 5,
+        totalSquadCount: 6,
+        isTeamSport: true,
+        defaultRole: 'In-Game Leader (IGL)',
+        officialRoles: [
+          'In-Game Leader (IGL)',
+          'Entry Fragger / Assaulter',
+          'Sniper / AWPer Specialist',
+          'Support / Anchor',
+          'Lurker / Flanker',
+        ],
+      );
+    } else if (s.contains('chess') || s.contains('golf') || s.contains('boxing') || s.contains('mma') || s.contains('wrestling') || s.contains('archery') || s.contains('shooting')) {
+      return (
+        playingCount: 1,
+        totalSquadCount: 1,
+        isTeamSport: false,
+        defaultRole: 'Individual Participant',
+        officialRoles: [
+          'Grandmaster / Tactical Specialist',
+          'Individual Participant',
+        ],
+      );
+    }
+
+    return (
+      playingCount: 11,
+      totalSquadCount: 15,
+      isTeamSport: true,
+      defaultRole: 'Player',
+      officialRoles: [
+        'Captain / Leader',
+        'Main Attacker / Striker',
+        'Midfielder / Organizer',
+        'Defensive Specialist',
+        'Substitute Player',
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _teamNameController.dispose();
+    _captainNameController.dispose();
+    _captainPhoneController.dispose();
+
+    for (final c in _playerNamesControllers) {
+      c.dispose();
+    }
+    for (final c in _playerAgesControllers) {
+      c.dispose();
+    }
+    for (final c in _playerPhonesControllers) {
+      c.dispose();
+    }
+
+    _soloPlayerNameController.dispose();
+    _soloPlayerAgeController.dispose();
+    _soloPlayerPhoneController.dispose();
+    _soloTeamAssignController.dispose();
+    super.dispose();
+  }
+
+  void _addMorePlayerField() {
+    if (_playerNamesControllers.length < _sportRequirement.totalSquadCount) {
+      setState(() {
+        final count = _playerNamesControllers.length + 1;
+        _playerNamesControllers.add(TextEditingController(text: 'Player $count'));
+        _playerAgesControllers.add(TextEditingController(text: '21'));
+        _playerPhonesControllers.add(TextEditingController(text: '98765432$count'));
+
+        final roles = _sportRequirement.officialRoles;
+        _playerSelectedRoles.add(roles[(count - 1) % roles.length]);
+      });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Maximum squad limit reached for ${widget.event.sport} (${_sportRequirement.totalSquadCount} players max).'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    }
+  }
+
+  void _submitTeamRegistration() {
+    if (!_teamFormKey.currentState!.validate()) return;
+
+    final squadSize = _playerNamesControllers.length;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+            'Team "${_teamNameController.text}" registered with $squadSize official role-specialized players for ${widget.event.sport}!'),
+        backgroundColor: AppColors.primaryGreen,
+      ),
+    );
+    Navigator.pop(context);
+  }
+
+  void _submitPlayerRegistration() {
+    if (!_playerFormKey.currentState!.validate()) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+            'Player "${_soloPlayerNameController.text}" registered as $_soloSelectedRole for ${widget.event.sport}!'),
+        backgroundColor: AppColors.primaryGreen,
+      ),
+    );
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isTeamSport = _sportRequirement.isTeamSport;
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.90,
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          // Drag Handle
+          Container(
+            margin: const EdgeInsets.only(top: 12, bottom: 8),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.withAlpha(80),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+
+          // Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(20),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.how_to_reg_rounded,
+                    color: AppColors.primary,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Sport Specialist Registration',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '${widget.event.sport} (${widget.event.format})',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryGreen,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+
+          // Sport Requirement Banner
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withAlpha(15),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primary.withAlpha(40)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.badge_outlined, color: AppColors.primary, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isTeamSport
+                        ? '${widget.event.sport}: Select Official Specialist Roles (${_sportRequirement.playingCount} Playing + ${_sportRequirement.totalSquadCount - _sportRequirement.playingCount} Subs)'
+                        : '${widget.event.sport}: Select Individual Specialist Role',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Tabs: Team Roster Registration & Individual Player Registration
+          TabBar(
+            controller: _tabController,
+            tabs: [
+              Tab(text: isTeamSport ? '👥 Full Squad Registration' : '👥 Pair Squad Registration'),
+              const Tab(text: '👤 Individual Solo Entry'),
+            ],
+          ),
+
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildTeamRosterTab(isDark),
+                _buildIndividualPlayerTab(isDark),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTeamRosterTab(bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Form(
+        key: _teamFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Team & Official Specialist Roles', style: AppTypography.h3),
+            const SizedBox(height: 14),
+
+            TextFormField(
+              controller: _teamNameController,
+              decoration: const InputDecoration(
+                labelText: 'Team / Club Name *',
+                hintText: 'e.g. Jaipur Strikers XI',
+                prefixIcon: Icon(Icons.groups_outlined),
+              ),
+              validator: (val) =>
+                  val == null || val.trim().isEmpty ? 'Enter team name' : null,
+            ),
+            const SizedBox(height: 12),
+
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _captainNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Captain Name *',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (val) =>
+                        val == null || val.trim().isEmpty ? 'Enter captain name' : null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _captainPhoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Captain Phone *',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                    validator: (val) =>
+                        val == null || val.trim().length < 10 ? 'Enter phone' : null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // Dynamic Player Input Fields with Dropdown for Official Roles
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Squad Players Info (${_playerNamesControllers.length}/${_sportRequirement.totalSquadCount} Players)',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                if (_playerNamesControllers.length < _sportRequirement.totalSquadCount)
+                  TextButton.icon(
+                    onPressed: _addMorePlayerField,
+                    icon: const Icon(Icons.person_add_alt_1_outlined, size: 16),
+                    label: const Text('+ Add Substitute', style: TextStyle(fontSize: 11)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _playerNamesControllers.length,
+              itemBuilder: (ctx, index) {
+                final isPlayingXI = index < _sportRequirement.playingCount;
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isPlayingXI
+                        ? AppColors.primary.withAlpha(isDark ? 20 : 10)
+                        : (isDark ? AppColors.darkSurfaceVariant : Colors.grey[100]),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isPlayingXI
+                          ? AppColors.primary.withAlpha(50)
+                          : Colors.grey.withAlpha(50),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header Row: Player Badge + Playing/Sub Indicator
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 11,
+                            backgroundColor: isPlayingXI ? AppColors.primary : Colors.grey,
+                            child: Text(
+                              '${index + 1}',
+                              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            isPlayingXI
+                                ? 'Player ${index + 1} (${widget.event.sport} Playing XI)'
+                                : 'Player ${index + 1} (Substitute)',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: isPlayingXI ? AppColors.primary : Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Row 1: Player Full Name & Official Specialist Dropdown
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: TextFormField(
+                              controller: _playerNamesControllers[index],
+                              style: const TextStyle(fontSize: 12),
+                              decoration: const InputDecoration(
+                                labelText: 'Full Name *',
+                                prefixIcon: Icon(Icons.person_pin_outlined, size: 16),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                isDense: true,
+                              ),
+                              validator: (val) =>
+                                  val == null || val.trim().isEmpty ? 'Enter name' : null,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 3,
+                            child: DropdownButtonFormField<String>(
+                              value: _playerSelectedRoles[index],
+                              isExpanded: true,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDark ? Colors.white : Colors.black,
+                              ),
+                              decoration: const InputDecoration(
+                                labelText: 'Specialty / Role *',
+                                prefixIcon: Icon(Icons.sports_rounded, size: 16),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                isDense: true,
+                              ),
+                              items: _sportRequirement.officialRoles
+                                  .map((role) => DropdownMenuItem(
+                                        value: role,
+                                        child: Text(
+                                          role,
+                                          style: const TextStyle(fontSize: 11),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ))
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() {
+                                    _playerSelectedRoles[index] = val;
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Row 2: Age & Phone Number
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _playerAgesControllers[index],
+                              keyboardType: TextInputType.number,
+                              style: const TextStyle(fontSize: 12),
+                              decoration: const InputDecoration(
+                                labelText: 'Age *',
+                                prefixIcon: Icon(Icons.cake_outlined, size: 16),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: TextFormField(
+                              controller: _playerPhonesControllers[index],
+                              keyboardType: TextInputType.phone,
+                              style: const TextStyle(fontSize: 12),
+                              decoration: const InputDecoration(
+                                labelText: 'Mobile Phone No *',
+                                prefixIcon: Icon(Icons.phone_outlined, size: 16),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: _submitTeamRegistration,
+                icon: const Icon(Icons.check_circle_outline),
+                label: Text(
+                  'Register Team & ${_playerNamesControllers.length} Specialized Players',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIndividualPlayerTab(bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Form(
+        key: _playerFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Register Solo Player Details', style: AppTypography.h3),
+            const SizedBox(height: 14),
+
+            TextFormField(
+              controller: _soloPlayerNameController,
+              decoration: const InputDecoration(
+                labelText: 'Player Full Name *',
+                hintText: 'e.g. Suresh Kumar',
+                prefixIcon: Icon(Icons.person_pin_outlined),
+              ),
+              validator: (val) =>
+                  val == null || val.trim().isEmpty ? 'Enter player name' : null,
+            ),
+            const SizedBox(height: 12),
+
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _soloPlayerPhoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Mobile Phone No *',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                    validator: (val) =>
+                        val == null || val.trim().length < 10 ? 'Enter phone' : null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _soloPlayerAgeController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Age *',
+                      prefixIcon: Icon(Icons.cake_outlined),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            DropdownButtonFormField<String>(
+              value: _soloSelectedRole,
+              isExpanded: true,
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.white : Colors.black,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Specialty / Role (${widget.event.sport}) *',
+                prefixIcon: const Icon(Icons.sports_rounded),
+              ),
+              items: _sportRequirement.officialRoles
+                  .map((role) => DropdownMenuItem(
+                        value: role,
+                        child: Text(role),
+                      ))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _soloSelectedRole = val);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+
+            TextFormField(
+              controller: _soloTeamAssignController,
+              decoration: const InputDecoration(
+                labelText: 'Assigned Team / Free Agent Pool',
+                hintText: 'e.g. Jaipur Strikers XI or Free Agent',
+                prefixIcon: Icon(Icons.group_add_outlined),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: _submitPlayerRegistration,
+                icon: const Icon(Icons.person_add_rounded),
+                label: Text(
+                  'Submit ${widget.event.sport} Player Details',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -28,7 +28,6 @@ import '../../domain/services/ai_tool_registry.dart';
 
 import '../../data/services/mock_voice_assistant_service.dart';
 import '../../domain/services/sports_recommendation_engine.dart';
-import '../../domain/services/voice_assistant_service.dart';
 
 final aiGatewayProvider = Provider<AiGateway>((ref) {
   final registry = ref.watch(aiToolRegistryProvider);

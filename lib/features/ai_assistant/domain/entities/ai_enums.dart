@@ -20,6 +20,7 @@ enum AiIntentType {
   bookingHelp,
   paymentHelp,
   playerPerformance,
+  videoAnalysis,
   productSearch,
   registrationIntent,
   unknownIntent,

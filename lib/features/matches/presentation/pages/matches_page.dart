@@ -32,9 +32,14 @@ class MatchesPage extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Matches Near You',
+                  Expanded(
+                    child: Text(
+                      'Matches Near You',
                       style: theme.textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold)),
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
 
                   // Nearby / All India Toggle
                   SegmentedButton<MatchFilterScope>(

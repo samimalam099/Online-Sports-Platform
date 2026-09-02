@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../sports/presentation/widgets/location_header_widget.dart';
@@ -17,23 +19,36 @@ class TournamentsPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final tournamentsAsync = ref.watch(tournamentsListProvider);
     final sortOption = ref.watch(tournamentSortOptionProvider);
+    final selectedLevel = ref.watch(selectedTournamentLevelProvider);
 
     return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+        ),
+        title: const Text('All Matches & Tournaments'),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: AppSpacing.insetAllMd,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Location Header
               const LocationHeaderWidget(),
               AppSpacing.gapSm,
 
-              // Header Title & Filter / Sort Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Tournaments',
+                  Text('All Matches & Tournaments',
                       style: theme.textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   Row(
@@ -69,18 +84,77 @@ class TournamentsPage extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha(15),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.primary.withAlpha(40)),
+                ),
+                child: Row(
+                  children: const [
+                    Icon(Icons.workspace_premium_rounded, color: AppColors.primary, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Matches & Leagues View: View live scores, fixtures, standings & leaderboards.',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               AppSpacing.gapMd,
 
-              // Search Bar
               SearchBarWidget(
                 hintText: 'Search tournament, sport or organizer...',
                 onChanged: (val) {
                   ref.read(tournamentSearchQueryProvider.notifier).state = val;
                 },
               ),
+              AppSpacing.gapSm,
+
+              // Level Filter Horizontal List
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: ChoiceChip(
+                        label: const Text('All Levels'),
+                        selected: selectedLevel == null,
+                        onSelected: (selected) {
+                          if (selected) {
+                            ref
+                                .read(selectedTournamentLevelProvider.notifier)
+                                .state = null;
+                          }
+                        },
+                      ),
+                    ),
+                    ...TournamentLevel.values.map((lvl) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8.0),
+                        child: ChoiceChip(
+                          label: Text(lvl.label),
+                          selected: selectedLevel == lvl,
+                          onSelected: (selected) {
+                            ref
+                                .read(selectedTournamentLevelProvider.notifier)
+                                .state = selected ? lvl : null;
+                          },
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
               AppSpacing.gapMd,
 
-              // Tournaments List
               tournamentsAsync.when(
                 data: (tournaments) {
                   if (tournaments.isEmpty) {

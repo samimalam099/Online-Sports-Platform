@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/utils/tournament_registration_price_calculator.dart';
 import '../providers/tournament_providers.dart';
 
 class TournamentDetailPage extends ConsumerWidget {
@@ -132,25 +131,47 @@ class TournamentDetailPage extends ConsumerWidget {
 
                   // Quick Action Tabs Bar
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.table_chart_rounded, size: 16),
-                        label: const Text('Fixtures'),
-                        onPressed: () =>
-                            context.push('/tournament/$tournamentId/fixtures'),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 8),
+                          ),
+                          icon: const Icon(Icons.table_chart_rounded, size: 14),
+                          label: const Text('Fixtures',
+                              style: TextStyle(fontSize: 12)),
+                          onPressed: () => context
+                              .push('/tournament/$tournamentId/fixtures'),
+                        ),
                       ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.leaderboard_rounded, size: 16),
-                        label: const Text('Standings'),
-                        onPressed: () =>
-                            context.push('/tournament/$tournamentId/standings'),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 8),
+                          ),
+                          icon: const Icon(Icons.leaderboard_rounded, size: 14),
+                          label: const Text('Standings',
+                              style: TextStyle(fontSize: 12)),
+                          onPressed: () => context
+                              .push('/tournament/$tournamentId/standings'),
+                        ),
                       ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.groups_rounded, size: 16),
-                        label: const Text('Teams'),
-                        onPressed: () =>
-                            context.push('/tournament/$tournamentId/teams'),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 8),
+                          ),
+                          icon: const Icon(Icons.groups_rounded, size: 14),
+                          label: const Text('Teams',
+                              style: TextStyle(fontSize: 12)),
+                          onPressed: () =>
+                              context.push('/tournament/$tournamentId/teams'),
+                        ),
                       ),
                     ],
                   ),
@@ -235,43 +256,31 @@ class TournamentDetailPage extends ConsumerWidget {
               child: SafeArea(
                 child: Row(
                   children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Entry Fee', style: AppTypography.caption),
-                        Text(
-                          TournamentRegistrationPriceCalculator
-                              .formatPaiseToRupees(
-                                  tournAsync.asData!.value!.entryFeeInPaise),
-                          style: AppTypography.h2.copyWith(
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    AppSpacing.gapLg,
                     Expanded(
-                      child: ElevatedButton(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () {
+                          context.push('/tournament/$tournamentId/standings');
+                        },
+                        icon: const Icon(Icons.leaderboard_rounded, size: 16),
+                        label: const Text('Points Table', style: TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        onPressed: tournAsync.asData!.value!.isRegistrationOpen
-                            ? () {
-                                context
-                                    .push('/tournament/$tournamentId/register');
-                              }
-                            : null,
-                        child: Text(
-                          tournAsync.asData!.value!.isRegistrationOpen
-                              ? 'Register Now'
-                              : 'Registration Closed',
-                          style: const TextStyle(
-                            color: AppColors.darkBackground,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        onPressed: () {
+                          context.push('/tournament/$tournamentId/fixtures');
+                        },
+                        icon: const Icon(Icons.sports_soccer_rounded, size: 16),
+                        label: const Text('Matches & Scores', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],

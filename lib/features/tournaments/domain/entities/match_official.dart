@@ -1,9 +1,4 @@
-enum OfficialRole {
-  scorer,
-  referee,
-  umpire,
-  official,
-}
+import 'tournament_enums.dart';
 
 class MatchOfficial {
   final String id;

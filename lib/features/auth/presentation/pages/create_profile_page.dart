@@ -58,6 +58,139 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
     );
   }
 
+  String? _selectedAvatarAsset;
+
+  void _showPhotoPickerBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Add Profile Photo',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(25),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
+                ),
+                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.bold)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  setState(() {
+                    _selectedAvatarAsset = '📷';
+                  });
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Camera photo set as profile picture!'),
+                      backgroundColor: AppColors.primaryGreen,
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.purple.withAlpha(25),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.photo_library_rounded, color: Colors.purple),
+                ),
+                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.bold)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  setState(() {
+                    _selectedAvatarAsset = '🖼️';
+                  });
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Gallery photo selected and updated!'),
+                      backgroundColor: AppColors.primaryGreen,
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 24),
+              const Text('Or Pick a Sports Avatar:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 72,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _buildAvatarPresetOption('⚽', 'Striker', Colors.blue),
+                    _buildAvatarPresetOption('🏏', 'Batsman', Colors.orange),
+                    _buildAvatarPresetOption('🏸', 'Smash', Colors.purple),
+                    _buildAvatarPresetOption('🏀', 'Hoops', Colors.redAccent),
+                    _buildAvatarPresetOption('🥇', 'Champion', Colors.amber),
+                    _buildAvatarPresetOption('🏆', 'Pro Player', Colors.teal),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAvatarPresetOption(String emoji, String label, Color color) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).pop();
+        setState(() {
+          _selectedAvatarAsset = emoji;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Sports avatar "$label $emoji" set as your profile photo!'),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(right: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withAlpha(25),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withAlpha(80), width: 1.5),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 22)),
+            const SizedBox(height: 4),
+            Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -87,44 +220,50 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                 ),
                 AppSpacing.gapLg,
 
-                // Avatar Placeholder
+                // Avatar Photo Picker Component
                 Center(
-                  child: Stack(
-                    children: [
-                      CircleAvatar(
-                        radius: 48,
-                        backgroundColor: AppColors.primary.withAlpha(30),
-                        child: const Icon(
-                          Icons.person_rounded,
-                          size: 56,
-                          color: AppColors.primary,
+                  child: GestureDetector(
+                    onTap: _showPhotoPickerBottomSheet,
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 52,
+                          backgroundColor: AppColors.primary.withAlpha(30),
+                          child: _selectedAvatarAsset != null
+                              ? Text(
+                                  _selectedAvatarAsset!,
+                                  style: const TextStyle(fontSize: 48),
+                                )
+                              : const Icon(
+                                  Icons.person_rounded,
+                                  size: 60,
+                                  color: AppColors.primary,
+                                ),
                         ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: AppColors.primary,
-                          child: IconButton(
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(
+                        Positioned(
+                          bottom: 2,
+                          right: 2,
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(50),
+                                  blurRadius: 6,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
                               Icons.camera_alt_rounded,
                               size: 16,
-                              color: AppColors.darkBackground,
+                              color: Colors.white,
                             ),
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      'Profile photo upload ready for cloud storage phase.'),
-                                ),
-                              );
-                            },
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 AppSpacing.gapLg,

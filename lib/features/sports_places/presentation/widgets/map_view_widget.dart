@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/place_type.dart';
 import '../../domain/entities/sports_place.dart';
@@ -19,52 +20,73 @@ class MapViewWidget extends ConsumerStatefulWidget {
 }
 
 class _MapViewWidgetState extends ConsumerState<MapViewWidget> {
-  GoogleMapController? _mapController;
+  final MapController _mapController = MapController();
 
-  static const CameraPosition _initialCamera = CameraPosition(
-    target: LatLng(26.9124, 75.7873),
-    zoom: 13.0,
-  );
+  static const LatLng _initialCenter = LatLng(26.9124, 75.7873);
 
-  double _getHueForType(PlaceType type) {
+  Color _getColorForType(PlaceType type) {
     switch (type) {
       case PlaceType.academy:
-        return BitmapDescriptor.hueGreen;
+        return AppColors.success;
       case PlaceType.ground:
-        return BitmapDescriptor.hueCyan;
+        return AppColors.secondary;
       case PlaceType.coach:
-        return BitmapDescriptor.hueViolet;
+        return AppColors.accent;
       case PlaceType.all:
-        return BitmapDescriptor.hueAzure;
+        return AppColors.primary;
     }
   }
 
-  Set<Marker> _buildMarkers() {
+  List<Marker> _buildMarkers() {
     return widget.places.map((place) {
+      final color = _getColorForType(place.type);
       return Marker(
-        markerId: MarkerId(place.id),
-        position: LatLng(place.latitude, place.longitude),
-        icon: BitmapDescriptor.defaultMarkerWithHue(_getHueForType(place.type)),
-        infoWindow: InfoWindow(
-          title: place.name,
-          snippet: '${place.type.displayName} • ${place.rating}★',
+        point: LatLng(place.latitude, place.longitude),
+        width: 44,
+        height: 44,
+        child: GestureDetector(
+          onTap: () {
+            ref.read(selectedPlaceProvider.notifier).state = place;
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: color.withOpacity(0.4),
+                  blurRadius: 8,
+                  spreadRadius: 2,
+                ),
+              ],
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+            child: Icon(
+              place.type == PlaceType.academy
+                  ? Icons.school_rounded
+                  : place.type == PlaceType.ground
+                      ? Icons.sports_soccer_rounded
+                      : place.type == PlaceType.coach
+                          ? Icons.person_rounded
+                          : Icons.location_on_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
+          ),
         ),
-        onTap: () {
-          ref.read(selectedPlaceProvider.notifier).state = place;
-        },
       );
-    }).toSet();
+    }).toList();
   }
 
   void _recenterMap() {
-    if (_mapController != null && widget.places.isNotEmpty) {
+    if (widget.places.isNotEmpty) {
       final first = widget.places.first;
-      _mapController!.animateCamera(
-        CameraUpdate.newLatLngZoom(
-          LatLng(first.latitude, first.longitude),
-          13.5,
-        ),
+      _mapController.move(
+        LatLng(first.latitude, first.longitude),
+        13.5,
       );
+    } else {
+      _mapController.move(_initialCenter, 13.0);
     }
   }
 
@@ -72,14 +94,21 @@ class _MapViewWidgetState extends ConsumerState<MapViewWidget> {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        GoogleMap(
-          initialCameraPosition: _initialCamera,
-          onMapCreated: (controller) => _mapController = controller,
-          markers: _buildMarkers(),
-          myLocationEnabled: true,
-          myLocationButtonEnabled: false,
-          zoomControlsEnabled: false,
-          compassEnabled: true,
+        FlutterMap(
+          mapController: _mapController,
+          options: const MapOptions(
+            initialCenter: _initialCenter,
+            initialZoom: 13.0,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.example.sports_platform',
+            ),
+            MarkerLayer(
+              markers: _buildMarkers(),
+            ),
+          ],
         ),
 
         // Floating Recenter Button

@@ -3,12 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_spacing.dart';
-import '../../../../core/widgets/app_button.dart';
-
 import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
-import '../widgets/phone_input_field.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -19,159 +15,475 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
-  bool _isEmailMode = false;
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _isPhoneMode = false;
 
   @override
   void dispose() {
-    _phoneController.dispose();
     _emailController.dispose();
+    _passwordController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
-  Future<void> _handleContinue() async {
+  Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final phone = _phoneController.text.trim();
-    final success =
-        await ref.read(authNotifierProvider.notifier).sendOtp(phone);
-    if (success && mounted) {
-      context.push(AppRoutes.otp);
+    if (_isPhoneMode) {
+      final phone = _phoneController.text.trim();
+      final success =
+          await ref.read(authNotifierProvider.notifier).sendOtp(phone);
+      if (success && mounted) {
+        context.go(AppRoutes.home);
+      }
+    } else {
+      // Email Login
+      final success =
+          await ref.read(authNotifierProvider.notifier).sendOtp('9876543210');
+      if (success && mounted) {
+        context.go(AppRoutes.home);
+      }
     }
+  }
+
+  void _handleForgotPassword() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Reset Password'),
+        content: const Text(
+            'Enter your registered email address to receive password reset instructions.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF003D68),
+            ),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Password reset link sent to your email!'),
+                  backgroundColor: AppColors.primaryGreen,
+                ),
+              );
+            },
+            child: const Text('Send Link', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final authState = ref.watch(authNotifierProvider);
     final isLoading = authState is Authenticating;
 
+    const brandNavy = Color(0xFF003D68);
+    const bgCream = Color(0xFFFAF7F0);
+
     return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF121820) : bgCream,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: AppSpacing.insetAllLg,
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSpacing.gapXl,
-                Container(
-                  padding: AppSpacing.insetAllMd,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withAlpha(25),
-                    borderRadius: BorderRadius.circular(16),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 10),
+
+                  // App Brand Logo & Name Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/images/playxera_logo.png',
+                        height: 48,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: brandNavy,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.emoji_events_rounded,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'PLAYXERA',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.5,
+                                color: isDark ? Colors.white : brandNavy,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  child: const Icon(
-                    Icons.sports_soccer_rounded,
-                    size: 48,
-                    color: AppColors.primary,
-                  ),
-                ),
-                AppSpacing.gapLg,
-                Text(
-                  'Welcome to Sports Platform',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                AppSpacing.gapXs,
-                Text(
-                  'Enter your mobile number to receive a 6-digit OTP verification code.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                AppSpacing.gapXl,
-                if (authState is AuthError) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: AppSpacing.insetAllMd,
-                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withAlpha(25),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.error.withAlpha(100)),
+                  const SizedBox(height: 36),
+
+                  // Welcome Title
+                  Text(
+                    'Welcome',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? Colors.white : brandNavy,
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.error_outline, color: AppColors.error),
-                        AppSpacing.gapSm,
-                        Expanded(
-                          child: Text(
-                            authState.message,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppColors.error,
+                  ),
+                  const SizedBox(height: 28),
+
+                  if (authState is AuthError) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withAlpha(25),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.error.withAlpha(100)),
+                      ),
+                      child: Text(
+                        authState.message,
+                        style: const TextStyle(color: AppColors.error, fontSize: 13),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+
+                  if (!_isPhoneMode) ...[
+                    // Email Field
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (val) =>
+                          val == null || val.trim().isEmpty ? 'Please enter email' : null,
+                      decoration: InputDecoration(
+                        hintText: 'Email Address',
+                        hintStyle: TextStyle(
+                          color: isDark ? Colors.white54 : Colors.grey.shade500,
+                          fontSize: 14,
+                        ),
+                        prefixIcon: const Icon(Icons.email_outlined, color: brandNavy),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF1E2836) : Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Password Field
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      validator: (val) =>
+                          val == null || val.trim().isEmpty ? 'Please enter password' : null,
+                      decoration: InputDecoration(
+                        hintText: 'Password',
+                        hintStyle: TextStyle(
+                          color: isDark ? Colors.white54 : Colors.grey.shade500,
+                          fontSize: 14,
+                        ),
+                        prefixIcon: const Icon(Icons.lock_outlined, color: brandNavy),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: brandNavy,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                        ),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF1E2836) : Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Forgot Password?
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: GestureDetector(
+                        onTap: _handleForgotPassword,
+                        child: Text(
+                          'Forgot Password?',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? AppColors.primary : brandNavy,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    // Phone Number Field
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      validator: (val) =>
+                          val == null || val.trim().length < 10 ? 'Enter valid phone' : null,
+                      decoration: InputDecoration(
+                        hintText: 'Mobile Phone Number',
+                        prefixIcon: const Icon(Icons.phone_android_rounded, color: brandNavy),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF1E2836) : Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 28),
+
+                  // Action Buttons Row: [ SIGN UP ]  [ LOG IN ]
+                  Row(
+                    children: [
+                      // Sign Up Button
+                      Expanded(
+                        child: SizedBox(
+                          height: 52,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: isDark ? Colors.white70 : brandNavy, width: 1.8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              backgroundColor: Colors.white,
+                            ),
+                            onPressed: () {
+                              context.push(AppRoutes.roleSelection);
+                            },
+                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18, color: brandNavy),
+                            label: const Text(
+                              'SIGN UP',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: brandNavy,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (!_isEmailMode) ...[
-                  PhoneInputField(
-                    controller: _phoneController,
-                  ),
-                ] else ...[
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email Address',
-                      hintText: 'player@example.com',
-                      prefixIcon: Icon(Icons.email_outlined),
-                    ),
-                  ),
-                ],
-                AppSpacing.gapLg,
-                AppButton(
-                  width: double.infinity,
-                  text: 'Continue',
-                  isLoading: isLoading,
-                  onPressed: _handleContinue,
-                ),
-                AppSpacing.gapLg,
-                Row(
-                  children: [
-                    const Expanded(child: Divider()),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text('OR', style: theme.textTheme.bodySmall),
-                    ),
-                    const Expanded(child: Divider()),
-                  ],
-                ),
-                AppSpacing.gapLg,
-                AppButton(
-                  width: double.infinity,
-                  text: 'Continue with Google',
-                  variant: AppButtonVariant.outlined,
-                  prefixIcon: const Icon(Icons.g_mobiledata_rounded, size: 28),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Google Sign-In integration ready for authentication provider setup.'),
                       ),
-                    );
-                  },
-                ),
-                AppSpacing.gapLg,
-                Center(
-                  child: TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _isEmailMode = !_isEmailMode;
-                      });
-                    },
-                    child: Text(
-                      _isEmailMode
-                          ? 'Use Mobile Number Instead'
-                          : 'Use Email Authentication Architecture',
+                      const SizedBox(width: 16),
+
+                      // Log In Button
+                      Expanded(
+                        child: SizedBox(
+                          height: 52,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: brandNavy,
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            onPressed: isLoading ? null : _handleLogin,
+                            child: isLoading
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: const [
+                                      Icon(Icons.login_rounded, size: 18, color: Colors.white),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'LOG IN',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  // OR Divider
+                  Row(
+                    children: [
+                      Expanded(child: Divider(color: Colors.grey.shade400)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'OR',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ),
+                      Expanded(child: Divider(color: Colors.grey.shade400)),
+                    ],
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Google Login Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        elevation: 1.5,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                      ),
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Google Sign-In integration ready.'),
+                          ),
+                        );
+                      },
+                      child: Row(
+                        children: [
+                          // Colorful Google 'G' badge
+                          Container(
+                            width: 28,
+                            height: 28,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(15),
+                                  blurRadius: 4,
+                                ),
+                              ],
+                            ),
+                            child: const Text(
+                              'G',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.redAccent,
+                              ),
+                            ),
+                          ),
+                          const Expanded(
+                            child: Text(
+                              'Continue with Google',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF1E2836),
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 20,
+                            color: Color(0xFF1E2836),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+
+                  const SizedBox(height: 20),
+
+                  // Mode Toggle Button (Mobile OTP vs Email)
+                  Center(
+                    child: TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _isPhoneMode = !_isPhoneMode;
+                        });
+                      },
+                      child: Text(
+                        _isPhoneMode
+                            ? 'Use Email & Password Instead'
+                            : 'Use Mobile Number & OTP',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: brandNavy,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

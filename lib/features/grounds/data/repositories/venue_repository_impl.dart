@@ -18,6 +18,7 @@ class VenueRepositoryImpl implements VenueRepository {
   Future<List<SportsVenue>> getVenues({
     VenueFilter? filter,
     VenueSortOption sortOption = VenueSortOption.recommended,
+    List<VenueSortOption> sortOptions = const [],
     double? userLat,
     double? userLng,
   }) async {
@@ -28,19 +29,19 @@ class VenueRepositoryImpl implements VenueRepository {
       if (filter.searchQuery.trim().isNotEmpty) {
         final query = filter.searchQuery.trim().toLowerCase();
         list = list.where((v) {
-          final matchName = v.name.toLowerCase().contains(query);
-          final matchDesc = v.description.toLowerCase().contains(query);
-          final matchType = v.facilityType.toLowerCase().contains(query);
-          final matchCity = v.city.toLowerCase().contains(query);
-          final matchAddr = v.address.toLowerCase().contains(query);
-          final matchSports =
+          final matchesName = v.name.toLowerCase().contains(query);
+          final matchesDesc = v.description.toLowerCase().contains(query);
+          final matchesType = v.facilityType.toLowerCase().contains(query);
+          final matchesCity = v.city.toLowerCase().contains(query);
+          final matchesAddress = v.address.toLowerCase().contains(query);
+          final matchesSport =
               v.sports.any((s) => s.toLowerCase().contains(query));
-          return matchName ||
-              matchDesc ||
-              matchType ||
-              matchCity ||
-              matchAddr ||
-              matchSports;
+          return matchesName ||
+              matchesDesc ||
+              matchesType ||
+              matchesCity ||
+              matchesAddress ||
+              matchesSport;
         }).toList();
       }
 
@@ -50,8 +51,24 @@ class VenueRepositoryImpl implements VenueRepository {
         list = list.where((v) => v.city.toLowerCase() == targetCity).toList();
       }
 
-      // 3. Sport Filter
-      if (filter.sportId != null &&
+      // 3. Sport Filter (Supports Multi-Choice)
+      if (filter.selectedSportIds.isNotEmpty) {
+        final targetSports = filter.selectedSportIds
+            .where((s) => s != 'all')
+            .map((s) => s.toLowerCase())
+            .toList();
+        if (targetSports.isNotEmpty) {
+          list = list.where((v) {
+            return v.sports.any((s) {
+              final sportLower = s.toLowerCase();
+              return targetSports.any((ts) =>
+                  sportLower == ts ||
+                  sportLower.contains(ts) ||
+                  ts.contains(sportLower));
+            });
+          }).toList();
+        }
+      } else if (filter.sportId != null &&
           filter.sportId!.isNotEmpty &&
           filter.sportId != 'all') {
         final targetSport = filter.sportId!.toLowerCase();
@@ -71,10 +88,9 @@ class VenueRepositoryImpl implements VenueRepository {
 
       // 5. Facility Type Filter
       if (filter.facilityType != null && filter.facilityType!.isNotEmpty) {
+        final targetType = filter.facilityType!.toLowerCase();
         list = list
-            .where((v) =>
-                v.facilityType.toLowerCase() ==
-                filter.facilityType!.toLowerCase())
+            .where((v) => v.facilityType.toLowerCase() == targetType)
             .toList();
       }
 
@@ -83,9 +99,9 @@ class VenueRepositoryImpl implements VenueRepository {
         list = list.where((v) => v.isVerified).toList();
       }
 
-      // 7. Rating Filter
-      if (filter.minRating != null) {
-        list = list.where((v) => v.rating >= filter.minRating!).toList();
+      // 7. Only Available Filter
+      if (filter.onlyAvailable) {
+        list = list.where((v) => v.isAvailable).toList();
       }
 
       // 8. Price Range Filter
@@ -120,44 +136,109 @@ class VenueRepositoryImpl implements VenueRepository {
       }
     }
 
-    // Sorting
-    switch (sortOption) {
-      case VenueSortOption.recommended:
-        list.sort((a, b) => b.rating.compareTo(a.rating));
-        break;
-      case VenueSortOption.highestRated:
-        list.sort((a, b) => b.rating.compareTo(a.rating));
-        break;
-      case VenueSortOption.lowestPrice:
-        list.sort(
-            (a, b) => a.startingPriceInPaise.compareTo(b.startingPriceInPaise));
-        break;
-      case VenueSortOption.highestPrice:
-        list.sort(
-            (a, b) => b.startingPriceInPaise.compareTo(a.startingPriceInPaise));
-        break;
-      case VenueSortOption.nearest:
-        if (userLat != null && userLng != null) {
-          list.sort((a, b) {
-            final distA = DistanceCalculator.calculateDistanceInKm(
-              userLat,
-              userLng,
-              a.latitude,
-              a.longitude,
-            );
-            final distB = DistanceCalculator.calculateDistanceInKm(
-              userLat,
-              userLng,
-              b.latitude,
-              b.longitude,
-            );
-            return distA.compareTo(distB);
-          });
+    // Multi-Choice Sorting Engine
+    final activeSortOptions =
+        (sortOptions.isNotEmpty) ? sortOptions : [sortOption];
+
+    if (activeSortOptions.length == 1) {
+      final single = activeSortOptions.first;
+      switch (single) {
+        case VenueSortOption.recommended:
+          list.sort((a, b) => b.rating.compareTo(a.rating));
+          break;
+        case VenueSortOption.highestRated:
+          list.sort((a, b) => b.rating.compareTo(a.rating));
+          break;
+        case VenueSortOption.lowestPrice:
+          list.sort((a, b) =>
+              a.startingPriceInPaise.compareTo(b.startingPriceInPaise));
+          break;
+        case VenueSortOption.highestPrice:
+          list.sort((a, b) =>
+              b.startingPriceInPaise.compareTo(a.startingPriceInPaise));
+          break;
+        case VenueSortOption.nearest:
+          if (userLat != null && userLng != null) {
+            list.sort((a, b) {
+              final distA = DistanceCalculator.calculateDistanceInKm(
+                userLat,
+                userLng,
+                a.latitude,
+                a.longitude,
+              );
+              final distB = DistanceCalculator.calculateDistanceInKm(
+                userLat,
+                userLng,
+                b.latitude,
+                b.longitude,
+              );
+              return distA.compareTo(distB);
+            });
+          }
+          break;
+        case VenueSortOption.mostAvailable:
+          list.sort((a, b) => b.reviewCount.compareTo(a.reviewCount));
+          break;
+      }
+    } else {
+      // Multi-Attribute Score Engine (e.g. Nearest + Highest Rated)
+      final maxDist = (filter?.maxDistanceKm ?? 50.0).clamp(1.0, 100.0);
+
+      double computeCompositeScore(SportsVenue v) {
+        double score = 0.0;
+        int count = 0;
+
+        for (final opt in activeSortOptions) {
+          switch (opt) {
+            case VenueSortOption.highestRated:
+            case VenueSortOption.recommended:
+              score += (v.rating / 5.0) * 100.0;
+              count++;
+              break;
+
+            case VenueSortOption.nearest:
+              if (userLat != null && userLng != null) {
+                final dist = DistanceCalculator.calculateDistanceInKm(
+                  userLat,
+                  userLng,
+                  v.latitude,
+                  v.longitude,
+                );
+                final distNorm = (1.0 - (dist / maxDist)).clamp(0.0, 1.0);
+                score += distNorm * 100.0;
+                count++;
+              } else {
+                score += 50.0;
+                count++;
+              }
+              break;
+
+            case VenueSortOption.lowestPrice:
+              final priceRupees = v.startingPriceInPaise / 100.0;
+              final priceNorm = (1.0 - (priceRupees / 2000.0)).clamp(0.0, 1.0);
+              score += priceNorm * 100.0;
+              count++;
+              break;
+
+            case VenueSortOption.highestPrice:
+              final priceRupees = v.startingPriceInPaise / 100.0;
+              final priceNorm = (priceRupees / 2000.0).clamp(0.0, 1.0);
+              score += priceNorm * 100.0;
+              count++;
+              break;
+
+            case VenueSortOption.mostAvailable:
+              if (v.isAvailable) score += 50.0;
+              count++;
+              break;
+          }
         }
-        break;
-      case VenueSortOption.mostAvailable:
-        list.sort((a, b) => b.reviewCount.compareTo(a.reviewCount));
-        break;
+
+        return count > 0 ? (score / count) : score;
+      }
+
+      list.sort((a, b) =>
+          computeCompositeScore(b).compareTo(computeCompositeScore(a)));
     }
 
     return list;

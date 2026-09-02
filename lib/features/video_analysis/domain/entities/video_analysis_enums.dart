@@ -1,3 +1,27 @@
+enum VideoVisibility {
+  private,
+  coachShared,
+  teamShared,
+}
+
+enum PlayerVideoStatus {
+  uploading,
+  uploaded,
+  processing,
+  analyzing,
+  completed,
+  failed,
+  deleted,
+}
+
+enum JobStatus {
+  queued,
+  processing,
+  completed,
+  failed,
+  cancelled,
+}
+
 enum UploadStatus {
   selecting,
   uploading,
@@ -16,25 +40,22 @@ enum SessionStatus {
   cancelled,
 }
 
-enum JobStatus {
-  queued,
-  processing,
-  completed,
-  failed,
-  cancelled,
-}
-
-enum ConfidenceLevel {
-  high,
-  medium,
-  low,
-  insufficientData,
-}
-
 enum PrivacyLevel {
   private,
   sharedWithCoach,
   shareableLink,
+}
+
+enum VideoAccessRole {
+  owner,
+  coach,
+  teamMember,
+}
+
+enum VideoAccessStatus {
+  active,
+  revoked,
+  expired,
 }
 
 enum CoachReviewStatus {
@@ -43,6 +64,13 @@ enum CoachReviewStatus {
   inReview,
   completed,
   declined,
+}
+
+enum ConfidenceLevel {
+  high,
+  medium,
+  low,
+  insufficientData,
 }
 
 enum MovementType {
@@ -55,4 +83,8 @@ enum MovementType {
   dribble,
   fielding,
   stride,
+  pass,
+  shot,
+  goal,
+  stroke,
 }

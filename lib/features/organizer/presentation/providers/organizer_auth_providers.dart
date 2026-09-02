@@ -1,0 +1,174 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../auth/domain/entities/user_role.dart';
+import '../../data/datasources/organizer_local_data_source.dart';
+import '../../data/repositories/organizer_repository_impl.dart';
+import '../../domain/entities/organizer_profile.dart';
+import '../../domain/repositories/organizer_repository.dart';
+
+final organizerLocalDataSourceProvider = Provider<OrganizerLocalDataSource>((ref) {
+  return OrganizerLocalDataSource();
+});
+
+final organizerRepositoryProvider = Provider<OrganizerRepository>((ref) {
+  final ds = ref.watch(organizerLocalDataSourceProvider);
+  return OrganizerRepositoryImpl(ds);
+});
+
+class OrganizerAuthState {
+  final bool isLoading;
+  final OrganizerProfile? organizer;
+  final String? errorMessage;
+  final bool isAuthenticated;
+
+  const OrganizerAuthState({
+    this.isLoading = false,
+    this.organizer,
+    this.errorMessage,
+    this.isAuthenticated = false,
+  });
+
+  OrganizerAuthState copyWith({
+    bool? isLoading,
+    OrganizerProfile? organizer,
+    String? errorMessage,
+    bool? isAuthenticated,
+  }) {
+    return OrganizerAuthState(
+      isLoading: isLoading ?? this.isLoading,
+      organizer: organizer ?? this.organizer,
+      errorMessage: errorMessage,
+      isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+    );
+  }
+}
+
+class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
+  final OrganizerRepository _repository;
+
+  OrganizerAuthNotifier(this._repository) : super(const OrganizerAuthState()) {
+    checkCurrentOrganizerSession();
+  }
+
+  Future<void> checkCurrentOrganizerSession() async {
+    state = state.copyWith(isLoading: true);
+    final organizer = await _repository.getCurrentOrganizer();
+    if (organizer != null && organizer.role == UserRole.organizer) {
+      state = state.copyWith(
+        isLoading: false,
+        organizer: organizer,
+        isAuthenticated: true,
+      );
+    } else {
+      state = state.copyWith(
+        isLoading: false,
+        organizer: null,
+        isAuthenticated: false,
+      );
+    }
+  }
+
+  Future<bool> signup({
+    required String fullName,
+    required String email,
+    required String mobileNumber,
+    required String password,
+    required String organizationName,
+    required String city,
+    String? profilePhotoUrl,
+  }) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+
+    final result = await _repository.signupOrganizer(
+      fullName: fullName,
+      email: email,
+      mobileNumber: mobileNumber,
+      password: password,
+      organizationName: organizationName,
+      city: city,
+      profilePhotoUrl: profilePhotoUrl,
+    );
+
+    return result.fold(
+      onSuccess: (organizer) {
+        state = state.copyWith(
+          isLoading: false,
+          organizer: organizer,
+          isAuthenticated: true,
+        );
+        return true;
+      },
+      onFailure: (failure) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.message,
+          isAuthenticated: false,
+        );
+        return false;
+      },
+    );
+  }
+
+  Future<bool> login({
+    required String emailOrMobile,
+    required String password,
+    bool rememberMe = true,
+  }) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+
+    final result = await _repository.loginOrganizer(
+      emailOrMobile: emailOrMobile,
+      password: password,
+      rememberMe: rememberMe,
+    );
+
+    return result.fold(
+      onSuccess: (organizer) {
+        state = state.copyWith(
+          isLoading: false,
+          organizer: organizer,
+          isAuthenticated: true,
+        );
+        return true;
+      },
+      onFailure: (failure) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.message,
+          isAuthenticated: false,
+        );
+        return false;
+      },
+    );
+  }
+
+  Future<bool> sendPasswordReset(String emailOrMobile) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+
+    final result = await _repository.forgotPassword(emailOrMobile: emailOrMobile);
+
+    return result.fold(
+      onSuccess: (_) {
+        state = state.copyWith(isLoading: false);
+        return true;
+      },
+      onFailure: (failure) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.message,
+        );
+        return false;
+      },
+    );
+  }
+
+  Future<void> logout() async {
+    await _repository.logout();
+    state = const OrganizerAuthState(isAuthenticated: false);
+  }
+}
+
+final organizerAuthStateProvider =
+    StateNotifierProvider<OrganizerAuthNotifier, OrganizerAuthState>((ref) {
+  final repo = ref.watch(organizerRepositoryProvider);
+  return OrganizerAuthNotifier(repo);
+});

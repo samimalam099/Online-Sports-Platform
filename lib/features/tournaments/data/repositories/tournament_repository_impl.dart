@@ -1,6 +1,10 @@
 import '../../../../core/utils/distance_calculator.dart';
 import '../../../matches/data/datasources/match_local_data_source.dart';
 import '../../../matches/domain/entities/sports_match.dart';
+import '../../domain/entities/match_official_assignment.dart';
+import '../../domain/entities/match_score.dart';
+import '../../domain/entities/points_table.dart';
+import '../../domain/entities/reschedule_request.dart';
 import '../../domain/entities/sports_team.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_announcement.dart';
@@ -8,6 +12,7 @@ import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_filter.dart';
 import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_standing.dart';
+import '../../domain/entities/tournament_stats_and_leaderboard.dart';
 import '../../domain/repositories/tournament_repository.dart';
 import '../datasources/tournament_local_data_source.dart';
 
@@ -20,14 +25,16 @@ class TournamentRepositoryImpl implements TournamentRepository {
   @override
   Future<List<Tournament>> getTournaments({
     TournamentFilter? filter,
+    TournamentLevel? level,
+    ParticipantType? participantType,
     TournamentSortOption sortOption = TournamentSortOption.recommended,
     double? userLat,
     double? userLng,
   }) async {
-    List<Tournament> list = List<Tournament>.from(_dataSource.getTournaments());
+    List<Tournament> list = List<Tournament>.from(_dataSource.getTournaments(
+        level: level, participantType: participantType));
 
     if (filter != null) {
-      // 1. Search Query
       if (filter.searchQuery != null && filter.searchQuery!.trim().isNotEmpty) {
         final query = filter.searchQuery!.trim().toLowerCase();
         list = list.where((t) {
@@ -38,37 +45,25 @@ class TournamentRepositoryImpl implements TournamentRepository {
         }).toList();
       }
 
-      // 2. Sport Filter
       if (filter.sportId != null && filter.sportId!.isNotEmpty) {
         list = list.where((t) => t.sportId == filter.sportId).toList();
       }
 
-      // 3. Status Filter
       if (filter.status != null) {
         list = list.where((t) => t.status == filter.status).toList();
       }
 
-      // 4. Tournament Type
-      if (filter.tournamentType != null) {
-        list = list
-            .where((t) => t.tournamentType == filter.tournamentType)
-            .toList();
-      }
-
-      // 5. Registration Type
       if (filter.registrationType != null) {
         list = list
             .where((t) => t.allowedRegistrationType == filter.registrationType)
             .toList();
       }
 
-      // 6. Verified Organizer
       if (filter.onlyVerifiedOrganizer) {
         list = list.where((t) => t.organizer.isVerified).toList();
       }
     }
 
-    // Sorting
     switch (sortOption) {
       case TournamentSortOption.recommended:
         break;
@@ -91,8 +86,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
             b.currentRegisteredTeams.compareTo(a.currentRegisteredTeams));
         break;
       case TournamentSortOption.registrationClosingSoon:
-        list.sort(
-            (a, b) => a.registrationDeadline.compareTo(b.registrationDeadline));
+        list.sort((a, b) => a.registrationEnd.compareTo(b.registrationEnd));
         break;
     }
 
@@ -105,6 +99,11 @@ class TournamentRepositoryImpl implements TournamentRepository {
   }
 
   @override
+  Future<Tournament> createTournament(Tournament tournament) async {
+    return _dataSource.createTournament(tournament);
+  }
+
+  @override
   Future<List<SportsMatch>> getTournamentFixtures(String tournamentId) async {
     return _matchDataSource.getMatchesByTournament(tournamentId);
   }
@@ -113,6 +112,71 @@ class TournamentRepositoryImpl implements TournamentRepository {
   Future<List<TournamentStanding>> getTournamentStandings(
       String tournamentId) async {
     return _dataSource.getTournamentStandings(tournamentId);
+  }
+
+  @override
+  Future<PointsTable> getPointsTable(String tournamentId) async {
+    return _dataSource.getPointsTable(tournamentId);
+  }
+
+  @override
+  Future<TournamentLeaderboard> getLeaderboard(String tournamentId) async {
+    return _dataSource.getLeaderboard(tournamentId);
+  }
+
+  @override
+  Future<List<TournamentPlayerStat>> getPlayerStats(String tournamentId) async {
+    return _dataSource.getPlayerStats(tournamentId);
+  }
+
+  @override
+  Future<List<RescheduleRequest>> getRescheduleRequests(
+      String tournamentId) async {
+    return _dataSource.getRescheduleRequests(tournamentId);
+  }
+
+  @override
+  Future<RescheduleRequest> submitRescheduleRequest(
+      RescheduleRequest request) async {
+    return _dataSource.submitRescheduleRequest(request);
+  }
+
+  @override
+  Future<bool> approveRescheduleRequest(String requestId) async {
+    return _dataSource.approveRescheduleRequest(requestId);
+  }
+
+  @override
+  Future<MatchScore> updateMatchLiveScore({
+    required String matchId,
+    required String sportId,
+    required String homeScoreText,
+    required String awayScoreText,
+    String statusText = 'Match Live',
+    int homePoints = 0,
+    int awayPoints = 0,
+  }) async {
+    return _dataSource.updateMatchLiveScore(
+      matchId: matchId,
+      sportId: sportId,
+      homeScoreText: homeScoreText,
+      awayScoreText: awayScoreText,
+      statusText: statusText,
+      homePoints: homePoints,
+      awayPoints: awayPoints,
+    );
+  }
+
+  @override
+  Future<MatchOfficialAssignment> assignMatchOfficial(
+      MatchOfficialAssignment assignment) async {
+    return _dataSource.assignMatchOfficial(assignment);
+  }
+
+  @override
+  Future<List<MatchOfficialAssignment>> getMatchOfficialsForMatch(
+      String matchId) async {
+    return _dataSource.getMatchOfficialsForMatch(matchId);
   }
 
   @override

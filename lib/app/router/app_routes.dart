@@ -4,6 +4,8 @@ abstract class AppRoutes {
   static const String login = '/login';
   static const String otp = '/otp';
   static const String profileSetup = '/profile-setup';
+  static const String sportsOnboarding = '/onboarding/sports';
+  static const String publicPlayerProfile = '/players/:id';
   static const String roleSelection = '/role-selection';
 
   // Shell Tabs
@@ -21,10 +23,22 @@ abstract class AppRoutes {
   static const String payments = '/payments';
   static const String academyBookSession = '/academy/:id/book-session';
   static const String coachDashboard = '/coach-dashboard';
-  static const String academyOwnerDashboard = '/academy-dashboard';
+  static const String academyOwnerDashboard = '/academy-owner-dashboard';
   static const String groundOwnerDashboard = '/dashboard/ground-owner';
-  static const String organizerDashboard = '/organizer-dashboard';
+  static const String organizerDashboard = '/organizer/dashboard';
   static const String sellerDashboard = '/dashboard/seller';
+
+  // Dedicated Protected Organizer Module Routes
+  static const String organizerSignup = '/organizer/signup';
+  static const String organizerLogin = '/organizer/login';
+  static const String organizerForgotPassword = '/organizer/forgot-password';
+  static const String organizerEvents = '/organizer/events';
+  static const String organizerEventsCreate = '/organizer/events/create';
+  static const String organizerTeams = '/organizer/teams';
+  static const String organizerPlayers = '/organizer/players';
+  static const String organizerMatches = '/organizer/matches';
+  static const String organizerRules = '/organizer/rules';
+  static const String organizerSettings = '/organizer/settings';
 
   // Academies & Bookings
   static const String academies = '/academies';
@@ -61,6 +75,14 @@ abstract class AppRoutes {
   static const String tournamentRegisterConfirmation =
       '/tournament/:id/register/confirmation';
   static const String teamDetail = '/team/:id';
+  static const String createTournamentDetail = '/tournaments/create';
+  static const String liveScoring = '/matches/:id/score';
+  static const String officialAssignment = '/matches/:id/officials';
+  static const String tournamentLeaderboard = '/tournament/:id/leaderboard';
+  static const String playerStats = '/tournament/:id/player-stats';
+  static const String rescheduleApproval = '/organizer/reschedule-requests';
+  static const String myTournaments = '/my-tournaments';
+  static const String teamRegistration = '/tournament/:id/team-register';
 
   // AI & Video
   static const String ai = '/ai';
@@ -117,6 +139,14 @@ abstract class AppRoutes {
   static const String organizerFixtures = '/organizer/fixtures';
 
   static const String settings = '/settings';
+  static const String notificationDetail = '/notifications/:id';
+  static const String matchAlertSettings = '/notification-settings/match';
+  static const String tournamentAlertSettings =
+      '/notification-settings/tournament';
+  static const String academyAlertSettings = '/notification-settings/academy';
+  static const String bookingAlertSettings = '/notification-settings/booking';
+  static const String marketplaceAlertSettings =
+      '/notification-settings/marketplace';
 
   // Player Performance Intelligence
   static const String playerPerformance = '/player/performance';
@@ -156,4 +186,33 @@ abstract class AppRoutes {
   static const String sellerProducts = '/seller/products';
   static const String sellerInventory = '/seller/inventory';
   static const String sellerOrders = '/seller/orders';
+
+  // Sports Video Analysis System
+  static const String performance = '/performance';
+  static const String performanceHistory = '/performance/history';
+  static const String videos = '/videos';
+  static const String videoUpload = '/videos/upload';
+  static const String videoRecord = '/videos/record';
+  static const String videoShare = '/videos/:id/share';
+  static const String videoFeedback = '/videos/:id/feedback';
+  static const String videoPrivacy = '/videos/:id/privacy';
+
+  // Coach + Academy Membership System (Phase 25)
+  static const String academySports = '/academies/:id/sports';
+  static const String academyBatchesDetail = '/academies/:id/batches';
+  static const String academyPlans = '/academies/:id/plans';
+  static const String academyJoinDetail = '/academies/:id/join';
+  static const String membershipCheckout = '/academies/membership/checkout';
+  static const String membershipSuccess = '/academies/membership/success';
+  static const String myMemberships = '/my-memberships';
+  static const String membershipRenewal = '/memberships/:id/renew';
+  static const String academyFacilitiesDetail = '/academies/:id/facilities';
+  static const String facilityBook = '/facilities/:id/book';
+  static const String trainingSessionsDetail =
+      '/academies/:id/training-sessions';
+  static const String myAttendance = '/my-attendance';
+  static const String coachProfileDetail = '/coaches/:id';
+  static const String bookCoachDetail = '/coaches/:id/book';
+  static const String academyAnnouncementsDetail =
+      '/academies/:id/announcements';
 }

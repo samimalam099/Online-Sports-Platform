@@ -5,7 +5,7 @@ class AcademyAnnouncement {
   final String content;
   final String createdBy;
   final DateTime createdAt;
-  final DateTime? expiresAt;
+  final String status;
 
   const AcademyAnnouncement({
     required this.id,
@@ -14,6 +14,6 @@ class AcademyAnnouncement {
     required this.content,
     required this.createdBy,
     required this.createdAt,
-    this.expiresAt,
+    this.status = 'active',
   });
 }

@@ -290,16 +290,20 @@ class CoachDetailPage extends ConsumerWidget {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(plan.coachingType.displayName,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold)),
-                                    Text(
-                                        '${plan.durationInMinutes} mins • ${plan.description}',
-                                        style: AppTypography.caption),
-                                  ],
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(plan.coachingType.displayName,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold)),
+                                      Text(
+                                          '${plan.durationInMinutes} mins • ${plan.description}',
+                                          style: AppTypography.caption,
+                                          overflow: TextOverflow.ellipsis),
+                                    ],
+                                  ),
                                 ),
                                 Text(
                                   CoachBookingPriceCalculator

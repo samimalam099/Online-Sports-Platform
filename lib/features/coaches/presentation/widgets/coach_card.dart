@@ -119,26 +119,29 @@ class CoachCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Icon(Icons.star,
-                                size: 14, color: Colors.amber),
-                            const SizedBox(width: 2),
-                            Text(
-                              coach.rating.toStringAsFixed(1),
-                              style: AppTypography.bodySmall
-                                  .copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '(${coach.reviewCount} reviews)',
-                              style: AppTypography.caption
-                                  .copyWith(color: AppColors.textSecondary),
-                            ),
-                            const SizedBox(width: 8),
-                            Text('•  ${coach.experienceYears}+ yrs exp',
-                                style: AppTypography.caption),
-                          ],
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              const Icon(Icons.star,
+                                  size: 14, color: Colors.amber),
+                              const SizedBox(width: 2),
+                              Text(
+                                coach.rating.toStringAsFixed(1),
+                                style: AppTypography.bodySmall
+                                    .copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '(${coach.reviewCount})',
+                                style: AppTypography.caption
+                                    .copyWith(color: AppColors.textSecondary),
+                              ),
+                              const SizedBox(width: 6),
+                              Text('•  ${coach.experienceYears}+ yrs exp',
+                                  style: AppTypography.caption),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -184,18 +187,24 @@ class CoachCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on,
-                          size: 14, color: AppColors.textSecondary),
-                      const SizedBox(width: 3),
-                      Text(
-                        distanceText ?? '${coach.city}, ${coach.state}',
-                        style: AppTypography.caption
-                            .copyWith(color: AppColors.textSecondary),
-                      ),
-                    ],
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.location_on,
+                            size: 14, color: AppColors.textSecondary),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            distanceText ?? '${coach.city}, ${coach.state}',
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption
+                                .copyWith(color: AppColors.textSecondary),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Row(
                     children: [
                       Text(

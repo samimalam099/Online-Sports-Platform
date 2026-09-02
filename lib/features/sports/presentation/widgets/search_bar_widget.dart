@@ -79,8 +79,17 @@ class _SearchBarWidgetState extends ConsumerState<SearchBarWidget> {
         onChanged: _onChanged,
         onSubmitted: _handleSubmitted,
         textInputAction: TextInputAction.search,
+        style: TextStyle(
+          color:
+              isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          fontSize: 14,
+        ),
         decoration: InputDecoration(
           hintText: widget.hintText,
+          hintStyle: TextStyle(
+            color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+            fontSize: 14,
+          ),
           prefixIcon: const Icon(
             Icons.search_rounded,
             color: AppColors.primary,

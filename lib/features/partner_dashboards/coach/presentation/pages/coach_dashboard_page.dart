@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../../app/router/app_routes.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
+import '../../../../../core/utils/navigation_utils.dart';
 import '../../../presentation/providers/partner_providers.dart';
 
 class CoachDashboardPage extends ConsumerWidget {
@@ -16,6 +17,8 @@ class CoachDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading:
+            const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
         title: const Text('Coach Operating Dashboard'),
         actions: [
           IconButton(
@@ -126,15 +129,23 @@ class CoachDashboardPage extends ConsumerWidget {
     return Card(
       elevation: 2,
       child: Padding(
-        padding: AppSpacing.insetAllMd,
+        padding: AppSpacing.insetAllSm,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 24),
-            AppSpacing.gapSm,
-            Text(value, style: AppTypography.h1),
-            Text(title, style: AppTypography.caption),
+            Icon(icon, color: color, size: 20),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: AppTypography.h2),
+            ),
+            Text(title,
+                style: AppTypography.caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
