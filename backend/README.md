@@ -1,4 +1,4 @@
-# Playxera Backend API — Phases 1 to 6 Complete Foundation
+# Playxera Backend API — Production-Ready Foundation (playxera_db)
 
 This is the NestJS backend foundation for the **Playxera** Online Sports Platform.
 
@@ -10,14 +10,14 @@ NestJS REST API (/api/v1)
      ↓
 Prisma ORM
      ↓
-MySQL Database
+MySQL Database (playxera_db)
 ```
 
 ## 1. Requirements
 
 - **Node.js**: v18+
 - **npm**: v9+
-- **MySQL Database**: v8.0+ running on port 3306
+- **MySQL Database**: v8.0+ running on port 3306 (Database Name: `playxera_db`)
 
 ---
 
@@ -35,7 +35,7 @@ Configure mandatory environment parameters:
 NODE_ENV=development
 PORT=3000
 
-DATABASE_URL="mysql://root:password@localhost:3306/playxera"
+DATABASE_URL="mysql://root:YOUR_PASSWORD@localhost:3306/playxera_db"
 
 JWT_ACCESS_SECRET="your_secure_jwt_access_secret_key_here"
 JWT_REFRESH_SECRET="your_secure_jwt_refresh_secret_key_here"
@@ -58,7 +58,7 @@ npm install
 
 ## 4. Database Setup & Prisma Migration
 
-1. Ensure MySQL is running on port `3306` and database `playxera` exists.
+1. Ensure MySQL is running on port `3306` and database `playxera_db` exists (or user has permission to create it).
 2. Validate Prisma schema:
 
 ```bash
@@ -77,7 +77,7 @@ npx prisma generate
 npx prisma migrate dev --name init
 ```
 
-5. Seed the initial sports, game rules, and achievements:
+5. Seed initial platform sports, game rules, and achievements:
 
 ```bash
 npm run seed
