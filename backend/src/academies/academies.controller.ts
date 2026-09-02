@@ -1,0 +1,364 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { AcademiesService } from './academies.service';
+import { AcademyMembershipService } from './academy-membership.service';
+import { AcademySessionService } from './academy-session.service';
+import { CreateAcademyDto } from './dto/create-academy.dto';
+import { UpdateAcademyDto } from './dto/update-academy.dto';
+import { AcademyFilterDto } from './dto/academy-filter.dto';
+import { AddAcademySportDto } from './dto/add-academy-sport.dto';
+import { JoinAcademyDto } from './dto/academy-membership.dto';
+import { CreateAcademySessionDto } from './dto/academy-session.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Role } from '@prisma/client';
+
+@ApiTags('Academies')
+@Controller('academies')
+export class AcademiesController {
+  constructor(
+    private readonly academiesService: AcademiesService,
+    private readonly membershipService: AcademyMembershipService,
+    private readonly sessionService: AcademySessionService,
+  ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Discover academies with search, location radius, and filters' })
+  async findAll(@Query() filter: AcademyFilterDto) {
+    const result = await this.academiesService.findAll(filter);
+    return {
+      data: result.data,
+      meta: result.meta,
+    };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get academy details by ID or slug' })
+  async findOne(@Param('id') id: string) {
+    const academy = await this.academiesService.findOne(id);
+    return { data: academy };
+  }
+
+  @Post()
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Create new academy (ORGANIZER & ADMIN)' })
+  async create(
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateAcademyDto,
+  ) {
+    const academy = await this.academiesService.create(userId, dto);
+    return {
+      message: 'Academy created successfully',
+      data: academy,
+    };
+  }
+
+  @Patch(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update academy details (ORGANIZER & ADMIN)' })
+  async update(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: UpdateAcademyDto,
+  ) {
+    const academy = await this.academiesService.update(id, userId, role, dto);
+    return {
+      message: 'Academy updated successfully',
+      data: academy,
+    };
+  }
+
+  @Delete(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Deactivate academy (ORGANIZER & ADMIN)' })
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const academy = await this.academiesService.remove(id, userId, role);
+    return {
+      message: 'Academy deactivated successfully',
+      data: academy,
+    };
+  }
+
+  // Academy Sport Management
+  @Post(':id/sports')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Add supported sport to academy (ORGANIZER & ADMIN)' })
+  async addSport(
+    @Param('id') academyId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: AddAcademySportDto,
+  ) {
+    const res = await this.academiesService.addSport(
+      academyId,
+      userId,
+      role,
+      dto.sportId,
+    );
+    return {
+      message: 'Sport added to academy successfully',
+      data: res,
+    };
+  }
+
+  @Delete(':id/sports/:sportId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Remove supported sport from academy (ORGANIZER & ADMIN)' })
+  async removeSport(
+    @Param('id') academyId: string,
+    @Param('sportId') sportId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const res = await this.academiesService.removeSport(
+      academyId,
+      userId,
+      role,
+      sportId,
+    );
+    return {
+      message: 'Sport removed from academy successfully',
+      data: res,
+    };
+  }
+
+  // Academy Coach Management
+  @Post(':id/coaches/:coachId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Add coach to academy (ORGANIZER & ADMIN)' })
+  async addCoach(
+    @Param('id') academyId: string,
+    @Param('coachId') coachId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body('role') coachRole?: string,
+  ) {
+    const res = await this.academiesService.addCoach(
+      academyId,
+      userId,
+      role,
+      coachId,
+      coachRole,
+    );
+    return {
+      message: 'Coach added to academy successfully',
+      data: res,
+    };
+  }
+
+  @Delete(':id/coaches/:coachId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Remove coach from academy (ORGANIZER & ADMIN)' })
+  async removeCoach(
+    @Param('id') academyId: string,
+    @Param('coachId') coachId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const res = await this.academiesService.removeCoach(
+      academyId,
+      userId,
+      role,
+      coachId,
+    );
+    return {
+      message: 'Coach removed from academy successfully',
+      data: res,
+    };
+  }
+
+  // Academy Membership APIs
+  @Post(':id/join')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.PLAYER)
+  @ApiOperation({ summary: 'Join an academy (PLAYER only)' })
+  async joinAcademy(
+    @Param('id') academyId: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: JoinAcademyDto,
+  ) {
+    const membership = await this.membershipService.joinAcademy(
+      academyId,
+      userId,
+      dto,
+    );
+    return {
+      message: 'Academy membership request submitted successfully',
+      data: membership,
+    };
+  }
+
+  @Get(':id/members')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'List academy memberships (ORGANIZER & ADMIN)' })
+  async getMemberships(
+    @Param('id') academyId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Query('status') status?: string,
+    @Query('sportId') sportId?: string,
+  ) {
+    const memberships = await this.membershipService.getMemberships(
+      academyId,
+      userId,
+      role,
+      status,
+      sportId,
+    );
+    return { data: memberships };
+  }
+
+  @Patch(':id/members/:membershipId/status')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Approve or reject academy membership (ORGANIZER & ADMIN)' })
+  async updateMembershipStatus(
+    @Param('id') academyId: string,
+    @Param('membershipId') membershipId: string,
+    @Body('status') status: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const membership = await this.membershipService.updateMembershipStatus(
+      academyId,
+      membershipId,
+      status,
+      userId,
+      role,
+    );
+    return {
+      message: `Membership status updated to ${status}`,
+      data: membership,
+    };
+  }
+
+  // Sessions / Classes APIs
+  @Get(':id/sessions')
+  @ApiOperation({ summary: 'Get active training sessions/classes for an academy' })
+  async getSessions(@Param('id') academyId: string) {
+    const sessions = await this.sessionService.getSessions(academyId);
+    return { data: sessions };
+  }
+
+  @Post(':id/sessions')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Create academy training session/batch (ORGANIZER & ADMIN)' })
+  async createSession(
+    @Param('id') academyId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: CreateAcademySessionDto,
+  ) {
+    const session = await this.sessionService.createSession(
+      academyId,
+      userId,
+      role,
+      dto,
+    );
+    return {
+      message: 'Academy session created successfully',
+      data: session,
+    };
+  }
+
+  @Patch(':id/sessions/:sessionId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update academy training session (ORGANIZER & ADMIN)' })
+  async updateSession(
+    @Param('id') academyId: string,
+    @Param('sessionId') sessionId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: Partial<CreateAcademySessionDto>,
+  ) {
+    const session = await this.sessionService.updateSession(
+      academyId,
+      sessionId,
+      userId,
+      role,
+      dto,
+    );
+    return {
+      message: 'Academy session updated successfully',
+      data: session,
+    };
+  }
+
+  @Delete(':id/sessions/:sessionId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Deactivate academy session (ORGANIZER & ADMIN)' })
+  async removeSession(
+    @Param('id') academyId: string,
+    @Param('sessionId') sessionId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const session = await this.sessionService.removeSession(
+      academyId,
+      sessionId,
+      userId,
+      role,
+    );
+    return {
+      message: 'Academy session deactivated successfully',
+      data: session,
+    };
+  }
+
+  @Patch(':id/verification')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Update academy verification status (ADMIN only)' })
+  async updateVerification(
+    @Param('id') id: string,
+    @Body('status') status: 'APPROVED' | 'VERIFIED' | 'REJECTED',
+  ) {
+    const academy = await this.academiesService.updateVerificationStatus(id, status);
+    return {
+      message: `Academy verification status updated to ${academy.verificationStatus}`,
+      data: academy,
+    };
+  }
+}

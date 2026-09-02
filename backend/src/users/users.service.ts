@@ -1,0 +1,164 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { Role } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private sanitizeUser(user: any) {
+    const { passwordHash, ...sanitized } = user;
+    return sanitized;
+  }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        playerProfile: true,
+        organizerProfile: true,
+        coachProfile: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User profile not found');
+    }
+
+    return this.sanitizeUser(user);
+  }
+
+  async updateProfile(userId: string, dto: UpdateUserDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        playerProfile: true,
+        organizerProfile: true,
+        coachProfile: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Check unique email if updating
+    if (dto.email && dto.email !== user.email) {
+      const existingEmail = await this.prisma.user.findUnique({
+        where: { email: dto.email },
+      });
+      if (existingEmail) {
+        throw new BadRequestException('User with this email already exists');
+      }
+    }
+
+    // Check unique mobile if updating
+    if (dto.mobile && dto.mobile !== user.mobile) {
+      const existingMobile = await this.prisma.user.findUnique({
+        where: { mobile: dto.mobile },
+      });
+      if (existingMobile) {
+        throw new BadRequestException('User with this mobile number already exists');
+      }
+    }
+
+    const updatedUser = await this.prisma.$transaction(async (tx) => {
+      // 1. Update user fields
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          name: dto.name ?? user.name,
+          email: dto.email ?? user.email,
+          mobile: dto.mobile ?? user.mobile,
+        },
+      });
+
+      // 2. Update role-specific profile fields
+      if (user.role === Role.PLAYER && user.playerProfile) {
+        await tx.playerProfile.update({
+          where: { userId },
+          data: {
+            bio: dto.bio ?? user.playerProfile.bio,
+            city: dto.city ?? user.playerProfile.city,
+            state: dto.state ?? user.playerProfile.state,
+            country: dto.country ?? user.playerProfile.country,
+            preferredSport: dto.preferredSport ?? user.playerProfile.preferredSport,
+            experience: dto.experience ?? user.playerProfile.experience,
+          },
+        });
+      } else if (user.role === Role.ORGANIZER && user.organizerProfile) {
+        await tx.organizerProfile.update({
+          where: { userId },
+          data: {
+            organizationName: dto.organizationName ?? user.organizerProfile.organizationName,
+            description: dto.bio ?? user.organizerProfile.description,
+            city: dto.city ?? user.organizerProfile.city,
+            state: dto.state ?? user.organizerProfile.state,
+            country: dto.country ?? user.organizerProfile.country,
+          },
+        });
+      } else if (user.role === Role.COACH && user.coachProfile) {
+        await tx.coachProfile.update({
+          where: { userId },
+          data: {
+            specialization: dto.specialization ?? user.coachProfile.specialization,
+            qualification: dto.qualification ?? user.coachProfile.qualification,
+            bio: dto.bio ?? user.coachProfile.bio,
+            city: dto.city ?? user.coachProfile.city,
+            state: dto.state ?? user.coachProfile.state,
+            country: dto.country ?? user.coachProfile.country,
+          },
+        });
+      }
+
+      return tx.user.findUnique({
+        where: { id: userId },
+        include: {
+          playerProfile: true,
+          organizerProfile: true,
+          coachProfile: true,
+        },
+      });
+    });
+
+    return this.sanitizeUser(updatedUser);
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const isCurrentPasswordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!isCurrentPasswordValid) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const newPasswordHash = await bcrypt.hash(dto.newPassword, salt);
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: newPasswordHash },
+    });
+
+    // Invalidate all existing refresh sessions for security
+    await this.prisma.refreshSession.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return { message: 'Password changed successfully. Please log in again.' };
+  }
+}

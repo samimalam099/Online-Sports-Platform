@@ -1,0 +1,46 @@
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { PlayersService } from './players.service';
+import { PlayerFilterDto } from './dto/player-filter.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+
+@ApiTags('Players')
+@Controller('players')
+export class PlayersController {
+  constructor(private readonly playersService: PlayersService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Search and filter player directory' })
+  @ApiResponse({ status: 200, description: 'Return paginated player list' })
+  async findAll(@Query() filter: PlayerFilterDto) {
+    const result = await this.playersService.findAll(filter);
+    return {
+      data: result.data,
+      meta: result.meta,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current player profile with statistics, achievements, and teams' })
+  async getMyProfile(@CurrentUser('id') userId: string) {
+    const profile = await this.playersService.getPlayerProfile(userId);
+    return { data: profile };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get player profile by player ID or user ID' })
+  async getProfile(@Param('id') id: string) {
+    const profile = await this.playersService.getPlayerProfile(id);
+    return { data: profile };
+  }
+
+  @Get(':id/statistics')
+  @ApiOperation({ summary: 'Get player statistics' })
+  async getStatistics(@Param('id') id: string) {
+    const stats = await this.playersService.getPlayerStatistics(id);
+    return { data: stats };
+  }
+}

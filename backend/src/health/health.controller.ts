@@ -1,0 +1,33 @@
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Controller('health')
+export class HealthController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Get()
+  async checkHealth() {
+    let dbStatus = 'disconnected';
+
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      dbStatus = 'connected';
+    } catch (error) {
+      dbStatus = 'disconnected';
+      throw new ServiceUnavailableException({
+        status: 'error',
+        service: 'Playxera Backend',
+        database: dbStatus,
+        timestamp: new Date().toISOString(),
+        error: error.message,
+      });
+    }
+
+    return {
+      status: 'ok',
+      service: 'Playxera Backend',
+      database: dbStatus,
+      timestamp: new Date().toISOString(),
+    };
+  }
+}

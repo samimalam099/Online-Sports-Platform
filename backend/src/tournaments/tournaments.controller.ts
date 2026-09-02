@@ -1,0 +1,260 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { TournamentsService } from './tournaments.service';
+import { TournamentRegistrationService } from './tournament-registration.service';
+import { FixtureService } from './fixture.service';
+import { StandingsService } from './standings.service';
+import { CreateTournamentDto } from './dto/create-tournament.dto';
+import { UpdateTournamentDto } from './dto/update-tournament.dto';
+import { RegisterTeamDto } from './dto/register-team.dto';
+import { UpdateTournamentStatusDto } from './dto/update-tournament-status.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Role } from '@prisma/client';
+
+@ApiTags('Tournaments')
+@Controller('tournaments')
+export class TournamentsController {
+  constructor(
+    private readonly tournamentsService: TournamentsService,
+    private readonly registrationService: TournamentRegistrationService,
+    private readonly fixtureService: FixtureService,
+    private readonly standingsService: StandingsService,
+  ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'List tournaments with search & filtering' })
+  @ApiQuery({ name: 'sportId', required: false })
+  @ApiQuery({ name: 'city', required: false })
+  @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'format', required: false })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async findAll(
+    @Query('sportId') sportId?: string,
+    @Query('city') city?: string,
+    @Query('status') status?: string,
+    @Query('format') format?: string,
+    @Query('search') search?: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+  ) {
+    const pageNum = parseInt(page, 10) || 1;
+    const limitNum = parseInt(limit, 10) || 20;
+
+    const result = await this.tournamentsService.findAll(
+      sportId,
+      city,
+      status,
+      format,
+      search,
+      pageNum,
+      limitNum,
+    );
+
+    return {
+      data: result.data,
+      meta: result.meta,
+    };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get tournament details by ID or slug' })
+  async findOne(@Param('id') id: string) {
+    const tournament = await this.tournamentsService.findOne(id);
+    return { data: tournament };
+  }
+
+  @Post()
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Create new tournament (ORGANIZER & ADMIN)' })
+  async create(
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateTournamentDto,
+  ) {
+    const tournament = await this.tournamentsService.create(userId, dto);
+    return {
+      message: 'Tournament created successfully',
+      data: tournament,
+    };
+  }
+
+  @Patch(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update tournament details (ORGANIZER & ADMIN)' })
+  async update(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: UpdateTournamentDto,
+  ) {
+    const tournament = await this.tournamentsService.update(id, userId, role, dto);
+    return {
+      message: 'Tournament updated successfully',
+      data: tournament,
+    };
+  }
+
+  @Patch(':id/status')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update tournament status (ORGANIZER & ADMIN)' })
+  async updateStatus(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: UpdateTournamentStatusDto,
+  ) {
+    const tournament = await this.tournamentsService.updateStatus(id, userId, role, dto.status);
+    return {
+      message: `Tournament status updated to ${dto.status}`,
+      data: tournament,
+    };
+  }
+
+  @Delete(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Delete tournament (ORGANIZER & ADMIN)' })
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const tournament = await this.tournamentsService.remove(id, userId, role);
+    return {
+      message: 'Tournament deleted successfully',
+      data: tournament,
+    };
+  }
+
+  @Post(':id/register')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Register team for a tournament' })
+  async registerTeam(
+    @Param('id') tournamentId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: RegisterTeamDto,
+  ) {
+    const reg = await this.registrationService.registerTeam(
+      tournamentId,
+      dto.teamId,
+      userId,
+      role,
+    );
+    return {
+      message: 'Team registered for tournament successfully',
+      data: reg,
+    };
+  }
+
+  @Get(':id/registrations')
+  @ApiOperation({ summary: 'List team registrations for tournament' })
+  async getRegistrations(@Param('id') tournamentId: string) {
+    const regs = await this.registrationService.getRegistrations(tournamentId);
+    return { data: regs };
+  }
+
+  @Patch(':id/registrations/:registrationId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Approve or reject team registration (Capacity Enforced)' })
+  async updateRegistrationStatus(
+    @Param('id') tournamentId: string,
+    @Param('registrationId') registrationId: string,
+    @Body('status') status: 'APPROVED' | 'REJECTED' | 'CANCELLED',
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const reg = await this.registrationService.updateRegistrationStatus(
+      tournamentId,
+      registrationId,
+      status,
+      userId,
+      role,
+    );
+    return {
+      message: `Registration ${status.toLowerCase()} successfully`,
+      data: reg,
+    };
+  }
+
+  @Post(':id/generate-fixtures')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Generate fixtures dynamically based on tournament format (ORGANIZER & ADMIN)' })
+  async generateFixtures(
+    @Param('id') tournamentId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const result = await this.fixtureService.generateFixtures(
+      tournamentId,
+      userId,
+      role,
+    );
+    return {
+      message: result.message,
+      data: { count: result.count },
+    };
+  }
+
+  @Get(':id/fixtures')
+  @ApiOperation({ summary: 'Get generated fixtures for tournament' })
+  @ApiQuery({ name: 'round', required: false })
+  @ApiQuery({ name: 'groupId', required: false })
+  async getFixtures(
+    @Param('id') tournamentId: string,
+    @Query('round') round?: string,
+    @Query('groupId') groupId?: string,
+  ) {
+    const roundNum = round ? parseInt(round, 10) : undefined;
+    const fixtures = await this.fixtureService.getFixtures(
+      tournamentId,
+      roundNum,
+      groupId,
+    );
+    return { data: fixtures };
+  }
+
+  @Get(':id/standings')
+  @ApiOperation({ summary: 'Get standings and points table for tournament' })
+  async getStandings(@Param('id') tournamentId: string) {
+    const standings = await this.standingsService.getStandings(tournamentId);
+    return { data: standings };
+  }
+
+  @Get(':id/groups/:groupId/standings')
+  @ApiOperation({ summary: 'Get group standings for tournament group' })
+  async getGroupStandings(
+    @Param('id') tournamentId: string,
+    @Param('groupId') groupId: string,
+  ) {
+    const standings = await this.standingsService.getStandings(tournamentId, groupId);
+    return { data: standings };
+  }
+}

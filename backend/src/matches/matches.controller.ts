@@ -1,0 +1,248 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { MatchesService } from './matches.service';
+import { CreateMatchDto } from './dto/create-match.dto';
+import { UpdateMatchDto } from './dto/update-match.dto';
+import { SelectPlayerDto } from './dto/select-player.dto';
+import { AssignCaptainDto } from './dto/assign-captain.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Role } from '@prisma/client';
+
+@ApiTags('Matches')
+@Controller('matches')
+export class MatchesController {
+  constructor(private readonly matchesService: MatchesService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'List matches with search and filtering' })
+  @ApiQuery({ name: 'sportId', required: false })
+  @ApiQuery({ name: 'city', required: false })
+  @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'matchType', required: false })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async findAll(
+    @Query('sportId') sportId?: string,
+    @Query('city') city?: string,
+    @Query('status') status?: string,
+    @Query('matchType') matchType?: string,
+    @Query('search') search?: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+  ) {
+    const pageNum = parseInt(page, 10) || 1;
+    const limitNum = parseInt(limit, 10) || 20;
+
+    const result = await this.matchesService.findAll(
+      sportId,
+      city,
+      status,
+      matchType,
+      search,
+      pageNum,
+      limitNum,
+    );
+
+    return {
+      data: result.data,
+      meta: result.meta,
+    };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get match details by ID' })
+  async findOne(@Param('id') id: string) {
+    const match = await this.matchesService.findOne(id);
+    return { data: match };
+  }
+
+  @Post()
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Create new match (ORGANIZER & ADMIN)' })
+  async create(@CurrentUser('id') userId: string, @Body() dto: CreateMatchDto) {
+    const match = await this.matchesService.create(userId, dto);
+    return {
+      message: 'Match created successfully',
+      data: match,
+    };
+  }
+
+  @Patch(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update match details (ORGANIZER & ADMIN)' })
+  async update(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: UpdateMatchDto,
+  ) {
+    const match = await this.matchesService.update(id, userId, role, dto);
+    return {
+      message: 'Match updated successfully',
+      data: match,
+    };
+  }
+
+  @Post(':matchId/register')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.PLAYER)
+  @ApiOperation({ summary: 'Register current player for a match (PLAYER only)' })
+  async registerPlayer(
+    @Param('matchId') matchId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    const reg = await this.matchesService.registerPlayer(matchId, userId);
+    return {
+      message: 'Registered for match successfully',
+      data: reg,
+    };
+  }
+
+  @Delete(':matchId/register')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.PLAYER)
+  @ApiOperation({ summary: 'Cancel current player registration for a match (PLAYER only)' })
+  async cancelRegistration(
+    @Param('matchId') matchId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    const reg = await this.matchesService.cancelRegistration(matchId, userId);
+    return {
+      message: 'Match registration cancelled successfully',
+      data: reg,
+    };
+  }
+
+  @Get(':matchId/registrations')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'List match registrations (ORGANIZER & ADMIN)' })
+  async getRegistrations(@Param('matchId') matchId: string) {
+    const registrations = await this.matchesService.getRegistrations(matchId);
+    return { data: registrations };
+  }
+
+  @Patch(':matchId/registrations/:registrationId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Approve or reject match registration (ORGANIZER & ADMIN)' })
+  async updateRegistrationStatus(
+    @Param('matchId') matchId: string,
+    @Param('registrationId') registrationId: string,
+    @Body('status') status: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const reg = await this.matchesService.updateRegistrationStatus(
+      matchId,
+      registrationId,
+      status,
+      userId,
+      role,
+    );
+    return {
+      message: `Registration status updated to ${status}`,
+      data: reg,
+    };
+  }
+
+  @Post(':matchId/teams')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Assign team to match (ORGANIZER & ADMIN)' })
+  async addTeamToMatch(
+    @Param('matchId') matchId: string,
+    @Body('teamId') teamId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const team = await this.matchesService.addTeamToMatch(
+      matchId,
+      teamId,
+      userId,
+      role,
+    );
+    return {
+      message: 'Team assigned to match successfully',
+      data: team,
+    };
+  }
+
+  @Get(':matchId/teams')
+  @ApiOperation({ summary: 'Get assigned teams for match' })
+  async getMatchTeams(@Param('matchId') matchId: string) {
+    const teams = await this.matchesService.getMatchTeams(matchId);
+    return { data: teams };
+  }
+
+  @Post(':matchId/players')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Select player for match lineup (Enforces Approved Registration)' })
+  async selectPlayer(
+    @Param('matchId') matchId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: SelectPlayerDto,
+  ) {
+    const selection = await this.matchesService.selectPlayerForMatch(
+      matchId,
+      dto,
+      userId,
+      role,
+    );
+    return {
+      message: 'Player selected for match lineup successfully',
+      data: selection,
+    };
+  }
+
+  @Patch(':matchId/teams/:teamId/captain')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Assign Captain or Vice Captain for match team lineup' })
+  async assignCaptain(
+    @Param('matchId') matchId: string,
+    @Param('teamId') teamId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: AssignCaptainDto,
+  ) {
+    const captain = await this.matchesService.assignCaptainOrViceCaptain(
+      matchId,
+      teamId,
+      dto,
+      userId,
+      role,
+    );
+    return {
+      message: `${dto.role} assigned successfully`,
+      data: captain,
+    };
+  }
+}

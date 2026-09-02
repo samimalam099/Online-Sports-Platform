@@ -1,0 +1,298 @@
+import {
+  Injectable,
+  BadRequestException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../prisma/prisma.service';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { Role } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  private async hashPassword(password: string): Promise<string> {
+    const salt = await bcrypt.genSalt(10);
+    return bcrypt.hash(password, salt);
+  }
+
+  private async comparePassword(password: string, hash: string): Promise<boolean> {
+    return bcrypt.compare(password, hash);
+  }
+
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private sanitizeUser(user: any) {
+    const { passwordHash, ...sanitized } = user;
+    return sanitized;
+  }
+
+  private generateTokens(userId: string, email: string | null, role: Role) {
+    const accessSecret = this.configService.get<string>(
+      'JWT_ACCESS_SECRET',
+      'change_this_access_secret',
+    );
+    const refreshSecret = this.configService.get<string>(
+      'JWT_REFRESH_SECRET',
+      'change_this_refresh_secret',
+    );
+    const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m');
+    const refreshExpiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '7d');
+
+    const payload = { sub: userId, email: email || '', role };
+
+    const accessToken = this.jwtService.sign(payload, {
+      secret: accessSecret,
+      expiresIn: accessExpiresIn as any,
+    });
+
+    const refreshToken = this.jwtService.sign(
+      { sub: userId },
+      {
+        secret: refreshSecret,
+        expiresIn: refreshExpiresIn as any,
+      },
+    );
+
+    return { accessToken, refreshToken };
+  }
+
+  private async createRefreshSession(
+    userId: string,
+    refreshToken: string,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const tokenHash = this.hashToken(refreshToken);
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiration
+
+    await this.prisma.refreshSession.create({
+      data: {
+        userId,
+        tokenHash,
+        expiresAt,
+        ipAddress,
+        userAgent,
+      },
+    });
+  }
+
+  async register(dto: RegisterDto, ipAddress?: string, userAgent?: string) {
+    if (!dto.email && !dto.mobile) {
+      throw new BadRequestException('Either email or mobile number must be provided');
+    }
+
+    if (dto.role === Role.ADMIN) {
+      throw new BadRequestException('Public registration as ADMIN is not allowed');
+    }
+
+    if (dto.email) {
+      const existingEmail = await this.prisma.user.findUnique({
+        where: { email: dto.email },
+      });
+      if (existingEmail) {
+        throw new BadRequestException('User with this email already exists');
+      }
+    }
+
+    if (dto.mobile) {
+      const existingMobile = await this.prisma.user.findUnique({
+        where: { mobile: dto.mobile },
+      });
+      if (existingMobile) {
+        throw new BadRequestException('User with this mobile number already exists');
+      }
+    }
+
+    const passwordHash = await this.hashPassword(dto.password);
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      const newUser = await tx.user.create({
+        data: {
+          name: dto.name,
+          email: dto.email || `${dto.mobile}@playxera.local`,
+          mobile: dto.mobile || null,
+          passwordHash,
+          role: dto.role,
+        },
+      });
+
+      if (dto.role === Role.PLAYER) {
+        await tx.playerProfile.create({
+          data: {
+            userId: newUser.id,
+            city: dto.city || null,
+            state: dto.state || null,
+            country: dto.country || null,
+          },
+        });
+      } else if (dto.role === Role.ORGANIZER) {
+        await tx.organizerProfile.create({
+          data: {
+            userId: newUser.id,
+            organizationName: dto.organizationName || `${dto.name} Organization`,
+            city: dto.city || null,
+            state: dto.state || null,
+            country: dto.country || null,
+            verificationStatus: 'PENDING',
+          },
+        });
+      } else if (dto.role === Role.COACH) {
+        await tx.coachProfile.create({
+          data: {
+            userId: newUser.id,
+            specialization: dto.specialization || 'General Sports',
+            city: dto.city || null,
+            state: dto.state || null,
+            country: dto.country || null,
+            verificationStatus: 'PENDING',
+          },
+        });
+      }
+
+      return tx.user.findUnique({
+        where: { id: newUser.id },
+        include: {
+          playerProfile: true,
+          organizerProfile: true,
+          coachProfile: true,
+        },
+      });
+    });
+
+    const { accessToken, refreshToken } = this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+    );
+
+    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
+
+    return {
+      user: this.sanitizeUser(user),
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  async login(dto: LoginDto, ipAddress?: string, userAgent?: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ email: dto.identifier }, { mobile: dto.identifier }],
+      },
+      include: {
+        playerProfile: true,
+        organizerProfile: true,
+        coachProfile: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is deactivated. Please contact support.');
+    }
+
+    const isPasswordValid = await this.comparePassword(dto.password, user.passwordHash);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const { accessToken, refreshToken } = this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+    );
+
+    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
+
+    return {
+      user: this.sanitizeUser(user),
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  async refreshTokens(dto: RefreshTokenDto) {
+    const refreshSecret = this.configService.get<string>(
+      'JWT_REFRESH_SECRET',
+      'change_this_refresh_secret',
+    );
+
+    let payload: any;
+    try {
+      payload = this.jwtService.verify(dto.refreshToken, { secret: refreshSecret });
+    } catch (e) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const tokenHash = this.hashToken(dto.refreshToken);
+
+    const session = await this.prisma.refreshSession.findUnique({
+      where: { tokenHash },
+    });
+
+    if (!session || session.revokedAt || session.expiresAt < new Date()) {
+      throw new UnauthorizedException('Refresh token is invalid or has been revoked');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('User account is inactive or missing');
+    }
+
+    const { accessToken } = this.generateTokens(user.id, user.email, user.role);
+
+    return { accessToken };
+  }
+
+  async logout(refreshToken: string) {
+    if (!refreshToken) {
+      return { message: 'Logged out' };
+    }
+
+    const tokenHash = this.hashToken(refreshToken);
+
+    await this.prisma.refreshSession.updateMany({
+      where: { tokenHash, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return { message: 'Logged out successfully' };
+  }
+
+  async getMe(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        playerProfile: true,
+        organizerProfile: true,
+        coachProfile: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return this.sanitizeUser(user);
+  }
+}

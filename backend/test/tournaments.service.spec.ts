@@ -1,0 +1,51 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { TournamentsService } from '../src/tournaments/tournaments.service';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { BadRequestException } from '@nestjs/common';
+
+describe('TournamentsService', () => {
+  let service: TournamentsService;
+
+  const mockPrismaService = {
+    tournament: {
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      count: jest.fn(),
+      update: jest.fn(),
+    },
+    sport: {
+      findUnique: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TournamentsService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+
+    service = module.get<TournamentsService>(TournamentsService);
+    jest.clearAllMocks();
+  });
+
+  describe('create', () => {
+    it('should throw BadRequestException if end date is before start date', async () => {
+      mockPrismaService.sport.findUnique.mockResolvedValueOnce({ id: 'sport-1' });
+      mockPrismaService.tournament.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.create('org-1', {
+          name: 'Tournament 1',
+          slug: 't-1',
+          sportId: 'sport-1',
+          startDate: '2026-11-10T10:00:00Z',
+          endDate: '2026-11-05T10:00:00Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+});

@@ -1,0 +1,166 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { JoinAcademyDto } from './dto/academy-membership.dto';
+import { Role } from '@prisma/client';
+
+@Injectable()
+export class AcademyMembershipService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async joinAcademy(academyId: string, userId: string, dto: JoinAcademyDto) {
+    const playerProfile = await this.prisma.playerProfile.findUnique({
+      where: { userId },
+    });
+    if (!playerProfile) {
+      throw new BadRequestException('Only registered players can join an academy');
+    }
+
+    const academy = await this.prisma.academy.findUnique({
+      where: { id: academyId },
+    });
+    if (!academy || !academy.isActive) {
+      throw new NotFoundException('Academy not found or is inactive');
+    }
+
+    if (academy.verificationStatus !== 'VERIFIED') {
+      throw new BadRequestException('Academy is pending verification and not open for public joining');
+    }
+
+    // Verify sport is supported
+    const academySport = await this.prisma.academySport.findUnique({
+      where: {
+        academyId_sportId: { academyId, sportId: dto.sportId },
+      },
+    });
+    if (!academySport) {
+      throw new BadRequestException('This sport is not supported by the academy');
+    }
+
+    // Prevent duplicate active/pending membership
+    const existing = await this.prisma.academyMembership.findFirst({
+      where: {
+        academyId,
+        playerId: playerProfile.id,
+        sportId: dto.sportId,
+        status: { in: ['PENDING', 'ACTIVE'] },
+      },
+    });
+    if (existing) {
+      throw new BadRequestException(`Player already has a ${existing.status} membership for this sport in the academy`);
+    }
+
+    const initialStatus = academy.requiresApproval ? 'PENDING' : 'ACTIVE';
+
+    return this.prisma.academyMembership.create({
+      data: {
+        academyId,
+        playerId: playerProfile.id,
+        sportId: dto.sportId,
+        status: initialStatus,
+        planName: dto.planName || 'Standard Plan',
+        fee: dto.fee || 0.0,
+      },
+      include: {
+        academy: true,
+        sport: true,
+      },
+    });
+  }
+
+  async getMemberships(
+    academyId: string,
+    userId: string,
+    userRole: Role,
+    status?: string,
+    sportId?: string,
+  ) {
+    const academy = await this.prisma.academy.findUnique({
+      where: { id: academyId },
+    });
+    if (!academy) {
+      throw new NotFoundException(`Academy with ID '${academyId}' not found`);
+    }
+
+    if (userRole !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to view memberships for this academy');
+    }
+
+    return this.prisma.academyMembership.findMany({
+      where: {
+        academyId,
+        ...(status ? { status } : {}),
+        ...(sportId ? { sportId } : {}),
+      },
+      include: {
+        player: {
+          include: {
+            user: { select: { id: true, name: true, email: true, mobile: true } },
+          },
+        },
+        sport: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getPlayerMemberships(userId: string) {
+    const playerProfile = await this.prisma.playerProfile.findUnique({
+      where: { userId },
+    });
+    if (!playerProfile) {
+      throw new BadRequestException('Player profile not found');
+    }
+
+    return this.prisma.academyMembership.findMany({
+      where: { playerId: playerProfile.id },
+      include: {
+        academy: true,
+        sport: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateMembershipStatus(
+    academyId: string,
+    membershipId: string,
+    status: string,
+    userId: string,
+    userRole: Role,
+  ) {
+    const academy = await this.prisma.academy.findUnique({
+      where: { id: academyId },
+    });
+    if (!academy) {
+      throw new NotFoundException(`Academy with ID '${academyId}' not found`);
+    }
+
+    if (userRole !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to update memberships for this academy');
+    }
+
+    const membership = await this.prisma.academyMembership.findUnique({
+      where: { id: membershipId },
+    });
+    if (!membership || membership.academyId !== academyId) {
+      throw new NotFoundException('Academy membership not found');
+    }
+
+    return this.prisma.academyMembership.update({
+      where: { id: membershipId },
+      data: {
+        status,
+        ...(status === 'ACTIVE' ? { startDate: new Date() } : {}),
+      },
+      include: {
+        player: { include: { user: { select: { name: true } } } },
+        sport: true,
+      },
+    });
+  }
+}

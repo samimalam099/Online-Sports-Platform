@@ -1,0 +1,370 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateAcademyDto } from './dto/create-academy.dto';
+import { UpdateAcademyDto } from './dto/update-academy.dto';
+import { AcademyFilterDto } from './dto/academy-filter.dto';
+import { Role } from '@prisma/client';
+
+@Injectable()
+export class AcademiesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private calculateDistanceKm(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+  ): number {
+    const R = 6371; // Earth radius in kilometers
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  async create(ownerId: string, dto: CreateAcademyDto) {
+    const existingSlug = await this.prisma.academy.findUnique({
+      where: { slug: dto.slug },
+    });
+    if (existingSlug) {
+      throw new BadRequestException(`Academy slug '${dto.slug}' is already taken`);
+    }
+
+    return this.prisma.academy.create({
+      data: {
+        ownerId,
+        academyName: dto.academyName,
+        slug: dto.slug,
+        description: dto.description || null,
+        phone: dto.phone || null,
+        email: dto.email || null,
+        address: dto.address || null,
+        city: dto.city || null,
+        state: dto.state || null,
+        country: dto.country || null,
+        postalCode: dto.postalCode || null,
+        latitude: dto.latitude || null,
+        longitude: dto.longitude || null,
+        logoUrl: dto.logoUrl || null,
+        images: dto.images ? dto.images : undefined,
+        facilities: dto.facilities ? dto.facilities : undefined,
+        openingTime: dto.openingTime || null,
+        closingTime: dto.closingTime || null,
+        requiresApproval: dto.requiresApproval !== undefined ? dto.requiresApproval : true,
+      },
+      include: {
+        owner: { select: { id: true, name: true, email: true, role: true } },
+      },
+    });
+  }
+
+  async findAll(filter: AcademyFilterDto) {
+    const page = parseInt(filter.page || '1', 10) || 1;
+    const limit = parseInt(filter.limit || '20', 10) || 20;
+    const skip = (page - 1) * limit;
+
+    const where: any = { isActive: true };
+
+    if (filter.city) where.city = { contains: filter.city };
+    if (filter.state) where.state = { contains: filter.state };
+    if (filter.verified === 'true') where.verificationStatus = 'VERIFIED';
+    if (filter.search) {
+      where.OR = [
+        { academyName: { contains: filter.search } },
+        { description: { contains: filter.search } },
+      ];
+    }
+    if (filter.sportId) {
+      where.academySports = {
+        some: { sportId: filter.sportId },
+      };
+    }
+
+    const [rawAcademies, total] = await Promise.all([
+      this.prisma.academy.findMany({
+        where,
+        skip: filter.latitude && filter.longitude ? 0 : skip, // if radius filtering, skip/take post-filter
+        take: filter.latitude && filter.longitude ? 1000 : limit,
+        include: {
+          owner: { select: { id: true, name: true, role: true } },
+          academySports: { include: { sport: true } },
+          coaches: {
+            where: { status: 'ACTIVE' },
+            include: { coach: { include: { user: { select: { name: true } } } } },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.academy.count({ where }),
+    ]);
+
+    let academies = rawAcademies;
+
+    // Haversine distance radius filter if lat/lon supplied
+    if (filter.latitude && filter.longitude) {
+      const radiusKm = filter.radius || 10;
+      academies = academies.filter((ac) => {
+        if (ac.latitude && ac.longitude) {
+          const dist = this.calculateDistanceKm(
+            filter.latitude!,
+            filter.longitude!,
+            ac.latitude,
+            ac.longitude,
+          );
+          return dist <= radiusKm;
+        }
+        return false;
+      });
+
+      academies = academies.slice(skip, skip + limit);
+    }
+
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    return {
+      data: academies,
+      meta: { page, limit, total, totalPages },
+    };
+  }
+
+  async findOne(idOrSlug: string) {
+    const academy = await this.prisma.academy.findFirst({
+      where: {
+        OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+      },
+      include: {
+        owner: { select: { id: true, name: true, email: true, role: true } },
+        academySports: { include: { sport: true } },
+        coaches: {
+          where: { status: 'ACTIVE' },
+          include: {
+            coach: {
+              include: {
+                user: { select: { id: true, name: true, email: true } },
+              },
+            },
+          },
+        },
+        sessions: {
+          where: { isActive: true },
+          include: { sport: true, coach: { include: { user: { select: { name: true } } } } },
+        },
+      },
+    });
+
+    if (!academy) {
+      throw new NotFoundException(`Academy with identifier '${idOrSlug}' not found`);
+    }
+
+    return academy;
+  }
+
+  async update(id: string, userId: string, role: Role, dto: UpdateAcademyDto) {
+    const academy = await this.findOne(id);
+
+    if (role !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to manage this academy');
+    }
+
+    if (dto.slug && dto.slug !== academy.slug) {
+      const existing = await this.prisma.academy.findUnique({
+        where: { slug: dto.slug },
+      });
+      if (existing) {
+        throw new BadRequestException(`Academy slug '${dto.slug}' is already taken`);
+      }
+    }
+
+    return this.prisma.academy.update({
+      where: { id },
+      data: dto as any,
+    });
+  }
+
+  async remove(id: string, userId: string, role: Role) {
+    const academy = await this.findOne(id);
+
+    if (role !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to delete this academy');
+    }
+
+    return this.prisma.academy.update({
+      where: { id },
+      data: { isActive: false },
+    });
+  }
+
+  async addSport(academyId: string, userId: string, role: Role, sportId: string) {
+    const academy = await this.findOne(academyId);
+
+    if (role !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to modify this academy');
+    }
+
+    const sport = await this.prisma.sport.findUnique({
+      where: { id: sportId },
+    });
+    if (!sport) {
+      throw new NotFoundException(`Sport with ID '${sportId}' not found`);
+    }
+
+    const existing = await this.prisma.academySport.findUnique({
+      where: {
+        academyId_sportId: { academyId, sportId },
+      },
+    });
+
+    if (existing) {
+      throw new BadRequestException('Sport is already supported by this academy');
+    }
+
+    return this.prisma.academySport.create({
+      data: { academyId, sportId },
+      include: { sport: true },
+    });
+  }
+
+  async removeSport(academyId: string, userId: string, role: Role, sportId: string) {
+    const academy = await this.findOne(academyId);
+
+    if (role !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to modify this academy');
+    }
+
+    const existing = await this.prisma.academySport.findUnique({
+      where: {
+        academyId_sportId: { academyId, sportId },
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Sport is not associated with this academy');
+    }
+
+    return this.prisma.academySport.delete({
+      where: { id: existing.id },
+    });
+  }
+
+  async addCoach(
+    academyId: string,
+    userId: string,
+    userRole: Role,
+    coachId: string,
+    coachRole = 'HEAD_COACH',
+  ) {
+    const academy = await this.findOne(academyId);
+
+    if (userRole !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to manage coaches for this academy');
+    }
+
+    let coachProfile = await this.prisma.coachProfile.findUnique({
+      where: { id: coachId },
+    });
+    if (!coachProfile) {
+      coachProfile = await this.prisma.coachProfile.findUnique({
+        where: { userId: coachId },
+      });
+    }
+    if (!coachProfile) {
+      throw new NotFoundException(`Coach profile not found for '${coachId}'`);
+    }
+
+    const existing = await this.prisma.academyCoach.findUnique({
+      where: {
+        academyId_coachId: {
+          academyId,
+          coachId: coachProfile.id,
+        },
+      },
+    });
+
+    if (existing && existing.status === 'ACTIVE') {
+      throw new BadRequestException('Coach is already an active coach at this academy');
+    }
+
+    if (existing && existing.status !== 'ACTIVE') {
+      return this.prisma.academyCoach.update({
+        where: { id: existing.id },
+        data: { status: 'ACTIVE', role: coachRole, joinedAt: new Date() },
+      });
+    }
+
+    return this.prisma.academyCoach.create({
+      data: {
+        academyId,
+        coachId: coachProfile.id,
+        role: coachRole,
+        status: 'ACTIVE',
+      },
+      include: {
+        coach: { include: { user: { select: { name: true, email: true } } } },
+      },
+    });
+  }
+
+  async removeCoach(
+    academyId: string,
+    userId: string,
+    userRole: Role,
+    coachId: string,
+  ) {
+    const academy = await this.findOne(academyId);
+
+    if (userRole !== Role.ADMIN && academy.ownerId !== userId) {
+      throw new ForbiddenException('You do not have permission to manage coaches for this academy');
+    }
+
+    let coachProfile = await this.prisma.coachProfile.findUnique({
+      where: { id: coachId },
+    });
+    if (!coachProfile) {
+      coachProfile = await this.prisma.coachProfile.findUnique({
+        where: { userId: coachId },
+      });
+    }
+    if (!coachProfile) {
+      throw new NotFoundException(`Coach profile not found for '${coachId}'`);
+    }
+
+    const existing = await this.prisma.academyCoach.findUnique({
+      where: {
+        academyId_coachId: {
+          academyId,
+          coachId: coachProfile.id,
+        },
+      },
+    });
+
+    if (!existing || existing.status !== 'ACTIVE') {
+      throw new BadRequestException('Coach is not an active coach at this academy');
+    }
+
+    return this.prisma.academyCoach.update({
+      where: { id: existing.id },
+      data: { status: 'REMOVED' },
+    });
+  }
+
+  async updateVerificationStatus(id: string, status: 'APPROVED' | 'VERIFIED' | 'REJECTED') {
+    const academy = await this.findOne(id);
+    const targetStatus = status === 'APPROVED' ? 'VERIFIED' : status;
+
+    return this.prisma.academy.update({
+      where: { id: academy.id },
+      data: { verificationStatus: targetStatus },
+    });
+  }
+}

@@ -1,0 +1,46 @@
+import { IsOptional, IsString, IsNumber } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+
+export class CoachFilterDto {
+  @ApiPropertyOptional({ description: 'Search term for name or specialization' })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by city' })
+  @IsOptional()
+  @IsString()
+  city?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by state' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @ApiPropertyOptional({ description: 'Minimum experience years' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  minExperience?: number;
+
+  @ApiPropertyOptional({ description: 'Filter by verification status' })
+  @IsOptional()
+  @IsString()
+  verified?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by availability' })
+  @IsOptional()
+  @IsString()
+  isAvailable?: string;
+
+  @ApiPropertyOptional({ description: 'Page number (default 1)' })
+  @IsOptional()
+  @IsString()
+  page?: string;
+
+  @ApiPropertyOptional({ description: 'Items per page (default 20)' })
+  @IsOptional()
+  @IsString()
+  limit?: string;
+}

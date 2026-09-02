@@ -1,0 +1,471 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateMatchDto } from './dto/create-match.dto';
+import { UpdateMatchDto } from './dto/update-match.dto';
+import { SelectPlayerDto } from './dto/select-player.dto';
+import { AssignCaptainDto } from './dto/assign-captain.dto';
+import { Role } from '@prisma/client';
+
+@Injectable()
+export class MatchesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(organizerId: string, dto: CreateMatchDto) {
+    const sport = await this.prisma.sport.findUnique({
+      where: { id: dto.sportId },
+    });
+    if (!sport) {
+      throw new BadRequestException(`Sport with ID '${dto.sportId}' not found`);
+    }
+
+    return this.prisma.match.create({
+      data: {
+        sportId: dto.sportId,
+        organizerId,
+        title: dto.title,
+        description: dto.description || null,
+        matchType: dto.matchType || 'FRIENDLY',
+        venue: dto.venue || null,
+        city: dto.city || null,
+        state: dto.state || null,
+        country: dto.country || null,
+        scheduledAt: new Date(dto.scheduledAt),
+        registrationStart: dto.registrationStart ? new Date(dto.registrationStart) : null,
+        registrationEnd: dto.registrationEnd ? new Date(dto.registrationEnd) : null,
+        maxPlayers: dto.maxPlayers || 22,
+        status: dto.status || 'REGISTRATION_OPEN',
+      },
+      include: {
+        sport: true,
+        organizer: { select: { id: true, name: true, role: true } },
+      },
+    });
+  }
+
+  async findAll(
+    sportId?: string,
+    city?: string,
+    status?: string,
+    matchType?: string,
+    search?: string,
+    page = 1,
+    limit = 20,
+  ) {
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    if (sportId) where.sportId = sportId;
+    if (city) where.city = { contains: city };
+    if (status) where.status = status;
+    if (matchType) where.matchType = matchType;
+    if (search) {
+      where.OR = [
+        { title: { contains: search } },
+        { description: { contains: search } },
+        { venue: { contains: search } },
+      ];
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.match.findMany({
+        where,
+        skip,
+        take: limit,
+        include: {
+          sport: true,
+          organizer: { select: { id: true, name: true, role: true } },
+          matchTeams: { include: { team: true } },
+        },
+        orderBy: { scheduledAt: 'asc' },
+      }),
+      this.prisma.match.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    return {
+      data,
+      meta: { page, limit, total, totalPages },
+    };
+  }
+
+  async findOne(id: string) {
+    const match = await this.prisma.match.findUnique({
+      where: { id },
+      include: {
+        sport: true,
+        organizer: { select: { id: true, name: true, role: true } },
+        registrations: {
+          include: {
+            player: {
+              include: { user: { select: { id: true, name: true, email: true } } },
+            },
+          },
+        },
+        matchTeams: { include: { team: true } },
+        matchPlayers: {
+          include: {
+            player: {
+              include: { user: { select: { id: true, name: true } } },
+            },
+            team: true,
+          },
+        },
+      },
+    });
+
+    if (!match) {
+      throw new NotFoundException(`Match with ID '${id}' not found`);
+    }
+
+    return match;
+  }
+
+  async update(id: string, userId: string, role: Role, dto: UpdateMatchDto) {
+    const match = await this.findOne(id);
+
+    if (role !== Role.ADMIN && match.organizerId !== userId) {
+      throw new ForbiddenException('You do not have permission to manage this match');
+    }
+
+    return this.prisma.match.update({
+      where: { id },
+      data: {
+        ...dto,
+        scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : match.scheduledAt,
+        registrationStart: dto.registrationStart ? new Date(dto.registrationStart) : match.registrationStart,
+        registrationEnd: dto.registrationEnd ? new Date(dto.registrationEnd) : match.registrationEnd,
+      },
+      include: { sport: true },
+    });
+  }
+
+  async registerPlayer(matchId: string, userId: string) {
+    const match = await this.findOne(matchId);
+
+    if (match.status !== 'REGISTRATION_OPEN') {
+      throw new BadRequestException('Match is not currently open for registration');
+    }
+
+    const playerProfile = await this.prisma.playerProfile.findUnique({
+      where: { userId },
+    });
+
+    if (!playerProfile) {
+      throw new BadRequestException('User does not have an active PlayerProfile');
+    }
+
+    const existingReg = await this.prisma.matchRegistration.findUnique({
+      where: {
+        matchId_playerId: {
+          matchId,
+          playerId: playerProfile.id,
+        },
+      },
+    });
+
+    if (existingReg && existingReg.status !== 'CANCELLED') {
+      throw new BadRequestException('Player has already registered for this match');
+    }
+
+    if (existingReg && existingReg.status === 'CANCELLED') {
+      return this.prisma.matchRegistration.update({
+        where: { id: existingReg.id },
+        data: { status: 'PENDING', registeredAt: new Date() },
+      });
+    }
+
+    return this.prisma.matchRegistration.create({
+      data: {
+        matchId,
+        playerId: playerProfile.id,
+        status: 'PENDING',
+      },
+    });
+  }
+
+  async cancelRegistration(matchId: string, userId: string) {
+    const playerProfile = await this.prisma.playerProfile.findUnique({
+      where: { userId },
+    });
+
+    if (!playerProfile) {
+      throw new BadRequestException('User does not have an active PlayerProfile');
+    }
+
+    const reg = await this.prisma.matchRegistration.findUnique({
+      where: {
+        matchId_playerId: {
+          matchId,
+          playerId: playerProfile.id,
+        },
+      },
+    });
+
+    if (!reg) {
+      throw new NotFoundException('Registration not found for this match');
+    }
+
+    return this.prisma.matchRegistration.update({
+      where: { id: reg.id },
+      data: { status: 'CANCELLED' },
+    });
+  }
+
+  async getRegistrations(matchId: string) {
+    await this.findOne(matchId);
+    return this.prisma.matchRegistration.findMany({
+      where: { matchId },
+      include: {
+        player: {
+          include: {
+            user: { select: { id: true, name: true, email: true, mobile: true } },
+          },
+        },
+      },
+      orderBy: { registeredAt: 'asc' },
+    });
+  }
+
+  async updateRegistrationStatus(
+    matchId: string,
+    registrationId: string,
+    status: string,
+    userId: string,
+    role: Role,
+  ) {
+    const match = await this.findOne(matchId);
+
+    if (role !== Role.ADMIN && match.organizerId !== userId) {
+      throw new ForbiddenException('You do not have permission to manage registrations for this match');
+    }
+
+    const reg = await this.prisma.matchRegistration.findUnique({
+      where: { id: registrationId },
+    });
+
+    if (!reg || reg.matchId !== matchId) {
+      throw new NotFoundException('Match registration not found');
+    }
+
+    return this.prisma.matchRegistration.update({
+      where: { id: registrationId },
+      data: { status },
+    });
+  }
+
+  async addTeamToMatch(matchId: string, teamId: string, userId: string, role: Role) {
+    const match = await this.findOne(matchId);
+
+    if (role !== Role.ADMIN && match.organizerId !== userId) {
+      throw new ForbiddenException('You do not have permission to add teams to this match');
+    }
+
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+    });
+
+    if (!team) {
+      throw new NotFoundException(`Team with ID '${teamId}' not found`);
+    }
+
+    if (team.sportId !== match.sportId) {
+      throw new BadRequestException('Team sport is incompatible with match sport');
+    }
+
+    const existing = await this.prisma.matchTeam.findUnique({
+      where: {
+        matchId_teamId: { matchId, teamId },
+      },
+    });
+
+    if (existing) {
+      throw new BadRequestException('Team is already assigned to this match');
+    }
+
+    return this.prisma.matchTeam.create({
+      data: {
+        matchId,
+        teamId,
+        status: 'ASSIGNED',
+      },
+      include: { team: true },
+    });
+  }
+
+  async getMatchTeams(matchId: string) {
+    await this.findOne(matchId);
+    return this.prisma.matchTeam.findMany({
+      where: { matchId },
+      include: { team: true },
+    });
+  }
+
+  // 🚨 CRITICAL BUSINESS RULE ENFORCEMENT
+  async selectPlayerForMatch(
+    matchId: string,
+    dto: SelectPlayerDto,
+    userId: string,
+    role: Role,
+  ) {
+    const match = await this.findOne(matchId);
+
+    if (role !== Role.ADMIN && match.organizerId !== userId) {
+      throw new ForbiddenException('You do not have permission to select players for this match');
+    }
+
+    // 1. Check match team assignment
+    const matchTeam = await this.prisma.matchTeam.findUnique({
+      where: {
+        matchId_teamId: {
+          matchId,
+          teamId: dto.teamId,
+        },
+      },
+    });
+    if (!matchTeam) {
+      throw new BadRequestException('Team is not assigned to this match');
+    }
+
+    // 2. Resolve PlayerProfile
+    let playerProfile = await this.prisma.playerProfile.findUnique({
+      where: { id: dto.playerId },
+    });
+    if (!playerProfile) {
+      playerProfile = await this.prisma.playerProfile.findUnique({
+        where: { userId: dto.playerId },
+      });
+    }
+    if (!playerProfile) {
+      throw new NotFoundException(`Player profile not found for '${dto.playerId}'`);
+    }
+
+    // 3. 🚨 ENFORCE UNREGISTERED PLAYER REJECTION
+    const registration = await this.prisma.matchRegistration.findUnique({
+      where: {
+        matchId_playerId: {
+          matchId,
+          playerId: playerProfile.id,
+        },
+      },
+    });
+
+    if (!registration) {
+      throw new BadRequestException('Player must register for the match before being selected.');
+    }
+
+    if (registration.status !== 'APPROVED') {
+      throw new BadRequestException('Player must have an APPROVED registration before being selected.');
+    }
+
+    // 4. Check Team Membership
+    const teamMember = await this.prisma.teamMember.findUnique({
+      where: {
+        teamId_playerId: {
+          teamId: dto.teamId,
+          playerId: playerProfile.id,
+        },
+      },
+    });
+
+    if (!teamMember || teamMember.status !== 'ACTIVE') {
+      throw new BadRequestException('Player is not an active member of the specified team.');
+    }
+
+    // 5. Upsert MatchPlayer lineup record
+    return this.prisma.matchPlayer.upsert({
+      where: {
+        matchId_teamId_playerId: {
+          matchId,
+          teamId: dto.teamId,
+          playerId: playerProfile.id,
+        },
+      },
+      update: {
+        selectionStatus: dto.selectionStatus || 'SELECTED',
+      },
+      create: {
+        matchId,
+        teamId: dto.teamId,
+        playerId: playerProfile.id,
+        role: 'PLAYER',
+        selectionStatus: dto.selectionStatus || 'SELECTED',
+      },
+      include: {
+        player: { include: { user: { select: { name: true } } } },
+        team: true,
+      },
+    });
+  }
+
+  async assignCaptainOrViceCaptain(
+    matchId: string,
+    teamId: string,
+    dto: AssignCaptainDto,
+    userId: string,
+    role: Role,
+  ) {
+    const match = await this.findOne(matchId);
+
+    if (role !== Role.ADMIN && match.organizerId !== userId) {
+      throw new ForbiddenException('You do not have permission to assign captains for this match');
+    }
+
+    let playerProfile = await this.prisma.playerProfile.findUnique({
+      where: { id: dto.playerId },
+    });
+    if (!playerProfile) {
+      playerProfile = await this.prisma.playerProfile.findUnique({
+        where: { userId: dto.playerId },
+      });
+    }
+    if (!playerProfile) {
+      throw new NotFoundException(`Player profile not found for '${dto.playerId}'`);
+    }
+
+    // Verify player is selected in match lineup
+    const matchPlayer = await this.prisma.matchPlayer.findUnique({
+      where: {
+        matchId_teamId_playerId: {
+          matchId,
+          teamId,
+          playerId: playerProfile.id,
+        },
+      },
+    });
+
+    if (!matchPlayer || matchPlayer.selectionStatus !== 'SELECTED') {
+      throw new BadRequestException(
+        `Player must be selected in the active match lineup before being assigned as ${dto.role}.`,
+      );
+    }
+
+    // Transaction: Reset existing player with this role to 'PLAYER', then set new role
+    return this.prisma.$transaction(async (tx) => {
+      // Demote previous captain/vice-captain for this team in this match
+      await tx.matchPlayer.updateMany({
+        where: {
+          matchId,
+          teamId,
+          role: dto.role,
+        },
+        data: { role: 'PLAYER' },
+      });
+
+      // Promote target player
+      return tx.matchPlayer.update({
+        where: { id: matchPlayer.id },
+        data: { role: dto.role },
+        include: {
+          player: { include: { user: { select: { name: true } } } },
+          team: true,
+        },
+      });
+    });
+  }
+}
