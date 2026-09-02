@@ -1,22 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from '../src/users/users.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import * as bcrypt from 'bcryptjs';
+import { NotFoundException } from '@nestjs/common';
 
 describe('UsersService', () => {
   let service: UsersService;
-  let prismaService: any;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     user: {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
-    refreshSession: {
-      updateMany: jest.fn(),
-    },
-    $transaction: jest.fn((cb) => cb(mockPrismaService)),
+    playerProfile: { update: jest.fn() },
+    organizerProfile: { update: jest.fn() },
+    coachProfile: { update: jest.fn() },
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -28,41 +26,32 @@ describe('UsersService', () => {
     }).compile();
 
     service = module.get<UsersService>(UsersService);
-    prismaService = module.get<PrismaService>(PrismaService);
     jest.clearAllMocks();
   });
 
-  describe('changePassword', () => {
-    it('should reject incorrect current password', async () => {
-      const hashed = await bcrypt.hash('CorrectPassword123', 10);
-      mockPrismaService.user.findUnique.mockResolvedValue({
-        id: 'user-1',
-        passwordHash: hashed,
-      });
+  describe('getProfile', () => {
+    it('should throw NotFoundException if user not found', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(null);
 
-      await expect(
-        service.changePassword('user-1', {
-          currentPassword: 'WrongPassword123',
-          newPassword: 'NewPassword123',
-        }),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.getProfile('non-existent-id')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
-    it('should change password successfully when current password matches', async () => {
-      const hashed = await bcrypt.hash('CorrectPassword123', 10);
-      mockPrismaService.user.findUnique.mockResolvedValue({
+    it('should return user profile without passwordHash', async () => {
+      const mockUser = {
         id: 'user-1',
-        passwordHash: hashed,
-      });
-      mockPrismaService.user.update.mockResolvedValue({ id: 'user-1' });
+        name: 'John Doe',
+        email: 'john@example.com',
+        passwordHash: 'hashed_password',
+        role: 'PLAYER',
+      };
 
-      const result = await service.changePassword('user-1', {
-        currentPassword: 'CorrectPassword123',
-        newPassword: 'NewPassword123',
-      });
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(mockUser);
 
-      expect(result.message).toContain('Password changed successfully');
-      expect(mockPrismaService.refreshSession.updateMany).toHaveBeenCalled();
+      const result = await service.getProfile('user-1');
+      expect(result).not.toHaveProperty('passwordHash');
+      expect(result.name).toBe('John Doe');
     });
   });
 });

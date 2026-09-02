@@ -9,7 +9,7 @@ import { Role } from '@prisma/client';
 describe('AuthService', () => {
   let service: AuthService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     user: {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
@@ -19,8 +19,9 @@ describe('AuthService', () => {
       create: jest.fn(),
       findUnique: jest.fn(),
       updateMany: jest.fn(),
+      update: jest.fn(),
     },
-    $transaction: jest.fn(async (cb) => cb(mockPrismaService)),
+    $transaction: jest.fn(async (cb: any) => cb(mockPrismaService)),
     playerProfile: { create: jest.fn() },
     organizerProfile: { create: jest.fn() },
     coachProfile: { create: jest.fn() },

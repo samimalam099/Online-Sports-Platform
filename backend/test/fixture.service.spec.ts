@@ -7,7 +7,7 @@ import { Role } from '@prisma/client';
 describe('FixtureService', () => {
   let service: FixtureService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     tournament: {
       findUnique: jest.fn(),
       update: jest.fn(),
@@ -27,7 +27,7 @@ describe('FixtureService', () => {
     tournamentGroupTeam: {
       createMany: jest.fn(),
     },
-    $transaction: jest.fn((cb) => cb(mockPrismaService)),
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {

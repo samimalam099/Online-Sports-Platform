@@ -1,13 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MatchesService } from '../src/matches/matches.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 
 describe('MatchesService', () => {
   let service: MatchesService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     match: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -44,7 +44,7 @@ describe('MatchesService', () => {
       updateMany: jest.fn(),
       update: jest.fn(),
     },
-    $transaction: jest.fn((cb) => cb(mockPrismaService)),
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -72,7 +72,6 @@ describe('MatchesService', () => {
       mockPrismaService.playerProfile.findUnique.mockResolvedValueOnce({
         id: 'player-1',
       });
-      // Registration returns null (unregistered)
       mockPrismaService.matchRegistration.findUnique.mockResolvedValueOnce(null);
 
       await expect(
@@ -97,7 +96,6 @@ describe('MatchesService', () => {
       mockPrismaService.playerProfile.findUnique.mockResolvedValueOnce({
         id: 'player-1',
       });
-      // Registration is PENDING
       mockPrismaService.matchRegistration.findUnique.mockResolvedValueOnce({
         id: 'reg-1',
         status: 'PENDING',
@@ -125,12 +123,10 @@ describe('MatchesService', () => {
       mockPrismaService.playerProfile.findUnique.mockResolvedValueOnce({
         id: 'player-1',
       });
-      // Registration is APPROVED
       mockPrismaService.matchRegistration.findUnique.mockResolvedValueOnce({
         id: 'reg-1',
         status: 'APPROVED',
       });
-      // Player belongs to team
       mockPrismaService.teamMember.findUnique.mockResolvedValueOnce({
         id: 'tm-1',
         status: 'ACTIVE',
