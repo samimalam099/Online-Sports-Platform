@@ -2,23 +2,24 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateCoachDto } from './dto/update-coach.dto';
 import { CoachFilterDto } from './dto/coach-filter.dto';
 import { CreateCoachAvailabilityDto } from './dto/coach-availability.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class CoachesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(filter: CoachFilterDto) {
-    const page = parseInt(filter.page || '1', 10) || 1;
-    const limit = parseInt(filter.limit || '20', 10) || 20;
+    const page = Math.max(1, parseInt(filter.page || '1', 10) || 1);
+    const rawLimit = parseInt(filter.limit || '20', 10) || 20;
+    const limit = Math.min(100, Math.max(1, rawLimit)); // Clamp limit
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.CoachProfileWhereInput = {};
 
     if (filter.city) where.city = { contains: filter.city };
     if (filter.state) where.state = { contains: filter.state };
@@ -64,7 +65,7 @@ export class CoachesService {
   }
 
   async findOne(idOrUserId: string) {
-    let coach = await this.prisma.coachProfile.findFirst({
+    const coach = await this.prisma.coachProfile.findFirst({
       where: {
         OR: [{ id: idOrUserId }, { userId: idOrUserId }],
       },
@@ -102,7 +103,20 @@ export class CoachesService {
 
     return this.prisma.coachProfile.update({
       where: { id: coach.id },
-      data: dto as any,
+      data: {
+        ...(dto.bio !== undefined ? { bio: dto.bio } : {}),
+        ...(dto.experienceYears !== undefined ? { experienceYears: dto.experienceYears } : {}),
+        ...(dto.specialization !== undefined ? { specialization: dto.specialization } : {}),
+        ...(dto.qualification !== undefined ? { qualification: dto.qualification } : {}),
+        ...(dto.city !== undefined ? { city: dto.city } : {}),
+        ...(dto.state !== undefined ? { state: dto.state } : {}),
+        ...(dto.country !== undefined ? { country: dto.country } : {}),
+        ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
+        ...(dto.email !== undefined ? { email: dto.email } : {}),
+        ...(dto.certifications !== undefined ? { certifications: dto.certifications } : {}),
+        ...(dto.achievements !== undefined ? { achievements: dto.achievements } : {}),
+        ...(dto.isAvailable !== undefined ? { isAvailable: dto.isAvailable } : {}),
+      },
     });
   }
 
@@ -118,7 +132,7 @@ export class CoachesService {
     const coach = await this.findOne(userId);
 
     if (dto.startTime >= dto.endTime) {
-      throw new BadRequestException('Start time must be before end time');
+      throw new BadRequestException('Availability start time must be strictly before end time');
     }
 
     const existing = await this.prisma.coachAvailability.findFirst({
@@ -167,7 +181,7 @@ export class CoachesService {
 
     return this.prisma.coachProfile.update({
       where: { id: coach.id },
-      data: { verificationStatus: targetStatus },
+      data: { verificationStatus: targetStatus as any },
     });
   }
 }

@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Role } from '@prisma/client';
+import { Role, Prisma, Match } from '@prisma/client';
 
 @Injectable()
 export class FixtureService {
@@ -43,10 +43,10 @@ export class FixtureService {
     }
 
     const teams = approvedRegistrations.map((r) => r.team);
-    const format = tournament.format ? tournament.format.toUpperCase() : 'LEAGUE';
+    const format = tournament.format ? String(tournament.format).toUpperCase() : 'LEAGUE';
 
     return this.prisma.$transaction(async (tx) => {
-      let generatedMatches: any[] = [];
+      let generatedMatches: Match[] = [];
 
       if (format === 'ROUND_ROBIN' || format === 'LEAGUE') {
         generatedMatches = await this.generateRoundRobinFixtures(tx, tournament, teams);
@@ -72,10 +72,10 @@ export class FixtureService {
   }
 
   private async generateRoundRobinFixtures(
-    tx: any,
+    tx: Prisma.TransactionClient,
     tournament: any,
     teams: any[],
-  ) {
+  ): Promise<Match[]> {
     const teamList = [...teams];
     const isOdd = teamList.length % 2 !== 0;
 
@@ -86,7 +86,7 @@ export class FixtureService {
     const numTeams = teamList.length;
     const rounds = numTeams - 1;
     const half = numTeams / 2;
-    const matches: any[] = [];
+    const matches: Match[] = [];
 
     const startDate = new Date(tournament.startDate);
 
@@ -125,19 +125,22 @@ export class FixtureService {
       }
 
       // Rotate team array for next round (Berger Algorithm)
-      teamList.splice(1, 0, teamList.pop());
+      const lastTeam = teamList.pop();
+      if (lastTeam !== undefined) {
+        teamList.splice(1, 0, lastTeam);
+      }
     }
 
     return matches;
   }
 
   private async generateGroupStageFixtures(
-    tx: any,
+    tx: Prisma.TransactionClient,
     tournament: any,
     teams: any[],
-  ) {
+  ): Promise<Match[]> {
     const numGroups = teams.length >= 8 ? 4 : 2;
-    const groups: any[] = [];
+    const groups: { group: any; teams: any[] }[] = [];
 
     for (let g = 0; g < numGroups; g++) {
       const groupName = `Group ${String.fromCharCode(65 + g)}`; // Group A, Group B...
@@ -157,11 +160,11 @@ export class FixtureService {
       groups[groupIdx].teams.push(team);
     });
 
-    const allMatches: any[] = [];
+    const allMatches: Match[] = [];
 
     for (const gObj of groups) {
       await tx.tournamentGroupTeam.createMany({
-        data: gObj.teams.map((t: any) => ({
+        data: gObj.teams.map((t) => ({
           groupId: gObj.group.id,
           teamId: t.id,
         })),
@@ -187,11 +190,11 @@ export class FixtureService {
   }
 
   private async generateKnockoutFixtures(
-    tx: any,
+    tx: Prisma.TransactionClient,
     tournament: any,
     teams: any[],
-  ) {
-    const matches: any[] = [];
+  ): Promise<Match[]> {
+    const matches: Match[] = [];
     const numTeams = teams.length;
 
     // Determine nearest power of 2

@@ -13,6 +13,15 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT', 3000);
 
+  // Fail-fast Environment Configuration Check
+  const accessSecret = configService.get<string>('JWT_ACCESS_SECRET');
+  const refreshSecret = configService.get<string>('JWT_REFRESH_SECRET');
+
+  if (!accessSecret || !refreshSecret) {
+    logger.error('FATAL CONFIGURATION ERROR: JWT_ACCESS_SECRET or JWT_REFRESH_SECRET is missing from environment.');
+    process.exit(1);
+  }
+
   // Enable CORS
   app.enableCors();
 

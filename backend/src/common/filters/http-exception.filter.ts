@@ -4,11 +4,15 @@ import {
   ArgumentsHost,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(HttpExceptionFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -26,8 +30,26 @@ export class HttpExceptionFilter implements ExceptionFilter {
         const resObj = res as Record<string, any>;
         message = resObj.message || exception.message || 'Error occurred';
       }
+    } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      // Handle known Prisma DB errors gracefully
+      if (exception.code === 'P2002') {
+        status = HttpStatus.CONFLICT;
+        const target = (exception.meta?.target as string[]) || [];
+        message = `Resource unique constraint conflict on field(s): ${target.join(', ')}`;
+      } else if (exception.code === 'P2025') {
+        status = HttpStatus.NOT_FOUND;
+        message = 'Requested database record not found';
+      } else {
+        status = HttpStatus.BAD_REQUEST;
+        message = `Database operation error (${exception.code})`;
+      }
+      this.logger.warn(`Prisma Known Error [${exception.code}]: ${exception.message}`);
     } else if (exception instanceof Error) {
-      message = exception.message;
+      this.logger.error(`Unhandled Exception: ${exception.message}`, exception.stack);
+      message =
+        process.env.NODE_ENV === 'production'
+          ? 'Internal server error'
+          : exception.message;
     }
 
     response.status(status).json({

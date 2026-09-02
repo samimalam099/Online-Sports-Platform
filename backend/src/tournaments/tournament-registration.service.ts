@@ -20,7 +20,7 @@ export class TournamentRegistrationService {
       throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
     }
 
-    if (tournament.status !== 'REGISTRATION_OPEN') {
+    if ((tournament.status as string) !== 'REGISTRATION_OPEN') {
       throw new BadRequestException('Tournament registration is not currently open');
     }
 
@@ -46,11 +46,11 @@ export class TournamentRegistrationService {
       },
     });
 
-    if (existing && existing.status !== 'CANCELLED') {
+    if (existing && (existing.status as string) !== 'CANCELLED') {
       throw new BadRequestException('Team is already registered for this tournament');
     }
 
-    if (existing && existing.status === 'CANCELLED') {
+    if (existing && (existing.status as string) === 'CANCELLED') {
       return this.prisma.tournamentRegistration.update({
         where: { id: existing.id },
         data: { status: 'PENDING', registeredAt: new Date() },
@@ -123,7 +123,7 @@ export class TournamentRegistrationService {
       throw new NotFoundException('Tournament registration not found');
     }
 
-    // 🚨 Capacity limit check in database transaction upon approval
+    // Capacity limit check in database transaction upon approval
     if (status === 'APPROVED') {
       return this.prisma.$transaction(async (tx) => {
         const approvedCount = await tx.tournamentRegistration.count({

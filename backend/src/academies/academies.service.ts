@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateAcademyDto } from './dto/create-academy.dto';
 import { UpdateAcademyDto } from './dto/update-academy.dto';
 import { AcademyFilterDto } from './dto/academy-filter.dto';
-import { Role } from '@prisma/client';
+import { Role, Prisma } from '@prisma/client';
 
 @Injectable()
 export class AcademiesService {
@@ -20,7 +20,7 @@ export class AcademiesService {
     lat2: number,
     lon2: number,
   ): number {
-    const R = 6371; // Earth radius in kilometers
+    const R = 6371; // Earth radius in km
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
     const dLon = ((lon2 - lon1) * Math.PI) / 180;
     const a =
@@ -70,11 +70,12 @@ export class AcademiesService {
   }
 
   async findAll(filter: AcademyFilterDto) {
-    const page = parseInt(filter.page || '1', 10) || 1;
-    const limit = parseInt(filter.limit || '20', 10) || 20;
+    const page = Math.max(1, parseInt(filter.page || '1', 10) || 1);
+    const rawLimit = parseInt(filter.limit || '20', 10) || 20;
+    const limit = Math.min(100, Math.max(1, rawLimit)); // Clamp limit between 1 and 100
     const skip = (page - 1) * limit;
 
-    const where: any = { isActive: true };
+    const where: Prisma.AcademyWhereInput = { isActive: true };
 
     if (filter.city) where.city = { contains: filter.city };
     if (filter.state) where.state = { contains: filter.state };
@@ -91,11 +92,13 @@ export class AcademiesService {
       };
     }
 
-    const [rawAcademies, total] = await Promise.all([
+    const hasGeo = filter.latitude !== undefined && filter.longitude !== undefined;
+
+    const [rawAcademies, totalCount] = await Promise.all([
       this.prisma.academy.findMany({
         where,
-        skip: filter.latitude && filter.longitude ? 0 : skip, // if radius filtering, skip/take post-filter
-        take: filter.latitude && filter.longitude ? 1000 : limit,
+        skip: hasGeo ? 0 : skip,
+        take: hasGeo ? 1000 : limit,
         include: {
           owner: { select: { id: true, name: true, role: true } },
           academySports: { include: { sport: true } },
@@ -110,12 +113,13 @@ export class AcademiesService {
     ]);
 
     let academies = rawAcademies;
+    let finalTotal = totalCount;
 
-    // Haversine distance radius filter if lat/lon supplied
-    if (filter.latitude && filter.longitude) {
+    // Accurate Haversine distance radius filter
+    if (hasGeo) {
       const radiusKm = filter.radius || 10;
       academies = academies.filter((ac) => {
-        if (ac.latitude && ac.longitude) {
+        if (ac.latitude !== null && ac.longitude !== null) {
           const dist = this.calculateDistanceKm(
             filter.latitude!,
             filter.longitude!,
@@ -127,14 +131,15 @@ export class AcademiesService {
         return false;
       });
 
+      finalTotal = academies.length; // Correct total count reflecting radius filter
       academies = academies.slice(skip, skip + limit);
     }
 
-    const totalPages = Math.ceil(total / limit) || 1;
+    const totalPages = Math.ceil(finalTotal / limit) || 1;
 
     return {
       data: academies,
-      meta: { page, limit, total, totalPages },
+      meta: { page, limit, total: finalTotal, totalPages },
     };
   }
 
@@ -188,7 +193,26 @@ export class AcademiesService {
 
     return this.prisma.academy.update({
       where: { id },
-      data: dto as any,
+      data: {
+        ...(dto.academyName !== undefined ? { academyName: dto.academyName } : {}),
+        ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
+        ...(dto.email !== undefined ? { email: dto.email } : {}),
+        ...(dto.address !== undefined ? { address: dto.address } : {}),
+        ...(dto.city !== undefined ? { city: dto.city } : {}),
+        ...(dto.state !== undefined ? { state: dto.state } : {}),
+        ...(dto.country !== undefined ? { country: dto.country } : {}),
+        ...(dto.postalCode !== undefined ? { postalCode: dto.postalCode } : {}),
+        ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
+        ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
+        ...(dto.logoUrl !== undefined ? { logoUrl: dto.logoUrl } : {}),
+        ...(dto.images !== undefined ? { images: dto.images } : {}),
+        ...(dto.facilities !== undefined ? { facilities: dto.facilities } : {}),
+        ...(dto.openingTime !== undefined ? { openingTime: dto.openingTime } : {}),
+        ...(dto.closingTime !== undefined ? { closingTime: dto.closingTime } : {}),
+        ...(dto.requiresApproval !== undefined ? { requiresApproval: dto.requiresApproval } : {}),
+      },
     });
   }
 
@@ -364,7 +388,7 @@ export class AcademiesService {
 
     return this.prisma.academy.update({
       where: { id: academy.id },
-      data: { verificationStatus: targetStatus },
+      data: { verificationStatus: targetStatus as any },
     });
   }
 }

@@ -16,6 +16,94 @@ enum Role {
   ADMIN
 }
 
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum MatchStatus {
+  DRAFT
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  UPCOMING
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum MatchRegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum MatchTeamStatus {
+  ASSIGNED
+  PLAYING
+  FINISHED
+  WITHDRAWN
+}
+
+enum SelectionStatus {
+  SELECTED
+  SUBSTITUTE
+  REMOVED
+}
+
+enum MatchPlayerRole {
+  PLAYER
+  CAPTAIN
+  VICE_CAPTAIN
+}
+
+enum TeamMemberStatus {
+  ACTIVE
+  INACTIVE
+  REMOVED
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  FIXTURES_GENERATED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum TournamentFormat {
+  LEAGUE
+  ROUND_ROBIN
+  GROUP_STAGE
+  KNOCKOUT
+  GROUP_AND_KNOCKOUT
+}
+
+enum TournamentRegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AcademyMembershipStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum AcademyCoachStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  REMOVED
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -76,55 +164,55 @@ model PlayerProfile {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  achievements PlayerAchievement[]
-  statistics   PlayerStatistic[]
-  teamMemberships TeamMember[]
+  achievements       PlayerAchievement[]
+  statistics         PlayerStatistic[]
+  teamMemberships    TeamMember[]
   matchRegistrations MatchRegistration[]
-  matchPlayers MatchPlayer[]
+  matchPlayers       MatchPlayer[]
   academyMemberships AcademyMembership[]
 
   @@map("player_profiles")
 }
 
 model OrganizerProfile {
-  id                 String   @id @default(uuid())
-  userId             String   @unique
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                 String             @id @default(uuid())
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizationName   String
   city               String?
   state              String?
   country            String?
-  description        String?  @db.Text
-  verificationStatus String   @default("PENDING")
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  description        String?            @db.Text
+  verificationStatus VerificationStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   @@map("organizer_profiles")
 }
 
 model CoachProfile {
-  id                 String   @id @default(uuid())
-  userId             String   @unique
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                 String             @id @default(uuid())
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   specialization     String
-  experienceYears    Int      @default(0)
+  experienceYears    Int                @default(0)
   qualification      String?
   city               String?
   state              String?
   country            String?
-  bio                String?  @db.Text
+  bio                String?            @db.Text
   profileImage       String?
   profileImageUrl    String?
   phone              String?
   email              String?
   certifications     Json?
   achievements       Json?
-  ratingAverage      Float    @default(0.0)
-  totalReviews       Int      @default(0)
-  isAvailable        Boolean  @default(true)
-  verificationStatus String   @default("PENDING")
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  ratingAverage      Float              @default(0.0)
+  totalReviews       Int                @default(0)
+  isAvailable        Boolean            @default(true)
+  verificationStatus VerificationStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   academies          AcademyCoach[]
   sessions           AcademySession[]
@@ -282,13 +370,13 @@ model Team {
 }
 
 model TeamMember {
-  id        String        @id @default(uuid())
+  id        String           @id @default(uuid())
   teamId    String
-  team      Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
   playerId  String
-  player    PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  status    String        @default("ACTIVE")
-  joinedAt  DateTime      @default(now())
+  player    PlayerProfile    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  status    TeamMemberStatus @default(ACTIVE)
+  joinedAt  DateTime         @default(now())
 
   @@unique([teamId, playerId])
   @@index([teamId])
@@ -297,14 +385,14 @@ model TeamMember {
 }
 
 model Match {
-  id                String    @id @default(uuid())
+  id                String      @id @default(uuid())
   sportId           String
-  sport             Sport     @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  sport             Sport       @relation(fields: [sportId], references: [id], onDelete: Cascade)
   organizerId       String
-  organizer         User      @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  organizer         User        @relation(fields: [organizerId], references: [id], onDelete: Cascade)
   title             String
-  description       String?   @db.Text
-  matchType         String    @default("FRIENDLY")
+  description       String?     @db.Text
+  matchType         String      @default("FRIENDLY")
   venue             String?
   city              String?
   state             String?
@@ -312,19 +400,19 @@ model Match {
   scheduledAt       DateTime
   registrationStart DateTime?
   registrationEnd   DateTime?
-  maxPlayers        Int       @default(22)
-  status            String    @default("DRAFT")
+  maxPlayers        Int         @default(22)
+  status            MatchStatus @default(DRAFT)
 
   // Optional Tournament references
   tournamentId      String?
-  tournament        Tournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  tournament        Tournament?      @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
   roundNumber       Int?
   matchNumber       Int?
   tournamentGroupId String?
   tournamentGroup   TournamentGroup? @relation(fields: [tournamentGroupId], references: [id], onDelete: SetNull)
 
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   registrations MatchRegistration[]
   matchTeams    MatchTeam[]
@@ -339,13 +427,13 @@ model Match {
 }
 
 model MatchRegistration {
-  id           String        @id @default(uuid())
+  id           String                  @id @default(uuid())
   matchId      String
-  match        Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  match        Match                   @relation(fields: [matchId], references: [id], onDelete: Cascade)
   playerId     String
-  player       PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  status       String        @default("PENDING")
-  registeredAt DateTime      @default(now())
+  player       PlayerProfile           @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  status       MatchRegistrationStatus @default(PENDING)
+  registeredAt DateTime                @default(now())
 
   @@unique([matchId, playerId])
   @@index([matchId])
@@ -355,15 +443,15 @@ model MatchRegistration {
 }
 
 model MatchTeam {
-  id        String   @id @default(uuid())
+  id        String          @id @default(uuid())
   matchId   String
-  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  match     Match           @relation(fields: [matchId], references: [id], onDelete: Cascade)
   teamId    String
-  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  status    String   @default("ASSIGNED")
+  team      Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  status    MatchTeamStatus @default(ASSIGNED)
   score     String?
   result    String?
-  createdAt DateTime @default(now())
+  createdAt DateTime        @default(now())
 
   @@unique([matchId, teamId])
   @@index([matchId])
@@ -372,16 +460,16 @@ model MatchTeam {
 }
 
 model MatchPlayer {
-  id              String        @id @default(uuid())
+  id              String          @id @default(uuid())
   matchId         String
-  match           Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  match           Match           @relation(fields: [matchId], references: [id], onDelete: Cascade)
   teamId          String
-  team            Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team            Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
   playerId        String
-  player          PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  role            String        @default("PLAYER")
-  selectionStatus String        @default("SELECTED")
-  selectedAt      DateTime      @default(now())
+  player          PlayerProfile   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  role            MatchPlayerRole @default(PLAYER)
+  selectionStatus SelectionStatus @default(SELECTED)
+  selectedAt      DateTime        @default(now())
 
   @@unique([matchId, teamId, playerId])
   @@index([matchId])
@@ -391,14 +479,14 @@ model MatchPlayer {
 }
 
 model Tournament {
-  id                String   @id @default(uuid())
+  id                String           @id @default(uuid())
   name              String
-  slug              String   @unique
-  description       String?  @db.Text
+  slug              String           @unique
+  description       String?          @db.Text
   sportId           String
-  sport             Sport    @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  sport             Sport            @relation(fields: [sportId], references: [id], onDelete: Cascade)
   organizerId       String
-  organizer         User     @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  organizer         User             @relation(fields: [organizerId], references: [id], onDelete: Cascade)
   location          String?
   city              String?
   state             String?
@@ -407,16 +495,16 @@ model Tournament {
   endDate           DateTime
   registrationStart DateTime?
   registrationEnd   DateTime?
-  maxTeams          Int      @default(16)
-  entryFee          Float    @default(0.0)
-  format            String   @default("LEAGUE")
-  status            String   @default("DRAFT")
+  maxTeams          Int              @default(16)
+  entryFee          Float            @default(0.0)
+  format            TournamentFormat @default(LEAGUE)
+  status            TournamentStatus @default(DRAFT)
   logo              String?
   winnerTeamId      String?
   runnerUpTeamId    String?
   completedAt       DateTime?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
   registrations TournamentRegistration[]
   groups        TournamentGroup[]
@@ -430,13 +518,13 @@ model Tournament {
 }
 
 model TournamentRegistration {
-  id           String     @id @default(uuid())
+  id           String                       @id @default(uuid())
   tournamentId String
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournament   Tournament                   @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   teamId       String
-  team         Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  status       String     @default("PENDING")
-  registeredAt DateTime   @default(now())
+  team         Team                         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  status       TournamentRegistrationStatus @default(PENDING)
+  registeredAt DateTime                     @default(now())
   approvedAt   DateTime?
   rejectedAt   DateTime?
 
@@ -476,12 +564,12 @@ model TournamentGroupTeam {
 }
 
 model Academy {
-  id                 String   @id @default(uuid())
+  id                 String             @id @default(uuid())
   ownerId            String
-  owner              User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner              User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   academyName        String
-  slug               String   @unique
-  description        String?  @db.Text
+  slug               String             @unique
+  description        String?            @db.Text
   phone              String?
   email              String?
   address            String?
@@ -496,11 +584,11 @@ model Academy {
   facilities         Json?
   openingTime        String?
   closingTime        String?
-  verificationStatus String   @default("PENDING")
-  requiresApproval   Boolean  @default(true)
-  isActive           Boolean  @default(true)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  verificationStatus VerificationStatus @default(PENDING)
+  requiresApproval   Boolean            @default(true)
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   academySports AcademySport[]
   memberships   AcademyMembership[]
@@ -530,21 +618,21 @@ model AcademySport {
 }
 
 model AcademyMembership {
-  id        String        @id @default(uuid())
+  id        String                  @id @default(uuid())
   academyId String
-  academy   Academy       @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  academy   Academy                 @relation(fields: [academyId], references: [id], onDelete: Cascade)
   playerId  String
-  player    PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  player    PlayerProfile           @relation(fields: [playerId], references: [id], onDelete: Cascade)
   sportId   String
-  sport     Sport         @relation(fields: [sportId], references: [id], onDelete: Cascade)
-  status    String        @default("PENDING")
+  sport     Sport                   @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  status    AcademyMembershipStatus @default(PENDING)
   startDate DateTime?
   endDate   DateTime?
-  fee       Float         @default(0.0)
+  fee       Float                   @default(0.0)
   planName  String?
-  joinedAt  DateTime      @default(now())
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  joinedAt  DateTime                @default(now())
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
 
   @@index([academyId])
   @@index([playerId])
@@ -580,16 +668,16 @@ model AcademySession {
 }
 
 model AcademyCoach {
-  id        String       @id @default(uuid())
+  id        String             @id @default(uuid())
   academyId String
-  academy   Academy      @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  academy   Academy            @relation(fields: [academyId], references: [id], onDelete: Cascade)
   coachId   String
-  coach     CoachProfile @relation(fields: [coachId], references: [id], onDelete: Cascade)
-  role      String       @default("HEAD_COACH")
-  status    String       @default("ACTIVE")
-  joinedAt  DateTime     @default(now())
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  coach     CoachProfile       @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  role      String             @default("HEAD_COACH")
+  status    AcademyCoachStatus @default(ACTIVE)
+  joinedAt  DateTime           @default(now())
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
 
   @@unique([academyId, coachId])
   @@index([academyId])

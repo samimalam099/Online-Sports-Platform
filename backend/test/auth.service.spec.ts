@@ -32,7 +32,11 @@ describe('AuthService', () => {
   };
 
   const mockConfigService = {
-    get: jest.fn((key: string, fallback: string) => fallback),
+    get: jest.fn((key: string, fallback?: string) => {
+      if (key === 'JWT_ACCESS_SECRET') return 'test_access_secret';
+      if (key === 'JWT_REFRESH_SECRET') return 'test_refresh_secret';
+      return fallback;
+    }),
   };
 
   beforeEach(async () => {
@@ -91,9 +95,6 @@ describe('AuthService', () => {
     });
 
     it('should successfully register a player and create PlayerProfile', async () => {
-      // 1. Email check returns null
-      // 2. Mobile check returns null
-      // 3. Final findUnique in transaction returns full user record
       mockPrismaService.user.findUnique
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(null)

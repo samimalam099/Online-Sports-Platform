@@ -16,10 +16,15 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     configService: ConfigService,
     private readonly prisma: PrismaService,
   ) {
+    const secret = configService.get<string>('JWT_ACCESS_SECRET');
+    if (!secret) {
+      throw new Error('FATAL CONFIGURATION ERROR: JWT_ACCESS_SECRET environment variable is missing.');
+    }
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_ACCESS_SECRET', 'change_this_access_secret'),
+      secretOrKey: secret,
     });
   }
 
@@ -34,7 +39,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
 
     if (!user) {
-      throw new UnauthorizedException('User not found or invalid token');
+      throw new UnauthorizedException('User not found or token invalid');
     }
 
     if (!user.isActive) {

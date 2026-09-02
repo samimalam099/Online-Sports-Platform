@@ -27,7 +27,7 @@ export class AcademyMembershipService {
       throw new NotFoundException('Academy not found or is inactive');
     }
 
-    if (academy.verificationStatus !== 'VERIFIED') {
+    if ((academy.verificationStatus as string) !== 'VERIFIED') {
       throw new BadRequestException('Academy is pending verification and not open for public joining');
     }
 
@@ -47,7 +47,7 @@ export class AcademyMembershipService {
         academyId,
         playerId: playerProfile.id,
         sportId: dto.sportId,
-        status: { in: ['PENDING', 'ACTIVE'] },
+        status: { in: ['PENDING', 'ACTIVE'] as any },
       },
     });
     if (existing) {
@@ -61,7 +61,7 @@ export class AcademyMembershipService {
         academyId,
         playerId: playerProfile.id,
         sportId: dto.sportId,
-        status: initialStatus,
+        status: initialStatus as any,
         planName: dto.planName || 'Standard Plan',
         fee: dto.fee || 0.0,
       },
@@ -93,7 +93,7 @@ export class AcademyMembershipService {
     return this.prisma.academyMembership.findMany({
       where: {
         academyId,
-        ...(status ? { status } : {}),
+        ...(status ? { status: status as any } : {}),
         ...(sportId ? { sportId } : {}),
       },
       include: {
@@ -154,7 +154,7 @@ export class AcademyMembershipService {
     return this.prisma.academyMembership.update({
       where: { id: membershipId },
       data: {
-        status,
+        status: status as any,
         ...(status === 'ACTIVE' ? { startDate: new Date() } : {}),
       },
       include: {

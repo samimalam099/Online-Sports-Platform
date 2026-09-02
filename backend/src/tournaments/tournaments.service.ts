@@ -7,7 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { UpdateTournamentDto } from './dto/update-tournament.dto';
-import { Role } from '@prisma/client';
+import { Role, Prisma } from '@prisma/client';
 
 @Injectable()
 export class TournamentsService {
@@ -51,7 +51,7 @@ export class TournamentsService {
         registrationEnd: dto.registrationEnd ? new Date(dto.registrationEnd) : null,
         maxTeams: dto.maxTeams || 16,
         entryFee: dto.entryFee || 0.0,
-        format: dto.format || 'LEAGUE',
+        format: (dto.format as any) || 'LEAGUE',
         logo: dto.logo || null,
         status: 'REGISTRATION_OPEN',
       },
@@ -73,11 +73,11 @@ export class TournamentsService {
   ) {
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.TournamentWhereInput = {};
     if (sportId) where.sportId = sportId;
     if (city) where.city = { contains: city };
-    if (status) where.status = status;
-    if (format) where.format = format;
+    if (status) where.status = status as any;
+    if (format) where.format = format as any;
     if (search) {
       where.OR = [
         { name: { contains: search } },
@@ -155,10 +155,13 @@ export class TournamentsService {
       }
     }
 
+    const { sportId, format, ...restDto } = dto;
+
     return this.prisma.tournament.update({
       where: { id },
       data: {
-        ...dto,
+        ...restDto,
+        ...(format ? { format: format as any } : {}),
         startDate: dto.startDate ? new Date(dto.startDate) : tournament.startDate,
         endDate: dto.endDate ? new Date(dto.endDate) : tournament.endDate,
       },
@@ -176,7 +179,7 @@ export class TournamentsService {
     return this.prisma.tournament.update({
       where: { id },
       data: {
-        status: newStatus,
+        status: newStatus as any,
         ...(newStatus === 'COMPLETED' ? { completedAt: new Date() } : {}),
       },
     });

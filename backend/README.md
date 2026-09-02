@@ -1,10 +1,21 @@
-# Playxera Backend API — Phase 1 Foundation
+# Playxera Backend API — Phases 1 to 6 Complete Foundation
 
 This is the NestJS backend foundation for the **Playxera** Online Sports Platform.
 
+Architecture:
+```text
+Flutter App
+     ↓
+NestJS REST API (/api/v1)
+     ↓
+Prisma ORM
+     ↓
+MySQL Database
+```
+
 ## 1. Requirements
 
-- **Node.js**: v18+ (tested on v24)
+- **Node.js**: v18+
 - **npm**: v9+
 - **MySQL Database**: v8.0+ running on port 3306
 
@@ -18,7 +29,7 @@ Copy `.env.example` to `.env`:
 cp .env.example .env
 ```
 
-Configure your `.env` parameters:
+Configure mandatory environment parameters:
 
 ```env
 NODE_ENV=development
@@ -26,8 +37,8 @@ PORT=3000
 
 DATABASE_URL="mysql://root:password@localhost:3306/playxera"
 
-JWT_ACCESS_SECRET="change_this_access_secret"
-JWT_REFRESH_SECRET="change_this_refresh_secret"
+JWT_ACCESS_SECRET="your_secure_jwt_access_secret_key_here"
+JWT_REFRESH_SECRET="your_secure_jwt_refresh_secret_key_here"
 
 JWT_ACCESS_EXPIRES_IN="15m"
 JWT_REFRESH_EXPIRES_IN="7d"
@@ -37,7 +48,7 @@ JWT_REFRESH_EXPIRES_IN="7d"
 
 ## 3. Installing Dependencies
 
-Inside the `backend/` folder:
+Inside the `backend/` directory:
 
 ```bash
 npm install
@@ -47,20 +58,26 @@ npm install
 
 ## 4. Database Setup & Prisma Migration
 
-1. Ensure MySQL is running on port `3306` and database `playxera` exists or your database user has permission to create databases.
-2. Generate Prisma Client:
+1. Ensure MySQL is running on port `3306` and database `playxera` exists.
+2. Validate Prisma schema:
+
+```bash
+npx prisma validate
+```
+
+3. Generate Prisma Client:
 
 ```bash
 npx prisma generate
 ```
 
-3. Run database migrations:
+4. Run database migrations:
 
 ```bash
 npx prisma migrate dev --name init
 ```
 
-4. Seed the initial sports, game rules, and achievements:
+5. Seed the initial sports, game rules, and achievements:
 
 ```bash
 npm run seed
@@ -83,53 +100,32 @@ npm run build
 npm run start:prod
 ```
 
+### Running Unit Tests
+
+```bash
+npm test
+```
+
 ---
 
-## 6. Health Check API
+## 6. API Documentation & Health Check
 
-To verify server health and database connectivity:
+### OpenAPI / Swagger Documentation
+Interactive API docs are available at:
+`http://localhost:3000/api/docs`
 
+### Health Check API
+To verify server health and live MySQL connectivity:
 ```http
 GET http://localhost:3000/api/v1/health
 ```
 
-### Response Example (DB Connected):
-
-```json
-{
-  "status": "ok",
-  "service": "Playxera Backend",
-  "database": "connected",
-  "timestamp": "2026-09-02T22:00:00.000Z"
-}
-```
-
-### Response Example (Error / DB Disconnected):
-
-```json
-{
-  "success": false,
-  "statusCode": 503,
-  "message": {
-    "status": "error",
-    "service": "Playxera Backend",
-    "database": "disconnected",
-    "timestamp": "2026-09-02T22:00:00.000Z"
-  },
-  "timestamp": "2026-09-02T22:00:00.000Z",
-  "path": "/api/v1/health"
-}
-```
-
 ---
 
-## 7. Database Models Summary
+## 7. Database & System Architecture
 
-- **User**: Authentication, Roles (`PLAYER`, `ORGANIZER`, `COACH`, `ADMIN`), status.
-- **PlayerProfile**: Specific metadata for players.
-- **OrganizerProfile**: Specific metadata for tournament organizers.
-- **CoachProfile**: Specific metadata for sports coaches.
-- **Sport**: Master catalog of sports (Cricket, Tennis, Football, etc.).
-- **GameRule**: Data-driven rule definitions associated with sports.
-- **Achievement**: Sports & global achievements definitions.
-- **PlayerAchievement**: Claimed achievements by players.
+- **Auth & User Management**: User, RefreshSession, PlayerProfile, OrganizerProfile, CoachProfile. Roles: `PLAYER`, `ORGANIZER`, `COACH`, `ADMIN`.
+- **Sports Catalog**: Sport, GameRule, PlayerStatistic, Achievement, PlayerAchievement.
+- **Player, Team & Match Management**: Team, TeamMember, Match, MatchRegistration, MatchTeam, MatchPlayer.
+- **Tournament Management & Fixtures**: Tournament, TournamentRegistration, TournamentGroup, TournamentGroupTeam. Supports Round Robin, Group Stage, and Knockout fixture engines.
+- **Academy & Coach Management**: Academy, AcademySport, AcademyMembership, AcademySession, AcademyCoach, CoachAvailability.

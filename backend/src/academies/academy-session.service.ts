@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAcademySessionDto } from './dto/academy-session.dto';
+import { UpdateAcademySessionDto } from './dto/update-academy-session.dto';
 import { Role } from '@prisma/client';
 
 @Injectable()
@@ -36,6 +37,10 @@ export class AcademySessionService {
     });
     if (!academySport) {
       throw new BadRequestException('The academy does not support this sport');
+    }
+
+    if (dto.startTime >= dto.endTime) {
+      throw new BadRequestException('Session start time must be before end time');
     }
 
     if (dto.coachId) {
@@ -102,8 +107,15 @@ export class AcademySessionService {
     sessionId: string,
     userId: string,
     userRole: Role,
-    dto: Partial<CreateAcademySessionDto>,
+    dto: UpdateAcademySessionDto,
   ) {
+    const session = await this.prisma.academySession.findUnique({
+      where: { id: sessionId },
+    });
+    if (!session || session.academyId !== academyId) {
+      throw new NotFoundException(`Academy session '${sessionId}' not found for academy '${academyId}'`);
+    }
+
     const academy = await this.prisma.academy.findUnique({
       where: { id: academyId },
     });
@@ -115,16 +127,23 @@ export class AcademySessionService {
       throw new ForbiddenException('You do not have permission to manage sessions for this academy');
     }
 
-    const session = await this.prisma.academySession.findUnique({
-      where: { id: sessionId },
-    });
-    if (!session || session.academyId !== academyId) {
-      throw new NotFoundException('Academy session not found');
+    if (dto.startTime && dto.endTime && dto.startTime >= dto.endTime) {
+      throw new BadRequestException('Session start time must be before end time');
     }
 
     return this.prisma.academySession.update({
       where: { id: sessionId },
-      data: dto as any,
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.dayOfWeek !== undefined ? { dayOfWeek: dto.dayOfWeek.toUpperCase() } : {}),
+        ...(dto.startTime !== undefined ? { startTime: dto.startTime } : {}),
+        ...(dto.endTime !== undefined ? { endTime: dto.endTime } : {}),
+        ...(dto.durationMinutes !== undefined ? { durationMinutes: dto.durationMinutes } : {}),
+        ...(dto.capacity !== undefined ? { capacity: dto.capacity } : {}),
+        ...(dto.price !== undefined ? { price: dto.price } : {}),
+        ...(dto.coachId !== undefined ? { coachId: dto.coachId } : {}),
+      },
     });
   }
 
@@ -134,6 +153,13 @@ export class AcademySessionService {
     userId: string,
     userRole: Role,
   ) {
+    const session = await this.prisma.academySession.findUnique({
+      where: { id: sessionId },
+    });
+    if (!session || session.academyId !== academyId) {
+      throw new NotFoundException(`Academy session '${sessionId}' not found for academy '${academyId}'`);
+    }
+
     const academy = await this.prisma.academy.findUnique({
       where: { id: academyId },
     });

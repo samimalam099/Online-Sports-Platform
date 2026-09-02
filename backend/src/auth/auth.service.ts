@@ -13,6 +13,21 @@ import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 
+export interface UserSanitized {
+  id: string;
+  name: string;
+  email: string;
+  mobile: string | null;
+  role: Role;
+  isActive: boolean;
+  isVerified: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  playerProfile?: any;
+  organizerProfile?: any;
+  coachProfile?: any;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -34,20 +49,26 @@ export class AuthService {
     return crypto.createHash('sha256').update(token).digest('hex');
   }
 
-  private sanitizeUser(user: any) {
+  private sanitizeUser(user: any): UserSanitized {
     const { passwordHash, ...sanitized } = user;
-    return sanitized;
+    return sanitized as UserSanitized;
+  }
+
+  private getSecrets() {
+    const accessSecret = this.configService.get<string>('JWT_ACCESS_SECRET');
+    const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
+
+    if (!accessSecret || !refreshSecret) {
+      throw new Error(
+        'FATAL CONFIGURATION ERROR: JWT_ACCESS_SECRET or JWT_REFRESH_SECRET is missing from environment.',
+      );
+    }
+
+    return { accessSecret, refreshSecret };
   }
 
   private generateTokens(userId: string, email: string | null, role: Role) {
-    const accessSecret = this.configService.get<string>(
-      'JWT_ACCESS_SECRET',
-      'change_this_access_secret',
-    );
-    const refreshSecret = this.configService.get<string>(
-      'JWT_REFRESH_SECRET',
-      'change_this_refresh_secret',
-    );
+    const { accessSecret, refreshSecret } = this.getSecrets();
     const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m');
     const refreshExpiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '7d');
 
@@ -55,14 +76,14 @@ export class AuthService {
 
     const accessToken = this.jwtService.sign(payload, {
       secret: accessSecret,
-      expiresIn: accessExpiresIn as any,
+      expiresIn: accessExpiresIn as unknown as number,
     });
 
     const refreshToken = this.jwtService.sign(
       { sub: userId },
       {
         secret: refreshSecret,
-        expiresIn: refreshExpiresIn as any,
+        expiresIn: refreshExpiresIn as unknown as number,
       },
     );
 
@@ -96,7 +117,7 @@ export class AuthService {
     }
 
     if (dto.role === Role.ADMIN) {
-      throw new BadRequestException('Public registration as ADMIN is not allowed');
+      throw new BadRequestException('Public registration as ADMIN is strictly forbidden');
     }
 
     if (dto.email) {
@@ -173,6 +194,10 @@ export class AuthService {
       });
     });
 
+    if (!user) {
+      throw new BadRequestException('Failed to create user account');
+    }
+
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
       user.email,
@@ -228,16 +253,13 @@ export class AuthService {
     };
   }
 
-  async refreshTokens(dto: RefreshTokenDto) {
-    const refreshSecret = this.configService.get<string>(
-      'JWT_REFRESH_SECRET',
-      'change_this_refresh_secret',
-    );
+  async refreshTokens(dto: RefreshTokenDto, ipAddress?: string, userAgent?: string) {
+    const { refreshSecret } = this.getSecrets();
 
-    let payload: any;
+    let payload: { sub: string };
     try {
       payload = this.jwtService.verify(dto.refreshToken, { secret: refreshSecret });
-    } catch (e) {
+    } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
@@ -259,9 +281,26 @@ export class AuthService {
       throw new UnauthorizedException('User account is inactive or missing');
     }
 
-    const { accessToken } = this.generateTokens(user.id, user.email, user.role);
+    // Revoke old session (Rotation)
+    await this.prisma.refreshSession.update({
+      where: { id: session.id },
+      data: { revokedAt: new Date() },
+    });
 
-    return { accessToken };
+    // Issue new pair
+    const { accessToken, refreshToken: newRefreshToken } = this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+    );
+
+    // Create new refresh session
+    await this.createRefreshSession(user.id, newRefreshToken, ipAddress, userAgent);
+
+    return {
+      accessToken,
+      refreshToken: newRefreshToken,
+    };
   }
 
   async logout(refreshToken: string) {

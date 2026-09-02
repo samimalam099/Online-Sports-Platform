@@ -9,7 +9,7 @@ import { CreateMatchDto } from './dto/create-match.dto';
 import { UpdateMatchDto } from './dto/update-match.dto';
 import { SelectPlayerDto } from './dto/select-player.dto';
 import { AssignCaptainDto } from './dto/assign-captain.dto';
-import { Role } from '@prisma/client';
+import { Role, Prisma } from '@prisma/client';
 
 @Injectable()
 export class MatchesService {
@@ -38,7 +38,7 @@ export class MatchesService {
         registrationStart: dto.registrationStart ? new Date(dto.registrationStart) : null,
         registrationEnd: dto.registrationEnd ? new Date(dto.registrationEnd) : null,
         maxPlayers: dto.maxPlayers || 22,
-        status: dto.status || 'REGISTRATION_OPEN',
+        status: (dto.status as any) || 'REGISTRATION_OPEN',
       },
       include: {
         sport: true,
@@ -58,10 +58,10 @@ export class MatchesService {
   ) {
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.MatchWhereInput = {};
     if (sportId) where.sportId = sportId;
     if (city) where.city = { contains: city };
-    if (status) where.status = status;
+    if (status) where.status = status as any;
     if (matchType) where.matchType = matchType;
     if (search) {
       where.OR = [
@@ -133,10 +133,13 @@ export class MatchesService {
       throw new ForbiddenException('You do not have permission to manage this match');
     }
 
+    const { sportId, status, ...restDto } = dto;
+
     return this.prisma.match.update({
       where: { id },
       data: {
-        ...dto,
+        ...restDto,
+        ...(status ? { status: status as any } : {}),
         scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : match.scheduledAt,
         registrationStart: dto.registrationStart ? new Date(dto.registrationStart) : match.registrationStart,
         registrationEnd: dto.registrationEnd ? new Date(dto.registrationEnd) : match.registrationEnd,
@@ -148,7 +151,7 @@ export class MatchesService {
   async registerPlayer(matchId: string, userId: string) {
     const match = await this.findOne(matchId);
 
-    if (match.status !== 'REGISTRATION_OPEN') {
+    if ((match.status as string) !== 'REGISTRATION_OPEN') {
       throw new BadRequestException('Match is not currently open for registration');
     }
 
@@ -169,11 +172,11 @@ export class MatchesService {
       },
     });
 
-    if (existingReg && existingReg.status !== 'CANCELLED') {
+    if (existingReg && (existingReg.status as string) !== 'CANCELLED') {
       throw new BadRequestException('Player has already registered for this match');
     }
 
-    if (existingReg && existingReg.status === 'CANCELLED') {
+    if (existingReg && (existingReg.status as string) === 'CANCELLED') {
       return this.prisma.matchRegistration.update({
         where: { id: existingReg.id },
         data: { status: 'PENDING', registeredAt: new Date() },
@@ -255,7 +258,7 @@ export class MatchesService {
 
     return this.prisma.matchRegistration.update({
       where: { id: registrationId },
-      data: { status },
+      data: { status: status as any },
     });
   }
 
@@ -359,7 +362,7 @@ export class MatchesService {
       throw new BadRequestException('Player must register for the match before being selected.');
     }
 
-    if (registration.status !== 'APPROVED') {
+    if ((registration.status as string) !== 'APPROVED') {
       throw new BadRequestException('Player must have an APPROVED registration before being selected.');
     }
 
@@ -373,7 +376,7 @@ export class MatchesService {
       },
     });
 
-    if (!teamMember || teamMember.status !== 'ACTIVE') {
+    if (!teamMember || (teamMember.status as string) !== 'ACTIVE') {
       throw new BadRequestException('Player is not an active member of the specified team.');
     }
 
@@ -387,14 +390,14 @@ export class MatchesService {
         },
       },
       update: {
-        selectionStatus: dto.selectionStatus || 'SELECTED',
+        selectionStatus: (dto.selectionStatus as any) || 'SELECTED',
       },
       create: {
         matchId,
         teamId: dto.teamId,
         playerId: playerProfile.id,
         role: 'PLAYER',
-        selectionStatus: dto.selectionStatus || 'SELECTED',
+        selectionStatus: (dto.selectionStatus as any) || 'SELECTED',
       },
       include: {
         player: { include: { user: { select: { name: true } } } },
@@ -439,7 +442,7 @@ export class MatchesService {
       },
     });
 
-    if (!matchPlayer || matchPlayer.selectionStatus !== 'SELECTED') {
+    if (!matchPlayer || (matchPlayer.selectionStatus as string) !== 'SELECTED') {
       throw new BadRequestException(
         `Player must be selected in the active match lineup before being assigned as ${dto.role}.`,
       );
@@ -452,7 +455,7 @@ export class MatchesService {
         where: {
           matchId,
           teamId,
-          role: dto.role,
+          role: dto.role as any,
         },
         data: { role: 'PLAYER' },
       });
@@ -460,7 +463,7 @@ export class MatchesService {
       // Promote target player
       return tx.matchPlayer.update({
         where: { id: matchPlayer.id },
-        data: { role: dto.role },
+        data: { role: dto.role as any },
         include: {
           player: { include: { user: { select: { name: true } } } },
           team: true,
