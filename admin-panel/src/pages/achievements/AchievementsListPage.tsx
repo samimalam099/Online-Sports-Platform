@@ -32,8 +32,8 @@ export const AchievementsListPage: React.FC = () => {
         achievementsService.getAchievements(),
         sportsService.getSports(),
       ]);
-      setAchievements(achData);
-      setSports(sportsData);
+      setAchievements(Array.isArray(achData) ? achData : []);
+      setSports(Array.isArray(sportsData) ? sportsData : []);
     } catch (err) {
       console.error(err);
     } finally {

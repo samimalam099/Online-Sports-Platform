@@ -23,8 +23,8 @@ export const AcademiesListPage: React.FC = () => {
         page: meta.page,
         limit: meta.limit,
       });
-      setAcademies(res.data);
-      setMeta(res.meta);
+      setAcademies(Array.isArray(res.data) ? res.data : []);
+      setMeta(res.meta || { page: 1, limit: 20, total: 0, totalPages: 1 });
     } catch (err) {
       console.error(err);
     } finally {

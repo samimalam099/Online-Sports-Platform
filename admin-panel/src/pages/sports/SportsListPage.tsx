@@ -33,8 +33,8 @@ export const SportsListPage: React.FC = () => {
         sportsService.getSports(),
         sportsService.getGameRules(),
       ]);
-      setSports(sportsData);
-      setRules(rulesData);
+      setSports(Array.isArray(sportsData) ? sportsData : []);
+      setRules(Array.isArray(rulesData) ? rulesData : []);
     } catch (err) {
       console.error(err);
     } finally {

@@ -35,8 +35,8 @@ export const UsersListPage: React.FC = () => {
         page: meta.page,
         limit: meta.limit,
       });
-      setUsers(res.data);
-      setMeta(res.meta);
+      setUsers(Array.isArray(res.data) ? res.data : []);
+      setMeta(res.meta || { page: 1, limit: 20, total: 0, totalPages: 1 });
     } catch (err) {
       console.error('Failed to fetch users:', err);
     } finally {

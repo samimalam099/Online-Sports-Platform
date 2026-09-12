@@ -11,11 +11,15 @@ export const matchesApi = {
     limit?: number;
   }) {
     const res = await api.get('/matches', { params });
-    return res.data;
+    const payload = res.data.data || res.data;
+    return {
+      data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
+      meta: payload?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 },
+    };
   },
 
   async getMatchById(id: string) {
     const res = await api.get(`/matches/${id}`);
-    return res.data.data;
+    return res.data.data?.data || res.data.data || res.data;
   },
 };

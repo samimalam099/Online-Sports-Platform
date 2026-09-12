@@ -4,27 +4,33 @@ import { Sport } from '../types/sport';
 export const sportsApi = {
   async getSports() {
     const res = await api.get('/sports');
-    return res.data.data;
+    const payload = res.data.data || res.data;
+    return Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
   },
 
   async getSportById(id: string) {
     const res = await api.get(`/sports/${id}`);
-    return res.data.data;
+    return res.data.data?.data || res.data.data || res.data;
   },
 
   async createSport(data: Partial<Sport>) {
     const res = await api.post('/sports', data);
-    return res.data.data;
+    return res.data.data?.data || res.data.data || res.data;
   },
 
   async getGameRules(sportId?: string) {
-    const params = sportId ? { sportId } : {};
-    const res = await api.get('/game-rules', { params });
-    return res.data.data;
+    if (!sportId) return [];
+    try {
+      const res = await api.get(`/sports/${sportId}/rules`);
+      const payload = res.data.data || res.data;
+      return Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
+    } catch {
+      return [];
+    }
   },
 
   async createGameRule(data: { sportId: string; title: string; description: string; ruleType: string }) {
-    const res = await api.post('/game-rules', data);
-    return res.data.data;
+    const res = await api.post(`/sports/${data.sportId}/rules`, data);
+    return res.data.data?.data || res.data.data || res.data;
   },
 };

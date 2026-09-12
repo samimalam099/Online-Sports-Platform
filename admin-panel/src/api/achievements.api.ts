@@ -4,7 +4,8 @@ export const achievementsApi = {
   async getAchievements(sportId?: string) {
     const params = sportId ? { sportId } : {};
     const res = await api.get('/achievements', { params });
-    return res.data.data;
+    const payload = res.data.data || res.data;
+    return Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
   },
 
   async createAchievement(data: {
@@ -16,6 +17,6 @@ export const achievementsApi = {
     icon?: string;
   }) {
     const res = await api.post('/achievements', data);
-    return res.data.data;
+    return res.data.data?.data || res.data.data || res.data;
   },
 };
