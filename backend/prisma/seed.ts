@@ -1,10 +1,35 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Role } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log('Seeding Playxera database...');
 
+  // 1. Seed Default Admin User
+  const passwordHash = await bcrypt.hash('Admin@123456', 10);
+  const adminUser = await prisma.user.upsert({
+    where: { email: 'admin@playxera.com' },
+    update: {
+      passwordHash,
+      role: Role.ADMIN,
+      isActive: true,
+      isVerified: true,
+    },
+    create: {
+      name: 'System Admin',
+      email: 'admin@playxera.com',
+      mobile: '9999999999',
+      passwordHash,
+      role: Role.ADMIN,
+      isActive: true,
+      isVerified: true,
+    },
+  });
+
+  console.log(`Default Admin created: ${adminUser.email}`);
+
+  // 2. Seed Sports Data
   const sportsData = [
     {
       name: 'Cricket',
@@ -79,7 +104,7 @@ async function main() {
 
   console.log(`Seeded ${sportsData.length} sports successfully.`);
 
-  // Seed sample game rules
+  // 3. Seed Sample Game Rules
   const cricketId = sportsMap.get('cricket');
   if (cricketId) {
     const cricketRules = [
@@ -110,37 +135,7 @@ async function main() {
     }
   }
 
-  const footballId = sportsMap.get('football');
-  if (footballId) {
-    const footballRules = [
-      {
-        title: 'Offside Rule',
-        description: 'A player is in an offside position if they are nearer to their opponents goal line than both the ball and the second-last opponent when the ball is passed.',
-        ruleType: 'FOUL_PENALTY',
-      },
-      {
-        title: 'Substitution Limit',
-        description: 'Each team is allowed up to 5 substitutions during regulation time.',
-        ruleType: 'FORMAT',
-      },
-    ];
-
-    for (const rule of footballRules) {
-      const existing = await prisma.gameRule.findFirst({
-        where: { sportId: footballId, title: rule.title },
-      });
-      if (!existing) {
-        await prisma.gameRule.create({
-          data: {
-            sportId: footballId,
-            ...rule,
-          },
-        });
-      }
-    }
-  }
-
-  // Seed sample achievements
+  // 4. Seed Sample Achievements
   const sampleAchievements = [
     {
       sportId: cricketId,
@@ -159,28 +154,12 @@ async function main() {
       icon: 'achievement-wicket',
     },
     {
-      sportId: footballId,
-      name: 'Hat-Trick Hero',
-      description: 'Score 3 goals in a single football match.',
-      criteriaType: 'GOALS',
-      criteriaValue: 3,
-      icon: 'achievement-hattrick',
-    },
-    {
-      sportId: null, // Global achievement
+      sportId: null,
       name: 'First Victory',
       description: 'Win your first match in Playxera.',
       criteriaType: 'MATCH_WIN',
       criteriaValue: 1,
       icon: 'achievement-win',
-    },
-    {
-      sportId: null,
-      name: 'Consistent Player',
-      description: 'Play 10 matches on the platform.',
-      criteriaType: 'MATCHES_PLAYED',
-      criteriaValue: 10,
-      icon: 'achievement-streak',
     },
   ];
 
@@ -195,7 +174,6 @@ async function main() {
     }
   }
 
-  console.log('Seeded game rules and achievements successfully.');
   console.log('Seeding completed.');
 }
 
