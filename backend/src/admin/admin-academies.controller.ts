@@ -26,9 +26,9 @@ export class AdminAcademiesController {
   @Patch(':id/verify')
   async updateVerification(
     @Param('id') id: string,
-    @Body('status') status: VerificationStatus,
+    @Body('status') status: 'APPROVED' | 'VERIFIED' | 'REJECTED',
   ) {
-    const academy = await this.academiesService.updateVerificationStatus(id, status as any);
+    const academy = await this.academiesService.updateVerificationStatus(id, status);
     return { data: academy };
   }
 }

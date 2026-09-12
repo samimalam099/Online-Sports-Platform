@@ -26,9 +26,9 @@ export class AdminCoachesController {
   @Patch(':id/verify')
   async updateVerification(
     @Param('id') id: string,
-    @Body('status') status: VerificationStatus,
+    @Body('status') status: 'APPROVED' | 'VERIFIED' | 'REJECTED',
   ) {
-    const coach = await this.coachesService.updateVerificationStatus(id, status as any);
+    const coach = await this.coachesService.updateVerificationStatus(id, status);
     return { data: coach };
   }
 }
