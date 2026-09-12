@@ -3,7 +3,7 @@ import { api } from './axios';
 export const achievementsApi = {
   async getAchievements(sportId?: string) {
     const params = sportId ? { sportId } : {};
-    const res = await api.get('/achievements', { params });
+    const res = await api.get('/admin/achievements', { params });
     const payload = res.data.data || res.data;
     return Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
   },
@@ -16,7 +16,7 @@ export const achievementsApi = {
     criteriaValue: number;
     icon?: string;
   }) {
-    const res = await api.post('/achievements', data);
+    const res = await api.post('/admin/achievements', data);
     return res.data.data?.data || res.data.data || res.data;
   },
 };

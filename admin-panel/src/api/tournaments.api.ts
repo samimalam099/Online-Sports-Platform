@@ -10,7 +10,7 @@ export const tournamentsApi = {
     page?: number;
     limit?: number;
   }) {
-    const res = await api.get('/tournaments', { params });
+    const res = await api.get('/admin/tournaments', { params });
     const payload = res.data.data || res.data;
     return {
       data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
@@ -19,7 +19,7 @@ export const tournamentsApi = {
   },
 
   async getTournamentById(id: string) {
-    const res = await api.get(`/tournaments/${id}`);
+    const res = await api.get(`/admin/tournaments/${id}`);
     return res.data.data?.data || res.data.data || res.data;
   },
 };

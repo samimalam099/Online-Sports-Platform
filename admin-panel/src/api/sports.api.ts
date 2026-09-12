@@ -3,18 +3,18 @@ import { Sport } from '../types/sport';
 
 export const sportsApi = {
   async getSports() {
-    const res = await api.get('/sports');
+    const res = await api.get('/admin/sports');
     const payload = res.data.data || res.data;
     return Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
   },
 
   async getSportById(id: string) {
-    const res = await api.get(`/sports/${id}`);
+    const res = await api.get(`/admin/sports/${id}`);
     return res.data.data?.data || res.data.data || res.data;
   },
 
   async createSport(data: Partial<Sport>) {
-    const res = await api.post('/sports', data);
+    const res = await api.post('/admin/sports', data);
     return res.data.data?.data || res.data.data || res.data;
   },
 

@@ -10,7 +10,7 @@ export const matchesApi = {
     page?: number;
     limit?: number;
   }) {
-    const res = await api.get('/matches', { params });
+    const res = await api.get('/admin/matches', { params });
     const payload = res.data.data || res.data;
     return {
       data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
@@ -19,7 +19,7 @@ export const matchesApi = {
   },
 
   async getMatchById(id: string) {
-    const res = await api.get(`/matches/${id}`);
+    const res = await api.get(`/admin/matches/${id}`);
     return res.data.data?.data || res.data.data || res.data;
   },
 };

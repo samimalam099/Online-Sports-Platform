@@ -9,7 +9,7 @@ export const academiesApi = {
     page?: number;
     limit?: number;
   }) {
-    const res = await api.get('/academies', { params });
+    const res = await api.get('/admin/academies', { params });
     const payload = res.data.data || res.data;
     return {
       data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
@@ -18,12 +18,12 @@ export const academiesApi = {
   },
 
   async getAcademyById(id: string) {
-    const res = await api.get(`/academies/${id}`);
+    const res = await api.get(`/admin/academies/${id}`);
     return res.data.data?.data || res.data.data || res.data;
   },
 
   async updateVerification(id: string, status: 'APPROVED' | 'REJECTED') {
-    const res = await api.patch(`/academies/${id}/verify`, { status });
+    const res = await api.patch(`/admin/academies/${id}/verify`, { status });
     return res.data.data?.data || res.data.data || res.data;
   },
 };

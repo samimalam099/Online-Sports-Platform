@@ -9,7 +9,7 @@ export const coachesApi = {
     page?: number;
     limit?: number;
   }) {
-    const res = await api.get('/coaches', { params });
+    const res = await api.get('/admin/coaches', { params });
     const payload = res.data.data || res.data;
     return {
       data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
@@ -18,12 +18,12 @@ export const coachesApi = {
   },
 
   async getCoachById(id: string) {
-    const res = await api.get(`/coaches/${id}`);
+    const res = await api.get(`/admin/coaches/${id}`);
     return res.data.data?.data || res.data.data || res.data;
   },
 
   async updateVerification(id: string, status: 'APPROVED' | 'REJECTED') {
-    const res = await api.patch(`/coaches/${id}/verify`, { status });
+    const res = await api.patch(`/admin/coaches/${id}/verify`, { status });
     return res.data.data?.data || res.data.data || res.data;
   },
 };
