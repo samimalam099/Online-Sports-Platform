@@ -35,8 +35,9 @@ api.interceptors.response.use(
             refreshToken,
           });
 
-          const newAccessToken = res.data.data.accessToken;
-          const newRefreshToken = res.data.data.refreshToken;
+          const refreshPayload = res.data.data?.data || res.data.data;
+          const newAccessToken = refreshPayload?.accessToken || res.data.data?.accessToken;
+          const newRefreshToken = refreshPayload?.refreshToken || res.data.data?.refreshToken;
 
           localStorage.setItem('accessToken', newAccessToken);
           localStorage.setItem('refreshToken', newRefreshToken);

@@ -23,9 +23,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (storedToken) {
         try {
           const res = await api.get('/auth/me');
-          const fetchedUser = res.data.data;
+          const fetchedUser = res.data.data?.data || res.data.data;
           
-          if (fetchedUser.role !== 'ADMIN') {
+          if (!fetchedUser || fetchedUser.role !== 'ADMIN') {
             throw new Error('Access denied. Administrator privileges required.');
           }
           
@@ -48,9 +48,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const res = await api.post('/auth/login', { identifier, password });
-      const { user: loggedUser, accessToken, refreshToken } = res.data.data;
+      const payload = res.data.data?.data || res.data.data;
+      const { user: loggedUser, accessToken, refreshToken } = payload || {};
 
-      if (loggedUser.role !== 'ADMIN') {
+      if (!loggedUser || loggedUser.role !== 'ADMIN') {
         throw new Error('Access Denied: Account does not have ADMIN privileges.');
       }
 
