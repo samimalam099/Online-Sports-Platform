@@ -238,7 +238,161 @@ async function main() {
     }
   }
 
-  console.log('Seeding completed.');
+  // 7. Seed Additional Roles (Organizer, Coach, Player)
+  const organizerUser = await prisma.user.upsert({
+    where: { email: 'organizer@playxera.com' },
+    update: { isActive: true, isVerified: true },
+    create: {
+      name: 'Pro Event Organizer',
+      email: 'organizer@playxera.com',
+      mobile: '9876543210',
+      passwordHash,
+      role: Role.ORGANIZER,
+      isActive: true,
+      isVerified: true,
+      organizerProfile: {
+        create: {
+          organizationName: 'Playxera Arena League Ltd',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          country: 'India',
+          description: 'Official sports event organizer in Mumbai.',
+          verificationStatus: 'VERIFIED',
+        },
+      },
+    },
+  });
+
+  const coachUser = await prisma.user.upsert({
+    where: { email: 'coach.rahul@playxera.com' },
+    update: { isActive: true, isVerified: true },
+    create: {
+      name: 'Rahul Sharma',
+      email: 'coach.rahul@playxera.com',
+      mobile: '9876543211',
+      passwordHash,
+      role: Role.COACH,
+      isActive: true,
+      isVerified: true,
+      coachProfile: {
+        create: {
+          specialization: 'Cricket & Batting Technique',
+          experienceYears: 8,
+          qualification: 'BCCI Level 2 Certified Coach',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          country: 'India',
+          bio: 'Ex-first class cricketer specializing in junior and senior elite batting.',
+          ratingAverage: 4.9,
+          totalReviews: 42,
+          isAvailable: true,
+          verificationStatus: 'VERIFIED',
+        },
+      },
+    },
+  });
+
+  const playerUser = await prisma.user.upsert({
+    where: { email: 'player.virat@playxera.com' },
+    update: { isActive: true, isVerified: true },
+    create: {
+      name: 'Virat Player',
+      email: 'player.virat@playxera.com',
+      mobile: '9876543212',
+      passwordHash,
+      role: Role.PLAYER,
+      isActive: true,
+      isVerified: true,
+      playerProfile: {
+        create: {
+          gender: 'Male',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          country: 'India',
+          preferredSport: 'Cricket',
+          experience: 'Advanced',
+          bio: 'Top order batsman and athletic fielder.',
+        },
+      },
+    },
+  });
+
+  // 8. Seed Academy Data
+  const existingAcademy = await prisma.academy.findFirst({ where: { slug: 'royal-sports-academy' } });
+  if (!existingAcademy) {
+    await prisma.academy.create({
+      data: {
+        ownerId: organizerUser.id,
+        academyName: 'Royal Sports Academy',
+        slug: 'royal-sports-academy',
+        description: 'State of the art multisport training facility with floodlights and turf courts.',
+        phone: '02228990011',
+        email: 'info@royalsports.com',
+        address: 'Bandra West Sports Complex',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        verificationStatus: 'VERIFIED',
+        isActive: true,
+      },
+    });
+  }
+
+  // 9. Seed Match & Tournament Data
+  const existingMatch = await prisma.match.findFirst({ where: { title: 'Mumbai T20 Super Clash' } });
+  if (!existingMatch && cricketId) {
+    await prisma.match.create({
+      data: {
+        sportId: cricketId,
+        organizerId: organizerUser.id,
+        title: 'Mumbai T20 Super Clash',
+        description: 'Weekend high stakes T20 tournament match.',
+        matchType: 'TOURNAMENT',
+        venue: 'Wankhede Turf Ground',
+        city: 'Mumbai',
+        scheduledAt: new Date(Date.now() + 86400000 * 3),
+        maxPlayers: 22,
+        status: 'UPCOMING',
+      },
+    });
+  }
+
+  const existingTournament = await prisma.tournament.findFirst({ where: { slug: 'playxera-premier-cup-2026' } });
+  if (!existingTournament && cricketId) {
+    await prisma.tournament.create({
+      data: {
+        name: 'Playxera Premier Cup 2026',
+        slug: 'playxera-premier-cup-2026',
+        description: 'Annual corporate and open cricket championship.',
+        sportId: cricketId,
+        organizerId: organizerUser.id,
+        city: 'Mumbai',
+        location: 'Mumbai Sports Hub',
+        startDate: new Date(Date.now() + 86400000 * 7),
+        endDate: new Date(Date.now() + 86400000 * 14),
+        maxTeams: 16,
+        entryFee: 5000,
+        format: 'KNOCKOUT',
+        status: 'REGISTRATION_OPEN',
+      },
+    });
+  }
+
+  // 10. Seed Sample Audit Logs
+  const existingAudit = await prisma.auditLog.findFirst({ where: { action: 'SYSTEM_INITIALIZED' } });
+  if (!existingAudit) {
+    await prisma.auditLog.create({
+      data: {
+        adminId: adminUser.id,
+        action: 'SYSTEM_INITIALIZED',
+        resourceType: 'SYSTEM',
+        metadata: { info: 'Playxera Admin Platform Database Initialized' },
+        status: 'SUCCESS',
+      },
+    });
+  }
+
+  console.log('Comprehensive database seeding completed successfully.');
 }
 
 main()
