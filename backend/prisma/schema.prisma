@@ -124,6 +124,7 @@ model User {
   organizedMatches Match[]
   tournaments      Tournament[]
   academies        Academy[]
+  auditLogs        AuditLog[]
 
   @@index([email])
   @@index([mobile])
@@ -699,3 +700,21 @@ model CoachAvailability {
   @@index([coachId])
   @@map("coach_availability")
 }
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  adminId      String
+  admin        User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json?
+  status       String   @default("SUCCESS")
+  createdAt    DateTime @default(now())
+
+  @@index([adminId])
+  @@index([resourceType])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+

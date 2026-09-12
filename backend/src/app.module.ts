@@ -13,6 +13,7 @@ import { MatchesModule } from './matches/matches.module';
 import { TournamentsModule } from './tournaments/tournaments.module';
 import { AcademiesModule } from './academies/academies.module';
 import { CoachesModule } from './coaches/coaches.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { CoachesModule } from './coaches/coaches.module';
     TournamentsModule,
     AcademiesModule,
     CoachesModule,
+    AdminModule,
   ],
 })
 export class AppModule {}
