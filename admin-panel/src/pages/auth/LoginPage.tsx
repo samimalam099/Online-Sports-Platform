@@ -28,7 +28,10 @@ export const LoginPage: React.FC = () => {
       await login(identifier, password);
       navigate('/');
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Login failed. Please check credentials.';
+      let msg = err.response?.data?.message || err.message || 'Login failed. Please check credentials.';
+      if (msg === 'Network Error' || err.code === 'ERR_NETWORK') {
+        msg = 'Backend connection failed. Please ensure NestJS backend (http://localhost:3000) and MySQL server are active.';
+      }
       setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
     } finally {
       setLoading(false);
