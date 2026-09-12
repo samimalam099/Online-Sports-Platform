@@ -34,8 +34,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       // Handle known Prisma DB errors gracefully
       if (exception.code === 'P2002') {
         status = HttpStatus.CONFLICT;
-        const target = (exception.meta?.target as string[]) || [];
-        message = `Resource unique constraint conflict on field(s): ${target.join(', ')}`;
+        const target = exception.meta?.target;
+        const targetStr = Array.isArray(target)
+          ? target.join(', ')
+          : typeof target === 'string'
+          ? target
+          : 'unique constraint';
+        message = `Resource unique constraint conflict on field(s): ${targetStr}`;
       } else if (exception.code === 'P2025') {
         status = HttpStatus.NOT_FOUND;
         message = 'Requested database record not found';
