@@ -174,6 +174,70 @@ async function main() {
     }
   }
 
+  // 5. Seed Sample Bookings
+  const sampleBookings = [
+    {
+      userId: adminUser.id,
+      bookingType: 'GROUND' as const,
+      title: 'Turf Cricket Ground Slot #1',
+      venueName: 'Playxera Arena Turf A',
+      city: 'Mumbai',
+      bookingDate: new Date(),
+      startTime: '06:00 PM',
+      endTime: '08:00 PM',
+      amount: 1500,
+      status: 'CONFIRMED' as const,
+    },
+    {
+      userId: adminUser.id,
+      bookingType: 'ACADEMY_SESSION' as const,
+      title: 'Pro Cricket Coaching Session',
+      venueName: 'National Cricket Academy',
+      city: 'Delhi',
+      bookingDate: new Date(),
+      startTime: '07:00 AM',
+      endTime: '09:00 AM',
+      amount: 2500,
+      status: 'CONFIRMED' as const,
+    },
+  ];
+
+  for (const b of sampleBookings) {
+    const existing = await prisma.booking.findFirst({ where: { title: b.title } });
+    if (!existing) {
+      await prisma.booking.create({ data: b });
+    }
+  }
+
+  // 6. Seed Sample Marketplace Products
+  const sampleProducts = [
+    {
+      name: 'Kookaburra Willow Cricket Bat',
+      category: 'Cricket',
+      price: 4999,
+      stock: 15,
+      imageUrl: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=500',
+      description: 'Grade 1 English Willow cricket bat with premium rubber grip.',
+      status: 'ACTIVE' as const,
+    },
+    {
+      name: 'Wilson Pro Tennis Racket',
+      category: 'Tennis',
+      price: 8999,
+      stock: 8,
+      imageUrl: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=500',
+      description: 'Professional graphite tennis racquet engineered for precision spin.',
+      status: 'ACTIVE' as const,
+    },
+  ];
+
+  for (const p of sampleProducts) {
+    const existing = await prisma.product.findFirst({ where: { name: p.name } });
+    if (!existing) {
+      await prisma.product.create({ data: p });
+    }
+  }
+
   console.log('Seeding completed.');
 }
 

@@ -125,6 +125,8 @@ model User {
   tournaments      Tournament[]
   academies        Academy[]
   auditLogs        AuditLog[]
+  bookings         Booking[]
+  orders           Order[]
 
   @@index([email])
   @@index([mobile])
@@ -717,4 +719,103 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum BookingType {
+  GROUND
+  ACADEMY_SESSION
+  MEMBERSHIP
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingType BookingType   @default(GROUND)
+  title       String
+  venueName   String?
+  city        String?
+  bookingDate DateTime
+  startTime   String
+  endTime     String
+  amount      Float         @default(0.0)
+  status      BookingStatus @default(CONFIRMED)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([bookingType])
+  @@index([status])
+  @@map("bookings")
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  OUT_OF_STOCK
+}
+
+model Product {
+  id          String        @id @default(uuid())
+  name        String
+  category    String
+  price       Float
+  stock       Int           @default(0)
+  imageUrl    String?
+  description String?       @db.Text
+  status      ProductStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  items       OrderItem[]
+
+  @@index([category])
+  @@index([status])
+  @@map("products")
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalAmount Float
+  status      OrderStatus @default(PENDING)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  items       OrderItem[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  price     Float
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
 

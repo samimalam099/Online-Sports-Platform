@@ -1,0 +1,42 @@
+import { api } from './axios';
+
+export const marketplaceApi = {
+  async getProducts(params?: {
+    category?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const res = await api.get('/admin/marketplace/products', { params });
+    const payload = res.data.data || res.data;
+    return {
+      data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
+      meta: payload?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 },
+    };
+  },
+
+  async createProduct(data: {
+    name: string;
+    category: string;
+    price: number;
+    stock: number;
+    imageUrl?: string;
+    description?: string;
+  }) {
+    const res = await api.post('/admin/marketplace/products', data);
+    return res.data.data?.data || res.data.data || res.data;
+  },
+
+  async getOrders(params?: {
+    status?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const res = await api.get('/admin/marketplace/orders', { params });
+    const payload = res.data.data || res.data;
+    return {
+      data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
+      meta: payload?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 },
+    };
+  },
+};

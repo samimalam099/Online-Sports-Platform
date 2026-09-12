@@ -7,6 +7,8 @@ import { AdminUsersService } from './admin-users.service';
 import { AdminAuditController } from './admin-audit.controller';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminNotificationsController } from './admin-notifications.controller';
+import { AdminBookingsController } from './admin-bookings.controller';
+import { AdminMarketplaceController } from './admin-marketplace.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -15,6 +17,8 @@ import { AdminNotificationsController } from './admin-notifications.controller';
     AdminUsersController,
     AdminAuditController,
     AdminNotificationsController,
+    AdminBookingsController,
+    AdminMarketplaceController,
   ],
   providers: [
     AdminDashboardService,
