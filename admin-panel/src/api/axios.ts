@@ -23,11 +23,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config || {};
-    const url = originalRequest.url || '';
-    const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/admin-register') || url.includes('/auth/google');
+    const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+    if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem('refreshToken');
 
@@ -44,24 +42,18 @@ api.interceptors.response.use(
           localStorage.setItem('accessToken', newAccessToken);
           localStorage.setItem('refreshToken', newRefreshToken);
 
-          if (originalRequest.headers) {
-            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          }
+          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           return api(originalRequest);
         } catch (refreshErr) {
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
-          if (window.location.pathname !== '/login') {
-            window.location.href = '/login?expired=1';
-          }
+          window.location.href = '/login?expired=1';
           return Promise.reject(refreshErr);
         }
       } else {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
+        window.location.href = '/login';
       }
     }
 

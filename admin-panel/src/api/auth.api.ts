@@ -1,18 +1,26 @@
 import { api } from './axios';
 
+export interface RegisterPayload {
+  name: string;
+  email?: string;
+  mobile?: string;
+  password: string;
+  role: 'PLAYER' | 'ORGANIZER' | 'COACH';
+  organizationName?: string;
+  specialization?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+}
+
 export const authApi = {
   async login(identifier: string, password: string) {
     const res = await api.post('/auth/login', { identifier, password });
     return res.data;
   },
 
-  async register(name: string, email: string, password: string) {
-    const res = await api.post('/auth/admin-register', { name, email, password });
-    return res.data;
-  },
-
-  async googleLogin(googleData: { email?: string; name?: string; idToken?: string }) {
-    const res = await api.post('/auth/google', googleData);
+  async register(payload: RegisterPayload) {
+    const res = await api.post('/auth/register', payload);
     return res.data;
   },
 
@@ -27,3 +35,4 @@ export const authApi = {
     return res.data;
   },
 };
+
