@@ -22,11 +22,18 @@ class EnvConfig {
   static EnvConfig get instance => _instance;
 
   static void initialize({required AppEnvironment environment}) {
+    const String envApiBaseUrl = String.fromEnvironment(
+      'API_BASE_URL',
+      defaultValue: '',
+    );
+
     switch (environment) {
       case AppEnvironment.dev:
-        _instance = const EnvConfig._(
+        _instance = EnvConfig._(
           environment: AppEnvironment.dev,
-          apiBaseUrl: 'https://dev-api.sportsplatform.com/api/v1',
+          apiBaseUrl: envApiBaseUrl.isNotEmpty
+              ? envApiBaseUrl
+              : 'http://10.0.2.2:3000/api/v1',
           googleMapsApiKey: 'DEV_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: 'sports-platform-dev',
           connectTimeoutMs: 15000,
@@ -34,9 +41,11 @@ class EnvConfig {
         );
         break;
       case AppEnvironment.staging:
-        _instance = const EnvConfig._(
+        _instance = EnvConfig._(
           environment: AppEnvironment.staging,
-          apiBaseUrl: 'https://staging-api.sportsplatform.com/api/v1',
+          apiBaseUrl: envApiBaseUrl.isNotEmpty
+              ? envApiBaseUrl
+              : 'https://staging-api.sportsplatform.com/api/v1',
           googleMapsApiKey: 'STAGING_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: 'sports-platform-staging',
           connectTimeoutMs: 15000,
@@ -44,9 +53,11 @@ class EnvConfig {
         );
         break;
       case AppEnvironment.prod:
-        _instance = const EnvConfig._(
+        _instance = EnvConfig._(
           environment: AppEnvironment.prod,
-          apiBaseUrl: 'https://api.sportsplatform.com/api/v1',
+          apiBaseUrl: envApiBaseUrl.isNotEmpty
+              ? envApiBaseUrl
+              : 'https://api.sportsplatform.com/api/v1',
           googleMapsApiKey: 'PROD_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: 'sports-platform-prod',
           connectTimeoutMs: 10000,

@@ -1,4 +1,7 @@
 abstract class ApiEndpoints {
+  // System Health Diagnostics
+  static const String health = '/health';
+
   // Auth
   static const String login = '/auth/login';
   static const String register = '/auth/register';
