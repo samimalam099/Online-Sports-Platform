@@ -4,45 +4,19 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Clearing database tables...');
-
-  // Delete all non-user dummy records in reverse dependency order
-  await prisma.orderItem.deleteMany().catch(() => {});
-  await prisma.order.deleteMany().catch(() => {});
-  await prisma.product.deleteMany().catch(() => {});
-  await prisma.booking.deleteMany().catch(() => {});
-  await prisma.auditLog.deleteMany().catch(() => {});
-  await prisma.playerAchievement.deleteMany().catch(() => {});
-  await prisma.achievement.deleteMany().catch(() => {});
-  await prisma.gameRule.deleteMany().catch(() => {});
-  await prisma.academySession.deleteMany().catch(() => {});
-  await prisma.academyMembership.deleteMany().catch(() => {});
-  await prisma.academyCoach.deleteMany().catch(() => {});
-  await prisma.academySport.deleteMany().catch(() => {});
-  await prisma.academy.deleteMany().catch(() => {});
-  await prisma.tournamentGroupTeam.deleteMany().catch(() => {});
-  await prisma.tournamentGroup.deleteMany().catch(() => {});
-  await prisma.tournamentRegistration.deleteMany().catch(() => {});
-  await prisma.matchRegistration.deleteMany().catch(() => {});
-  await prisma.matchTeam.deleteMany().catch(() => {});
-  await prisma.matchPlayer.deleteMany().catch(() => {});
-  await prisma.match.deleteMany().catch(() => {});
-  await prisma.tournament.deleteMany().catch(() => {});
-  await prisma.teamMember.deleteMany().catch(() => {});
-  await prisma.team.deleteMany().catch(() => {});
-  await prisma.coachAvailability.deleteMany().catch(() => {});
-  await prisma.coachProfile.deleteMany().catch(() => {});
-  await prisma.playerProfile.deleteMany().catch(() => {});
-  await prisma.organizerProfile.deleteMany().catch(() => {});
-  await prisma.sport.deleteMany().catch(() => {});
-  await prisma.user.deleteMany().catch(() => {});
-
-  console.log('All dummy data cleared.');
+  console.log('Seeding Playxera database...');
 
   // 1. Seed Default Admin User
   const passwordHash = await bcrypt.hash('Admin@123456', 10);
-  const adminUser = await prisma.user.create({
-    data: {
+  const adminUser = await prisma.user.upsert({
+    where: { email: 'admin@playxera.com' },
+    update: {
+      passwordHash,
+      role: Role.ADMIN,
+      isActive: true,
+      isVerified: true,
+    },
+    create: {
       name: 'System Admin',
       email: 'admin@playxera.com',
       mobile: '9999999999',
@@ -52,67 +26,81 @@ async function main() {
       isVerified: true,
     },
   });
-  console.log(`Created Admin User: ${adminUser.email}`);
 
-  // 2. Seed Standard Users
-  const userPasswordHash = await bcrypt.hash('User@123456', 10);
-  const standardUsers = [
+  console.log(`Default Admin created: ${adminUser.email}`);
+
+  // 2. Seed Master Sports Data
+  const sportsData = [
     {
-      name: 'Rahul Sharma',
-      email: 'rahul.sharma@playxera.com',
-      mobile: '9876543210',
-      role: Role.PLAYER,
-      isActive: true,
-      isVerified: true,
+      name: 'Cricket',
+      slug: 'cricket',
+      description: 'Bat-and-ball game played between two teams of eleven players.',
+      icon: 'cricket-ball',
     },
     {
-      name: 'Priya Patel',
-      email: 'priya.patel@playxera.com',
-      mobile: '9876543211',
-      role: Role.PLAYER,
-      isActive: true,
-      isVerified: true,
+      name: 'Tennis',
+      slug: 'tennis',
+      description: 'Racket sport played individually against a single opponent or between two teams of two players.',
+      icon: 'tennis-racket',
     },
     {
-      name: 'Amit Kumar',
-      email: 'amit.kumar@playxera.com',
-      mobile: '9876543212',
-      role: Role.ORGANIZER,
-      isActive: true,
-      isVerified: true,
+      name: 'Football',
+      slug: 'football',
+      description: 'Team sport played with a spherical ball between two teams of 11 players.',
+      icon: 'soccer-ball',
     },
     {
-      name: 'Vikram Singh',
-      email: 'vikram.singh@playxera.com',
-      mobile: '9876543213',
-      role: Role.COACH,
-      isActive: true,
-      isVerified: true,
+      name: 'Badminton',
+      slug: 'badminton',
+      description: 'Racket sport played using racquets to hit a shuttlecock across a net.',
+      icon: 'shuttlecock',
+    },
+    {
+      name: 'Basketball',
+      slug: 'basketball',
+      description: 'Team sport in which two teams score points by throwing a ball through a hoop.',
+      icon: 'basketball',
+    },
+    {
+      name: 'Volleyball',
+      slug: 'volleyball',
+      description: 'Team sport in which two teams of six players are separated by a net.',
+      icon: 'volleyball',
+    },
+    {
+      name: 'Table Tennis',
+      slug: 'table-tennis',
+      description: 'Sport in which two or four players hit a lightweight ball back and forth across a table using small rackets.',
+      icon: 'ping-pong',
+    },
+    {
+      name: 'Hockey',
+      slug: 'hockey',
+      description: 'Sport in which two teams play against each other by trying to maneuver a ball or puck into the opponent goal.',
+      icon: 'hockey-stick',
+    },
+    {
+      name: 'Kabaddi',
+      slug: 'kabaddi',
+      description: 'Contact team sport played between two teams of seven players.',
+      icon: 'kabaddi',
     },
   ];
 
-  for (const u of standardUsers) {
-    const createdUser = await prisma.user.create({
-      data: {
-        ...u,
-        passwordHash: userPasswordHash,
+  for (const s of sportsData) {
+    await prisma.sport.upsert({
+      where: { slug: s.slug },
+      update: {
+        name: s.name,
+        description: s.description,
+        icon: s.icon,
       },
+      create: s,
     });
-    console.log(`Created User: ${createdUser.name} (${createdUser.role})`);
   }
 
-  // 3. Initial Audit Log Entry for Clean System Reset
-  await prisma.auditLog.create({
-    data: {
-      adminId: adminUser.id,
-      action: 'SYSTEM_RESET_CLEAN',
-      resourceType: 'SYSTEM',
-      metadata: { info: 'System reset: Removed all dummy records, retaining only core User and Admin accounts.' },
-      status: 'SUCCESS',
-    },
-  });
-
-  console.log('Clean database reset & seed completed successfully. Only User and Admin records remain.');
+  console.log(`Seeded ${sportsData.length} master sports successfully.`);
+  console.log('Clean database seeding completed successfully.');
 }
 
 main()
