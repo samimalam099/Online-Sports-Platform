@@ -1,3 +1,4 @@
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/user_role.dart';
 import '../models/player_profile_model.dart';
@@ -42,9 +43,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'user': userModel,
       };
     } catch (e) {
-      // If network fails or simulated backend check
-      throw UIErrorFailure(
-        message: e is AppException ? e.message : 'Invalid email address or password. Access denied.',
+      if (e is AppException) {
+        rethrow;
+      }
+      throw const UnauthorizedError(
+        message: 'Invalid email address or password. Access denied.',
       );
     }
   }
