@@ -9,6 +9,30 @@ import '../datasources/auth_remote_data_source.dart';
 import '../models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
+  @override
+  Future<Result<UserEntity>> loginWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final res = await _remoteDataSource.loginWithEmail(email: email, password: password);
+      final accessToken = res['accessToken'] as String;
+      final refreshToken = res['refreshToken'] as String;
+      final userModel = res['user'] as UserModel;
+
+      await _localDataSource.saveAccessToken(accessToken);
+      await _localDataSource.saveRefreshToken(refreshToken);
+      await _localDataSource.cacheUser(userModel);
+
+      return Result.success(userModel.toEntity());
+    } on AppException catch (e) {
+      return Result.failure(Failure.fromException(e));
+    } catch (e) {
+      return Result.failure(
+        UIErrorFailure(message: e.toString().contains('Invalid') ? e.toString().replaceAll('Exception: ', '') : 'Invalid email address or password. Access denied.'),
+      );
+    }
+  }
   final AuthRemoteDataSource _remoteDataSource;
   final AuthLocalDataSource _localDataSource;
 

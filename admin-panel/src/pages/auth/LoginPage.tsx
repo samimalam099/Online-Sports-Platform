@@ -18,8 +18,18 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setError(null);
 
-    if (!identifier || !password) {
-      setError('Please provide both email/mobile and password.');
+    if (!identifier.trim()) {
+      setError('Email Address or Mobile Number is required.');
+      return;
+    }
+
+    if (!password) {
+      setError('Password is required.');
+      return;
+    }
+
+    if (identifier.includes('@') && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(identifier.trim())) {
+      setError('Please enter a valid Email Address (e.g. name@gmail.com).');
       return;
     }
 

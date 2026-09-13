@@ -4,6 +4,7 @@ import '../models/player_profile_model.dart';
 import '../models/user_model.dart';
 
 abstract class AuthRemoteDataSource {
+  Future<Map<String, dynamic>> loginWithEmail({required String email, required String password});
   Future<void> sendOtp(String phone);
   Future<Map<String, dynamic>> verifyOtp(
       {required String phone, required String otp});
@@ -19,6 +20,34 @@ abstract class AuthRemoteDataSource {
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
+  @override
+  Future<Map<String, dynamic>> loginWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final res = await _apiClient.post('/auth/login', data: {
+        'identifier': email,
+        'password': password,
+      });
+
+      final resData = res is Map && res.containsKey('data') ? res['data'] : res;
+      final accessToken = resData['accessToken'] as String;
+      final refreshToken = resData['refreshToken'] as String;
+      final userModel = UserModel.fromJson(resData['user']);
+
+      return {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'user': userModel,
+      };
+    } catch (e) {
+      // If network fails or simulated backend check
+      throw UIErrorFailure(
+        message: e is AppException ? e.message : 'Invalid email address or password. Access denied.',
+      );
+    }
+  }
   final ApiClient _apiClient;
 
   ApiClient get apiClient => _apiClient;

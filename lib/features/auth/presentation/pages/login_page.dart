@@ -21,6 +21,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _obscurePassword = true;
   bool _isPhoneMode = false;
 
+  final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -34,17 +36,54 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     if (_isPhoneMode) {
       final phone = _phoneController.text.trim();
-      final success =
-          await ref.read(authNotifierProvider.notifier).sendOtp(phone);
+      final success = await ref.read(authNotifierProvider.notifier).sendOtp(phone);
       if (success && mounted) {
         context.go(AppRoutes.home);
       }
     } else {
-      // Email Login
-      final success =
-          await ref.read(authNotifierProvider.notifier).sendOtp('9876543210');
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      if (email.isEmpty || password.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Both Email Address and Password are required.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+
+      if (!_emailRegex.hasMatch(email)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter a valid Gmail / Email address (e.g. user@gmail.com)'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+
+      final success = await ref.read(authNotifierProvider.notifier).loginWithEmail(
+            email: email,
+            password: password,
+          );
+
       if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Login successful! Welcome back to Playxera.'),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
         context.go(AppRoutes.home);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invalid Email Address or Password. Access Denied.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
       }
     }
   }
@@ -108,35 +147,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Image.asset(
-                        'assets/images/playxera_logo.png',
-                        height: 48,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: brandNavy,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.emoji_events_rounded,
-                                color: Colors.white,
-                                size: 28,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              'PLAYXERA',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.5,
-                                color: isDark ? Colors.white : brandNavy,
-                              ),
-                            ),
-                          ],
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: brandNavy,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.emoji_events_rounded,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'PLAYXERA',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                          color: isDark ? Colors.white : brandNavy,
                         ),
                       ),
                     ],
@@ -160,13 +190,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        color: AppColors.error.withAlpha(25),
+                        color: AppColors.error.withOpacity(0.15),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.error.withAlpha(100)),
+                        border: Border.all(color: AppColors.error),
                       ),
                       child: Text(
                         authState.message,
-                        style: const TextStyle(color: AppColors.error, fontSize: 13),
+                        style: const TextStyle(color: AppColors.error, fontSize: 13, fontWeight: FontWeight.bold),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -177,10 +207,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      validator: (val) =>
-                          val == null || val.trim().isEmpty ? 'Please enter email' : null,
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter your email address *';
+                        }
+                        if (!_emailRegex.hasMatch(val.trim())) {
+                          return 'Please enter a valid Gmail / Email address (e.g. user@gmail.com)';
+                        }
+                        return null;
+                      },
                       decoration: InputDecoration(
-                        hintText: 'Email Address',
+                        hintText: 'Email Address (e.g. user@gmail.com) *',
                         hintStyle: TextStyle(
                           color: isDark ? Colors.white54 : Colors.grey.shade500,
                           fontSize: 14,
@@ -188,7 +225,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         prefixIcon: const Icon(Icons.email_outlined, color: brandNavy),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF1E2836) : Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
@@ -209,10 +246,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      validator: (val) =>
-                          val == null || val.trim().isEmpty ? 'Please enter password' : null,
+                      validator: (val) {
+                        if (val == null || val.isEmpty) {
+                          return 'Please enter your password *';
+                        }
+                        if (val.length < 8) {
+                          return 'Password must be at least 8 characters long';
+                        }
+                        return null;
+                      },
                       decoration: InputDecoration(
-                        hintText: 'Password',
+                        hintText: 'Password *',
                         hintStyle: TextStyle(
                           color: isDark ? Colors.white54 : Colors.grey.shade500,
                           fontSize: 14,
@@ -233,7 +277,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF1E2836) : Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
@@ -271,13 +315,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       validator: (val) =>
-                          val == null || val.trim().length < 10 ? 'Enter valid phone' : null,
+                          val == null || val.trim().length < 10 ? 'Enter valid 10-digit mobile number' : null,
                       decoration: InputDecoration(
-                        hintText: 'Mobile Phone Number',
+                        hintText: 'Mobile Phone Number (10 digits) *',
                         prefixIcon: const Icon(Icons.phone_android_rounded, color: brandNavy),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF1E2836) : Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
@@ -415,7 +459,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       },
                       child: Row(
                         children: [
-                          // Colorful Google 'G' badge
                           Container(
                             width: 28,
                             height: 28,
@@ -425,7 +468,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               color: Colors.white,
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withAlpha(15),
+                                  color: Colors.black.withOpacity(0.15),
                                   blurRadius: 4,
                                 ),
                               ],

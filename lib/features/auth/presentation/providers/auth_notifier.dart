@@ -50,6 +50,24 @@ final activeRoleProvider = Provider<UserRole?>((ref) {
 });
 
 class AuthNotifier extends StateNotifier<AuthState> {
+  Future<bool> loginWithEmail({required String email, required String password}) async {
+    state = const Authenticating();
+    final result = await _repository.loginWithEmail(email: email, password: password);
+    return result.fold(
+      onSuccess: (user) {
+        if (!user.isProfileCompleted) {
+          state = ProfileIncomplete(user: user);
+        } else {
+          state = Authenticated(user: user, activeRole: user.activeRole);
+        }
+        return true;
+      },
+      onFailure: (failure) {
+        state = AuthError(message: failure.message);
+        return false;
+      },
+    );
+  }
   final AuthRepository _repository;
 
   AuthNotifier(this._repository) : super(const AuthInitial()) {
