@@ -127,6 +127,7 @@ model User {
   auditLogs        AuditLog[]
   bookings         Booking[]
   orders           Order[]
+  notifications    Notification[]
 
   @@index([email])
   @@index([mobile])
@@ -819,3 +820,43 @@ model OrderItem {
 }
 
 
+
+model Ground {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  city         String?
+  state        String?
+  country      String?  @default("India")
+  address      String?  @db.Text
+  groundType   String   @default("OUTDOOR")
+  pricePerHour Float    @default(0.0)
+  description  String?  @db.Text
+  facilities   Json?
+  images       Json?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([city])
+  @@index([state])
+  @@index([groundType])
+  @@index([isActive])
+  @@map("grounds")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String   @db.Text
+  type      String   @default("GENERAL")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([type])
+  @@index([isRead])
+  @@map("notifications")
+}

@@ -28,8 +28,13 @@ migrate_working_dir/
 .flutter-plugins
 .flutter-plugins-dependencies
 .pub-cache/
-.pub/
-/build/
+# Node modules & Vite
+**/node_modules/
+**/.vite/
+build/
+dist/
+
+
 
 # Symbolication related
 app.*.symbols

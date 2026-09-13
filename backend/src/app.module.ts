@@ -13,6 +13,8 @@ import { MatchesModule } from './matches/matches.module';
 import { TournamentsModule } from './tournaments/tournaments.module';
 import { AcademiesModule } from './academies/academies.module';
 import { CoachesModule } from './coaches/coaches.module';
+import { GroundsModule } from './grounds/grounds.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { AdminModule } from './admin/admin.module';
 
 @Module({
@@ -33,6 +35,8 @@ import { AdminModule } from './admin/admin.module';
     TournamentsModule,
     AcademiesModule,
     CoachesModule,
+    GroundsModule,
+    NotificationsModule,
     AdminModule,
   ],
 })

@@ -12,6 +12,24 @@ class MockAuthRepository implements AuthRepository {
   bool _isAuthenticated = false;
 
   @override
+  Future<Result<UserEntity>> loginWithEmail({required String email, required String password}) async {
+    _isAuthenticated = true;
+    _currentUser = UserEntity(
+      id: 'usr_test_1',
+      name: 'Test User',
+      email: email,
+      phone: '+919876543210',
+      roles: const [UserRole.player],
+      activeRole: UserRole.player,
+      isProfileCompleted: true,
+      isVerified: true,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    return Result.success(_currentUser!);
+  }
+
+  @override
   Future<Result<void>> sendOtp(String phone) async {
     return Result.success(null);
   }
