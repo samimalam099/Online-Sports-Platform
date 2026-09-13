@@ -31,6 +31,29 @@ export class AuthController {
     };
   }
 
+  @Post('admin-register')
+  async adminRegister(@Body() dto: { name: string; email: string; password: string }, @Req() req: Request) {
+    const ipAddress = req.ip;
+    const userAgent = req.headers['user-agent'];
+    const result = await this.authService.adminRegister(dto, ipAddress, userAgent);
+    return {
+      message: 'Admin account created successfully',
+      data: result,
+    };
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('google')
+  async googleLogin(@Body() dto: { email?: string; name?: string; idToken?: string }, @Req() req: Request) {
+    const ipAddress = req.ip;
+    const userAgent = req.headers['user-agent'];
+    const result = await this.authService.googleLogin(dto, ipAddress, userAgent);
+    return {
+      message: 'Google login successful',
+      data: result,
+    };
+  }
+
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async login(@Body() dto: LoginDto, @Req() req: Request) {

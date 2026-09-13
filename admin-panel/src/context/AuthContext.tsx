@@ -7,6 +7,8 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (identifier: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
+  googleLogin: (googleData: { email?: string; name?: string; idToken?: string }) => Promise<void>;
   logout: () => void;
 }
 
@@ -64,6 +66,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const register = async (name: string, email: string, password: string) => {
+    setIsLoading(true);
+    try {
+      const res = await api.post('/auth/admin-register', { name, email, password });
+      const payload = res.data.data?.data || res.data.data;
+      const { user: loggedUser, accessToken, refreshToken } = payload || {};
+
+      if (!loggedUser) {
+        throw new Error('Registration failed.');
+      }
+
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      setUser(loggedUser);
+      setToken(accessToken);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const googleLogin = async (googleData: { email?: string; name?: string; idToken?: string }) => {
+    setIsLoading(true);
+    try {
+      const res = await api.post('/auth/google', googleData);
+      const payload = res.data.data?.data || res.data.data;
+      const { user: loggedUser, accessToken, refreshToken } = payload || {};
+
+      if (!loggedUser) {
+        throw new Error('Google authentication failed.');
+      }
+
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      setUser(loggedUser);
+      setToken(accessToken);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async () => {
     const refreshToken = localStorage.getItem('refreshToken');
     try {
@@ -81,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, register, googleLogin, logout }}>
       {children}
     </AuthContext.Provider>
   );
