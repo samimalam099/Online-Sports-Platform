@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
-  @Get(['health', 'api/health'])
+  @Get('health')
   async checkHealth() {
     let dbStatus = 'disconnected';
 
