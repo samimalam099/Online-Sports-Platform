@@ -33,7 +33,7 @@ class EnvConfig {
           environment: AppEnvironment.dev,
           apiBaseUrl: envApiBaseUrl.isNotEmpty
               ? envApiBaseUrl
-              : 'http://10.0.2.2:3000/api/v1',
+              : 'http://localhost:3000/api/v1',
           googleMapsApiKey: 'DEV_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: 'sports-platform-dev',
           connectTimeoutMs: 15000,
