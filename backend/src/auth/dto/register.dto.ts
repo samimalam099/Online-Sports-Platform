@@ -7,26 +7,29 @@ import {
   Matches,
   ValidateIf,
   IsNotIn,
+  IsNotEmpty,
 } from 'class-validator';
 import { Role } from '@prisma/client';
 
 export class RegisterDto {
   @IsString()
+  @IsNotEmpty({ message: 'Full name is required' })
   @MinLength(2, { message: 'Name must be at least 2 characters long' })
   name: string;
 
-  @IsOptional()
   @IsEmail({}, { message: 'Please provide a valid email address' })
-  email?: string;
+  @IsNotEmpty({ message: 'Email address is required' })
+  email: string;
 
-  @IsOptional()
   @IsString()
-  @Matches(/^[6-9]\d{9}$/, {
-    message: 'Mobile number must be a valid 10-digit Indian mobile number',
+  @IsNotEmpty({ message: 'Mobile number is required' })
+  @Matches(/^[0-9]{10}$/, {
+    message: 'Mobile number must be a valid 10-digit number',
   })
-  mobile?: string;
+  mobile: string;
 
   @IsString()
+  @IsNotEmpty({ message: 'Password is required' })
   @MinLength(8, { message: 'Password must be at least 8 characters long' })
   password: string;
 
@@ -34,21 +37,23 @@ export class RegisterDto {
   @IsNotIn([Role.ADMIN], { message: 'Public registration as ADMIN is not allowed' })
   role: Role;
 
-  @IsOptional()
+  @ValidateIf((o) => o.role === 'ORGANIZER')
   @IsString()
+  @IsNotEmpty({ message: 'Organization name is required for Organizers' })
   organizationName?: string;
 
-  @IsOptional()
+  @ValidateIf((o) => o.role === 'COACH')
   @IsString()
+  @IsNotEmpty({ message: 'Specialization is required for Coaches' })
   specialization?: string;
 
-  @IsOptional()
   @IsString()
-  city?: string;
+  @IsNotEmpty({ message: 'City is required' })
+  city: string;
 
-  @IsOptional()
   @IsString()
-  state?: string;
+  @IsNotEmpty({ message: 'State is required' })
+  state: string;
 
   @IsOptional()
   @IsString()

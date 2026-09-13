@@ -61,12 +61,12 @@ export const RegisterPage: React.FC = () => {
     setSuccess(null);
 
     if (!formData.name.trim()) {
-      setError('Please enter your full name.');
+      setError('Full Name is required.');
       return;
     }
 
-    if (!formData.email) {
-      setError('Please enter your email address.');
+    if (!formData.email || !formData.email.trim()) {
+      setError('Email Address is required.');
       return;
     }
 
@@ -75,8 +75,33 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    if (!formData.mobile || !formData.mobile.trim()) {
+      setError('Mobile Number is required.');
+      return;
+    }
+
+    if (!/^[0-9]{10}$/.test(formData.mobile.trim())) {
+      setError('Mobile number must be a valid 10-digit number.');
+      return;
+    }
+
+    if (!formData.city || !formData.city.trim()) {
+      setError('City selection is required.');
+      return;
+    }
+
+    if (!formData.state || !formData.state.trim()) {
+      setError('State selection is required.');
+      return;
+    }
+
+    if (!formData.password || formData.password.length < 8) {
+      setError('Password is required and must be at least 8 characters long.');
+      return;
+    }
+
+    if (!confirmPassword) {
+      setError('Confirm Password is required.');
       return;
     }
 
@@ -231,7 +256,7 @@ export const RegisterPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Mobile Number
+                Mobile Number *
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -242,6 +267,7 @@ export const RegisterPage: React.FC = () => {
                   onChange={handleChange}
                   placeholder="9876543210"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  required
                 />
               </div>
             </div>
@@ -291,7 +317,7 @@ export const RegisterPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                City (Click to Search)
+                City (Click to Search) *
               </label>
               <div className="relative cursor-pointer" onClick={() => setShowCityModal(true)}>
                 <MapPin className="w-4 h-4 text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -307,7 +333,7 @@ export const RegisterPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                State
+                State *
               </label>
               <input
                 type="text"
