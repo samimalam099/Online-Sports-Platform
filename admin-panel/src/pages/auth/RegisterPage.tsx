@@ -1,7 +1,30 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authApi, RegisterPayload } from '../../api/auth.api';
-import { Trophy, Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Trophy, Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight, Search } from 'lucide-react';
+
+const INDIAN_CITIES = [
+  { city: 'Mumbai', state: 'Maharashtra' },
+  { city: 'Delhi', state: 'Delhi' },
+  { city: 'Bengaluru', state: 'Karnataka' },
+  { city: 'Hyderabad', state: 'Telangana' },
+  { city: 'Chennai', state: 'Tamil Nadu' },
+  { city: 'Kolkata', state: 'West Bengal' },
+  { city: 'Ahmedabad', state: 'Gujarat' },
+  { city: 'Pune', state: 'Maharashtra' },
+  { city: 'Jaipur', state: 'Rajasthan' },
+  { city: 'Lucknow', state: 'Uttar Pradesh' },
+  { city: 'Chandigarh', state: 'Punjab/Haryana' },
+  { city: 'Surat', state: 'Gujarat' },
+  { city: 'Indore', state: 'Madhya Pradesh' },
+  { city: 'Patna', state: 'Bihar' },
+  { city: 'Bhopal', state: 'Madhya Pradesh' },
+  { city: 'Nagpur', state: 'Maharashtra' },
+  { city: 'Visakhapatnam', state: 'Andhra Pradesh' },
+  { city: 'Vadodara', state: 'Gujarat' },
+  { city: 'Coimbatore', state: 'Tamil Nadu' },
+  { city: 'Kochi', state: 'Kerala' },
+];
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -14,15 +37,19 @@ export const RegisterPage: React.FC = () => {
     role: 'PLAYER',
     organizationName: '',
     specialization: '',
-    city: '',
-    state: '',
+    city: 'Mumbai',
+    state: 'Maharashtra',
     country: 'India',
   });
 
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [citySearch, setCitySearch] = useState('');
+  const [showCityModal, setShowCityModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -38,8 +65,13 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (!formData.email && !formData.mobile) {
-      setError('Please provide either an email address or mobile number.');
+    if (!formData.email) {
+      setError('Please enter your email address.');
+      return;
+    }
+
+    if (!emailRegex.test(formData.email.trim())) {
+      setError('Please enter a valid Gmail / Email address (e.g. name@gmail.com).');
       return;
     }
 
@@ -68,12 +100,12 @@ export const RegisterPage: React.FC = () => {
     try {
       const payload: RegisterPayload = {
         name: formData.name.trim(),
-        email: formData.email?.trim() || undefined,
+        email: formData.email.trim(),
         mobile: formData.mobile?.trim() || undefined,
         password: formData.password,
         role: formData.role,
-        city: formData.city?.trim() || undefined,
-        state: formData.state?.trim() || undefined,
+        city: formData.city?.trim() || 'Mumbai',
+        state: formData.state?.trim() || 'Maharashtra',
         country: formData.country || 'India',
         organizationName: formData.role === 'ORGANIZER' ? formData.organizationName?.trim() : undefined,
         specialization: formData.role === 'COACH' ? formData.specialization?.trim() : undefined,
@@ -92,6 +124,12 @@ export const RegisterPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  const filteredCities = INDIAN_CITIES.filter(
+    (item) =>
+      item.city.toLowerCase().includes(citySearch.toLowerCase()) ||
+      item.state.toLowerCase().includes(citySearch.toLowerCase())
+  );
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden py-12">
@@ -175,7 +213,7 @@ export const RegisterPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Email Address
+                Email Address (Gmail) *
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -184,8 +222,9 @@ export const RegisterPage: React.FC = () => {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="alex@example.com"
+                  placeholder="alex@gmail.com"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  required
                 />
               </div>
             </div>
@@ -248,20 +287,20 @@ export const RegisterPage: React.FC = () => {
             </div>
           )}
 
+          {/* Searchable City & State Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                City
+                City (Click to Search)
               </label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="relative cursor-pointer" onClick={() => setShowCityModal(true)}>
+                <MapPin className="w-4 h-4 text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   name="city"
                   value={formData.city}
-                  onChange={handleChange}
-                  placeholder="e.g. Mumbai"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  readOnly
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 cursor-pointer focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
             </div>
@@ -274,9 +313,8 @@ export const RegisterPage: React.FC = () => {
                 type="text"
                 name="state"
                 value={formData.state}
-                onChange={handleChange}
-                placeholder="e.g. Maharashtra"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                readOnly
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-400 cursor-not-allowed"
               />
             </div>
           </div>
@@ -340,6 +378,46 @@ export const RegisterPage: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      {/* City Search Modal */}
+      {showCityModal && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-100">Select City & State</h3>
+              <button onClick={() => setShowCityModal(false)} className="text-slate-400 hover:text-slate-200 text-sm">
+                ✕
+              </button>
+            </div>
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search city or state..."
+                value={citySearch}
+                onChange={(e) => setCitySearch(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 pl-10 pr-4 text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
+              {filteredCities.map((item) => (
+                <button
+                  key={item.city}
+                  type="button"
+                  onClick={() => {
+                    setFormData({ ...formData, city: item.city, state: item.state });
+                    setShowCityModal(false);
+                  }}
+                  className="w-full text-left p-2.5 rounded-xl hover:bg-slate-800 flex items-center justify-between text-sm transition-colors"
+                >
+                  <span className="text-slate-100 font-medium">{item.city}</span>
+                  <span className="text-xs text-slate-400">{item.state}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

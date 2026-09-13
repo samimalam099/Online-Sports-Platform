@@ -6,6 +6,46 @@ import '../../../../app/theme/app_colors.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
 
+class CityStateItem {
+  final String city;
+  final String state;
+
+  const CityStateItem(this.city, this.state);
+}
+
+const List<CityStateItem> kIndianCities = [
+  CityStateItem('Mumbai', 'Maharashtra'),
+  CityStateItem('Delhi', 'Delhi'),
+  CityStateItem('Bengaluru', 'Karnataka'),
+  CityStateItem('Hyderabad', 'Telangana'),
+  CityStateItem('Chennai', 'Tamil Nadu'),
+  CityStateItem('Kolkata', 'West Bengal'),
+  CityStateItem('Ahmedabad', 'Gujarat'),
+  CityStateItem('Pune', 'Maharashtra'),
+  CityStateItem('Jaipur', 'Rajasthan'),
+  CityStateItem('Lucknow', 'Uttar Pradesh'),
+  CityStateItem('Chandigarh', 'Punjab/Haryana'),
+  CityStateItem('Surat', 'Gujarat'),
+  CityStateItem('Indore', 'Madhya Pradesh'),
+  CityStateItem('Patna', 'Bihar'),
+  CityStateItem('Bhopal', 'Madhya Pradesh'),
+  CityStateItem('Nagpur', 'Maharashtra'),
+  CityStateItem('Visakhapatnam', 'Andhra Pradesh'),
+  CityStateItem('Vadodara', 'Gujarat'),
+  CityStateItem('Coimbatore', 'Tamil Nadu'),
+  CityStateItem('Kochi', 'Kerala'),
+  CityStateItem('Guwahati', 'Assam'),
+  CityStateItem('Bhubaneswar', 'Odisha'),
+  CityStateItem('Dehradun', 'Uttarakhand'),
+  CityStateItem('Ranchi', 'Jharkhand'),
+  CityStateItem('Raipur', 'Chhattisgarh'),
+  CityStateItem('Goa', 'Goa'),
+  CityStateItem('Agra', 'Uttar Pradesh'),
+  CityStateItem('Varanasi', 'Uttar Pradesh'),
+  CityStateItem('Ludhiana', 'Punjab'),
+  CityStateItem('Nashik', 'Maharashtra'),
+];
+
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
 
@@ -20,14 +60,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
-  final TextEditingController _cityController = TextEditingController();
-  final TextEditingController _stateController = TextEditingController();
+  final TextEditingController _cityController = TextEditingController(text: 'Mumbai');
+  final TextEditingController _stateController = TextEditingController(text: 'Maharashtra');
   final TextEditingController _organizationController = TextEditingController();
   final TextEditingController _specializationController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   String _selectedRole = 'PLAYER';
+
+  final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
 
   @override
   void dispose() {
@@ -43,6 +85,163 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     super.dispose();
   }
 
+  void _showCitySearchSheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const brandNavy = Color(0xFF003D68);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? const Color(0xFF1A222D) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        String searchQuery = '';
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final filteredList = kIndianCities.where((item) {
+              final q = searchQuery.toLowerCase();
+              return item.city.toLowerCase().contains(q) || item.state.toLowerCase().contains(q);
+            }).toList();
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.75,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade400,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Select City & State',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : brandNavy,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    onChanged: (val) => setModalState(() => searchQuery = val),
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                    decoration: InputDecoration(
+                      hintText: 'Search city or state (e.g. Bengaluru, Delhi)...',
+                      hintStyle: TextStyle(color: isDark ? Colors.white54 : Colors.grey.shade500, fontSize: 13),
+                      prefixIcon: const Icon(Icons.search_rounded, color: brandNavy),
+                      filled: true,
+                      fillColor: isDark ? const Color(0xFF121820) : const Color(0xFFF0F4F8),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: ['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata', 'Pune'].map((c) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(
+                            label: Text(c, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            backgroundColor: _cityController.text == c ? brandNavy : (isDark ? Colors.white10 : Colors.grey.shade200),
+                            labelStyle: TextStyle(color: _cityController.text == c ? Colors.white : (isDark ? Colors.white : brandNavy)),
+                            onPressed: () {
+                              final found = kIndianCities.firstWhere((element) => element.city == c);
+                              setState(() {
+                                _cityController.text = found.city;
+                                _stateController.text = found.state;
+                              });
+                              Navigator.pop(ctx);
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Expanded(
+                    child: filteredList.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.location_off_rounded, size: 40, color: Colors.grey),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'No city matches "$searchQuery"',
+                                  style: const TextStyle(color: Colors.grey, fontSize: 13),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _cityController.text = searchQuery;
+                                      _stateController.text = 'India';
+                                    });
+                                    Navigator.pop(ctx);
+                                  },
+                                  child: Text('Use "$searchQuery" as Custom City'),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: filteredList.length,
+                            separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? Colors.white10 : Colors.grey.shade200),
+                            itemBuilder: (context, index) {
+                              final item = filteredList[index];
+                              final isSelected = _cityController.text == item.city;
+                              return ListTile(
+                                leading: Icon(
+                                  Icons.location_on_rounded,
+                                  color: isSelected ? AppColors.primary : brandNavy,
+                                ),
+                                title: Text(
+                                  item.city,
+                                  style: TextStyle(
+                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                    color: isDark ? Colors.white : Colors.black87,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  item.state,
+                                  style: TextStyle(color: isDark ? Colors.white54 : Colors.grey.shade600, fontSize: 12),
+                                ),
+                                trailing: isSelected ? const Icon(Icons.check_circle_rounded, color: AppColors.primary) : null,
+                                onTap: () {
+                                  setState(() {
+                                    _cityController.text = item.city;
+                                    _stateController.text = item.state;
+                                  });
+                                  Navigator.pop(ctx);
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _handleSignUp() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -50,6 +249,17 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Passwords do not match'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    final email = _emailController.text.trim();
+    if (email.isNotEmpty && !_emailRegex.hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid Gmail / Email address (e.g. user@gmail.com)'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -197,7 +407,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: _inputDecoration('Email Address', Icons.email_outlined, brandNavy, isDark),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'Please enter your email address';
+                      }
+                      if (!_emailRegex.hasMatch(val.trim())) {
+                        return 'Please enter a valid Gmail / Email address (e.g. user@gmail.com)';
+                      }
+                      return null;
+                    },
+                    decoration: _inputDecoration('Email Address (e.g. user@gmail.com)', Icons.email_outlined, brandNavy, isDark),
                   ),
                   const SizedBox(height: 14),
 
@@ -230,16 +449,40 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   Row(
                     children: [
                       Expanded(
-                        child: TextFormField(
-                          controller: _cityController,
-                          decoration: _inputDecoration('City', Icons.location_city_rounded, brandNavy, isDark),
+                        child: GestureDetector(
+                          onTap: _showCitySearchSheet,
+                          child: AbsorbPointer(
+                            child: TextFormField(
+                              controller: _cityController,
+                              readOnly: true,
+                              decoration: _inputDecoration(
+                                'City',
+                                Icons.location_city_rounded,
+                                brandNavy,
+                                isDark,
+                                suffixIcon: const Icon(Icons.arrow_drop_down_rounded, color: brandNavy),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: TextFormField(
-                          controller: _stateController,
-                          decoration: _inputDecoration('State', Icons.map_rounded, brandNavy, isDark),
+                        child: GestureDetector(
+                          onTap: _showCitySearchSheet,
+                          child: AbsorbPointer(
+                            child: TextFormField(
+                              controller: _stateController,
+                              readOnly: true,
+                              decoration: _inputDecoration(
+                                'State',
+                                Icons.map_rounded,
+                                brandNavy,
+                                isDark,
+                                suffixIcon: const Icon(Icons.arrow_drop_down_rounded, color: brandNavy),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
