@@ -19,6 +19,7 @@ import '../../features/ai_assistant/presentation/pages/ai_conversation_history_p
 import '../../features/ai_assistant/presentation/pages/ai_voice_page.dart';
 import '../../features/auth/domain/entities/user_role.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/sign_up_page.dart';
 import '../../features/auth/presentation/pages/otp_verification_page.dart';
 import '../../features/auth/presentation/pages/role_selection_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
@@ -191,6 +192,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuthFlow = loc == AppRoutes.splash ||
           loc == AppRoutes.onboarding ||
           loc == AppRoutes.login ||
+          loc == AppRoutes.signUp ||
           loc == AppRoutes.otp ||
           loc == AppRoutes.profileSetup ||
           loc == AppRoutes.roleSelection;
@@ -220,7 +222,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (!onboardingDone) {
             return loc == AppRoutes.onboarding ? null : AppRoutes.onboarding;
           }
-          if (loc != AppRoutes.login && loc != AppRoutes.onboarding) {
+          if (loc != AppRoutes.login && loc != AppRoutes.signUp && loc != AppRoutes.onboarding) {
             return AppRoutes.login;
           }
           return null;
@@ -328,6 +330,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.signUp,
+        builder: (context, state) => const SignUpPage(),
       ),
       GoRoute(
         path: AppRoutes.otp,

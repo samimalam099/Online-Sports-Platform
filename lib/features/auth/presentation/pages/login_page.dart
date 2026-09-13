@@ -308,7 +308,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               backgroundColor: Colors.white,
                             ),
                             onPressed: () {
-                              context.push(AppRoutes.roleSelection);
+                              context.push(AppRoutes.signUp);
                             },
                             icon: const Icon(Icons.person_add_alt_1_rounded, size: 18, color: brandNavy),
                             label: const Text(
