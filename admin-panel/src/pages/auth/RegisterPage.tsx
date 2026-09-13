@@ -50,6 +50,7 @@ export const RegisterPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&_#^~+-=])[A-Za-z\d@$!%*?&_#^~+-=]{8,}$/;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -95,8 +96,13 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (!formData.password || formData.password.length < 8) {
-      setError('Password is required and must be at least 8 characters long.');
+    if (!formData.password) {
+      setError('Password is required.');
+      return;
+    }
+
+    if (!strongPasswordRegex.test(formData.password)) {
+      setError('Strong Password Required: Must be at least 8 characters and include uppercase, lowercase, number, and special character (e.g. Pass@123).');
       return;
     }
 
@@ -361,6 +367,13 @@ export const RegisterPage: React.FC = () => {
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
                   required
                 />
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${formData.password.length >= 8 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>8+ Chars</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[A-Z]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>A-Z Uppercase</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[a-z]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>a-z Lowercase</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[0-9]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>0-9 Number</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[@$!%*?&_#^~+-=]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>@#$% Symbol</span>
               </div>
             </div>
 
