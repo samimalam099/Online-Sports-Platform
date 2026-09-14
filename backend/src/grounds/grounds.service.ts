@@ -1,5 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateGroundDto } from './dto/create-ground.dto';
+import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
+import { Role } from '@prisma/client';
 
 @Injectable()
 export class GroundsService {
@@ -24,37 +32,37 @@ export class GroundsService {
       ];
     }
 
-    const grounds = await this.prisma.ground.findMany({
+    return this.prisma.ground.findMany({
       where,
       orderBy: { createdAt: 'desc' },
     });
-
-    return grounds;
   }
 
-  async findOne(id: String) {
+  async findOne(id: string) {
     const ground = await this.prisma.ground.findUnique({
-      where: { id: id as string },
+      where: { id },
     });
 
     if (!ground) {
-      throw new NotFoundException(`Ground with ID ${id} not found`);
+      throw new NotFoundException(`Ground with ID '${id}' not found`);
     }
 
     return ground;
   }
 
-  async create(data: any) {
-    const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
+  async create(data: CreateGroundDto) {
+    const slug =
+      data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
     return this.prisma.ground.create({
       data: {
         name: data.name,
         slug,
         city: data.city || 'Mumbai',
         state: data.state || 'Maharashtra',
+        country: data.country || 'India',
         address: data.address || '',
-        groundType: data.groundType || 'OUTDOOR',
-        pricePerHour: data.pricePerHour ? parseFloat(data.pricePerHour) : 500,
+        groundType: (data.groundType?.toUpperCase() as any) || 'OUTDOOR',
+        pricePerHour: data.pricePerHour !== undefined ? data.pricePerHour : 500,
         description: data.description || '',
         facilities: data.facilities || ['Lighting', 'Parking', 'Changing Room'],
         images: data.images || [],
@@ -63,11 +71,14 @@ export class GroundsService {
     });
   }
 
-  async update(id: string, data: any) {
+  async update(id: string, data: Partial<CreateGroundDto>) {
     await this.findOne(id);
     return this.prisma.ground.update({
       where: { id },
-      data,
+      data: {
+        ...data,
+        ...(data.groundType ? { groundType: data.groundType.toUpperCase() } : {}),
+      },
     });
   }
 
@@ -75,6 +86,136 @@ export class GroundsService {
     await this.findOne(id);
     return this.prisma.ground.delete({
       where: { id },
+    });
+  }
+
+  async getSlots(groundId: string, dateStr?: string) {
+    const ground = await this.findOne(groundId);
+
+    const targetDate = dateStr ? new Date(dateStr) : new Date();
+    targetDate.setHours(0, 0, 0, 0);
+
+    const existingBookings = await this.prisma.booking.findMany({
+      where: {
+        bookingType: 'GROUND',
+        venueName: ground.name,
+        bookingDate: targetDate,
+        status: { in: ['PENDING', 'CONFIRMED'] },
+      },
+    });
+
+    const slots: { id: string; startTime: string; endTime: string; price: number; isAvailable: boolean }[] = [];
+    for (let hour = 6; hour < 22; hour++) {
+      const startTime = `${hour.toString().padStart(2, '0')}:00`;
+      const endTime = `${(hour + 1).toString().padStart(2, '0')}:00`;
+
+      const isBooked = existingBookings.some((b) => {
+        return b.startTime < endTime && b.endTime > startTime;
+      });
+
+      slots.push({
+        id: `slot_${groundId}_${hour}`,
+        startTime,
+        endTime,
+        price: ground.pricePerHour,
+        isAvailable: !isBooked,
+      });
+    }
+
+    return slots;
+  }
+
+  async createBooking(userId: string, groundId: string, dto: CreateGroundBookingDto) {
+    const ground = await this.findOne(groundId);
+
+    if (!ground.isActive) {
+      throw new BadRequestException('Ground is currently inactive and cannot be booked');
+    }
+
+    const bookingDate = new Date(dto.bookingDate);
+    if (isNaN(bookingDate.getTime())) {
+      throw new BadRequestException('Invalid bookingDate format');
+    }
+    bookingDate.setHours(0, 0, 0, 0);
+
+    if (dto.endTime <= dto.startTime) {
+      throw new BadRequestException('End time must be after start time');
+    }
+
+    // Check overlapping existing bookings
+    const existingBookings = await this.prisma.booking.findMany({
+      where: {
+        bookingType: 'GROUND',
+        venueName: ground.name,
+        bookingDate,
+        status: { in: ['PENDING', 'CONFIRMED'] },
+      },
+    });
+
+    const isOverlap = existingBookings.some(
+      (b) => b.startTime < dto.endTime && b.endTime > dto.startTime,
+    );
+
+    if (isOverlap) {
+      throw new BadRequestException('Selected time slot overlaps with an existing booking');
+    }
+
+    // Calculate duration in hours
+    const startHour = parseInt(dto.startTime.split(':')[0], 10) + parseInt(dto.startTime.split(':')[1], 10) / 60;
+    const endHour = parseInt(dto.endTime.split(':')[0], 10) + parseInt(dto.endTime.split(':')[1], 10) / 60;
+    const duration = Math.max(0.5, endHour - startHour);
+    const amount = Math.round(duration * ground.pricePerHour * 100) / 100;
+
+    return this.prisma.booking.create({
+      data: {
+        userId,
+        bookingType: 'GROUND',
+        title: `${ground.name} Booking`,
+        venueName: ground.name,
+        city: ground.city,
+        bookingDate,
+        startTime: dto.startTime,
+        endTime: dto.endTime,
+        amount,
+        status: 'CONFIRMED',
+      },
+    });
+  }
+
+  async getUserBookings(userId: string) {
+    return this.prisma.booking.findMany({
+      where: {
+        userId,
+        bookingType: 'GROUND',
+      },
+      orderBy: { bookingDate: 'desc' },
+    });
+  }
+
+  async cancelBooking(userId: string, userRole: Role, bookingId: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
+    }
+
+    if (userRole !== Role.ADMIN && booking.userId !== userId) {
+      throw new ForbiddenException('You do not have permission to cancel this booking');
+    }
+
+    if ((booking.status as string) === 'CANCELLED') {
+      throw new BadRequestException('Booking is already cancelled');
+    }
+
+    if ((booking.status as string) === 'COMPLETED') {
+      throw new BadRequestException('Cannot cancel a completed booking');
+    }
+
+    return this.prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: 'CANCELLED' },
     });
   }
 }

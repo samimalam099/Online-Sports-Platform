@@ -3,23 +3,33 @@ import {
   Get,
   Post,
   Put,
+  Patch,
   Delete,
   Body,
   Param,
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { GroundsService } from './grounds.service';
+import { CreateGroundDto } from './dto/create-ground.dto';
+import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Role } from '@prisma/client';
 
+@ApiTags('Grounds')
 @Controller('grounds')
 export class GroundsController {
   constructor(private readonly groundsService: GroundsService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List and filter active grounds' })
+  @ApiQuery({ name: 'city', required: false })
+  @ApiQuery({ name: 'groundType', required: false })
+  @ApiQuery({ name: 'search', required: false })
   async findAll(
     @Query('city') city?: string,
     @Query('groundType') groundType?: string,
@@ -31,7 +41,19 @@ export class GroundsController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Get('user/bookings')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current user ground bookings' })
+  async getUserBookings(@CurrentUser('id') userId: string) {
+    const bookings = await this.groundsService.getUserBookings(userId);
+    return {
+      data: bookings,
+    };
+  }
+
   @Get(':id')
+  @ApiOperation({ summary: 'Get ground details by ID' })
   async findOne(@Param('id') id: string) {
     const ground = await this.groundsService.findOne(id);
     return {
@@ -39,11 +61,55 @@ export class GroundsController {
     };
   }
 
+  @Get(':id/slots')
+  @ApiOperation({ summary: 'Get available time slots for a ground on a given date' })
+  @ApiQuery({ name: 'date', required: false, example: '2026-10-15' })
+  async getSlots(@Param('id') id: string, @Query('date') date?: string) {
+    const slots = await this.groundsService.getSlots(id, date);
+    return {
+      data: slots,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/bookings')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a ground slot booking for current user' })
+  async createBooking(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateGroundBookingDto,
+  ) {
+    const booking = await this.groundsService.createBooking(userId, id, dto);
+    return {
+      message: 'Ground slot booked successfully',
+      data: booking,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('bookings/:bookingId/cancel')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cancel current user ground booking' })
+  async cancelBooking(
+    @Param('bookingId') bookingId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const booking = await this.groundsService.cancelBooking(userId, role, bookingId);
+    return {
+      message: 'Booking cancelled successfully',
+      data: booking,
+    };
+  }
+
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.ORGANIZER)
   @Post()
-  async create(@Body() body: any) {
-    const ground = await this.groundsService.create(body);
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new ground (ADMIN & ORGANIZER)' })
+  async create(@Body() dto: CreateGroundDto) {
+    const ground = await this.groundsService.create(dto);
     return {
       message: 'Ground created successfully',
       data: ground,
@@ -53,8 +119,10 @@ export class GroundsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.ORGANIZER)
   @Put(':id')
-  async update(@Param('id') id: string, @Body() body: any) {
-    const ground = await this.groundsService.update(id, body);
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update ground details (ADMIN & ORGANIZER)' })
+  async update(@Param('id') id: string, @Body() dto: Partial<CreateGroundDto>) {
+    const ground = await this.groundsService.update(id, dto);
     return {
       message: 'Ground updated successfully',
       data: ground,
@@ -64,6 +132,8 @@ export class GroundsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Delete(':id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete ground (ADMIN only)' })
   async remove(@Param('id') id: string) {
     await this.groundsService.remove(id);
     return {
