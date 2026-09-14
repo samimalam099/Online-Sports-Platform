@@ -80,7 +80,7 @@ export class AuthService {
     });
 
     const refreshToken = this.jwtService.sign(
-      { sub: userId },
+      { sub: userId, nonce: crypto.randomBytes(16).toString('hex') },
       {
         secret: refreshSecret,
         expiresIn: refreshExpiresIn as unknown as number,
@@ -99,6 +99,10 @@ export class AuthService {
     const tokenHash = this.hashToken(refreshToken);
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiration
+
+    await this.prisma.refreshSession.deleteMany({
+      where: { tokenHash },
+    });
 
     await this.prisma.refreshSession.create({
       data: {
