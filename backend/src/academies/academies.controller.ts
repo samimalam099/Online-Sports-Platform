@@ -199,6 +199,30 @@ export class AcademiesController {
   }
 
   // Academy Membership APIs
+  @UseGuards(JwtAuthGuard)
+  @Get('me/memberships')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current player academy memberships' })
+  async getMyMemberships(@CurrentUser('id') userId: string) {
+    const memberships = await this.membershipService.getPlayerMemberships(userId);
+    return { data: memberships };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me/memberships/:membershipId/leave')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Leave an academy (PLAYER only)' })
+  async leaveAcademy(
+    @CurrentUser('id') userId: string,
+    @Param('membershipId') membershipId: string,
+  ) {
+    const membership = await this.membershipService.leaveAcademy(userId, membershipId);
+    return {
+      message: 'Left academy successfully',
+      data: membership,
+    };
+  }
+
   @Post(':id/join')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -34,18 +34,22 @@ export class AcademiesService {
   }
 
   async create(ownerId: string, dto: CreateAcademyDto) {
+    const slug =
+      dto.slug ||
+      dto.academyName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
+
     const existingSlug = await this.prisma.academy.findUnique({
-      where: { slug: dto.slug },
+      where: { slug },
     });
     if (existingSlug) {
-      throw new BadRequestException(`Academy slug '${dto.slug}' is already taken`);
+      throw new BadRequestException(`Academy slug '${slug}' is already taken`);
     }
 
     return this.prisma.academy.create({
       data: {
         ownerId,
         academyName: dto.academyName,
-        slug: dto.slug,
+        slug,
         description: dto.description || null,
         phone: dto.phone || null,
         email: dto.email || null,

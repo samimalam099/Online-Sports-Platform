@@ -163,4 +163,33 @@ export class AcademyMembershipService {
       },
     });
   }
+
+  async leaveAcademy(userId: string, membershipId: string) {
+    const playerProfile = await this.prisma.playerProfile.findUnique({
+      where: { userId },
+    });
+    if (!playerProfile) {
+      throw new BadRequestException('Player profile not found');
+    }
+
+    const membership = await this.prisma.academyMembership.findUnique({
+      where: { id: membershipId },
+    });
+    if (!membership || membership.playerId !== playerProfile.id) {
+      throw new ForbiddenException('You do not have permission to modify this membership');
+    }
+
+    if ((membership.status as string) === 'CANCELLED') {
+      throw new BadRequestException('Membership is already cancelled');
+    }
+
+    return this.prisma.academyMembership.update({
+      where: { id: membershipId },
+      data: { status: 'CANCELLED' },
+      include: {
+        academy: true,
+        sport: true,
+      },
+    });
+  }
 }
