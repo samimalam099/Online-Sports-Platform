@@ -120,12 +120,12 @@ void main() {
       expect(authNotifier.state, isA<Unauthenticated>());
     });
 
-    test('sendOtp updates state to OtpSent', () async {
+    test('sendOtp updates state to ProfileIncomplete', () async {
       final success = await authNotifier.sendOtp('9876543210');
       expect(success, isTrue);
-      expect(authNotifier.state, isA<OtpSent>());
-      final otpState = authNotifier.state as OtpSent;
-      expect(otpState.phone, equals('9876543210'));
+      expect(authNotifier.state, isA<ProfileIncomplete>());
+      final profileState = authNotifier.state as ProfileIncomplete;
+      expect(profileState.user.phone, equals('9876543210'));
     });
 
     test('verifyOtp updates state to ProfileIncomplete for new user', () async {

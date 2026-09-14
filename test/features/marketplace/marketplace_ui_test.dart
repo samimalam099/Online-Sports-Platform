@@ -17,7 +17,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Sports Marketplace'), findsOneWidget);
+      expect(find.text('Buy Product'), findsOneWidget);
       expect(find.text('Categories'), findsOneWidget);
       expect(find.text('Featured Sports Gear'), findsOneWidget);
     });

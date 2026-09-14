@@ -23,6 +23,14 @@ export class MatchesService {
       throw new BadRequestException(`Sport with ID '${dto.sportId}' not found`);
     }
 
+    const scheduledAt = new Date(dto.scheduledAt);
+    const regStart = dto.registrationStart ? new Date(dto.registrationStart) : null;
+    const regEnd = dto.registrationEnd ? new Date(dto.registrationEnd) : null;
+
+    if (regStart && regEnd && regEnd < regStart) {
+      throw new BadRequestException('Registration end date must be after registration start date');
+    }
+
     return this.prisma.match.create({
       data: {
         sportId: dto.sportId,
@@ -34,9 +42,9 @@ export class MatchesService {
         city: dto.city || null,
         state: dto.state || null,
         country: dto.country || null,
-        scheduledAt: new Date(dto.scheduledAt),
-        registrationStart: dto.registrationStart ? new Date(dto.registrationStart) : null,
-        registrationEnd: dto.registrationEnd ? new Date(dto.registrationEnd) : null,
+        scheduledAt,
+        registrationStart: regStart,
+        registrationEnd: regEnd,
         maxPlayers: dto.maxPlayers || 22,
         status: (dto.status as any) || 'REGISTRATION_OPEN',
       },
@@ -153,6 +161,21 @@ export class MatchesService {
 
     if ((match.status as string) !== 'REGISTRATION_OPEN') {
       throw new BadRequestException('Match is not currently open for registration');
+    }
+
+    if (match.registrationEnd && new Date() > match.registrationEnd) {
+      throw new BadRequestException('Match registration deadline has passed');
+    }
+
+    const activeRegCount = await this.prisma.matchRegistration.count({
+      where: {
+        matchId,
+        status: { in: ['PENDING', 'APPROVED'] },
+      },
+    });
+
+    if (activeRegCount >= match.maxPlayers) {
+      throw new BadRequestException(`Match registration capacity limit (${match.maxPlayers} players) has been reached`);
     }
 
     const playerProfile = await this.prisma.playerProfile.findUnique({

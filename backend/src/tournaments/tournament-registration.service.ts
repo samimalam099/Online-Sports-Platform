@@ -24,6 +24,10 @@ export class TournamentRegistrationService {
       throw new BadRequestException('Tournament registration is not currently open');
     }
 
+    if (tournament.registrationEnd && new Date() > tournament.registrationEnd) {
+      throw new BadRequestException('Tournament registration deadline has passed');
+    }
+
     const team = await this.prisma.team.findUnique({
       where: { id: teamId },
     });
