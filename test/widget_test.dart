@@ -9,6 +9,7 @@ import 'package:sports_platform/core/storage/storage_service.dart';
 
 void main() {
   setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
     EnvConfig.initialize(environment: AppEnvironment.dev);
     SharedPreferences.setMockInitialValues({});
   });
