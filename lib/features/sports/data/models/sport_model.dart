@@ -25,16 +25,17 @@ class SportModel {
   });
 
   factory SportModel.fromJson(Map<String, dynamic> json) {
+    final icon = (json['iconName'] ?? json['icon'] ?? 'sports_soccer_rounded').toString();
     return SportModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      slug: json['slug'] as String,
-      iconName: json['iconName'] as String,
-      description: json['description'] as String,
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      iconName: icon,
+      description: (json['description'] ?? '').toString(),
       categories: (json['categories'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
-          [],
+          (json['isTeamSport'] == true ? ['TEAM', 'OUTDOOR'] : ['INDIVIDUAL']),
       isPopular: json['isPopular'] as bool? ?? false,
       isActive: json['isActive'] as bool? ?? true,
       popularityScore: (json['popularityScore'] as num?)?.toDouble() ?? 0.0,

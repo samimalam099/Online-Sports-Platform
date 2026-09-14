@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../../core/services/realtime_service.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../data/datasources/match_local_data_source.dart';
+import '../../data/datasources/match_remote_data_source.dart';
 import '../../data/repositories/match_repository_impl.dart';
 import '../../domain/entities/match_enums.dart';
 import '../../domain/entities/match_filter.dart';
@@ -12,9 +15,14 @@ final matchLocalDataSourceProvider = Provider<MatchLocalDataSource>((ref) {
   return MatchLocalDataSource();
 });
 
+final matchRemoteDataSourceProvider = Provider<MatchRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return MatchRemoteDataSourceImpl(apiClient);
+});
+
 final matchRepositoryProvider = Provider<MatchRepository>((ref) {
-  final dataSource = ref.watch(matchLocalDataSourceProvider);
-  return MatchRepositoryImpl(dataSource);
+  final remote = ref.watch(matchRemoteDataSourceProvider);
+  return MatchRepositoryImpl.remote(remote);
 });
 
 final realtimeServiceProvider = Provider<RealtimeService>((ref) {

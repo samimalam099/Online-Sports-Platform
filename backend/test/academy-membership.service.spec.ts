@@ -3,8 +3,14 @@ import { AcademyMembershipService } from '../src/academies/academy-membership.se
 import { PrismaService } from '../src/prisma/prisma.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
+import { NotificationsService } from '../src/notifications/notifications.service';
+
 describe('AcademyMembershipService', () => {
   let service: AcademyMembershipService;
+
+  const mockNotificationsService = {
+    createNotification: jest.fn().mockResolvedValue({}),
+  };
 
   const mockPrismaService = {
     playerProfile: {
@@ -30,6 +36,7 @@ describe('AcademyMembershipService', () => {
       providers: [
         AcademyMembershipService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: NotificationsService, useValue: mockNotificationsService },
       ],
     }).compile();
 

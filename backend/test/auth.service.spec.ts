@@ -20,6 +20,7 @@ describe('AuthService', () => {
       findUnique: jest.fn(),
       updateMany: jest.fn(),
       update: jest.fn(),
+      deleteMany: jest.fn(),
     },
     $transaction: jest.fn(async (cb: any) => cb(mockPrismaService)),
     playerProfile: { create: jest.fn() },
@@ -60,9 +61,10 @@ describe('AuthService', () => {
         service.register({
           name: 'Admin Test',
           email: 'admin@test.com',
+          mobile: '9876543210',
           password: 'Password123',
           role: Role.ADMIN,
-        }),
+        } as any),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -73,6 +75,9 @@ describe('AuthService', () => {
         service.register({
           name: 'Player Test',
           email: 'duplicate@test.com',
+          mobile: '9876543210',
+          city: 'Jaipur',
+          state: 'Rajasthan',
           password: 'Password123',
           role: Role.PLAYER,
         }),
@@ -89,6 +94,8 @@ describe('AuthService', () => {
           name: 'Player Test',
           email: 'player@test.com',
           mobile: '9876543210',
+          city: 'Jaipur',
+          state: 'Rajasthan',
           password: 'Password123',
           role: Role.PLAYER,
         }),
@@ -116,6 +123,8 @@ describe('AuthService', () => {
         name: 'Samim',
         email: 'user@example.com',
         mobile: '9876543210',
+        city: 'Jaipur',
+        state: 'Rajasthan',
         password: 'StrongPassword123',
         role: Role.PLAYER,
       });

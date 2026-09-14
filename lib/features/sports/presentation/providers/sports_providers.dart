@@ -1,19 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/sports_local_data_source.dart';
+import '../../data/datasources/sports_remote_data_source.dart';
 import '../../data/repositories/sports_repository_impl.dart';
 import '../../domain/entities/sport_category.dart';
 import '../../domain/entities/sport_entity.dart';
 import '../../domain/repositories/sports_repository.dart';
+
+final sportsRemoteDataSourceProvider = Provider<SportsRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return SportsRemoteDataSourceImpl(apiClient);
+});
 
 final sportsLocalDataSourceProvider = Provider<SportsLocalDataSource>((ref) {
   return SportsLocalDataSourceImpl();
 });
 
 final sportsRepositoryProvider = Provider<SportsRepository>((ref) {
-  final localDS = ref.watch(sportsLocalDataSourceProvider);
-  return SportsRepositoryImpl(localDataSource: localDS);
+  final remoteDS = ref.watch(sportsRemoteDataSourceProvider);
+  return SportsRepositoryImpl(remoteDataSource: remoteDS);
 });
 
 final allSportsProvider = FutureProvider<List<SportEntity>>((ref) async {

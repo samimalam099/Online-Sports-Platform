@@ -4,8 +4,14 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { AchievementEngineService } from '../src/achievements/achievement-engine.service';
 import { BadRequestException } from '@nestjs/common';
 
+import { NotificationsService } from '../src/notifications/notifications.service';
+
 describe('AchievementsService', () => {
   let service: AchievementsService;
+
+  const mockNotificationsService = {
+    createNotification: jest.fn().mockResolvedValue({}),
+  };
 
   const mockPrismaService = {
     achievement: {
@@ -34,6 +40,7 @@ describe('AchievementsService', () => {
         AchievementsService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AchievementEngineService, useValue: mockEngineService },
+        { provide: NotificationsService, useValue: mockNotificationsService },
       ],
     }).compile();
 

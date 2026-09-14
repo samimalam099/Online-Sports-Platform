@@ -14,14 +14,24 @@ import 'package:sports_platform/features/notifications/domain/services/deep_link
 import 'package:sports_platform/features/notifications/domain/services/notification_processor.dart';
 import 'package:sports_platform/features/notifications/domain/services/push_notification_service.dart';
 
+import '../../../../core/network/api_client.dart';
+import '../../../../core/providers/core_providers.dart';
+import '../../data/datasources/notification_remote_data_source.dart';
+
 final notificationLocalDataSourceProvider =
     Provider<NotificationLocalDataSource>((ref) {
   return NotificationLocalDataSource();
 });
 
+final notificationRemoteDataSourceProvider =
+    Provider<NotificationRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return NotificationRemoteDataSourceImpl(apiClient);
+});
+
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
-  final dataSource = ref.watch(notificationLocalDataSourceProvider);
-  return NotificationRepositoryImpl(dataSource);
+  final remote = ref.watch(notificationRemoteDataSourceProvider);
+  return NotificationRepositoryImpl.remote(remote);
 });
 
 final pushNotificationServiceProvider =

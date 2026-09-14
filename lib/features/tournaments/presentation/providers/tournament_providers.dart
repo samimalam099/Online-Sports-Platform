@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../matches/domain/entities/sports_match.dart';
-import '../../../matches/presentation/providers/match_providers.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../data/datasources/tournament_local_data_source.dart';
+import '../../data/datasources/tournament_remote_data_source.dart';
 import '../../data/repositories/tournament_repository_impl.dart';
 import '../../domain/entities/match_official_assignment.dart';
 import '../../domain/entities/points_table.dart';
@@ -22,10 +23,15 @@ final tournamentLocalDataSourceProvider =
   return TournamentLocalDataSource();
 });
 
+final tournamentRemoteDataSourceProvider =
+    Provider<TournamentRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return TournamentRemoteDataSourceImpl(apiClient);
+});
+
 final tournamentRepositoryProvider = Provider<TournamentRepository>((ref) {
-  final dataSource = ref.watch(tournamentLocalDataSourceProvider);
-  final matchDataSource = ref.watch(matchLocalDataSourceProvider);
-  return TournamentRepositoryImpl(dataSource, matchDataSource);
+  final remoteDataSource = ref.watch(tournamentRemoteDataSourceProvider);
+  return TournamentRepositoryImpl.remote(remoteDataSource);
 });
 
 // Search, Filter & Sort Providers

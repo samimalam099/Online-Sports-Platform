@@ -14,14 +14,22 @@ import '../../domain/entities/coach_slot_reservation.dart';
 import '../../domain/repositories/coach_booking_repository.dart';
 import '../../domain/repositories/coach_repository.dart';
 
+import '../../../../core/providers/core_providers.dart';
+import '../../data/datasources/coach_remote_data_source.dart';
+
 // Data Source Provider
+final coachRemoteDataSourceProvider = Provider<CoachRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return CoachRemoteDataSourceImpl(apiClient);
+});
+
 final coachLocalDataSourceProvider = Provider<CoachLocalDataSource>((ref) {
   return CoachLocalDataSource();
 });
 
 // Repository Providers
 final coachRepositoryProvider = Provider<CoachRepository>((ref) {
-  final ds = ref.watch(coachLocalDataSourceProvider);
+  final ds = ref.watch(coachRemoteDataSourceProvider);
   return CoachRepositoryImpl(ds);
 });
 

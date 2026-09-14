@@ -5,10 +5,22 @@ import '../../domain/entities/sports_match.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../datasources/match_local_data_source.dart';
 
-class MatchRepositoryImpl implements MatchRepository {
-  final MatchLocalDataSource _dataSource;
+import '../datasources/match_remote_data_source.dart';
 
-  MatchRepositoryImpl(this._dataSource);
+class MatchRepositoryImpl implements MatchRepository {
+  final MatchRemoteDataSource? _remoteDataSource;
+  final MatchLocalDataSource? _localDataSource;
+
+  MatchRepositoryImpl([dynamic dataSource])
+      : _remoteDataSource =
+            dataSource is MatchRemoteDataSource ? dataSource : null,
+        _localDataSource = dataSource is MatchLocalDataSource
+            ? dataSource
+            : (dataSource == null ? MatchLocalDataSource() : null);
+
+  MatchRepositoryImpl.remote(MatchRemoteDataSource remoteDataSource)
+      : _remoteDataSource = remoteDataSource,
+        _localDataSource = null;
 
   @override
   Future<List<SportsMatch>> getMatches({
@@ -16,10 +28,18 @@ class MatchRepositoryImpl implements MatchRepository {
     double? userLat,
     double? userLng,
   }) async {
-    List<SportsMatch> list = List<SportsMatch>.from(_dataSource.getMatches());
+    List<SportsMatch> list;
+    if (_remoteDataSource != null) {
+      list = await _remoteDataSource!.getMatches(
+        sportId: filter?.sportId,
+        search: filter?.searchQuery,
+      );
+    } else {
+      list = List<SportsMatch>.from(_localDataSource!.getMatches());
+    }
 
     if (filter != null) {
-      // 1. Search Query
+      // 1. Search Query (also filters locally if remote returned broader results)
       if (filter.searchQuery != null && filter.searchQuery!.trim().isNotEmpty) {
         final query = filter.searchQuery!.trim().toLowerCase();
         list = list.where((m) {
@@ -74,12 +94,19 @@ class MatchRepositoryImpl implements MatchRepository {
 
   @override
   Future<SportsMatch?> getMatchById(String id) async {
-    return _dataSource.getMatchById(id);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getMatchById(id);
+    }
+    return _localDataSource!.getMatchById(id);
   }
 
   @override
   Future<List<SportsMatch>> getMatchesByTournament(String tournamentId) async {
-    return _dataSource.getMatchesByTournament(tournamentId);
+    if (_remoteDataSource != null) {
+      final matches = await _remoteDataSource!.getMatches();
+      return matches.where((m) => m.tournamentId == tournamentId).toList();
+    }
+    return _localDataSource!.getMatchesByTournament(tournamentId);
   }
 
   @override
@@ -87,7 +114,10 @@ class MatchRepositoryImpl implements MatchRepository {
     required String userId,
     required String matchId,
   }) async {
-    return _dataSource.followMatch(userId, matchId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.followMatch(userId, matchId);
+    }
+    return _localDataSource!.followMatch(userId, matchId);
   }
 
   @override
@@ -95,7 +125,10 @@ class MatchRepositoryImpl implements MatchRepository {
     required String userId,
     required String matchId,
   }) async {
-    return _dataSource.unfollowMatch(userId, matchId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.unfollowMatch(userId, matchId);
+    }
+    return _localDataSource!.unfollowMatch(userId, matchId);
   }
 
   @override
@@ -103,11 +136,17 @@ class MatchRepositoryImpl implements MatchRepository {
     required String userId,
     required String matchId,
   }) async {
-    return _dataSource.isMatchFollowed(userId, matchId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.isMatchFollowed(userId, matchId);
+    }
+    return _localDataSource!.isMatchFollowed(userId, matchId);
   }
 
   @override
   Future<List<String>> getFollowedMatchIds({required String userId}) async {
-    return _dataSource.getFollowedMatchIds(userId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getFollowedMatchIds(userId);
+    }
+    return _localDataSource!.getFollowedMatchIds(userId);
   }
 }

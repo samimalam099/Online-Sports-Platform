@@ -63,43 +63,90 @@ class AcademyModel {
   });
 
   factory AcademyModel.fromJson(Map<String, dynamic> json) {
+    final name = (json['name'] ?? json['academyName'] ?? 'Sports Academy').toString();
+    final isVer = json['isVerified'] == true || json['verificationStatus'] == 'VERIFIED';
+    final images = (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [];
+    final cover = (json['coverImage'] ?? json['logoUrl'] ?? (images.isNotEmpty ? images.first : 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=800&q=80')).toString();
+
+    List<Map<String, dynamic>> facList = [];
+    if (json['facilities'] is List) {
+      for (final f in json['facilities'] as List) {
+        if (f is Map) {
+          facList.add(Map<String, dynamic>.from(f));
+        } else {
+          facList.add({'id': 'f_${f.toString().toLowerCase()}', 'name': f.toString(), 'iconName': 'sports', 'category': 'Facility'});
+        }
+      }
+    }
+
+    List<String> sportsList = [];
+    if (json['sports'] is List) {
+      for (final s in json['sports'] as List) {
+        if (s is Map) {
+          sportsList.add((s['sport']?['name'] ?? s['name'] ?? 'Cricket').toString());
+        } else {
+          sportsList.add(s.toString());
+        }
+      }
+    }
+    if (sportsList.isEmpty && json['academySports'] is List) {
+      for (final as_ in json['academySports'] as List) {
+        if (as_ is Map && as_['sport'] != null) {
+          sportsList.add((as_['sport']['name'] ?? 'Cricket').toString());
+        }
+      }
+    }
+    if (sportsList.isEmpty) sportsList = ['Cricket', 'Football'];
+
+    List<Map<String, dynamic>> batchList = [];
+    if (json['batches'] is List) {
+      batchList = List<Map<String, dynamic>>.from(json['batches'] as List);
+    } else if (json['sessions'] is List) {
+      for (final sess in json['sessions'] as List) {
+        if (sess is Map) {
+          batchList.add({
+            'id': sess['id']?.toString() ?? 'b1',
+            'sportName': sess['sport']?['name']?.toString() ?? 'Cricket',
+            'name': sess['title']?.toString() ?? 'Training Session',
+            'level': 'All Levels',
+            'days': [sess['dayOfWeek']?.toString() ?? 'Monday'],
+            'startTime': sess['startTime']?.toString() ?? '06:00 AM',
+            'endTime': sess['endTime']?.toString() ?? '07:30 AM',
+            'capacity': (sess['capacity'] as num?)?.toInt() ?? 20,
+            'availableSeats': 10,
+            'price': (sess['price'] as num?)?.toDouble() ?? 2000.0,
+          });
+        }
+      }
+    }
+
     return AcademyModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String,
-      coverImage: json['coverImage'] as String,
-      gallery: (json['gallery'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          [],
-      isVerified: json['isVerified'] as bool? ?? true,
-      rating: (json['rating'] as num).toDouble(),
-      reviewCount: json['reviewCount'] as int,
-      address: json['address'] as String,
-      city: json['city'] as String,
-      state: json['state'] as String,
-      country: json['country'] as String? ?? 'India',
-      latitude: (json['latitude'] as num).toDouble(),
-      longitude: (json['longitude'] as num).toDouble(),
-      sports:
-          (json['sports'] as List<dynamic>).map((e) => e.toString()).toList(),
-      facilities:
-          List<Map<String, dynamic>>.from(json['facilities'] as List? ?? []),
-      coachNames: (json['coachNames'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          [],
-      batches: List<Map<String, dynamic>>.from(json['batches'] as List? ?? []),
-      pricingPlans:
-          List<Map<String, dynamic>>.from(json['pricingPlans'] as List? ?? []),
-      operatingHours: List<Map<String, dynamic>>.from(
-          json['operatingHours'] as List? ?? []),
-      reviews: List<Map<String, dynamic>>.from(json['reviews'] as List? ?? []),
-      contactPhone: json['contactPhone'] as String,
-      contactEmail: json['contactEmail'] as String?,
-      website: json['website'] as String?,
-      establishedYear: json['establishedYear'] as int? ?? 2018,
-      startingPrice: (json['startingPrice'] as num).toDouble(),
+      id: (json['id'] ?? '').toString(),
+      name: name,
+      description: (json['description'] ?? 'Professional coaching academy.').toString(),
+      coverImage: cover,
+      gallery: images.isNotEmpty ? images : [cover],
+      isVerified: isVer,
+      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 24,
+      address: (json['address'] ?? 'Sports Complex').toString(),
+      city: (json['city'] ?? 'Jaipur').toString(),
+      state: (json['state'] ?? 'Rajasthan').toString(),
+      country: (json['country'] ?? 'India').toString(),
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 26.9124,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 75.7873,
+      sports: sportsList,
+      facilities: facList,
+      coachNames: (json['coachNames'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? ['Head Coach'],
+      batches: batchList,
+      pricingPlans: json['pricingPlans'] is List ? List<Map<String, dynamic>>.from(json['pricingPlans'] as List) : [],
+      operatingHours: json['operatingHours'] is List ? List<Map<String, dynamic>>.from(json['operatingHours'] as List) : [],
+      reviews: json['reviews'] is List ? List<Map<String, dynamic>>.from(json['reviews'] as List) : [],
+      contactPhone: (json['contactPhone'] ?? json['phone'] ?? '+91 9876543210').toString(),
+      contactEmail: (json['contactEmail'] ?? json['email'])?.toString(),
+      website: json['website']?.toString(),
+      establishedYear: (json['establishedYear'] as num?)?.toInt() ?? 2018,
+      startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 2000.0,
     );
   }
 

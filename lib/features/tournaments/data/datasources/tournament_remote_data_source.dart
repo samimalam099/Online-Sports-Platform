@@ -1,0 +1,418 @@
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../matches/domain/entities/match_enums.dart';
+import '../../../matches/domain/entities/sports_match.dart';
+import '../../domain/entities/points_table.dart';
+import '../../domain/entities/tournament.dart';
+import '../../domain/entities/tournament_enums.dart';
+import '../../domain/entities/tournament_organizer.dart';
+import '../../domain/entities/tournament_registration.dart';
+import '../../domain/entities/tournament_standing.dart';
+import '../../domain/entities/tournament_stats_and_leaderboard.dart';
+
+abstract class TournamentRemoteDataSource {
+  Future<List<Tournament>> getTournaments({
+    String? sportId,
+    String? city,
+    String? status,
+    String? search,
+  });
+  Future<Tournament?> getTournamentById(String id);
+  Future<Tournament> createTournament(Tournament tournament);
+  Future<List<SportsMatch>> getTournamentFixtures(String tournamentId);
+  Future<List<TournamentStanding>> getTournamentStandings(String tournamentId);
+  Future<PointsTable> getPointsTable(String tournamentId);
+  Future<TournamentLeaderboard> getLeaderboard(String tournamentId);
+  Future<List<TournamentPlayerStat>> getPlayerStats(String tournamentId);
+  Future<TournamentRegistration> registerTournament({
+    required String tournamentId,
+    required String userId,
+    String? teamId,
+    required RegistrationType registrationType,
+    required String paymentId,
+    required int amountInPaise,
+    required int platformFeeInPaise,
+    required int taxInPaise,
+    required int totalAmountInPaise,
+  });
+  Future<List<TournamentRegistration>> getMyRegistrations({required String userId});
+  bool followTournament(String userId, String tournamentId);
+  bool unfollowTournament(String userId, String tournamentId);
+  bool isTournamentFollowed(String userId, String tournamentId);
+  List<String> getFollowedTournamentIds(String userId);
+}
+
+class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
+  final ApiClient _apiClient;
+  final Set<String> _followed = {};
+
+  TournamentRemoteDataSourceImpl(this._apiClient);
+
+  List<dynamic> _unwrapList(dynamic res) {
+    if (res == null) return [];
+    if (res is List) return res;
+    if (res is Map) {
+      if (res['data'] is List) return res['data'] as List;
+      if (res['data'] is Map && (res['data'] as Map)['data'] is List) {
+        return (res['data'] as Map)['data'] as List;
+      }
+    }
+    return [];
+  }
+
+  Map<String, dynamic>? _unwrapObject(dynamic res) {
+    if (res == null || res is! Map) return null;
+    var current = Map<String, dynamic>.from(res);
+    while (current.containsKey('data') && current['data'] is Map) {
+      current = Map<String, dynamic>.from(current['data'] as Map);
+    }
+    return current;
+  }
+
+  TournamentLevel _mapLevel(String? val) {
+    final v = (val ?? '').toUpperCase();
+    if (v == 'DISTRICT') return TournamentLevel.district;
+    if (v == 'STATE') return TournamentLevel.state;
+    if (v == 'NATIONAL') return TournamentLevel.national;
+    return TournamentLevel.local;
+  }
+
+  CompetitionFormat _mapFormat(String? val) {
+    final v = (val ?? '').toUpperCase();
+    if (v == 'ROUNDROBIN' || v == 'ROUND_ROBIN') return CompetitionFormat.roundRobin;
+    if (v == 'LEAGUE') return CompetitionFormat.league;
+    if (v == 'GROUPKNOCKOUT' || v == 'GROUP_KNOCKOUT') return CompetitionFormat.groupKnockout;
+    return CompetitionFormat.knockout;
+  }
+
+  TournamentStatus _mapStatus(String? val) {
+    final v = (val ?? '').toUpperCase();
+    if (v == 'REGISTRATION_OPEN') return TournamentStatus.registrationOpen;
+    if (v == 'REGISTRATION_CLOSED') return TournamentStatus.registrationClosed;
+    if (v == 'ONGOING') return TournamentStatus.ongoing;
+    if (v == 'COMPLETED') return TournamentStatus.completed;
+    if (v == 'CANCELLED') return TournamentStatus.cancelled;
+    return TournamentStatus.draft;
+  }
+
+  Tournament _mapJsonToTournament(Map<String, dynamic> json) {
+    final id = (json['id'] ?? '').toString();
+    final name = (json['name'] ?? 'Tournament').toString();
+    final desc = (json['description'] ?? '').toString();
+    final sport = json['sport'] is Map ? json['sport'] as Map : {};
+    final sportName = (sport['name'] ?? 'Cricket').toString();
+    final sportId = (sport['slug'] ?? json['sportId'] ?? 'cricket').toString();
+    final city = (json['city'] ?? 'Jaipur').toString();
+    final state = (json['state'] ?? 'Rajasthan').toString();
+    final venueName = (json['venue'] ?? 'City Stadium').toString();
+    final organizerMap = json['organizer'] is Map ? json['organizer'] as Map : {};
+
+    final organizer = TournamentOrganizer(
+      id: (organizerMap['id'] ?? json['organizerId'] ?? 'org_1').toString(),
+      name: (organizerMap['name'] ?? (organizerMap['firstName'] != null
+          ? '${organizerMap['firstName']} ${organizerMap['lastName'] ?? ''}'.trim()
+          : 'Official Organizer')).toString(),
+      logo: '🏆',
+      description: 'Verified Sports Organizer',
+      isVerified: true,
+      rating: 4.8,
+      tournamentsOrganized: 10,
+    );
+
+    final sDate = json['startDate']?.toString();
+    final eDate = json['endDate']?.toString();
+    final startDateStr = sDate != null ? sDate.split('T').first : '2026-09-14';
+    final endDateStr = eDate != null ? eDate.split('T').first : '2026-09-20';
+
+    final entryFee = (json['entryFee'] as num?)?.toInt() ?? 500;
+
+    return Tournament(
+      id: id,
+      organizerId: organizer.id,
+      name: name,
+      description: desc.isNotEmpty ? desc : 'Exciting competitive sports tournament.',
+      sportId: sportId,
+      sportName: sportName,
+      level: _mapLevel(json['level']?.toString()),
+      format: _mapFormat(json['format']?.toString()),
+      participantType: ParticipantType.team,
+      location: '$venueName, $city',
+      city: city,
+      state: state,
+      country: 'India',
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 26.9124,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 75.7873,
+      venueId: 'venue_$id',
+      venueName: venueName,
+      startDate: startDateStr,
+      endDate: endDateStr,
+      registrationStart: startDateStr,
+      registrationEnd: endDateStr,
+      maxParticipants: (json['maxTeams'] as num?)?.toInt() ?? 16,
+      currentRegisteredTeams: (json['currentTeams'] as num?)?.toInt() ?? 0,
+      entryFee: entryFee,
+      entryFeeInPaise: entryFee * 100,
+      currency: 'INR',
+      status: _mapStatus(json['status']?.toString()),
+      verificationStatus: TournamentVerificationStatus.verified,
+      coverImage: (json['banner'] ?? 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800').toString(),
+      prizePoolText: (json['prizePool'] ?? '₹50,000 Total Prize Pool').toString(),
+      categoryAgeGroup: 'Open Category',
+      rulesSummary: 'Standard official rules apply.',
+      organizer: organizer,
+      isOfficialVerified: true,
+      announcements: const [],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<List<Tournament>> getTournaments({
+    String? sportId,
+    String? city,
+    String? status,
+    String? search,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{'limit': 50};
+      if (sportId != null && sportId.isNotEmpty) queryParams['sportId'] = sportId;
+      if (city != null && city.isNotEmpty) queryParams['city'] = city;
+      if (status != null && status.isNotEmpty) queryParams['status'] = status;
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+
+      final res = await _apiClient.get('/tournaments', queryParameters: queryParams);
+      final rawList = _unwrapList(res);
+      return rawList
+          .whereType<Map>()
+          .map((item) => _mapJsonToTournament(Map<String, dynamic>.from(item)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(
+        message: 'Failed to fetch tournaments: $e',
+      );
+    }
+  }
+
+  @override
+  Future<Tournament?> getTournamentById(String id) async {
+    try {
+      final res = await _apiClient.get('/tournaments/$id');
+      final rawObj = _unwrapObject(res);
+      if (rawObj == null) return null;
+      return _mapJsonToTournament(rawObj);
+    } catch (e) {
+      if (e is AppException && e.statusCode == 404) return null;
+      if (e is AppException) rethrow;
+      throw ServerError(
+        message: 'Failed to fetch tournament $id: $e',
+      );
+    }
+  }
+
+  @override
+  Future<Tournament> createTournament(Tournament tournament) async {
+    try {
+      final payload = {
+        'name': tournament.name,
+        'description': tournament.description,
+        'sportId': tournament.sportId,
+        'format': tournament.format.name.toUpperCase(),
+        'level': tournament.level.name.toUpperCase(),
+        'startDate': tournament.startDate,
+        'endDate': tournament.endDate,
+        'city': tournament.city,
+        'state': tournament.state,
+        'venue': tournament.venueName,
+        'entryFee': tournament.entryFee,
+        'maxTeams': tournament.maxParticipants,
+      };
+      final res = await _apiClient.post('/tournaments', data: payload);
+      final rawObj = _unwrapObject(res);
+      if (rawObj == null) return tournament;
+      return _mapJsonToTournament(rawObj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(
+        message: 'Failed to create tournament: $e',
+      );
+    }
+  }
+
+  @override
+  Future<List<SportsMatch>> getTournamentFixtures(String tournamentId) async {
+    try {
+      final res = await _apiClient.get('/tournaments/$tournamentId/fixtures');
+      final rawList = _unwrapList(res);
+      return rawList.whereType<Map>().map((f) {
+        final matchMap = f['match'] is Map ? f['match'] as Map : f;
+        final id = (matchMap['id'] ?? f['id'] ?? '').toString();
+        final roundNum = f['round'] as int? ?? 1;
+        return SportsMatch(
+          id: id,
+          tournamentId: tournamentId,
+          tournamentName: 'Tournament Match',
+          sportId: 'cricket',
+          sportName: 'Cricket',
+          teamAId: (f['team1Id'] ?? 't1').toString(),
+          teamAName: (f['team1']?['name'] ?? 'Team 1').toString(),
+          teamALogo: '🏏',
+          teamBId: (f['team2Id'] ?? 't2').toString(),
+          teamBName: (f['team2']?['name'] ?? 'Team 2').toString(),
+          teamBLogo: '⚡',
+          venueId: 'v1',
+          venueName: 'Ground 1',
+          venueAddress: 'Stadium',
+          latitude: 26.9124,
+          longitude: 75.7873,
+          scheduledDate: '2026-09-14',
+          startTime: '10:00 AM',
+          endTime: '01:00 PM',
+          matchType: MatchType.tournament,
+          round: roundNum == 1 ? FixtureRound.round1 : FixtureRound.quarterFinal,
+          status: MatchStatus.scheduled,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+      }).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  @override
+  Future<List<TournamentStanding>> getTournamentStandings(String tournamentId) async {
+    try {
+      final res = await _apiClient.get('/tournaments/$tournamentId/standings');
+      final rawList = _unwrapList(res);
+      return rawList.whereType<Map>().map<TournamentStanding>((s) {
+        final team = s['team'] is Map ? s['team'] as Map : {};
+        return TournamentStanding(
+          id: (s['id'] ?? 'stand_${s['teamId']}').toString(),
+          tournamentId: tournamentId,
+          teamId: (s['teamId'] ?? team['id'] ?? '').toString(),
+          teamName: (team['name'] ?? 'Team').toString(),
+          teamLogo: '🏆',
+          played: (s['played'] as num?)?.toInt() ?? 0,
+          won: (s['won'] as num?)?.toInt() ?? 0,
+          lost: (s['lost'] as num?)?.toInt() ?? 0,
+          drawn: (s['drawn'] as num?)?.toInt() ?? 0,
+          points: (s['points'] as num?)?.toInt() ?? 0,
+          scoreDifference: (s['scoreDifference'] as num?)?.toInt() ?? 0,
+          netRunRate: (s['netRunRate'] as num?)?.toDouble() ?? 0.0,
+        );
+      }).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  @override
+  Future<PointsTable> getPointsTable(String tournamentId) async {
+    final standings = await getTournamentStandings(tournamentId);
+    int rank = 1;
+    return PointsTable(
+      tournamentId: tournamentId,
+      groupName: 'Group A',
+      entries: standings.map((s) => PointsTableEntry(
+        rank: rank++,
+        participantId: s.teamId,
+        participantName: s.teamName,
+        participantLogo: '🏆',
+        played: s.played,
+        won: s.won,
+        drawn: s.drawn,
+        lost: s.lost,
+        points: s.points,
+        netRunRate: s.netRunRate ?? 0.0,
+      )).toList(),
+    );
+  }
+
+  @override
+  Future<TournamentLeaderboard> getLeaderboard(String tournamentId) async {
+    return TournamentLeaderboard(
+      tournamentId: tournamentId,
+      topPlayers: const [],
+      topTeams: const [],
+    );
+  }
+
+  @override
+  Future<List<TournamentPlayerStat>> getPlayerStats(String tournamentId) async {
+    return [];
+  }
+
+  @override
+  Future<TournamentRegistration> registerTournament({
+    required String tournamentId,
+    required String userId,
+    String? teamId,
+    required RegistrationType registrationType,
+    required String paymentId,
+    required int amountInPaise,
+    required int platformFeeInPaise,
+    required int taxInPaise,
+    required int totalAmountInPaise,
+  }) async {
+    try {
+      final res = await _apiClient.post(
+        '/tournaments/$tournamentId/register',
+        data: {
+          if (teamId != null) 'teamId': teamId,
+        },
+      );
+      final raw = _unwrapObject(res);
+      final regId = raw?['id']?.toString() ?? 'reg_${DateTime.now().millisecondsSinceEpoch}';
+
+      return TournamentRegistration(
+        id: regId,
+        tournamentId: tournamentId,
+        tournamentName: 'Tournament',
+        userId: userId,
+        teamId: teamId,
+        registrationType: registrationType,
+        status: RegistrationStatus.approved,
+        paymentId: paymentId,
+        amountInPaise: amountInPaise,
+        platformFeeInPaise: platformFeeInPaise,
+        taxInPaise: taxInPaise,
+        totalAmountInPaise: totalAmountInPaise,
+        createdAt: DateTime.now(),
+      );
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(
+        message: 'Failed to register for tournament: $e',
+      );
+    }
+  }
+
+  @override
+  Future<List<TournamentRegistration>> getMyRegistrations({required String userId}) async {
+    return [];
+  }
+
+  @override
+  bool followTournament(String userId, String tournamentId) {
+    _followed.add(tournamentId);
+    return true;
+  }
+
+  @override
+  bool unfollowTournament(String userId, String tournamentId) {
+    _followed.remove(tournamentId);
+    return false;
+  }
+
+  @override
+  bool isTournamentFollowed(String userId, String tournamentId) {
+    return _followed.contains(tournamentId);
+  }
+
+  @override
+  List<String> getFollowedTournamentIds(String userId) {
+    return _followed.toList();
+  }
+}

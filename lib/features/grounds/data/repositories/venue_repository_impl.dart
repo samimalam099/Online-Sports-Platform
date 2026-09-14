@@ -8,11 +8,15 @@ import '../../domain/entities/venue_filter.dart';
 import '../../domain/entities/venue_review.dart';
 import '../../domain/repositories/venue_repository.dart';
 import '../datasources/ground_local_data_source.dart';
+import '../datasources/ground_remote_data_source.dart';
 
 class VenueRepositoryImpl implements VenueRepository {
-  final GroundLocalDataSource _dataSource;
+  final GroundRemoteDataSource? _remoteDataSource;
+  final GroundLocalDataSource? _localDataSource;
 
-  VenueRepositoryImpl(this._dataSource);
+  VenueRepositoryImpl([dynamic dataSource])
+      : _remoteDataSource = dataSource is GroundRemoteDataSource ? dataSource : null,
+        _localDataSource = dataSource is GroundLocalDataSource ? dataSource : null;
 
   @override
   Future<List<SportsVenue>> getVenues({
@@ -22,7 +26,15 @@ class VenueRepositoryImpl implements VenueRepository {
     double? userLat,
     double? userLng,
   }) async {
-    List<SportsVenue> list = await _dataSource.getVenues();
+    List<SportsVenue> list;
+    if (_remoteDataSource != null) {
+      list = await _remoteDataSource.getVenues(
+        city: filter?.city,
+        search: filter?.searchQuery,
+      );
+    } else {
+      list = await _localDataSource!.getVenues();
+    }
 
     if (filter != null) {
       // 1. Search Query (Case-insensitive matching across name, description, facilityType, city, address, sports)
@@ -245,24 +257,37 @@ class VenueRepositoryImpl implements VenueRepository {
   }
 
   @override
-  Future<SportsVenue?> getVenueById(String id) => _dataSource.getVenueById(id);
+  Future<SportsVenue?> getVenueById(String id) {
+    if (_remoteDataSource != null) return _remoteDataSource.getVenueById(id);
+    return _localDataSource!.getVenueById(id);
+  }
 
   @override
-  Future<List<BookableResource>> getResourcesForVenue(String venueId) =>
-      _dataSource.getResourcesForVenue(venueId);
+  Future<List<BookableResource>> getResourcesForVenue(String venueId) {
+    if (_remoteDataSource != null) return _remoteDataSource.getResourcesForVenue(venueId);
+    return _localDataSource!.getResourcesForVenue(venueId);
+  }
 
   @override
   Future<List<TimeSlot>> getAvailability({
     required String resourceId,
     required String date,
-  }) =>
-      _dataSource.getAvailability(resourceId: resourceId, date: date);
+  }) {
+    if (_remoteDataSource != null) {
+      return _remoteDataSource.getAvailability(resourceId: resourceId, date: date);
+    }
+    return _localDataSource!.getAvailability(resourceId: resourceId, date: date);
+  }
 
   @override
-  Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId) =>
-      _dataSource.getEquipmentsForVenue(venueId);
+  Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId) {
+    if (_remoteDataSource != null) return _remoteDataSource.getEquipmentsForVenue(venueId);
+    return _localDataSource!.getEquipmentsForVenue(venueId);
+  }
 
   @override
-  Future<List<VenueReview>> getVenueReviews(String venueId) =>
-      _dataSource.getVenueReviews(venueId);
+  Future<List<VenueReview>> getVenueReviews(String venueId) {
+    if (_remoteDataSource != null) return _remoteDataSource.getVenueReviews(venueId);
+    return _localDataSource!.getVenueReviews(venueId);
+  }
 }

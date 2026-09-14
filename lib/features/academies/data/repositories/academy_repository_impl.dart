@@ -6,12 +6,17 @@ import '../../domain/entities/academy_entity.dart';
 import '../../domain/entities/academy_sort_option.dart';
 import '../../domain/repositories/academy_repository.dart';
 import '../datasources/academy_local_data_source.dart';
+import '../datasources/academy_remote_data_source.dart';
 
 class AcademyRepositoryImpl implements AcademyRepository {
-  final AcademyLocalDataSource _localDataSource;
+  final AcademyRemoteDataSource? _remoteDataSource;
+  final AcademyLocalDataSource? _localDataSource;
 
-  AcademyRepositoryImpl({required AcademyLocalDataSource localDataSource})
-      : _localDataSource = localDataSource;
+  AcademyRepositoryImpl({
+    AcademyRemoteDataSource? remoteDataSource,
+    AcademyLocalDataSource? localDataSource,
+  })  : _remoteDataSource = remoteDataSource,
+        _localDataSource = localDataSource;
 
   @override
   Future<Result<List<AcademyEntity>>> getAcademies({
@@ -30,7 +35,12 @@ class AcademyRepositoryImpl implements AcademyRepository {
     final effectiveSortOptions =
         sortOption != null ? {sortOption} : sortOptions;
     try {
-      final models = await _localDataSource.getAllAcademies();
+      final models = _remoteDataSource != null
+          ? await _remoteDataSource.getAllAcademies(
+              search: searchQuery,
+              sportId: sport,
+            )
+          : await _localDataSource!.getAllAcademies();
       final lat = userLat ?? 26.9124;
       final lng = userLng ?? 75.7873;
 
@@ -143,7 +153,9 @@ class AcademyRepositoryImpl implements AcademyRepository {
   @override
   Future<Result<AcademyEntity?>> getAcademyById(String id) async {
     try {
-      final model = await _localDataSource.getAcademyById(id);
+      final model = _remoteDataSource != null
+          ? await _remoteDataSource.getAcademyById(id)
+          : await _localDataSource!.getAcademyById(id);
       return Result.success(model?.toEntity());
     } on AppException catch (e) {
       return Result.failure(Failure.fromException(e));

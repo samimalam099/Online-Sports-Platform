@@ -1,18 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../data/datasources/academy_local_data_source.dart';
+import '../../data/datasources/academy_remote_data_source.dart';
 import '../../data/repositories/academy_repository_impl.dart';
 import '../../domain/entities/academy_entity.dart';
 import '../../domain/entities/academy_sort_option.dart';
 import '../../domain/repositories/academy_repository.dart';
+
+final academyRemoteDataSourceProvider = Provider<AcademyRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return AcademyRemoteDataSourceImpl(apiClient);
+});
 
 final academyLocalDataSourceProvider = Provider<AcademyLocalDataSource>((ref) {
   return AcademyLocalDataSourceImpl();
 });
 
 final academyRepositoryProvider = Provider<AcademyRepository>((ref) {
-  final localDS = ref.watch(academyLocalDataSourceProvider);
-  return AcademyRepositoryImpl(localDataSource: localDS);
+  final remoteDS = ref.watch(academyRemoteDataSourceProvider);
+  return AcademyRepositoryImpl(remoteDataSource: remoteDS);
 });
 
 final academySearchQueryProvider = StateProvider<String>((ref) => '');

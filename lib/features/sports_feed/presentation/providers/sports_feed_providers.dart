@@ -7,11 +7,13 @@ import '../../domain/entities/sports_feed_item.dart';
 import '../../domain/entities/sports_news_item.dart';
 import '../../domain/repositories/follow_repository.dart';
 import '../../domain/repositories/sports_feed_repository.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../domain/repositories/sports_news_repository.dart';
 
 // Infrastructure Providers
 final sportsFeedRepositoryProvider = Provider<SportsFeedRepository>((ref) {
-  return SportsFeedRepositoryImpl();
+  final apiClient = ref.watch(apiClientProvider);
+  return SportsFeedRepositoryImpl(apiClient);
 });
 
 final sportsNewsRepositoryProvider = Provider<SportsNewsRepository>((ref) {

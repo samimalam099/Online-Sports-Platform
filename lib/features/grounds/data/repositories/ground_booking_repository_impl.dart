@@ -4,11 +4,15 @@ import '../../domain/entities/venue_cancellation_policy.dart';
 import '../../domain/entities/venue_equipment.dart';
 import '../../domain/repositories/ground_booking_repository.dart';
 import '../datasources/ground_local_data_source.dart';
+import '../datasources/ground_remote_data_source.dart';
 
 class GroundBookingRepositoryImpl implements GroundBookingRepository {
-  final GroundLocalDataSource _dataSource;
+  final GroundRemoteDataSource? _remoteDataSource;
+  final GroundLocalDataSource? _localDataSource;
 
-  GroundBookingRepositoryImpl(this._dataSource);
+  GroundBookingRepositoryImpl([dynamic dataSource])
+      : _remoteDataSource = dataSource is GroundRemoteDataSource ? dataSource : null,
+        _localDataSource = dataSource is GroundLocalDataSource ? dataSource : null;
 
   @override
   Future<SlotReservation> reserveSlot({
@@ -19,7 +23,17 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
     required String startTime,
     required String endTime,
   }) {
-    return _dataSource.reserveSlot(
+    if (_remoteDataSource != null) {
+      return _remoteDataSource.reserveSlot(
+        userId: userId,
+        venueId: venueId,
+        resourceId: resourceId,
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+      );
+    }
+    return _localDataSource!.reserveSlot(
       userId: userId,
       venueId: venueId,
       resourceId: resourceId,
@@ -49,7 +63,28 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
   }) {
-    return _dataSource.createBooking(
+    if (_remoteDataSource != null) {
+      return _remoteDataSource.createBooking(
+        reservationId: reservationId,
+        userId: userId,
+        venueId: venueId,
+        venueName: venueName,
+        resourceId: resourceId,
+        resourceName: resourceName,
+        sportId: sportId,
+        sportName: sportName,
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+        paymentId: paymentId,
+        amountInPaise: amountInPaise,
+        platformFeeInPaise: platformFeeInPaise,
+        taxInPaise: taxInPaise,
+        totalAmountInPaise: totalAmountInPaise,
+        selectedEquipments: selectedEquipments,
+      );
+    }
+    return _localDataSource!.createBooking(
       reservationId: reservationId,
       userId: userId,
       venueId: venueId,
@@ -72,12 +107,14 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
 
   @override
   Future<List<GroundBooking>> getMyBookings(String userId) {
-    return _dataSource.getMyBookings(userId);
+    if (_remoteDataSource != null) return _remoteDataSource.getMyBookings(userId);
+    return _localDataSource!.getMyBookings(userId);
   }
 
   @override
   Future<GroundBooking?> getBookingById(String bookingId) {
-    return _dataSource.getBookingById(bookingId);
+    if (_remoteDataSource != null) return _remoteDataSource.getBookingById(bookingId);
+    return _localDataSource!.getBookingById(bookingId);
   }
 
   @override
@@ -85,7 +122,10 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
     required String bookingId,
     required String reason,
   }) {
-    return _dataSource.cancelBooking(bookingId: bookingId, reason: reason);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource.cancelBooking(bookingId: bookingId, reason: reason);
+    }
+    return _localDataSource!.cancelBooking(bookingId: bookingId, reason: reason);
   }
 
   @override
@@ -95,7 +135,15 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
     required String newStartTime,
     required String newEndTime,
   }) {
-    return _dataSource.rescheduleBooking(
+    if (_remoteDataSource != null) {
+      return _remoteDataSource.rescheduleBooking(
+        bookingId: bookingId,
+        newDate: newDate,
+        newStartTime: newStartTime,
+        newEndTime: newEndTime,
+      );
+    }
+    return _localDataSource!.rescheduleBooking(
       bookingId: bookingId,
       newDate: newDate,
       newStartTime: newStartTime,
@@ -105,6 +153,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
 
   @override
   Future<VenueCancellationPolicy> getCancellationPolicy(String venueId) {
-    return _dataSource.getCancellationPolicy(venueId);
+    if (_remoteDataSource != null) return _remoteDataSource.getCancellationPolicy(venueId);
+    return _localDataSource!.getCancellationPolicy(venueId);
   }
 }

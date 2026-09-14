@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MatchesService } from '../src/matches/matches.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { BadRequestException } from '@nestjs/common';
+import { NotificationsService } from '../src/notifications/notifications.service';
 import { Role } from '@prisma/client';
 
 describe('MatchesService', () => {
@@ -47,11 +48,16 @@ describe('MatchesService', () => {
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
+  const mockNotificationsService = {
+    createNotification: jest.fn().mockResolvedValue({}),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MatchesService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: NotificationsService, useValue: mockNotificationsService },
       ],
     }).compile();
 

@@ -1,0 +1,99 @@
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_client.dart';
+import '../models/academy_model.dart';
+
+abstract class AcademyRemoteDataSource {
+  Future<List<AcademyModel>> getAllAcademies({String? search, String? city, String? sportId});
+  Future<AcademyModel?> getAcademyById(String id);
+  Future<Map<String, dynamic>> joinAcademy({
+    required String academyId,
+    required String sportId,
+    required double fee,
+    String? planName,
+  });
+}
+
+class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
+  final ApiClient _apiClient;
+
+  AcademyRemoteDataSourceImpl(this._apiClient);
+
+  List<dynamic> _unwrapList(dynamic res) {
+    if (res == null) return [];
+    if (res is List) return res;
+    if (res is Map) {
+      if (res['data'] is List) return res['data'] as List;
+      if (res['data'] is Map && (res['data'] as Map)['data'] is List) {
+        return (res['data'] as Map)['data'] as List;
+      }
+    }
+    return [];
+  }
+
+  Map<String, dynamic>? _unwrapObject(dynamic res) {
+    if (res == null || res is! Map) return null;
+    var current = Map<String, dynamic>.from(res);
+    while (current.containsKey('data') && current['data'] is Map) {
+      current = Map<String, dynamic>.from(current['data'] as Map);
+    }
+    return current;
+  }
+
+  @override
+  Future<List<AcademyModel>> getAllAcademies({String? search, String? city, String? sportId}) async {
+    try {
+      final queryParams = <String, dynamic>{
+        'limit': 50,
+      };
+      if (search != null && search.trim().isNotEmpty) queryParams['search'] = search.trim();
+      if (city != null && city.trim().isNotEmpty) queryParams['city'] = city.trim();
+      if (sportId != null && sportId.trim().isNotEmpty && sportId != 'all') {
+        queryParams['sportId'] = sportId.trim();
+      }
+
+      final res = await _apiClient.get('/academies', queryParameters: queryParams);
+      final rawList = _unwrapList(res);
+
+      return rawList
+          .whereType<Map>()
+          .map((item) => AcademyModel.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<AcademyModel?> getAcademyById(String id) async {
+    try {
+      final res = await _apiClient.get('/academies/$id');
+      final obj = _unwrapObject(res);
+      if (obj == null) return null;
+      return AcademyModel.fromJson(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> joinAcademy({
+    required String academyId,
+    required String sportId,
+    required double fee,
+    String? planName,
+  }) async {
+    try {
+      final res = await _apiClient.post('/academies/$academyId/memberships', data: {
+        'sportId': sportId,
+        'fee': fee,
+        if (planName != null) 'planName': planName,
+      });
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+}

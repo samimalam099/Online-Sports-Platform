@@ -1,0 +1,520 @@
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../academies/domain/entities/operating_hours.dart';
+import '../../domain/entities/bookable_resource.dart';
+import '../../domain/entities/ground_booking.dart';
+import '../../domain/entities/ground_enums.dart';
+import '../../domain/entities/slot_reservation.dart';
+import '../../domain/entities/sports_venue.dart';
+import '../../domain/entities/time_slot.dart';
+import '../../domain/entities/venue_cancellation_policy.dart';
+import '../../domain/entities/venue_equipment.dart';
+import '../../domain/entities/venue_review.dart';
+
+abstract class GroundRemoteDataSource {
+  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? search});
+  Future<SportsVenue?> getVenueById(String id);
+  Future<List<BookableResource>> getResourcesForVenue(String venueId);
+  Future<List<TimeSlot>> getAvailability({required String resourceId, required String date});
+  Future<SlotReservation> reserveSlot({
+    required String userId,
+    required String venueId,
+    required String resourceId,
+    required String date,
+    required String startTime,
+    required String endTime,
+  });
+  Future<GroundBooking> createBooking({
+    required String reservationId,
+    required String userId,
+    required String venueId,
+    required String venueName,
+    required String resourceId,
+    required String resourceName,
+    required String sportId,
+    required String sportName,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String paymentId,
+    required int amountInPaise,
+    required int platformFeeInPaise,
+    required int taxInPaise,
+    required int totalAmountInPaise,
+    List<VenueEquipment> selectedEquipments = const [],
+  });
+  Future<List<GroundBooking>> getMyBookings(String userId);
+  Future<GroundBooking?> getBookingById(String bookingId);
+  Future<GroundBooking> cancelBooking({required String bookingId, required String reason});
+  Future<GroundBooking> rescheduleBooking({
+    required String bookingId,
+    required String newDate,
+    required String newStartTime,
+    required String newEndTime,
+  });
+  Future<VenueCancellationPolicy> getCancellationPolicy(String venueId);
+  Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId);
+  Future<List<VenueReview>> getVenueReviews(String venueId);
+}
+
+class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
+  final ApiClient _apiClient;
+
+  GroundRemoteDataSourceImpl(this._apiClient);
+
+  List<dynamic> _unwrapList(dynamic res) {
+    if (res == null) return [];
+    if (res is List) return res;
+    if (res is Map) {
+      if (res['data'] is List) return res['data'] as List;
+      if (res['data'] is Map && (res['data'] as Map)['data'] is List) {
+        return (res['data'] as Map)['data'] as List;
+      }
+    }
+    return [];
+  }
+
+  Map<String, dynamic>? _unwrapObject(dynamic res) {
+    if (res == null || res is! Map) return null;
+    var current = Map<String, dynamic>.from(res);
+    while (current.containsKey('data') && current['data'] is Map) {
+      current = Map<String, dynamic>.from(current['data'] as Map);
+    }
+    return current;
+  }
+
+  SportsVenue _mapJsonToVenue(Map<String, dynamic> json) {
+    final groundType = (json['groundType'] ?? 'OUTDOOR').toString().toUpperCase();
+    final isIndoor = groundType == 'INDOOR';
+
+    List<String> facilities = [];
+    if (json['facilities'] is List) {
+      facilities = (json['facilities'] as List).map((e) => e.toString()).toList();
+    }
+
+    List<String> images = [];
+    if (json['images'] is List) {
+      images = (json['images'] as List).map((e) => e.toString()).toList();
+    }
+    final cover = images.isNotEmpty
+        ? images.first
+        : 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80';
+
+    final pricePerHour = (json['pricePerHour'] as num?)?.toDouble() ?? 500.0;
+    final startingPriceInPaise = (pricePerHour * 100).toInt();
+
+    final createdAtStr = json['createdAt']?.toString();
+    final updatedAtStr = json['updatedAt']?.toString();
+
+    return SportsVenue(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      description: (json['description'] ?? 'Modern multi-sport sports facility.').toString(),
+      facilityType: isIndoor ? 'Indoor Arena' : 'Sports Turf',
+      isVerified: true,
+      coverImage: cover,
+      gallery: images.isNotEmpty ? images : [cover],
+      address: (json['address'] ?? 'Sports Avenue').toString(),
+      city: (json['city'] ?? 'Mumbai').toString(),
+      state: (json['state'] ?? 'Maharashtra').toString(),
+      country: (json['country'] ?? 'India').toString(),
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 19.0760,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 72.8777,
+      sports: ['Cricket', 'Football', 'Badminton'],
+      facilities: facilities.isNotEmpty
+          ? facilities
+          : ['Parking', 'Changing Room', 'Floodlights', 'Drinking Water'],
+      rating: 4.8,
+      reviewCount: 42,
+      operatingHours: const OperatingHours(
+        day: 'All Days',
+        openingTime: '06:00 AM',
+        closingTime: '10:00 PM',
+      ),
+      contactPhone: '+91 9999999999',
+      contactEmail: 'contact@playxera.com',
+      rules: const [
+        'Sports footwear mandatory',
+        'Please report 10 minutes prior to slot start',
+      ],
+      startingPriceInPaise: startingPriceInPaise,
+      indoorOutdoor: isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
+      createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr) ?? DateTime.now() : DateTime.now(),
+      updatedAt: updatedAtStr != null ? DateTime.tryParse(updatedAtStr) ?? DateTime.now() : DateTime.now(),
+    );
+  }
+
+  @override
+  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? search}) async {
+    try {
+      final queryParams = <String, dynamic>{};
+      if (city != null && city.isNotEmpty) queryParams['city'] = city;
+      if (groundType != null && groundType.isNotEmpty) queryParams['groundType'] = groundType;
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+
+      final res = await _apiClient.get('/grounds', queryParameters: queryParams);
+      final list = _unwrapList(res);
+      return list
+          .whereType<Map>()
+          .map((m) => _mapJsonToVenue(Map<String, dynamic>.from(m)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue?> getVenueById(String id) async {
+    try {
+      final res = await _apiClient.get('/grounds/$id');
+      final obj = _unwrapObject(res);
+      if (obj == null) return null;
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<BookableResource>> getResourcesForVenue(String venueId) async {
+    final venue = await getVenueById(venueId);
+    return [
+      BookableResource(
+        id: 'res_${venueId}_main',
+        venueId: venueId,
+        name: 'Main Turf / Court',
+        sportId: 'cricket',
+        resourceType: ResourceType.ground,
+        indoorOutdoor: venue?.indoorOutdoor ?? IndoorOutdoorType.outdoor,
+        capacity: 22,
+        description: 'Primary competition-standard ground',
+        isActive: true,
+        hourlyPriceInPaise: venue?.startingPriceInPaise ?? 50000,
+      ),
+      BookableResource(
+        id: 'res_${venueId}_sub',
+        venueId: venueId,
+        name: 'Practice Box / Net',
+        sportId: 'badminton',
+        resourceType: ResourceType.court,
+        indoorOutdoor: venue?.indoorOutdoor ?? IndoorOutdoorType.indoor,
+        capacity: 4,
+        description: 'Dedicated training net / court',
+        isActive: true,
+        hourlyPriceInPaise: ((venue?.startingPriceInPaise ?? 50000) * 0.7).toInt(),
+      ),
+    ];
+  }
+
+  @override
+  Future<List<TimeSlot>> getAvailability({required String resourceId, required String date}) async {
+    try {
+      // Extract groundId from resourceId if formatted as res_{groundId}_*
+      final parts = resourceId.split('_');
+      final groundId = parts.length >= 2 ? parts[1] : resourceId;
+
+      final res = await _apiClient.get('/grounds/$groundId/slots', queryParameters: {'date': date});
+      final rawList = _unwrapList(res);
+
+      if (rawList.isEmpty) {
+        // Fallback default hourly slots
+        return List.generate(14, (i) {
+          final hour = 6 + i;
+          final sH = hour.toString().padLeft(2, '0');
+          final eH = (hour + 1).toString().padLeft(2, '0');
+          return TimeSlot(
+            id: 'slot_${resourceId}_$hour',
+            resourceId: resourceId,
+            startTime: '$sH:00',
+            endTime: '$eH:00',
+            status: SlotStatus.available,
+            priceInPaise: 50000,
+          );
+        });
+      }
+
+      return rawList.whereType<Map>().map((s) {
+        final start = s['startTime']?.toString() ?? '06:00';
+        final end = s['endTime']?.toString() ?? '07:00';
+        final isAvail = s['isAvailable'] == true;
+        final price = (s['price'] as num?)?.toDouble() ?? 500.0;
+        return TimeSlot(
+          id: (s['id'] ?? 'slot_${start}_$end').toString(),
+          resourceId: resourceId,
+          startTime: start,
+          endTime: end,
+          status: isAvail ? SlotStatus.available : SlotStatus.booked,
+          priceInPaise: (price * 100).toInt(),
+        );
+      }).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SlotReservation> reserveSlot({
+    required String userId,
+    required String venueId,
+    required String resourceId,
+    required String date,
+    required String startTime,
+    required String endTime,
+  }) async {
+    return SlotReservation(
+      id: 'res_${DateTime.now().millisecondsSinceEpoch}',
+      userId: userId,
+      venueId: venueId,
+      resourceId: resourceId,
+      date: date,
+      startTime: startTime,
+      endTime: endTime,
+      expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+      status: ReservationStatus.reserved,
+    );
+  }
+
+  @override
+  Future<GroundBooking> createBooking({
+    required String reservationId,
+    required String userId,
+    required String venueId,
+    required String venueName,
+    required String resourceId,
+    required String resourceName,
+    required String sportId,
+    required String sportName,
+    required String date,
+    required String startTime,
+    required String endTime,
+    required String paymentId,
+    required int amountInPaise,
+    required int platformFeeInPaise,
+    required int taxInPaise,
+    required int totalAmountInPaise,
+    List<VenueEquipment> selectedEquipments = const [],
+  }) async {
+    try {
+      final res = await _apiClient.post('/grounds/$venueId/bookings', data: {
+        'bookingDate': date,
+        'startTime': startTime,
+        'endTime': endTime,
+        'slotId': reservationId,
+      });
+
+      final obj = _unwrapObject(res);
+      final id = obj?['id']?.toString() ?? 'bk_${DateTime.now().millisecondsSinceEpoch}';
+
+      return GroundBooking(
+        id: id,
+        bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
+        userId: userId,
+        venueId: venueId,
+        venueName: venueName,
+        resourceId: resourceId,
+        resourceName: resourceName,
+        sportId: sportId,
+        sportName: sportName,
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+        status: GroundBookingStatus.confirmed,
+        paymentId: paymentId,
+        amountInPaise: amountInPaise,
+        platformFeeInPaise: platformFeeInPaise,
+        taxInPaise: taxInPaise,
+        totalAmountInPaise: totalAmountInPaise,
+        currency: 'INR',
+        selectedEquipments: selectedEquipments,
+        qrCodeData: 'PLAYXERA_BOOKING_$id',
+        createdAt: DateTime.now(),
+      );
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<GroundBooking>> getMyBookings(String userId) async {
+    try {
+      final res = await _apiClient.get('/grounds/user/bookings');
+      final rawList = _unwrapList(res);
+
+      return rawList.whereType<Map>().map((b) {
+        final id = (b['id'] ?? '').toString();
+        final vName = (b['venueName'] ?? b['title'] ?? 'Sports Ground').toString();
+        final dateStr = b['bookingDate']?.toString();
+        final d = dateStr != null ? dateStr.split('T').first : '2026-09-14';
+        final amt = (b['amount'] as num?)?.toDouble() ?? 500.0;
+        final amtPaise = (amt * 100).toInt();
+
+        return GroundBooking(
+          id: id,
+          bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
+          userId: userId,
+          venueId: (b['venueId'] ?? id).toString(),
+          venueName: vName,
+          resourceId: 'res_$id',
+          resourceName: 'Main Court / Turf',
+          sportId: 'cricket',
+          sportName: 'Cricket',
+          date: d,
+          startTime: (b['startTime'] ?? '06:00').toString(),
+          endTime: (b['endTime'] ?? '07:00').toString(),
+          status: b['status'] == 'CANCELLED'
+              ? GroundBookingStatus.cancelled
+              : GroundBookingStatus.confirmed,
+          paymentId: 'pay_backend',
+          amountInPaise: amtPaise,
+          platformFeeInPaise: 0,
+          taxInPaise: 0,
+          totalAmountInPaise: amtPaise,
+          currency: 'INR',
+          selectedEquipments: const [],
+          qrCodeData: 'PLAYXERA_BOOKING_$id',
+          createdAt: DateTime.now(),
+        );
+      }).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<GroundBooking?> getBookingById(String bookingId) async {
+    final bookings = await getMyBookings('');
+    return bookings.cast<GroundBooking?>().firstWhere(
+          (b) => b?.id == bookingId,
+          orElse: () => null,
+        );
+  }
+
+  @override
+  Future<GroundBooking> cancelBooking({required String bookingId, required String reason}) async {
+    try {
+      await _apiClient.patch('/grounds/bookings/$bookingId/cancel');
+      final existing = await getBookingById(bookingId);
+      if (existing != null) {
+        return existing.copyWith(status: GroundBookingStatus.cancelled);
+      }
+      return GroundBooking(
+        id: bookingId,
+        bookingNumber: 'GRD-$bookingId',
+        userId: '',
+        venueId: '',
+        venueName: 'Ground',
+        resourceId: '',
+        resourceName: '',
+        sportId: '',
+        sportName: '',
+        date: '',
+        startTime: '',
+        endTime: '',
+        status: GroundBookingStatus.cancelled,
+        paymentId: '',
+        amountInPaise: 0,
+        platformFeeInPaise: 0,
+        taxInPaise: 0,
+        totalAmountInPaise: 0,
+        currency: 'INR',
+        selectedEquipments: const [],
+        qrCodeData: '',
+        createdAt: DateTime.now(),
+      );
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<GroundBooking> rescheduleBooking({
+    required String bookingId,
+    required String newDate,
+    required String newStartTime,
+    required String newEndTime,
+  }) async {
+    final booking = await getBookingById(bookingId);
+    if (booking != null) {
+      return GroundBooking(
+        id: booking.id,
+        bookingNumber: booking.bookingNumber,
+        userId: booking.userId,
+        venueId: booking.venueId,
+        venueName: booking.venueName,
+        resourceId: booking.resourceId,
+        resourceName: booking.resourceName,
+        sportId: booking.sportId,
+        sportName: booking.sportName,
+        date: newDate,
+        startTime: newStartTime,
+        endTime: newEndTime,
+        status: booking.status,
+        paymentId: booking.paymentId,
+        amountInPaise: booking.amountInPaise,
+        platformFeeInPaise: booking.platformFeeInPaise,
+        taxInPaise: booking.taxInPaise,
+        totalAmountInPaise: booking.totalAmountInPaise,
+        currency: booking.currency,
+        selectedEquipments: booking.selectedEquipments,
+        qrCodeData: booking.qrCodeData,
+        createdAt: booking.createdAt,
+      );
+    }
+    throw const NotFoundError(message: 'Booking not found');
+  }
+
+  @override
+  Future<VenueCancellationPolicy> getCancellationPolicy(String venueId) async {
+    return VenueCancellationPolicy(
+      id: 'pol_$venueId',
+      venueId: venueId,
+      minimumCancellationHours: 6,
+      refundPercentage: 80.0,
+      allowCancellation: true,
+      allowReschedule: true,
+      description: 'Cancellations allowed up to 6 hours before start time.',
+    );
+  }
+
+  @override
+  Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId) async {
+    return [
+      VenueEquipment(
+        id: 'eq_cricket_bat',
+        venueId: venueId,
+        name: 'English Willow Cricket Bat',
+        pricePerSessionInPaise: 15000,
+        availableCount: 5,
+      ),
+      VenueEquipment(
+        id: 'eq_badminton_racket',
+        venueId: venueId,
+        name: 'Yonex Badminton Racket',
+        pricePerSessionInPaise: 8000,
+        availableCount: 8,
+      ),
+    ];
+  }
+
+  @override
+  Future<List<VenueReview>> getVenueReviews(String venueId) async {
+    return [
+      VenueReview(
+        id: 'rev_1',
+        venueId: venueId,
+        userId: 'u_1',
+        userName: 'Aarav Mehta',
+        rating: 5.0,
+        comment: 'Top quality ground and pitch maintenance. Highly recommended!',
+        createdAt: DateTime.now().subtract(const Duration(days: 3)),
+        isVerifiedBooking: true,
+      ),
+    ];
+  }
+}

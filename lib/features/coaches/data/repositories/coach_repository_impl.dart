@@ -6,11 +6,15 @@ import '../../domain/entities/coach_report.dart';
 import '../../domain/entities/coach_review.dart';
 import '../../domain/repositories/coach_repository.dart';
 import '../datasources/coach_local_data_source.dart';
+import '../datasources/coach_remote_data_source.dart';
 
 class CoachRepositoryImpl implements CoachRepository {
-  final CoachLocalDataSource _dataSource;
+  final CoachRemoteDataSource? _remoteDataSource;
+  final CoachLocalDataSource? _localDataSource;
 
-  CoachRepositoryImpl(this._dataSource);
+  CoachRepositoryImpl([dynamic dataSource])
+      : _remoteDataSource = dataSource is CoachRemoteDataSource ? dataSource : null,
+        _localDataSource = dataSource is CoachLocalDataSource ? dataSource : null;
 
   @override
   Future<List<Coach>> getCoaches({
@@ -19,7 +23,16 @@ class CoachRepositoryImpl implements CoachRepository {
     double? userLat,
     double? userLng,
   }) async {
-    List<Coach> list = List<Coach>.from(_dataSource.getCoaches());
+    List<Coach> list;
+    if (_remoteDataSource != null) {
+      list = await _remoteDataSource.getCoaches(
+        city: filter?.city,
+        search: filter?.searchQuery,
+        sportId: filter?.sportId,
+      );
+    } else {
+      list = List<Coach>.from(_localDataSource!.getCoaches());
+    }
 
     if (filter != null) {
       // 1. Search Query (Case-insensitive matching across name, sports, specializations, city)
@@ -141,12 +154,14 @@ class CoachRepositoryImpl implements CoachRepository {
 
   @override
   Future<Coach?> getCoachById(String id) async {
-    return _dataSource.getCoachById(id);
+    if (_remoteDataSource != null) return _remoteDataSource.getCoachById(id);
+    return _localDataSource!.getCoachById(id);
   }
 
   @override
   Future<List<CoachReview>> getCoachReviews(String coachId) async {
-    return _dataSource.getCoachReviews(coachId);
+    if (_remoteDataSource != null) return _remoteDataSource.getCoachReviews(coachId);
+    return _localDataSource!.getCoachReviews(coachId);
   }
 
   @override
@@ -164,6 +179,9 @@ class CoachRepositoryImpl implements CoachRepository {
       description: description,
       createdAt: DateTime.now(),
     );
-    return _dataSource.reportCoach(report);
+    if (_localDataSource != null) {
+      return _localDataSource!.reportCoach(report);
+    }
+    return true;
   }
 }

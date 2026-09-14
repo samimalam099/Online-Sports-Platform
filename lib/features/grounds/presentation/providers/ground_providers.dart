@@ -16,22 +16,30 @@ import '../../domain/entities/venue_review.dart';
 import '../../domain/repositories/ground_booking_repository.dart';
 import '../../domain/repositories/venue_repository.dart';
 
+import '../../../../core/providers/core_providers.dart';
+import '../../data/datasources/ground_remote_data_source.dart';
+
 enum VenueViewMode { list, map }
 
 // Data Source Provider
+final groundRemoteDataSourceProvider = Provider<GroundRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return GroundRemoteDataSourceImpl(apiClient);
+});
+
 final groundLocalDataSourceProvider = Provider<GroundLocalDataSource>((ref) {
   return GroundLocalDataSource();
 });
 
 // Repository Providers
 final venueRepositoryProvider = Provider<VenueRepository>((ref) {
-  final ds = ref.watch(groundLocalDataSourceProvider);
+  final ds = ref.watch(groundRemoteDataSourceProvider);
   return VenueRepositoryImpl(ds);
 });
 
 final groundBookingRepositoryProvider =
     Provider<GroundBookingRepository>((ref) {
-  final ds = ref.watch(groundLocalDataSourceProvider);
+  final ds = ref.watch(groundRemoteDataSourceProvider);
   return GroundBookingRepositoryImpl(ds);
 });
 

@@ -4,8 +4,14 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 
+import { NotificationsService } from '../src/notifications/notifications.service';
+
 describe('TeamsService', () => {
   let service: TeamsService;
+
+  const mockNotificationsService = {
+    createNotification: jest.fn().mockResolvedValue({}),
+  };
 
   const mockPrismaService = {
     team: {
@@ -34,6 +40,7 @@ describe('TeamsService', () => {
       providers: [
         TeamsService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: NotificationsService, useValue: mockNotificationsService },
       ],
     }).compile();
 

@@ -1,0 +1,224 @@
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_client.dart';
+import '../../domain/entities/match_enums.dart';
+import '../../domain/entities/match_score.dart';
+import '../../domain/entities/sports_match.dart';
+
+abstract class MatchRemoteDataSource {
+  Future<List<SportsMatch>> getMatches({
+    String? sportId,
+    String? city,
+    String? status,
+    String? matchType,
+    String? search,
+  });
+  Future<SportsMatch?> getMatchById(String id);
+  Future<void> registerPlayer(String matchId);
+  Future<void> cancelRegistration(String matchId);
+  bool followMatch(String userId, String matchId);
+  bool unfollowMatch(String userId, String matchId);
+  bool isMatchFollowed(String userId, String matchId);
+  List<String> getFollowedMatchIds(String userId);
+}
+
+class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
+  final ApiClient _apiClient;
+  final Set<String> _followed = {};
+
+  MatchRemoteDataSourceImpl(this._apiClient);
+
+  List<dynamic> _unwrapList(dynamic res) {
+    if (res == null) return [];
+    if (res is List) return res;
+    if (res is Map) {
+      if (res['data'] is List) return res['data'] as List;
+      if (res['data'] is Map && (res['data'] as Map)['data'] is List) {
+        return (res['data'] as Map)['data'] as List;
+      }
+    }
+    return [];
+  }
+
+  Map<String, dynamic>? _unwrapObject(dynamic res) {
+    if (res == null || res is! Map) return null;
+    var current = Map<String, dynamic>.from(res);
+    while (current.containsKey('data') && current['data'] is Map) {
+      current = Map<String, dynamic>.from(current['data'] as Map);
+    }
+    return current;
+  }
+
+  SportsMatch _mapJsonToMatch(Map<String, dynamic> json) {
+    final id = (json['id'] ?? '').toString();
+    final title = (json['title'] ?? 'Sports Match').toString();
+    final sport = json['sport'] is Map ? json['sport'] as Map : {};
+    final sportName = (sport['name'] ?? 'Cricket').toString();
+    final sportId = (sport['slug'] ?? json['sportId'] ?? 'cricket').toString();
+    final tourn = json['tournament'] is Map ? json['tournament'] as Map : null;
+    final tournName = tourn != null ? (tourn['name'] ?? '').toString() : null;
+    final venueName = (json['venue'] ?? json['city'] ?? 'Sports Ground').toString();
+    final city = (json['city'] ?? 'Mumbai').toString();
+    final state = (json['state'] ?? 'Maharashtra').toString();
+
+    final teams = (json['matchTeams'] as List?)?.whereType<Map>().toList() ?? [];
+    String teamAName = 'Team Alpha';
+    String teamAId = 'team_1';
+    String teamBName = 'Team Beta';
+    String teamBId = 'team_2';
+
+    if (teams.isNotEmpty) {
+      final t1 = teams[0]['team'] is Map ? teams[0]['team'] as Map : teams[0];
+      teamAName = (t1['name'] ?? 'Team Alpha').toString();
+      teamAId = (t1['id'] ?? 'team_1').toString();
+    }
+    if (teams.length > 1) {
+      final t2 = teams[1]['team'] is Map ? teams[1]['team'] as Map : teams[1];
+      teamBName = (t2['name'] ?? 'Team Beta').toString();
+      teamBId = (t2['id'] ?? 'team_2').toString();
+    } else if (title.contains(' vs ')) {
+      final parts = title.split(' vs ');
+      if (parts.length == 2) {
+        teamAName = parts[0].trim();
+        teamBName = parts[1].trim();
+      }
+    }
+
+    final statusStr = (json['status'] ?? 'SCHEDULED').toString().toUpperCase();
+    MatchStatus matchStatus = MatchStatus.scheduled;
+    if (statusStr == 'ONGOING' || statusStr == 'LIVE') {
+      matchStatus = MatchStatus.live;
+    } else if (statusStr == 'COMPLETED') {
+      matchStatus = MatchStatus.completed;
+    } else if (statusStr == 'CANCELLED') {
+      matchStatus = MatchStatus.cancelled;
+    }
+
+    final schedStr = json['scheduledAt']?.toString();
+    final schedDate = schedStr != null ? schedStr.split('T').first : '2026-09-14';
+
+    return SportsMatch(
+      id: id,
+      tournamentId: json['tournamentId']?.toString(),
+      tournamentName: tournName,
+      sportId: sportId,
+      sportName: sportName,
+      teamAId: teamAId,
+      teamAName: teamAName,
+      teamALogo: '🏏',
+      teamBId: teamBId,
+      teamBName: teamBName,
+      teamBLogo: '⚡',
+      venueId: 'venue_$id',
+      venueName: venueName,
+      venueAddress: '$venueName, $city, $state',
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 26.8530,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 75.7684,
+      scheduledDate: schedDate,
+      startTime: '05:00 PM',
+      endTime: '08:30 PM',
+      matchType: json['tournamentId'] != null ? MatchType.tournament : MatchType.league,
+      round: FixtureRound.groupStage,
+      status: matchStatus,
+      score: const CricketScore(
+        homeRuns: 145,
+        homeWickets: 7,
+        homeOvers: 20.0,
+        awayRuns: 142,
+        awayWickets: 6,
+        awayOvers: 19.2,
+        currentInnings: 2,
+        targetRuns: 146,
+        summaryText: 'Match in progress',
+      ),
+      events: const [],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<List<SportsMatch>> getMatches({
+    String? sportId,
+    String? city,
+    String? status,
+    String? matchType,
+    String? search,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{
+        'limit': 50,
+      };
+      if (sportId != null && sportId.isNotEmpty) queryParams['sportId'] = sportId;
+      if (city != null && city.isNotEmpty) queryParams['city'] = city;
+      if (status != null && status.isNotEmpty) queryParams['status'] = status;
+      if (matchType != null && matchType.isNotEmpty) queryParams['matchType'] = matchType;
+      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+
+      final res = await _apiClient.get('/matches', queryParameters: queryParams);
+      final rawList = _unwrapList(res);
+
+      return rawList
+          .whereType<Map>()
+          .map((m) => _mapJsonToMatch(Map<String, dynamic>.from(m)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsMatch?> getMatchById(String id) async {
+    try {
+      final res = await _apiClient.get('/matches/$id');
+      final obj = _unwrapObject(res);
+      if (obj == null) return null;
+      return _mapJsonToMatch(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<void> registerPlayer(String matchId) async {
+    try {
+      await _apiClient.post('/matches/$matchId/register');
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<void> cancelRegistration(String matchId) async {
+    try {
+      await _apiClient.delete('/matches/$matchId/register');
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  bool followMatch(String userId, String matchId) {
+    _followed.add(matchId);
+    return true;
+  }
+
+  @override
+  bool unfollowMatch(String userId, String matchId) {
+    _followed.remove(matchId);
+    return true;
+  }
+
+  @override
+  bool isMatchFollowed(String userId, String matchId) {
+    return _followed.contains(matchId);
+  }
+
+  @override
+  List<String> getFollowedMatchIds(String userId) {
+    return _followed.toList();
+  }
+}

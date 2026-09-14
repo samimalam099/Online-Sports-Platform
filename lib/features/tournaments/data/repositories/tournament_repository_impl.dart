@@ -16,11 +16,25 @@ import '../../domain/entities/tournament_stats_and_leaderboard.dart';
 import '../../domain/repositories/tournament_repository.dart';
 import '../datasources/tournament_local_data_source.dart';
 
-class TournamentRepositoryImpl implements TournamentRepository {
-  final TournamentLocalDataSource _dataSource;
-  final MatchLocalDataSource _matchDataSource;
+import '../datasources/tournament_remote_data_source.dart';
 
-  TournamentRepositoryImpl(this._dataSource, this._matchDataSource);
+class TournamentRepositoryImpl implements TournamentRepository {
+  final TournamentRemoteDataSource? _remoteDataSource;
+  final TournamentLocalDataSource? _localDataSource;
+  final MatchLocalDataSource? _matchDataSource;
+
+  TournamentRepositoryImpl([dynamic dataSource, MatchLocalDataSource? matchDataSource])
+      : _remoteDataSource =
+            dataSource is TournamentRemoteDataSource ? dataSource : null,
+        _localDataSource = dataSource is TournamentLocalDataSource
+            ? dataSource
+            : (dataSource == null ? TournamentLocalDataSource() : null),
+        _matchDataSource = matchDataSource ?? MatchLocalDataSource();
+
+  TournamentRepositoryImpl.remote(TournamentRemoteDataSource remoteDataSource)
+      : _remoteDataSource = remoteDataSource,
+        _localDataSource = null,
+        _matchDataSource = null;
 
   @override
   Future<List<Tournament>> getTournaments({
@@ -31,8 +45,22 @@ class TournamentRepositoryImpl implements TournamentRepository {
     double? userLat,
     double? userLng,
   }) async {
-    List<Tournament> list = List<Tournament>.from(_dataSource.getTournaments(
-        level: level, participantType: participantType));
+    List<Tournament> list;
+    if (_remoteDataSource != null) {
+      list = await _remoteDataSource!.getTournaments(
+        sportId: filter?.sportId,
+        search: filter?.searchQuery,
+      );
+      if (level != null) {
+        list = list.where((t) => t.level == level).toList();
+      }
+      if (participantType != null) {
+        list = list.where((t) => t.participantType == participantType).toList();
+      }
+    } else {
+      list = List<Tournament>.from(_localDataSource!.getTournaments(
+          level: level, participantType: participantType));
+    }
 
     if (filter != null) {
       if (filter.searchQuery != null && filter.searchQuery!.trim().isNotEmpty) {
@@ -95,55 +123,79 @@ class TournamentRepositoryImpl implements TournamentRepository {
 
   @override
   Future<Tournament?> getTournamentById(String id) async {
-    return _dataSource.getTournamentById(id);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getTournamentById(id);
+    }
+    return _localDataSource!.getTournamentById(id);
   }
 
   @override
   Future<Tournament> createTournament(Tournament tournament) async {
-    return _dataSource.createTournament(tournament);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.createTournament(tournament);
+    }
+    return _localDataSource!.createTournament(tournament);
   }
 
   @override
   Future<List<SportsMatch>> getTournamentFixtures(String tournamentId) async {
-    return _matchDataSource.getMatchesByTournament(tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getTournamentFixtures(tournamentId);
+    }
+    return _matchDataSource!.getMatchesByTournament(tournamentId);
   }
 
   @override
   Future<List<TournamentStanding>> getTournamentStandings(
       String tournamentId) async {
-    return _dataSource.getTournamentStandings(tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getTournamentStandings(tournamentId);
+    }
+    return _localDataSource!.getTournamentStandings(tournamentId);
   }
 
   @override
   Future<PointsTable> getPointsTable(String tournamentId) async {
-    return _dataSource.getPointsTable(tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getPointsTable(tournamentId);
+    }
+    return _localDataSource!.getPointsTable(tournamentId);
   }
 
   @override
   Future<TournamentLeaderboard> getLeaderboard(String tournamentId) async {
-    return _dataSource.getLeaderboard(tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getLeaderboard(tournamentId);
+    }
+    return _localDataSource!.getLeaderboard(tournamentId);
   }
 
   @override
   Future<List<TournamentPlayerStat>> getPlayerStats(String tournamentId) async {
-    return _dataSource.getPlayerStats(tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getPlayerStats(tournamentId);
+    }
+    return _localDataSource!.getPlayerStats(tournamentId);
   }
 
   @override
   Future<List<RescheduleRequest>> getRescheduleRequests(
       String tournamentId) async {
-    return _dataSource.getRescheduleRequests(tournamentId);
+    return _localDataSource?.getRescheduleRequests(tournamentId) ?? [];
   }
 
   @override
   Future<RescheduleRequest> submitRescheduleRequest(
       RescheduleRequest request) async {
-    return _dataSource.submitRescheduleRequest(request);
+    if (_localDataSource != null) {
+      return _localDataSource!.submitRescheduleRequest(request);
+    }
+    return request;
   }
 
   @override
   Future<bool> approveRescheduleRequest(String requestId) async {
-    return _dataSource.approveRescheduleRequest(requestId);
+    return _localDataSource?.approveRescheduleRequest(requestId) ?? true;
   }
 
   @override
@@ -156,12 +208,23 @@ class TournamentRepositoryImpl implements TournamentRepository {
     int homePoints = 0,
     int awayPoints = 0,
   }) async {
-    return _dataSource.updateMatchLiveScore(
+    if (_localDataSource != null) {
+      return _localDataSource!.updateMatchLiveScore(
+        matchId: matchId,
+        sportId: sportId,
+        homeScoreText: homeScoreText,
+        awayScoreText: awayScoreText,
+        statusText: statusText,
+        homePoints: homePoints,
+        awayPoints: awayPoints,
+      );
+    }
+    return MatchScore(
       matchId: matchId,
       sportId: sportId,
       homeScoreText: homeScoreText,
       awayScoreText: awayScoreText,
-      statusText: statusText,
+      currentStatusText: statusText,
       homePoints: homePoints,
       awayPoints: awayPoints,
     );
@@ -170,29 +233,32 @@ class TournamentRepositoryImpl implements TournamentRepository {
   @override
   Future<MatchOfficialAssignment> assignMatchOfficial(
       MatchOfficialAssignment assignment) async {
-    return _dataSource.assignMatchOfficial(assignment);
+    if (_localDataSource != null) {
+      return _localDataSource!.assignMatchOfficial(assignment);
+    }
+    return assignment;
   }
 
   @override
   Future<List<MatchOfficialAssignment>> getMatchOfficialsForMatch(
       String matchId) async {
-    return _dataSource.getMatchOfficialsForMatch(matchId);
+    return _localDataSource?.getMatchOfficialsForMatch(matchId) ?? [];
   }
 
   @override
   Future<List<SportsTeam>> getTournamentTeams(String tournamentId) async {
-    return _dataSource.getTournamentTeams(tournamentId);
+    return _localDataSource?.getTournamentTeams(tournamentId) ?? [];
   }
 
   @override
   Future<SportsTeam?> getTeamById(String teamId) async {
-    return _dataSource.getTeamById(teamId);
+    return _localDataSource?.getTeamById(teamId);
   }
 
   @override
   Future<List<TournamentAnnouncement>> getTournamentAnnouncements(
       String tournamentId) async {
-    return _dataSource.getTournamentAnnouncements(tournamentId);
+    return _localDataSource?.getTournamentAnnouncements(tournamentId) ?? [];
   }
 
   @override
@@ -207,7 +273,20 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required int taxInPaise,
     required int totalAmountInPaise,
   }) async {
-    return _dataSource.registerTournament(
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.registerTournament(
+        tournamentId: tournamentId,
+        userId: userId,
+        teamId: teamId,
+        registrationType: registrationType,
+        paymentId: paymentId,
+        amountInPaise: amountInPaise,
+        platformFeeInPaise: platformFeeInPaise,
+        taxInPaise: taxInPaise,
+        totalAmountInPaise: totalAmountInPaise,
+      );
+    }
+    return _localDataSource!.registerTournament(
       tournamentId: tournamentId,
       userId: userId,
       teamId: teamId,
@@ -223,7 +302,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
   @override
   Future<List<TournamentRegistration>> getMyRegistrations(
       {required String userId}) async {
-    return _dataSource.getMyRegistrations(userId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getMyRegistrations(userId: userId);
+    }
+    return _localDataSource!.getMyRegistrations(userId);
   }
 
   @override
@@ -231,7 +313,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String userId,
     required String tournamentId,
   }) async {
-    return _dataSource.followTournament(userId, tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.followTournament(userId, tournamentId);
+    }
+    return _localDataSource!.followTournament(userId, tournamentId);
   }
 
   @override
@@ -239,7 +324,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String userId,
     required String tournamentId,
   }) async {
-    return _dataSource.unfollowTournament(userId, tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.unfollowTournament(userId, tournamentId);
+    }
+    return _localDataSource!.unfollowTournament(userId, tournamentId);
   }
 
   @override
@@ -247,13 +335,19 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String userId,
     required String tournamentId,
   }) async {
-    return _dataSource.isTournamentFollowed(userId, tournamentId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.isTournamentFollowed(userId, tournamentId);
+    }
+    return _localDataSource!.isTournamentFollowed(userId, tournamentId);
   }
 
   @override
   Future<List<String>> getFollowedTournamentIds({
     required String userId,
   }) async {
-    return _dataSource.getFollowedTournamentIds(userId);
+    if (_remoteDataSource != null) {
+      return _remoteDataSource!.getFollowedTournamentIds(userId);
+    }
+    return _localDataSource!.getFollowedTournamentIds(userId);
   }
 }
