@@ -19,6 +19,7 @@ Future<void> main() async {
 
   AppLogger.info(
       'Starting Sports Platform app in ${EnvConfig.instance.environment.name} mode');
+  AppLogger.info('API Base URL: ${EnvConfig.instance.apiBaseUrl}');
 
   runApp(
     ProviderScope(
