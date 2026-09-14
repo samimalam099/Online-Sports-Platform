@@ -8,11 +8,14 @@ import { AchievementEngineService } from './achievement-engine.service';
 import { CreateAchievementDto } from './dto/create-achievement.dto';
 import { UpdateAchievementDto } from './dto/update-achievement.dto';
 
+import { NotificationsService } from '../notifications/notifications.service';
+
 @Injectable()
 export class AchievementsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly engineService: AchievementEngineService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async findAll(sportId?: string, criteriaType?: string, activeOnly = true) {
@@ -122,7 +125,7 @@ export class AchievementsService {
       );
     }
 
-    return this.prisma.playerAchievement.create({
+    const claim = await this.prisma.playerAchievement.create({
       data: {
         playerId: playerProfile.id,
         achievementId,
@@ -134,6 +137,16 @@ export class AchievementsService {
         },
       },
     });
+
+    await this.notificationsService.createNotification({
+      userId: playerProfile.userId,
+      title: 'Achievement Unlocked!',
+      message: `Congratulations! You unlocked the '${achievement.name}' achievement.`,
+      type: 'ACHIEVEMENT_UPDATE',
+      metadata: { achievementId, claimId: claim.id },
+    }).catch(() => null);
+
+    return claim;
   }
 
   async getPlayerAchievements(playerIdOrUserId: string) {

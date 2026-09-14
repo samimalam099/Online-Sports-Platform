@@ -9,11 +9,15 @@ import { CreateMatchDto } from './dto/create-match.dto';
 import { UpdateMatchDto } from './dto/update-match.dto';
 import { SelectPlayerDto } from './dto/select-player.dto';
 import { AssignCaptainDto } from './dto/assign-captain.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Role, Prisma } from '@prisma/client';
 
 @Injectable()
 export class MatchesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async create(organizerId: string, dto: CreateMatchDto) {
     const sport = await this.prisma.sport.findUnique({
@@ -31,7 +35,7 @@ export class MatchesService {
       throw new BadRequestException('Registration end date must be after registration start date');
     }
 
-    return this.prisma.match.create({
+    const createdMatch = await this.prisma.match.create({
       data: {
         sportId: dto.sportId,
         organizerId,
@@ -53,6 +57,16 @@ export class MatchesService {
         organizer: { select: { id: true, name: true, role: true } },
       },
     });
+
+    await this.notificationsService.createNotification({
+      userId: organizerId,
+      title: 'Match Created Successfully',
+      message: `Your match '${dto.title}' has been created.`,
+      type: 'MATCH_UPDATE',
+      metadata: { matchId: createdMatch.id },
+    }).catch(() => null);
+
+    return createdMatch;
   }
 
   async findAll(

@@ -17,7 +17,30 @@ export class AdminNotificationsController {
     @Body() dto: { title: string; message: string; targetRole?: Role; sportId?: string },
     @CurrentUser('id') adminId: string,
   ) {
-    // Record Audit Log
+    // 1. Fetch matching target users
+    const whereCondition = dto.targetRole
+      ? { role: dto.targetRole, isActive: true }
+      : { isActive: true };
+
+    const users = await this.prisma.user.findMany({
+      where: whereCondition,
+      select: { id: true },
+    });
+
+    // 2. Create in-app Notifications for target users
+    if (users.length > 0) {
+      await this.prisma.notification.createMany({
+        data: users.map((u) => ({
+          userId: u.id,
+          title: dto.title,
+          message: dto.message,
+          type: 'ADMIN_ANNOUNCEMENT',
+          metadata: dto.sportId ? ({ sportId: dto.sportId } as any) : undefined,
+        })),
+      });
+    }
+
+    // 3. Record Audit Log
     const auditLog = await this.prisma.auditLog.create({
       data: {
         adminId,
@@ -28,18 +51,20 @@ export class AdminNotificationsController {
           message: dto.message,
           targetRole: dto.targetRole || 'ALL',
           sportId: dto.sportId || null,
+          recipientCount: users.length,
         },
       },
     });
 
     return {
       success: true,
-      message: 'Notification broadcast recorded successfully',
+      message: `Notification broadcast sent successfully to ${users.length} users`,
       data: {
         id: auditLog.id,
         title: dto.title,
         message: dto.message,
         targetRole: dto.targetRole || 'ALL',
+        recipientCount: users.length,
         sentAt: auditLog.createdAt,
       },
     };

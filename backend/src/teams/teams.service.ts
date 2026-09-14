@@ -7,11 +7,15 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTeamDto } from './dto/create-team.dto';
 import { UpdateTeamDto } from './dto/update-team.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '@prisma/client';
 
 @Injectable()
 export class TeamsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async create(organizerId: string, dto: CreateTeamDto) {
     const sport = await this.prisma.sport.findUnique({
@@ -195,7 +199,7 @@ export class TeamsService {
       });
     }
 
-    return this.prisma.teamMember.create({
+    const teamMember = await this.prisma.teamMember.create({
       data: {
         teamId,
         playerId: playerProfile.id,
@@ -207,6 +211,16 @@ export class TeamsService {
         },
       },
     });
+
+    await this.notificationsService.createNotification({
+      userId: playerProfile.userId,
+      title: 'Added to Team Roster',
+      message: `You have been added to team '${team.name}'.`,
+      type: 'TEAM_INVITATION',
+      metadata: { teamId, memberId: teamMember.id },
+    }).catch(() => null);
+
+    return teamMember;
   }
 
   async removeMember(teamId: string, userId: string, role: Role, playerId: string) {

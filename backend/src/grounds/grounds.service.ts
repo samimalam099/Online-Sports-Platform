@@ -7,11 +7,15 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
 import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '@prisma/client';
 
 @Injectable()
 export class GroundsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async findAll(query?: { city?: string; groundType?: string; search?: string }) {
     const where: any = { isActive: true };
@@ -166,7 +170,7 @@ export class GroundsService {
     const duration = Math.max(0.5, endHour - startHour);
     const amount = Math.round(duration * ground.pricePerHour * 100) / 100;
 
-    return this.prisma.booking.create({
+    const booking = await this.prisma.booking.create({
       data: {
         userId,
         bookingType: 'GROUND',
@@ -180,6 +184,16 @@ export class GroundsService {
         status: 'CONFIRMED',
       },
     });
+
+    await this.notificationsService.createNotification({
+      userId,
+      title: 'Ground Booking Confirmed',
+      message: `${ground.name} booked for ${dto.startTime} - ${dto.endTime}. Amount: ₹${amount}`,
+      type: 'GROUND_BOOKING',
+      metadata: { bookingId: booking.id, groundId },
+    }).catch(() => null);
+
+    return booking;
   }
 
   async getUserBookings(userId: string) {
@@ -213,9 +227,19 @@ export class GroundsService {
       throw new BadRequestException('Cannot cancel a completed booking');
     }
 
-    return this.prisma.booking.update({
+    const cancelledBooking = await this.prisma.booking.update({
       where: { id: bookingId },
       data: { status: 'CANCELLED' },
     });
+
+    await this.notificationsService.createNotification({
+      userId: booking.userId,
+      title: 'Ground Booking Cancelled',
+      message: `Your booking for ${booking.venueName} has been cancelled.`,
+      type: 'GROUND_BOOKING',
+      metadata: { bookingId },
+    }).catch(() => null);
+
+    return cancelledBooking;
   }
 }

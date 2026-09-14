@@ -6,11 +6,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JoinAcademyDto } from './dto/academy-membership.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '@prisma/client';
 
 @Injectable()
 export class AcademyMembershipService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async joinAcademy(academyId: string, userId: string, dto: JoinAcademyDto) {
     const playerProfile = await this.prisma.playerProfile.findUnique({
@@ -56,7 +60,7 @@ export class AcademyMembershipService {
 
     const initialStatus = academy.requiresApproval ? 'PENDING' : 'ACTIVE';
 
-    return this.prisma.academyMembership.create({
+    const membership = await this.prisma.academyMembership.create({
       data: {
         academyId,
         playerId: playerProfile.id,
@@ -70,6 +74,16 @@ export class AcademyMembershipService {
         sport: true,
       },
     });
+
+    await this.notificationsService.createNotification({
+      userId,
+      title: 'Academy Enrollment Submitted',
+      message: `Your enrollment request for '${academy.academyName}' has been submitted. Status: ${initialStatus}.`,
+      type: 'ACADEMY_ENROLLMENT',
+      metadata: { academyId, membershipId: membership.id },
+    }).catch(() => null);
+
+    return membership;
   }
 
   async getMemberships(
