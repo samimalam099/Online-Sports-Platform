@@ -147,4 +147,37 @@ export class AdminUsersService {
 
     return updatedUser;
   }
+
+  async deleteUser(id: string, adminId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new NotFoundException(`User with ID '${id}' not found`);
+    }
+
+    if (user.id === adminId) {
+      throw new BadRequestException('Admins cannot delete their own account');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.deviceToken.deleteMany({ where: { userId: id } });
+      await tx.notification.deleteMany({ where: { userId: id } });
+      await tx.refreshSession.deleteMany({ where: { userId: id } });
+      await tx.playerProfile.deleteMany({ where: { userId: id } });
+      await tx.organizerProfile.deleteMany({ where: { userId: id } });
+      await tx.coachProfile.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        adminId,
+        action: 'DELETE_USER',
+        resourceType: 'USER',
+        resourceId: id,
+        metadata: { deletedUserEmail: user.email, deletedUserName: user.name, role: user.role },
+      },
+    });
+
+    return { message: `User '${user.name}' (${user.email}) has been permanently deleted.` };
+  }
 }

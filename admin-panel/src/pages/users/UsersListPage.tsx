@@ -7,7 +7,7 @@ import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
-import { Search, ShieldAlert, Eye, UserCheck, UserX } from 'lucide-react';
+import { Search, ShieldAlert, Eye, UserCheck, UserX, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const UsersListPage: React.FC = () => {
@@ -21,6 +21,7 @@ export const UsersListPage: React.FC = () => {
   // Modal State
   const [targetUser, setTargetUser] = useState<User | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchUsers = async () => {
@@ -63,6 +64,21 @@ export const UsersListPage: React.FC = () => {
       fetchUsers();
     } catch (err) {
       console.error('Failed to update status:', err);
+    } finally {
+      setActionLoading(false);
+      setTargetUser(null);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!targetUser) return;
+    setActionLoading(true);
+    try {
+      await adminService.deleteUser(targetUser.id);
+      setDeleteConfirmOpen(false);
+      fetchUsers();
+    } catch (err) {
+      console.error('Failed to delete user:', err);
     } finally {
       setActionLoading(false);
       setTargetUser(null);
@@ -171,16 +187,28 @@ export const UsersListPage: React.FC = () => {
                       <Button
                         variant={u.isActive ? 'outline' : 'secondary'}
                         size="sm"
+                        title={u.isActive ? 'Deactivate User' : 'Activate User'}
                         onClick={() => {
                           setTargetUser(u);
                           setConfirmOpen(true);
                         }}
                       >
                         {u.isActive ? (
-                          <UserX className="w-3.5 h-3.5 text-rose-400" />
+                          <UserX className="w-3.5 h-3.5 text-amber-400" />
                         ) : (
                           <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
                         )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Delete User Permanently"
+                        onClick={() => {
+                          setTargetUser(u);
+                          setDeleteConfirmOpen(true);
+                        }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-500 hover:text-rose-400" />
                       </Button>
                     </td>
                   </tr>
@@ -216,7 +244,7 @@ export const UsersListPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Confirmation Dialog */}
+      {/* Toggle Status Confirmation Dialog */}
       <ConfirmModal
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
@@ -225,6 +253,18 @@ export const UsersListPage: React.FC = () => {
         message={`Are you sure you want to ${targetUser?.isActive ? 'deactivate' : 'activate'} ${targetUser?.name}?`}
         confirmText={targetUser?.isActive ? 'Deactivate' : 'Activate'}
         confirmVariant={targetUser?.isActive ? 'danger' : 'primary'}
+        isLoading={actionLoading}
+      />
+
+      {/* Delete User Confirmation Dialog */}
+      <ConfirmModal
+        isOpen={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleDeleteUser}
+        title="Delete User Account Permanently"
+        message={`Are you sure you want to permanently delete "${targetUser?.name}" (${targetUser?.email})? All associated data and profiles will be removed. This action cannot be undone.`}
+        confirmText="Delete User"
+        confirmVariant="danger"
         isLoading={actionLoading}
       />
     </div>

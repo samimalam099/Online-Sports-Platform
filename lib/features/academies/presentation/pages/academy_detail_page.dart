@@ -13,7 +13,6 @@ import '../providers/academy_providers.dart';
 import '../providers/favorite_academies_provider.dart';
 import '../widgets/academy_practice_slots_widget.dart';
 import '../widgets/batch_card_widget.dart';
-import '../widgets/operating_hours_widget.dart';
 import '../widgets/pricing_plan_card.dart';
 import '../widgets/reviews_section_widget.dart';
 

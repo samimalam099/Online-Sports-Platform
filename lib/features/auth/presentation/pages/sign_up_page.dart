@@ -71,7 +71,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
   final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
   final RegExp _phoneRegex = RegExp(r'^[0-9]{10}$');
-  final RegExp _strongPasswordRegex = RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&_#^~+-=])[A-Za-z\d@$!%*?&_#^~+-=]{8,}$');
 
   @override
   void dispose() {
@@ -305,15 +304,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       return;
     }
 
-    if (!_strongPasswordRegex.hasMatch(password)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password must be at least 8 characters with Uppercase, Lowercase, Number & Special Character (e.g. Pass@123)'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-      return;
-    }
+
 
     if (password != confirmPassword) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -325,16 +316,19 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       return;
     }
 
-    final success = await ref.read(authNotifierProvider.notifier).sendOtp(phone);
+    final success = await ref.read(authNotifierProvider.notifier).register(
+          name: name,
+          email: email,
+          phone: phone,
+          password: password,
+          role: _selectedRole,
+          city: city,
+          stateName: state,
+          organizationName: _organizationController.text.trim(),
+          specialization: _specializationController.text.trim(),
+        );
 
     if (success && mounted) {
-      await ref.read(authNotifierProvider.notifier).completeProfile(
-            name: name,
-            city: city,
-            stateName: state,
-            roles: [],
-          );
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Account created successfully! Welcome to Playxera.'),
@@ -343,6 +337,15 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       );
 
       context.go(AppRoutes.home);
+    } else if (mounted) {
+      final authState = ref.read(authNotifierProvider);
+      final errorMsg = authState is AuthError ? authState.message : 'Registration failed. Please check inputs or connectivity.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMsg),
+          backgroundColor: AppColors.error,
+        ),
+      );
     }
   }
 
@@ -557,10 +560,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                     onChanged: (_) => setState(() {}),
                     validator: (val) {
                       if (val == null || val.isEmpty) return 'Password is required *';
-                      if (val.length < 8) return 'Minimum 8 characters required';
-                      if (!_strongPasswordRegex.hasMatch(val)) {
-                        return 'Must include Uppercase, Lowercase, Number & Special Char (e.g. Pass@123)';
-                      }
                       return null;
                     },
                     decoration: _inputDecoration(
@@ -575,23 +574,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                         ),
                         onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Real-time password strength chips
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        _buildPasswordCriterionChip('8+ Chars', passText.length >= 8, isDark),
-                        _buildPasswordCriterionChip('A-Z', passText.contains(RegExp(r'[A-Z]')), isDark),
-                        _buildPasswordCriterionChip('a-z', passText.contains(RegExp(r'[a-z]')), isDark),
-                        _buildPasswordCriterionChip('0-9', passText.contains(RegExp(r'[0-9]')), isDark),
-                        _buildPasswordCriterionChip('@#\$%', passText.contains(RegExp(r'[@$!%*?&_#^~+-=]')), isDark),
-                      ],
                     ),
                   ),
                   const SizedBox(height: 14),

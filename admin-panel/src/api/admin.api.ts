@@ -42,6 +42,11 @@ export const adminApi = {
     return res.data.data?.data || res.data.data || res.data;
   },
 
+  async deleteUser(id: string) {
+    const res = await api.delete(`/admin/users/${id}`);
+    return res.data.data?.data || res.data.data || res.data;
+  },
+
   async getAuditLogs(params: {
     search?: string;
     resourceType?: string;

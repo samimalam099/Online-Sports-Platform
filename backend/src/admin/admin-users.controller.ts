@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, Query, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Delete, Param, Query, Body, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -48,5 +48,13 @@ export class AdminUsersController {
     @CurrentUser('id') adminId: string,
   ) {
     return this.adminUsersService.updateUserRole(id, role, adminId);
+  }
+
+  @Delete(':id')
+  async deleteUser(
+    @Param('id') id: string,
+    @CurrentUser('id') adminId: string,
+  ) {
+    return this.adminUsersService.deleteUser(id, adminId);
   }
 }

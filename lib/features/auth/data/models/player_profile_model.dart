@@ -23,18 +23,18 @@ class PlayerProfileModel {
 
   factory PlayerProfileModel.fromJson(Map<String, dynamic> json) {
     return PlayerProfileModel(
-      playerId: json['playerId'] as String,
-      name: json['name'] as String,
-      profilePhoto: json['profilePhoto'] as String?,
-      city: json['city'] as String? ?? 'Bengaluru',
-      state: json['state'] as String? ?? 'Karnataka',
+      playerId: (json['playerId'] ?? json['id'] ?? json['userId'])?.toString() ?? '',
+      name: (json['name'] as String?) ?? '',
+      profilePhoto: (json['profilePhoto'] ?? json['profileImage']) as String?,
+      city: json['city'] as String? ?? 'Mumbai',
+      state: json['state'] as String? ?? 'Maharashtra',
       preferredSports: (json['preferredSports'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
-          [],
+          (json['preferredSport'] != null ? [json['preferredSport'].toString()] : []),
       skillLevel: json['skillLevel'] as String? ?? 'beginner',
       joinedDate:
-          json['joinedDate'] as String? ?? DateTime.now().toIso8601String(),
+          (json['joinedDate'] ?? json['createdAt']) as String? ?? DateTime.now().toIso8601String(),
     );
   }
 

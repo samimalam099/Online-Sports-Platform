@@ -52,7 +52,7 @@ void main() {
         'User behavior signal recording updates interest scores and invalidates cache',
         () async {
       final initialFeed = await repository.getPersonalizedHome('user_b');
-      final initialTop = initialFeed.first.itemId;
+      initialFeed.first.itemId;
 
       // Record a massive signal for Tennis for User B
       await repository.recordSignal(

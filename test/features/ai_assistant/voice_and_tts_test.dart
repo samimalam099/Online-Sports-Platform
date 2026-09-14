@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sports_platform/features/ai_assistant/data/repositories/mock_speech_to_text_repository.dart';
 import 'package:sports_platform/features/ai_assistant/data/repositories/mock_text_to_speech_repository.dart';
 import 'package:sports_platform/features/ai_assistant/domain/entities/ai_enums.dart';
-import 'package:sports_platform/features/ai_assistant/domain/services/voice_assistant_service.dart';
 
 void main() {
   group('Voice & Text-To-Speech Repository Tests', () {

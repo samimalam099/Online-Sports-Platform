@@ -9,7 +9,6 @@ class VideoRecordPage extends StatefulWidget {
 
 class _VideoRecordPageState extends State<VideoRecordPage> {
   bool _isRecording = false;
-  int _recordedSeconds = 0;
 
   void _toggleRecord() {
     setState(() {

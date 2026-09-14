@@ -33,6 +33,48 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
   }
+
+  @override
+  Future<Result<UserEntity>> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String role,
+    required String city,
+    required String state,
+    String? organizationName,
+    String? specialization,
+  }) async {
+    try {
+      final res = await _remoteDataSource.register(
+        name: name,
+        email: email,
+        phone: phone,
+        password: password,
+        role: role,
+        city: city,
+        state: state,
+        organizationName: organizationName,
+        specialization: specialization,
+      );
+      final accessToken = res['accessToken'] as String;
+      final refreshToken = res['refreshToken'] as String;
+      final userModel = res['user'] as UserModel;
+
+      await _localDataSource.saveAccessToken(accessToken);
+      await _localDataSource.saveRefreshToken(refreshToken);
+      await _localDataSource.cacheUser(userModel);
+
+      return Result.success(userModel.toEntity());
+    } on AppException catch (e) {
+      return Result.failure(Failure.fromException(e));
+    } catch (e) {
+      return Result.failure(
+        UIErrorFailure(message: e.toString().contains('Exception:') ? e.toString().replaceAll('Exception: ', '') : e.toString()),
+      );
+    }
+  }
   final AuthRemoteDataSource _remoteDataSource;
   final AuthLocalDataSource _localDataSource;
 

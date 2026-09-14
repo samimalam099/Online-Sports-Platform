@@ -36,20 +36,24 @@ class UserModel {
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final rawRoles = json['roles'];
+    final List<String> parsedRoles = rawRoles is List
+        ? rawRoles.map((e) => e.toString()).toList()
+        : (json['role'] != null ? [json['role'].toString()] : ['PLAYER']);
+
+    final activeRole = json['activeRole'] as String? ?? (json['role'] as String?) ?? 'PLAYER';
+
     return UserModel(
-      id: json['id'] as String,
+      id: json['id']?.toString() ?? '',
       name: json['name'] as String? ?? '',
       email: json['email'] as String?,
-      phone: json['phone'] as String? ?? '',
+      phone: (json['phone'] ?? json['mobile']) as String? ?? '',
       profileImage: json['profileImage'] as String?,
-      city: json['city'] as String?,
-      state: json['state'] as String?,
-      roles: (json['roles'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList() ??
-          ['PLAYER'],
-      activeRole: json['activeRole'] as String? ?? 'PLAYER',
-      isProfileCompleted: json['isProfileCompleted'] as bool? ?? false,
+      city: (json['city'] ?? json['playerProfile']?['city'] ?? json['organizerProfile']?['city'] ?? json['coachProfile']?['city']) as String?,
+      state: (json['state'] ?? json['playerProfile']?['state'] ?? json['organizerProfile']?['state'] ?? json['coachProfile']?['state']) as String?,
+      roles: parsedRoles,
+      activeRole: activeRole,
+      isProfileCompleted: json['isProfileCompleted'] as bool? ?? true,
       isVerified: json['isVerified'] as bool? ?? false,
       createdAt:
           json['createdAt'] as String? ?? DateTime.now().toIso8601String(),

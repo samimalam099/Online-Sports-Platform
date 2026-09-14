@@ -30,10 +30,6 @@ export class RegisterDto {
 
   @IsString()
   @IsNotEmpty({ message: 'Password is required' })
-  @MinLength(8, { message: 'Password must be at least 8 characters long' })
-  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&_#^~+-=])[A-Za-z\d@$!%*?&_#^~+-=]{8,}$/, {
-    message: 'Password must be a mixed strong password (at least 8 characters long, containing uppercase, lowercase, number, and special character e.g. Pass@123)',
-  })
   password: string;
 
   @IsEnum(Role, { message: 'Role must be one of PLAYER, ORGANIZER, or COACH' })

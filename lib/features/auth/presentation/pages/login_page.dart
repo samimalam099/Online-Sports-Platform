@@ -78,9 +78,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         );
         context.go(AppRoutes.home);
       } else if (mounted) {
+        final authState = ref.read(authNotifierProvider);
+        final errText = authState is AuthError ? authState.message : 'Invalid Email Address or Password. Access Denied.';
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Invalid Email Address or Password. Access Denied.'),
+          SnackBar(
+            content: Text(errText),
             backgroundColor: AppColors.error,
           ),
         );

@@ -6,6 +6,17 @@ import '../models/user_model.dart';
 
 abstract class AuthRemoteDataSource {
   Future<Map<String, dynamic>> loginWithEmail({required String email, required String password});
+  Future<Map<String, dynamic>> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String role,
+    required String city,
+    required String state,
+    String? organizationName,
+    String? specialization,
+  });
   Future<void> sendOtp(String phone);
   Future<Map<String, dynamic>> verifyOtp(
       {required String phone, required String otp});
@@ -21,6 +32,21 @@ abstract class AuthRemoteDataSource {
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
+  final ApiClient _apiClient;
+
+  ApiClient get apiClient => _apiClient;
+
+  AuthRemoteDataSourceImpl(this._apiClient);
+
+  Map<String, dynamic> _unwrapData(dynamic res) {
+    if (res is! Map) return {};
+    var current = Map<String, dynamic>.from(res);
+    while (current.containsKey('data') && current['data'] is Map) {
+      current = Map<String, dynamic>.from(current['data'] as Map);
+    }
+    return current;
+  }
+
   @override
   Future<Map<String, dynamic>> loginWithEmail({
     required String email,
@@ -32,10 +58,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'password': password,
       });
 
-      final resData = res is Map && res.containsKey('data') ? res['data'] : res;
-      final accessToken = resData['accessToken'] as String;
-      final refreshToken = resData['refreshToken'] as String;
-      final userModel = UserModel.fromJson(resData['user']);
+      final data = _unwrapData(res);
+      final accessToken = data['accessToken']?.toString() ?? '';
+      final refreshToken = data['refreshToken']?.toString() ?? '';
+      final userRaw = data['user'];
+      final userMap = userRaw is Map ? Map<String, dynamic>.from(userRaw) : <String, dynamic>{};
+      final userModel = UserModel.fromJson(userMap);
 
       return {
         'accessToken': accessToken,
@@ -46,16 +74,55 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (e is AppException) {
         rethrow;
       }
-      throw const UnauthorizedError(
-        message: 'Invalid email address or password. Access denied.',
+      throw UnauthorizedError(
+        message: e.toString().contains('Invalid') ? e.toString().replaceAll('Exception: ', '') : 'Invalid email address or password. Access denied.',
       );
     }
   }
-  final ApiClient _apiClient;
 
-  ApiClient get apiClient => _apiClient;
+  @override
+  Future<Map<String, dynamic>> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String role,
+    required String city,
+    required String state,
+    String? organizationName,
+    String? specialization,
+  }) async {
+    final payload = <String, dynamic>{
+      'name': name,
+      'email': email,
+      'mobile': phone,
+      'password': password,
+      'role': role,
+      'city': city,
+      'state': state,
+    };
+    if (organizationName != null && organizationName.isNotEmpty) {
+      payload['organizationName'] = organizationName;
+    }
+    if (specialization != null && specialization.isNotEmpty) {
+      payload['specialization'] = specialization;
+    }
 
-  AuthRemoteDataSourceImpl(this._apiClient);
+    final res = await _apiClient.post('/auth/register', data: payload);
+    final data = _unwrapData(res);
+
+    final accessToken = data['accessToken']?.toString() ?? '';
+    final refreshToken = data['refreshToken']?.toString() ?? '';
+    final userRaw = data['user'];
+    final userMap = userRaw is Map ? Map<String, dynamic>.from(userRaw) : <String, dynamic>{};
+    final userModel = UserModel.fromJson(userMap);
+
+    return {
+      'accessToken': accessToken,
+      'refreshToken': refreshToken,
+      'user': userModel,
+    };
+  }
 
   @override
   Future<void> sendOtp(String phone) async {

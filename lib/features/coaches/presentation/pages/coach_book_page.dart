@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/utils/coach_booking_price_calculator.dart';
 import '../../../../core/widgets/app_month_strip.dart';
 import '../../../grounds/domain/entities/time_slot.dart';
 import '../../domain/entities/coach_enums.dart';

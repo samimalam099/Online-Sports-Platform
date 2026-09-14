@@ -68,6 +68,42 @@ class AuthNotifier extends StateNotifier<AuthState> {
       },
     );
   }
+
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String role,
+    required String city,
+    required String stateName,
+    String? organizationName,
+    String? specialization,
+  }) async {
+    state = const Authenticating();
+    final result = await _repository.register(
+      name: name,
+      email: email,
+      phone: phone,
+      password: password,
+      role: role,
+      city: city,
+      state: stateName,
+      organizationName: organizationName,
+      specialization: specialization,
+    );
+    return result.fold(
+      onSuccess: (user) {
+        state = Authenticated(user: user, activeRole: user.activeRole);
+        return true;
+      },
+      onFailure: (failure) {
+        state = AuthError(message: failure.message);
+        return false;
+      },
+    );
+  }
+
   final AuthRepository _repository;
 
   AuthNotifier(this._repository) : super(const AuthInitial()) {

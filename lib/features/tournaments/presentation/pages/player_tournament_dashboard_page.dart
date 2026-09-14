@@ -10,7 +10,7 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playerId = ref.watch(activePlayerIdProvider);
+    ref.watch(activePlayerIdProvider);
     const competitionId = 'tourn_1';
 
     final fixturesAsync = ref.watch(competitionFixturesProvider(competitionId));

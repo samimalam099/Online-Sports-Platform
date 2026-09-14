@@ -4,6 +4,17 @@ import '../entities/user_role.dart';
 
 abstract class AuthRepository {
   Future<Result<UserEntity>> loginWithEmail({required String email, required String password});
+  Future<Result<UserEntity>> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String role,
+    required String city,
+    required String state,
+    String? organizationName,
+    String? specialization,
+  });
   Future<Result<void>> sendOtp(String phone);
   Future<Result<UserEntity>> verifyOtp(
       {required String phone, required String otp});
