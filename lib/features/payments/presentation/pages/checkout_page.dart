@@ -197,40 +197,31 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       : 'PAY ₹${feeBreakdown.grossAmount.toStringAsFixed(2)}',
                   style: AppTypography.subtitle1.copyWith(color: Colors.white),
                 ),
-                onPressed: _isProcessing
-                    ? null
-                    : () async {
-                        setState(() => _isProcessing = true);
-                        try {
-                          final dataSource =
-                              ref.read(paymentDataSourceProvider);
-                          final userId = ref.read(activeUserIdProvider);
-                          final intent = await dataSource.createPaymentIntent(
-                            userId: userId,
-                            purpose: PaymentPurpose.groundBooking,
-                            referenceType: widget.purpose,
-                            referenceId: widget.referenceId,
-                            amountRupees: feeBreakdown.grossAmount,
-                          );
-
-                          final txn = await dataSource.verifyAndCompletePayment(
-                            paymentIntentId: intent.id,
-                            providerTransactionId:
-                                'pay_mock_${DateTime.now().millisecondsSinceEpoch}',
-                          );
-
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content: Text(
-                                      'Payment Verified! Transaction ID: ${txn.id}')),
-                            );
-                            context.push('/payments');
-                          }
-                        } finally {
-                          if (mounted) setState(() => _isProcessing = false);
-                        }
-                      },
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Row(
+                        children: const [
+                          Icon(Icons.info_outline_rounded, color: AppColors.warning),
+                          SizedBox(width: 8),
+                          Text('Payment Gateway'),
+                        ],
+                      ),
+                      content: const Text(
+                        'Payment Gateway Feature Status: NOT IMPLEMENTED.\n\n'
+                        'Real payment processing requires an active Payment Provider (such as Razorpay or Stripe API keys) configured on the NestJS backend.\n\n'
+                        'Mock payments have been disabled in accordance with production compliance guidelines.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
           ],

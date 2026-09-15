@@ -28,94 +28,29 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
   }
 
   Future<void> _startUpload() async {
-    final title = _titleController.text.trim();
-    if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a title for your video.')),
-      );
-      return;
-    }
-
-    setState(() {
-      _isUploading = true;
-      _uploadProgress = 0.1;
-    });
-
-    try {
-      final uploadService = ref.read(videoUploadServiceProvider);
-      final repo = ref.read(playerVideoRepositoryProvider);
-
-      final sessionId = await uploadService.prepareUpload(
-        ownerId: 'player_1',
-        fileName: 'practice_session.mp4',
-        fileSize: 15 * 1024 * 1024,
-        mimeType: 'video/mp4',
-      );
-
-      // Simulate chunk uploads
-      for (int i = 1; i <= 5; i++) {
-        await Future.delayed(const Duration(milliseconds: 200));
-        await uploadService.uploadChunk(
-          uploadSessionId: sessionId,
-          chunkIndex: i,
-          chunkData: List.filled(100, 1),
-        );
-        setState(() {
-          _uploadProgress = 0.2 * i;
-        });
-      }
-
-      final storageRef =
-          await uploadService.completeUpload(uploadSessionId: sessionId);
-
-      final newVideo = PlayerVideo(
-        id: 'vid_${DateTime.now().millisecondsSinceEpoch}',
-        ownerId: 'player_1',
-        sportId: _selectedSport,
-        title: title,
-        description: _descController.text.trim(),
-        storageReference: storageRef,
-        thumbnailReference: 'thumbnails/video_thumbnail.jpg',
-        duration: const Duration(seconds: 18),
-        fileSize: 15 * 1024 * 1024,
-        visibility: _visibility,
-        status: PlayerVideoStatus.processing,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-
-      final createdVideo = await repo.createPlayerVideo(newVideo);
-
-      // Create Async Job
-      final job = VideoAnalysisJob(
-        id: 'job_${DateTime.now().millisecondsSinceEpoch}',
-        videoId: createdVideo.id,
-        playerId: 'player_1',
-        sportId: _selectedSport,
-        status: JobStatus.processing,
-        progress: 10.0,
-        createdAt: DateTime.now(),
-      );
-      await repo.createAnalysisJob(job);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content:
-                  Text('Upload completed! Video submitted for processing.')),
-        );
-        Navigator.pushReplacementNamed(
-            context, '/video-processing/${createdVideo.id}');
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isUploading = false);
-    }
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: const [
+            Icon(Icons.video_library_outlined, color: Colors.orange),
+            SizedBox(width: 8),
+            Text('AI Video Analysis'),
+          ],
+        ),
+        content: const Text(
+          'Video Analysis Feature Status: NOT IMPLEMENTED.\n\n'
+          'AI video processing and cloud storage (S3/GCS bucket) are currently not configured in the backend environment.\n\n'
+          'Mock video uploads and fake AI analysis results have been disabled in accordance with production guidelines.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
