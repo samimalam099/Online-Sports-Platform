@@ -6,12 +6,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/widgets/smart_search_bar.dart';
-import '../../../recommendations/presentation/providers/recommendation_providers.dart';
-import '../../../recommendations/presentation/widgets/recommendation_card_widget.dart';
-import '../../../sports/domain/entities/sport_category.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 import '../../../sports/presentation/widgets/sport_card_widget.dart';
 
@@ -44,9 +39,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final popularSportsAsync = ref.watch(popularSportsProvider);
     final filteredSportsAsync = ref.watch(filteredSportsProvider);
-    final personalizedFeedAsync = ref.watch(personalizedHomeFeedProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -134,94 +127,17 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
             ),
             const SizedBox(height: 20),
 
-            // Trending Near You Banner
-            PremiumCard(
-              backgroundColor: AppColors.primary.withAlpha(20),
-              borderColor: AppColors.primary.withAlpha(60),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.local_fire_department_rounded,
-                        color: Colors.white, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Trending Near You',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        Text(
-                          'Night Cricket Matches & Indoor Badminton Courts in Jaipur',
-                          style: AppTypography.caption,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Recommended For You
-            Text('Recommended For You', style: AppTypography.h2),
-            const SizedBox(height: 12),
-            personalizedFeedAsync.when(
-              data: (items) {
-                if (items.isEmpty) {
-                  return const Text('No recommendations available.');
-                }
-                return ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: items.take(2).length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (ctx, i) =>
-                      RecommendationCardWidget(item: items[i]),
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Text('Error: $err'),
-            ),
-            const SizedBox(height: 24),
-
-            // Popular Sports Grid
-            Text('Popular Sports', style: AppTypography.h2),
-            const SizedBox(height: 12),
-            popularSportsAsync.when(
-              data: (sports) {
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 1.6,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: sports.length,
-                  itemBuilder: (ctx, i) =>
-                      SportCardWidget(sport: sports[i], isCompact: true),
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Text('Error: $err'),
-            ),
-            const SizedBox(height: 24),
-
             // All Sports Directory
             Text('Browse All Sports', style: AppTypography.h2),
             const SizedBox(height: 12),
             filteredSportsAsync.when(
               data: (sports) {
+                if (sports.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: Text('No sports found')),
+                  );
+                }
                 return ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -230,8 +146,27 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                   itemBuilder: (ctx, i) => SportCardWidget(sport: sports[i]),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Text('Error: $err'),
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (err, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.refresh_rounded, color: AppColors.primary, size: 36),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => ref.refresh(allSportsProvider),
+                        child: const Text('Tap to refresh sports'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ],
         ),

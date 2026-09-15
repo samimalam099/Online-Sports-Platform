@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
@@ -222,7 +223,11 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                     // Mobile Number
                     TextFormField(
                       controller: _mobileController,
-                      keyboardType: TextInputType.phone,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(10),
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
                       decoration: const InputDecoration(
                         labelText: 'Mobile Number *',
                         hintText: '10-digit phone number',
@@ -232,7 +237,7 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                         if (val == null || val.trim().isEmpty) {
                           return 'Please enter mobile number';
                         }
-                        if (val.trim().length < 10) {
+                        if (val.trim().length != 10) {
                           return 'Enter a valid 10-digit mobile number';
                         }
                         return null;

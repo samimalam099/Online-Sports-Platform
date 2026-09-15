@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
+import { CommonModule } from './common/common.module';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
@@ -15,7 +16,9 @@ import { AcademiesModule } from './academies/academies.module';
 import { CoachesModule } from './coaches/coaches.module';
 import { GroundsModule } from './grounds/grounds.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { MarketplaceModule } from './marketplace/marketplace.module';
 import { AdminModule } from './admin/admin.module';
+import { LocationsModule } from './locations/locations.module';
 
 @Module({
   imports: [
@@ -23,6 +26,7 @@ import { AdminModule } from './admin/admin.module';
       isGlobal: true,
     }),
     PrismaModule,
+    CommonModule,
     HealthModule,
     AuthModule,
     UsersModule,
@@ -37,7 +41,9 @@ import { AdminModule } from './admin/admin.module';
     CoachesModule,
     GroundsModule,
     NotificationsModule,
+    MarketplaceModule,
     AdminModule,
+    LocationsModule,
   ],
 })
 export class AppModule {}

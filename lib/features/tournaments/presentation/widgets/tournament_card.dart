@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/tournament.dart';
+import '../../domain/entities/tournament_enums.dart';
 
 class TournamentCard extends StatelessWidget {
   final Tournament tournament;
@@ -49,9 +50,7 @@ class TournamentCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: tournament.isRegistrationOpen
-                        ? AppColors.primary
-                        : Colors.black87,
+                    color: _getStatusBadgeColor(tournament.status),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -169,5 +168,22 @@ class TournamentCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Color _getStatusBadgeColor(TournamentStatus status) {
+    switch (status) {
+      case TournamentStatus.registrationOpen:
+        return AppColors.primary;
+      case TournamentStatus.registrationClosed:
+        return Colors.orange.shade800;
+      case TournamentStatus.ongoing:
+        return Colors.blue.shade700;
+      case TournamentStatus.completed:
+        return Colors.purple.shade700;
+      case TournamentStatus.draft:
+        return Colors.grey.shade700;
+      case TournamentStatus.cancelled:
+        return Colors.red.shade700;
+    }
   }
 }

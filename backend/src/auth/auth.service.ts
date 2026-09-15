@@ -6,6 +6,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { LocationValidationService } from '../common/services/location-validation.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
@@ -34,6 +35,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly locationValidationService: LocationValidationService,
   ) {}
 
   private async hashPassword(password: string): Promise<string> {
@@ -122,6 +124,14 @@ export class AuthService {
 
     if (dto.role === Role.ADMIN) {
       throw new BadRequestException('Public registration as ADMIN is strictly forbidden');
+    }
+
+    if (dto.state && !this.locationValidationService.isValidState(dto.state)) {
+      throw new BadRequestException(`Invalid state or union territory: '${dto.state}'`);
+    }
+
+    if (dto.state && dto.city && !this.locationValidationService.isValidDistrict(dto.state, dto.city)) {
+      throw new BadRequestException(`Invalid district '${dto.city}' for state '${dto.state}'`);
     }
 
     if (dto.email) {

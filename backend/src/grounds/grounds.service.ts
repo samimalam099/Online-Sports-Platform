@@ -17,7 +17,14 @@ export class GroundsService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  async findAll(query?: { city?: string; groundType?: string; search?: string }) {
+  async findAll(query?: {
+    city?: string;
+    groundType?: string;
+    search?: string;
+    latitude?: number;
+    longitude?: number;
+    radius?: number;
+  }) {
     const where: any = { isActive: true };
 
     if (query?.city) {
@@ -36,10 +43,35 @@ export class GroundsService {
       ];
     }
 
-    return this.prisma.ground.findMany({
+    let grounds = await this.prisma.ground.findMany({
       where,
       orderBy: { createdAt: 'desc' },
     });
+
+    if (query?.latitude !== undefined && query?.longitude !== undefined) {
+      const lat = Number(query.latitude);
+      const lng = Number(query.longitude);
+      const radius = Number(query.radius) || 25;
+
+      grounds = grounds.filter((g) => {
+        if (g.latitude !== null && g.longitude !== null) {
+          const dist = this.calculateDistanceKm(lat, lng, g.latitude, g.longitude);
+          return dist <= radius;
+        }
+        return false;
+      });
+    }
+
+    return grounds;
+  }
+
+  private calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const p = 0.017453292519943295;
+    const a =
+      0.5 -
+      Math.cos((lat2 - lat1) * p) / 2 +
+      (Math.cos(lat1 * p) * Math.cos(lat2 * p) * (1 - Math.cos((lon2 - lon1) * p))) / 2;
+    return 12742 * Math.asin(Math.sqrt(a));
   }
 
   async findOne(id: string) {
@@ -65,6 +97,8 @@ export class GroundsService {
         state: data.state || 'Maharashtra',
         country: data.country || 'India',
         address: data.address || '',
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
         groundType: (data.groundType?.toUpperCase() as any) || 'OUTDOOR',
         pricePerHour: data.pricePerHour !== undefined ? data.pricePerHour : 500,
         description: data.description || '',

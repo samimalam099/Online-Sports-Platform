@@ -22,8 +22,13 @@ async function bootstrap() {
     process.exit(1);
   }
 
-  // Enable CORS
-  app.enableCors();
+  // Enable CORS with full cross-origin preflight support
+  app.enableCors({
+    origin: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+    allowedHeaders: '*',
+  });
 
   // Set global API prefix
   app.setGlobalPrefix('api/v1');
@@ -55,8 +60,8 @@ async function bootstrap() {
   // Enable graceful shutdown hooks
   app.enableShutdownHooks();
 
-  await app.listen(port);
-  logger.log(`Playxera Backend running on port ${port} with API prefix /api/v1`);
+  await app.listen(port, '0.0.0.0');
+  logger.log(`Playxera Backend running on port ${port} (0.0.0.0) with API prefix /api/v1`);
   logger.log(`Swagger OpenAPI Documentation available at http://localhost:${port}/api/docs`);
 }
 

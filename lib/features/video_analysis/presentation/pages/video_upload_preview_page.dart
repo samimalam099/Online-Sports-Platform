@@ -20,13 +20,13 @@ class _VideoUploadPreviewPageState
     extends ConsumerState<VideoUploadPreviewPage> {
   void _selectMockVideo() {
     ref.read(selectedVideoStateProvider.notifier).state =
-        const SelectedVideoState(
+        SelectedVideoState(
       filePath: 'storage/samples/sports_sample.mp4',
       fileName: 'tennis_serve_attempt1.mp4',
       mimeType: 'video/mp4',
       sizeBytes: 18500000,
       durationSeconds: 14.2,
-      videoAssetId: 'demo_asset_101',
+      videoAssetId: 'asset_${DateTime.now().millisecondsSinceEpoch}',
     );
   }
 

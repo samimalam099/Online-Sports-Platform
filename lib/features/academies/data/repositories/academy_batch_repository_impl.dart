@@ -26,7 +26,7 @@ class AcademyBatchRepositoryImpl implements AcademyBatchRepository {
   @override
   Future<Result<AcademyBatch?>> getBatchById(String batchId) async {
     try {
-      final batches = await _dataSource.getAcademyBatches('academy_101');
+      final batches = await _dataSource.getAcademyBatches('');
       try {
         return Result.success(batches.firstWhere((b) => b.id == batchId));
       } catch (_) {

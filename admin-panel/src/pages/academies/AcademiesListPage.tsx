@@ -6,7 +6,8 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
-import { CheckCircle, XCircle, Building2, MapPin, Eye } from 'lucide-react';
+import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
+import { CheckCircle, XCircle, Building2, MapPin, Eye, Map } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const AcademiesListPage: React.FC = () => {
@@ -14,6 +15,7 @@ export const AcademiesListPage: React.FC = () => {
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [verifiedFilter, setVerifiedFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showMap, setShowMap] = useState(false);
 
   const fetchAcademies = async () => {
     setLoading(true);
@@ -45,6 +47,17 @@ export const AcademiesListPage: React.FC = () => {
     }
   };
 
+  const mapItems: LocationMapItem[] = academies
+    .filter((a) => a.latitude !== undefined && a.longitude !== undefined && a.latitude !== null && a.longitude !== null)
+    .map((a) => ({
+      id: a.id,
+      name: a.academyName,
+      latitude: a.latitude!,
+      longitude: a.longitude!,
+      subtitle: `${a.city || 'Location'}, ${a.state || ''}`,
+      category: a.verificationStatus,
+    }));
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -52,16 +65,32 @@ export const AcademiesListPage: React.FC = () => {
           <h2 className="text-xl font-bold text-slate-100">Academy Moderation & Verification</h2>
           <p className="text-xs text-slate-400 mt-1">Review, approve, or reject sports academy verification requests.</p>
         </div>
-        <select
-          value={verifiedFilter}
-          onChange={(e) => setVerifiedFilter(e.target.value)}
-          className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
-        >
-          <option value="">All Verification Statuses</option>
-          <option value="false">Pending Verification</option>
-          <option value="true">Verified Academies</option>
-        </select>
+        <div className="flex items-center gap-3">
+          <Button
+            variant={showMap ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setShowMap(!showMap)}
+          >
+            <Map className="w-4 h-4 mr-1.5" />
+            {showMap ? 'Hide Map' : 'OpenStreetMap View'}
+          </Button>
+          <select
+            value={verifiedFilter}
+            onChange={(e) => setVerifiedFilter(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+          >
+            <option value="">All Verification Statuses</option>
+            <option value="false">Pending Verification</option>
+            <option value="true">Verified Academies</option>
+          </select>
+        </div>
       </div>
+
+      {showMap && (
+        <Card title="OpenStreetMap Academy Locations">
+          <LocationMap items={mapItems} height="350px" />
+        </Card>
+      )}
 
       <Card title={`Registered Academies (${meta.total})`}>
         {loading ? (

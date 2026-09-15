@@ -30,12 +30,45 @@ export class GroundsController {
   @ApiQuery({ name: 'city', required: false })
   @ApiQuery({ name: 'groundType', required: false })
   @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'latitude', required: false })
+  @ApiQuery({ name: 'longitude', required: false })
+  @ApiQuery({ name: 'radius', required: false })
   async findAll(
     @Query('city') city?: string,
     @Query('groundType') groundType?: string,
     @Query('search') search?: string,
+    @Query('latitude') latitude?: string,
+    @Query('longitude') longitude?: string,
+    @Query('radius') radius?: string,
   ) {
-    const grounds = await this.groundsService.findAll({ city, groundType, search });
+    const grounds = await this.groundsService.findAll({
+      city,
+      groundType,
+      search,
+      latitude: latitude ? parseFloat(latitude) : undefined,
+      longitude: longitude ? parseFloat(longitude) : undefined,
+      radius: radius ? parseFloat(radius) : undefined,
+    });
+    return {
+      data: grounds,
+    };
+  }
+
+  @Get('nearby')
+  @ApiOperation({ summary: 'Get nearby sports grounds by coordinates' })
+  @ApiQuery({ name: 'latitude', required: true })
+  @ApiQuery({ name: 'longitude', required: true })
+  @ApiQuery({ name: 'radius', required: false })
+  async getNearby(
+    @Query('latitude') latitude: string,
+    @Query('longitude') longitude: string,
+    @Query('radius') radius?: string,
+  ) {
+    const grounds = await this.groundsService.findAll({
+      latitude: parseFloat(latitude),
+      longitude: parseFloat(longitude),
+      radius: radius ? parseFloat(radius) : 25,
+    });
     return {
       data: grounds,
     };

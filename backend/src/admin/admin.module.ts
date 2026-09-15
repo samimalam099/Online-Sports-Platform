@@ -9,9 +9,30 @@ import { AdminAuditService } from './admin-audit.service';
 import { AdminNotificationsController } from './admin-notifications.controller';
 import { AdminBookingsController } from './admin-bookings.controller';
 import { AdminMarketplaceController } from './admin-marketplace.controller';
+import { AdminAcademiesController } from './admin-academies.controller';
+import { AdminCoachesController } from './admin-coaches.controller';
+import { AdminMatchesController } from './admin-matches.controller';
+import { AdminTournamentsController } from './admin-tournaments.controller';
+import { AdminSportsController } from './admin-sports.controller';
+import { AdminAchievementsController } from './admin-achievements.controller';
+
+import { AcademiesModule } from '../academies/academies.module';
+import { CoachesModule } from '../coaches/coaches.module';
+import { MatchesModule } from '../matches/matches.module';
+import { TournamentsModule } from '../tournaments/tournaments.module';
+import { SportsModule } from '../sports/sports.module';
+import { AchievementsModule } from '../achievements/achievements.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [
+    PrismaModule,
+    AcademiesModule,
+    CoachesModule,
+    MatchesModule,
+    TournamentsModule,
+    SportsModule,
+    AchievementsModule,
+  ],
   controllers: [
     AdminDashboardController,
     AdminUsersController,
@@ -19,6 +40,12 @@ import { AdminMarketplaceController } from './admin-marketplace.controller';
     AdminNotificationsController,
     AdminBookingsController,
     AdminMarketplaceController,
+    AdminAcademiesController,
+    AdminCoachesController,
+    AdminMatchesController,
+    AdminTournamentsController,
+    AdminSportsController,
+    AdminAchievementsController,
   ],
   providers: [
     AdminDashboardService,
@@ -27,3 +54,4 @@ import { AdminMarketplaceController } from './admin-marketplace.controller';
   ],
 })
 export class AdminModule {}
+

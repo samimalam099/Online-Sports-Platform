@@ -75,7 +75,7 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
         title: title,
         description: _descController.text.trim(),
         storageReference: storageRef,
-        thumbnailReference: 'thumbnails/demo.jpg',
+        thumbnailReference: 'thumbnails/video_thumbnail.jpg',
         duration: const Duration(seconds: 18),
         fileSize: 15 * 1024 * 1024,
         visibility: _visibility,

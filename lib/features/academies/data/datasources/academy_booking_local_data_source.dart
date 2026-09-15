@@ -17,61 +17,9 @@ abstract class AcademyBookingLocalDataSource {
 
 class AcademyBookingLocalDataSourceImpl
     implements AcademyBookingLocalDataSource {
-  static final List<AcademyMembership> _memberships = [
-    AcademyMembership(
-      id: 'mem_demo_1',
-      membershipNumber: 'SP-884920',
-      userId: 'player_001',
-      academyId: 'demo_academy_cricket_1',
-      academyName: 'Demo Royal Cricket Academy',
-      sportId: 'cricket',
-      sportName: 'Cricket',
-      planId: 'plan_cricket_1',
-      planName: 'Monthly Membership',
-      batchId: 'b1',
-      batchName: 'Cricket Beginner Morning Batch',
-      startDate: DateTime.now().subtract(const Duration(days: 10)),
-      endDate: DateTime.now().add(const Duration(days: 20)),
-      status: MembershipStatus.active,
-      approvalStatus: 'AUTO_APPROVED',
-      createdAt: DateTime.now().subtract(const Duration(days: 10)),
-    ),
-  ];
-
-  static final List<AcademyBooking> _bookings = [
-    AcademyBooking(
-      id: 'bk_demo_1',
-      userId: 'player_001',
-      academyId: 'demo_academy_cricket_1',
-      academyName: 'Demo Royal Cricket Academy',
-      type: BookingType.membership,
-      membershipId: 'mem_demo_1',
-      sportName: 'Cricket',
-      batchName: 'Cricket Beginner Morning Batch',
-      status: BookingStatus.confirmed,
-      paymentId: 'pay_demo_101',
-      amountInPaise: 200000,
-      platformFeeInPaise: 4000,
-      taxInPaise: 36720,
-      totalAmountInPaise: 240720,
-      createdAt: DateTime.now().subtract(const Duration(days: 10)),
-    ),
-  ];
-
-  static final List<PaymentOrder> _payments = [
-    PaymentOrder(
-      id: 'pay_demo_101',
-      userId: 'player_001',
-      bookingId: 'bk_demo_1',
-      orderId: 'ord_rzp_994810',
-      transactionId: 'txn_rzp_883019',
-      amountInPaise: 240720,
-      currency: 'INR',
-      status: PaymentStatus.success,
-      gateway: 'RAZORPAY_MOCK',
-      createdAt: DateTime.now().subtract(const Duration(days: 10)),
-    ),
-  ];
+  static final List<AcademyMembership> _memberships = [];
+  static final List<AcademyBooking> _bookings = [];
+  static final List<PaymentOrder> _payments = [];
 
   @override
   Future<List<AcademyMembership>> getMemberships() async {

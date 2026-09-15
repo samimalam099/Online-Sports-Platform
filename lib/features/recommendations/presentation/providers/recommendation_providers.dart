@@ -8,6 +8,9 @@ import '../../domain/services/interest_scoring_service.dart';
 import '../../domain/services/recommendation_engine.dart';
 import '../../../sports_profile/presentation/providers/sports_profile_providers.dart';
 
+import '../../../../core/providers/core_providers.dart';
+import '../../data/datasources/recommendation_remote_data_source.dart';
+
 final userBehaviorDataSourceProvider =
     Provider<UserBehaviorLocalDataSource>((ref) {
   return UserBehaviorLocalDataSourceImpl();
@@ -15,7 +18,8 @@ final userBehaviorDataSourceProvider =
 
 final recommendationDataSourceProvider =
     Provider<RecommendationLocalDataSource>((ref) {
-  return RecommendationLocalDataSourceImpl();
+  final apiClient = ref.watch(apiClientProvider);
+  return RecommendationRemoteDataSourceImpl(apiClient);
 });
 
 final recommendationRepositoryProvider =

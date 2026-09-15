@@ -22,6 +22,23 @@ enum TournamentStatus {
         return 'Cancelled';
     }
   }
+
+  String toBackendString() {
+    switch (this) {
+      case TournamentStatus.draft:
+        return 'DRAFT';
+      case TournamentStatus.registrationOpen:
+        return 'REGISTRATION_OPEN';
+      case TournamentStatus.registrationClosed:
+        return 'REGISTRATION_CLOSED';
+      case TournamentStatus.ongoing:
+        return 'ONGOING';
+      case TournamentStatus.completed:
+        return 'COMPLETED';
+      case TournamentStatus.cancelled:
+        return 'CANCELLED';
+    }
+  }
 }
 
 enum TournamentVerificationStatus {

@@ -49,6 +49,8 @@ class TournamentRepositoryImpl implements TournamentRepository {
     if (_remoteDataSource != null) {
       list = await _remoteDataSource!.getTournaments(
         sportId: filter?.sportId,
+        city: filter?.city,
+        status: filter?.status?.toBackendString(),
         search: filter?.searchQuery,
       );
       if (level != null) {

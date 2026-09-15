@@ -18,71 +18,7 @@ class NotificationLocalDataSource {
     _initMockData();
   }
 
-  void _initMockData() {
-    const userId = 'current_user';
-    _notifications.addAll([
-      AppNotification(
-        id: 'notif_101',
-        userId: userId,
-        eventId: 'evt_m101',
-        type: NotificationType.match,
-        category: NotificationCategory.match,
-        title: 'Match Score Update',
-        body:
-            'Jaipur Royals CC 190/5 (20.0) won by 2 runs vs Pink City Strikers!',
-        createdAt: DateTime.now().subtract(const Duration(minutes: 10)),
-        deepLink: '/matches/match_101',
-      ),
-      AppNotification(
-        id: 'notif_102',
-        userId: userId,
-        eventId: 'evt_b101',
-        type: NotificationType.booking,
-        category: NotificationCategory.booking,
-        title: 'Court Booking Confirmed',
-        body: 'Sawai Mansingh Stadium Court A booked tomorrow 06:00 PM.',
-        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-        deepLink: '/booking/b_101',
-      ),
-      AppNotification(
-        id: 'notif_103',
-        userId: userId,
-        eventId: 'evt_o101',
-        type: NotificationType.marketplace,
-        category: NotificationCategory.marketplace,
-        title: 'Order Shipped!',
-        body:
-            'SG Grade-1 English Willow Bat has been shipped via Express Courier.',
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-        deepLink: '/orders/ord_101',
-      ),
-      AppNotification(
-        id: 'notif_104',
-        userId: userId,
-        eventId: 'evt_v101',
-        type: NotificationType.videoAnalysis,
-        category: NotificationCategory.video,
-        title: 'AI Video Analysis Ready',
-        body: 'Your cover drive masterclass practice analysis has completed.',
-        createdAt: DateTime.now().subtract(const Duration(days: 2)),
-        deepLink: '/video-analysis/v_101',
-      ),
-    ]);
-
-    _deviceTokens.add(
-      DeviceToken(
-        id: 'token_dev_1',
-        userId: userId,
-        token: 'fcm_token_abc_123_xyz',
-        platform: DevicePlatform.android,
-        appVersion: '2.1.0',
-        lastSeenAt: DateTime.now(),
-        status: DeviceTokenStatus.active,
-      ),
-    );
-
-    _preferences[userId] = const NotificationPreference(userId: userId);
-  }
+  void _initMockData() {}
 
   List<AppNotification> getNotifications({
     String? userId,

@@ -105,6 +105,14 @@ class _MapViewWidgetState extends ConsumerState<MapViewWidget> {
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.example.sports_platform',
             ),
+            RichAttributionWidget(
+              attributions: [
+                TextSourceAttribution(
+                  'OpenStreetMap contributors',
+                  onTap: () {},
+                ),
+              ],
+            ),
             MarkerLayer(
               markers: _buildMarkers(),
             ),

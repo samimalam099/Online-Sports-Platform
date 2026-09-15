@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
@@ -22,6 +23,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _isPhoneMode = false;
 
   final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(authNotifierProvider.notifier).resetError();
+    });
+  }
 
   @override
   void dispose() {
@@ -189,17 +198,38 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   if (authState is AuthError) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
                         color: AppColors.error.withOpacity(0.15),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.error),
                       ),
-                      child: Text(
-                        authState.message,
-                        style: const TextStyle(color: AppColors.error, fontSize: 13, fontWeight: FontWeight.bold),
-                        textAlign: TextAlign.center,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              authState.message,
+                              style: const TextStyle(
+                                color: AppColors.error,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () {
+                              ref.read(authNotifierProvider.notifier).resetError();
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.all(4.0),
+                              child: Icon(Icons.close_rounded, color: AppColors.error, size: 18),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -315,9 +345,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     // Phone Number Field
                     TextFormField(
                       controller: _phoneController,
-                      keyboardType: TextInputType.phone,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(10),
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
                       validator: (val) =>
-                          val == null || val.trim().length < 10 ? 'Enter valid 10-digit mobile number' : null,
+                          val == null || val.trim().length != 10 ? 'Enter valid 10-digit mobile number' : null,
                       decoration: InputDecoration(
                         hintText: 'Mobile Phone Number (10 digits) *',
                         prefixIcon: const Icon(Icons.phone_android_rounded, color: brandNavy),
@@ -393,9 +427,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : Row(
+                                : const Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
-                                    children: const [
+                                    children: [
                                       Icon(Icons.login_rounded, size: 18, color: Colors.white),
                                       SizedBox(width: 6),
                                       Text(
@@ -511,6 +545,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   Center(
                     child: TextButton(
                       onPressed: () {
+                        ref.read(authNotifierProvider.notifier).resetError();
                         setState(() {
                           _isPhoneMode = !_isPhoneMode;
                         });

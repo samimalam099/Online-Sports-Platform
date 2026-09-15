@@ -9,6 +9,8 @@ import '../../domain/entities/subscription.dart';
 import '../../domain/entities/user_wallet.dart';
 import '../../domain/services/payment_provider.dart';
 
+import '../../../auth/presentation/providers/auth_notifier.dart';
+
 final paymentDataSourceProvider = Provider<PaymentLocalDataSource>((ref) {
   return PaymentLocalDataSource();
 });
@@ -17,7 +19,10 @@ final paymentGatewayProvider = Provider<PaymentProvider>((ref) {
   return MockPaymentProvider();
 });
 
-final activeUserIdProvider = StateProvider<String>((ref) => 'usr_101');
+final activeUserIdProvider = Provider<String>((ref) {
+  final user = ref.watch(currentUserProvider);
+  return user?.id ?? '';
+});
 final activePartnerIdProvider = StateProvider<String>((ref) => 'coach_1');
 
 final paymentHistoryProvider =

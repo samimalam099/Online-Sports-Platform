@@ -7,16 +7,17 @@ import '../../domain/entities/academy_sort_option.dart';
 import '../../domain/repositories/academy_repository.dart';
 import '../datasources/academy_local_data_source.dart';
 import '../datasources/academy_remote_data_source.dart';
+import '../models/academy_model.dart';
 
 class AcademyRepositoryImpl implements AcademyRepository {
   final AcademyRemoteDataSource? _remoteDataSource;
-  final AcademyLocalDataSource? _localDataSource;
+  final AcademyLocalDataSource _localDataSource;
 
   AcademyRepositoryImpl({
     AcademyRemoteDataSource? remoteDataSource,
     AcademyLocalDataSource? localDataSource,
   })  : _remoteDataSource = remoteDataSource,
-        _localDataSource = localDataSource;
+        _localDataSource = localDataSource ?? AcademyLocalDataSourceImpl();
 
   @override
   Future<Result<List<AcademyEntity>>> getAcademies({
@@ -35,12 +36,19 @@ class AcademyRepositoryImpl implements AcademyRepository {
     final effectiveSortOptions =
         sortOption != null ? {sortOption} : sortOptions;
     try {
-      final models = _remoteDataSource != null
-          ? await _remoteDataSource.getAllAcademies(
-              search: searchQuery,
-              sportId: sport,
-            )
-          : await _localDataSource!.getAllAcademies();
+      List<AcademyModel> models;
+      if (_remoteDataSource != null) {
+        try {
+          models = await _remoteDataSource.getAllAcademies(
+            search: searchQuery,
+            sportId: sport,
+          );
+        } catch (_) {
+          models = await _localDataSource.getAllAcademies();
+        }
+      } else {
+        models = await _localDataSource.getAllAcademies();
+      }
       final lat = userLat ?? 26.9124;
       final lng = userLng ?? 75.7873;
 
@@ -60,8 +68,8 @@ class AcademyRepositoryImpl implements AcademyRepository {
           model.longitude,
         );
 
-        // Distance radius filter
-        if (dist > radiusKm) continue;
+        // Distance radius filter (only filter if model has non-zero coordinates)
+        if (model.latitude != 0.0 && model.longitude != 0.0 && dist > radiusKm) continue;
 
         // Verified filter
         if (verifiedOnly == true && !model.isVerified) continue;
@@ -153,9 +161,16 @@ class AcademyRepositoryImpl implements AcademyRepository {
   @override
   Future<Result<AcademyEntity?>> getAcademyById(String id) async {
     try {
-      final model = _remoteDataSource != null
-          ? await _remoteDataSource.getAcademyById(id)
-          : await _localDataSource!.getAcademyById(id);
+      AcademyModel? model;
+      if (_remoteDataSource != null) {
+        try {
+          model = await _remoteDataSource.getAcademyById(id);
+        } catch (_) {
+          model = await _localDataSource.getAcademyById(id);
+        }
+      } else {
+        model = await _localDataSource.getAcademyById(id);
+      }
       return Result.success(model?.toEntity());
     } on AppException catch (e) {
       return Result.failure(Failure.fromException(e));

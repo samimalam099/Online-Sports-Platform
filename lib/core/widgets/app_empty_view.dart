@@ -25,34 +25,38 @@ class AppEmptyView extends StatelessWidget {
     return Padding(
       padding: AppSpacing.insetAllLg,
       child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 72,
-              color: AppColors.primary.withAlpha(180),
-            ),
-            AppSpacing.gapMd,
-            Text(
-              title,
-              style: theme.textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            AppSpacing.gapXs,
-            Text(
-              subtitle,
-              style: theme.textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            if (actionText != null && onAction != null) ...[
-              AppSpacing.gapLg,
-              AppButton(
-                text: actionText!,
-                onPressed: onAction,
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 64,
+                color: AppColors.primary.withAlpha(180),
               ),
+              AppSpacing.gapMd,
+              Text(
+                title,
+                style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              AppSpacing.gapXs,
+              Text(
+                subtitle,
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+              if (actionText != null && onAction != null) ...[
+                AppSpacing.gapLg,
+                AppButton(
+                  text: actionText!,
+                  onPressed: onAction,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

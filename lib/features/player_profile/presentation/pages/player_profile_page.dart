@@ -73,16 +73,18 @@ class PlayerProfilePage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user.name.isEmpty ? 'Sports Player' : user.name,
+                          user.name.isEmpty ? 'User Profile' : user.name,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        AppSpacing.gapXs,
-                        Text(
-                          '${user.city ?? 'Bengaluru'}, ${user.state ?? 'Karnataka'}',
-                          style: theme.textTheme.bodyMedium,
-                        ),
+                        if (user.city != null && user.city!.isNotEmpty) ...[
+                          AppSpacing.gapXs,
+                          Text(
+                            '${user.city}${user.state != null && user.state!.isNotEmpty ? ', ${user.state}' : ''}',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
                         AppSpacing.gapXs,
                         Chip(
                           visualDensity: VisualDensity.compact,
@@ -129,7 +131,7 @@ class PlayerProfilePage extends ConsumerWidget {
                   _buildDetailRow(
                     context,
                     label: 'Player ID',
-                    value: user.playerProfile?.playerId ?? 'player_${user.id}',
+                    value: user.playerProfile?.playerId ?? user.id,
                   ),
                   const Divider(),
                   _buildDetailRow(
@@ -142,8 +144,9 @@ class PlayerProfilePage extends ConsumerWidget {
                   _buildDetailRow(
                     context,
                     label: 'Preferred Sports',
-                    value: user.playerProfile?.preferredSports.join(', ') ??
-                        'Cricket, Football',
+                    value: user.playerProfile?.preferredSports.isNotEmpty == true
+                        ? user.playerProfile!.preferredSports.join(', ')
+                        : 'Not specified',
                   ),
                   const Divider(),
                   _buildDetailRow(

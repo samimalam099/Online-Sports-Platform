@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/marketplace_local_data_source.dart';
+import '../../data/datasources/marketplace_remote_data_source.dart';
 import '../../data/repositories/brand_repository_impl.dart';
 import '../../data/repositories/cart_repository_impl.dart';
 import '../../data/repositories/category_repository_impl.dart';
@@ -46,9 +48,16 @@ final marketplaceLocalDataSourceProvider =
   return MarketplaceLocalDataSource();
 });
 
+final marketplaceRemoteDataSourceProvider =
+    Provider<MarketplaceRemoteDataSource>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return MarketplaceRemoteDataSourceImpl(apiClient);
+});
+
 final productRepositoryProvider = Provider<ProductRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
-  return ProductRepositoryImpl(ds);
+  final localDs = ref.watch(marketplaceLocalDataSourceProvider);
+  final remoteDs = ref.watch(marketplaceRemoteDataSourceProvider);
+  return ProductRepositoryImpl(localDs, remoteDs);
 });
 
 final brandRepositoryProvider = Provider<BrandRepository>((ref) {
@@ -194,22 +203,34 @@ final productListProvider = FutureProvider<List<Product>>((ref) async {
 // Sectioned Products
 final featuredProductsProvider = FutureProvider<List<Product>>((ref) async {
   final repo = ref.watch(productRepositoryProvider);
-  return repo.getFeaturedProducts();
+  final filter = ref.watch(productFilterProvider);
+  return repo.getFeaturedProducts(
+    filter: filter.sportId != null ? ProductFilter(sportId: filter.sportId) : null,
+  );
 });
 
 final popularProductsProvider = FutureProvider<List<Product>>((ref) async {
   final repo = ref.watch(productRepositoryProvider);
-  return repo.getPopularProducts();
+  final filter = ref.watch(productFilterProvider);
+  return repo.getPopularProducts(
+    filter: filter.sportId != null ? ProductFilter(sportId: filter.sportId) : null,
+  );
 });
 
 final newArrivalsProvider = FutureProvider<List<Product>>((ref) async {
   final repo = ref.watch(productRepositoryProvider);
-  return repo.getNewArrivals();
+  final filter = ref.watch(productFilterProvider);
+  return repo.getNewArrivals(
+    filter: filter.sportId != null ? ProductFilter(sportId: filter.sportId) : null,
+  );
 });
 
 final discountOffersProvider = FutureProvider<List<Product>>((ref) async {
   final repo = ref.watch(productRepositoryProvider);
-  return repo.getDiscountedOffers();
+  final filter = ref.watch(productFilterProvider);
+  return repo.getDiscountedOffers(
+    filter: filter.sportId != null ? ProductFilter(sportId: filter.sportId) : null,
+  );
 });
 
 // Product Details Provider

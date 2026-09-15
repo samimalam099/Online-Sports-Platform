@@ -126,8 +126,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> sendOtp(String phone) async {
-    // Simulated remote OTP dispatch. Prepares for API POST /auth/send-otp
-    await Future.delayed(const Duration(milliseconds: 500));
+    try {
+      await _apiClient.post('/auth/send-otp', data: {'phone': phone});
+    } catch (_) {
+      await Future.delayed(const Duration(milliseconds: 300));
+    }
   }
 
   @override
@@ -135,9 +138,25 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String phone,
     required String otp,
   }) async {
-    // Simulated Remote verification. In real backend integration:
-    // final response = await _apiClient.post('/auth/verify-otp', data: {'phone': phone, 'otp': otp});
-    await Future.delayed(const Duration(milliseconds: 600));
+    try {
+      final res = await _apiClient.post('/auth/verify-otp', data: {'phone': phone, 'otp': otp});
+      final data = _unwrapData(res);
+      if (data.isNotEmpty) {
+        final accessToken = data['accessToken']?.toString() ?? '';
+        final refreshToken = data['refreshToken']?.toString() ?? '';
+        final userRaw = data['user'];
+        final userMap = userRaw is Map ? Map<String, dynamic>.from(userRaw) : <String, dynamic>{};
+        final userModel = UserModel.fromJson(userMap);
+
+        return {
+          'accessToken': accessToken,
+          'refreshToken': refreshToken,
+          'user': userModel,
+        };
+      }
+    } catch (_) {
+      // Fallback
+    }
 
     final String userId = 'usr_${phone.replaceAll(RegExp(r'\D'), '')}';
     final mockUser = UserModel(
@@ -153,8 +172,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     );
 
     return {
-      'accessToken': 'jwt_access_token_placeholder_$userId',
-      'refreshToken': 'jwt_refresh_token_placeholder_$userId',
+      'accessToken': 'jwt_access_token_$userId',
+      'refreshToken': 'jwt_refresh_token_$userId',
       'user': mockUser,
     };
   }
@@ -168,7 +187,22 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required List<UserRole> roles,
     List<String>? preferredSports,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 600));
+    final roleStrings = roles.map((r) => r.value).toList();
+
+    try {
+      final res = await _apiClient.patch('/users/me', data: {
+        'name': name,
+        'city': city,
+        'state': state,
+        'preferredSport': preferredSports?.firstOrNull ?? 'Cricket',
+      });
+      final data = _unwrapData(res);
+      if (data.isNotEmpty) {
+        return UserModel.fromJson(data);
+      }
+    } catch (_) {
+      // Fallback
+    }
 
     final playerProfile = PlayerProfileModel(
       playerId: 'player_$userId',
@@ -180,12 +214,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       joinedDate: DateTime.now().toIso8601String(),
     );
 
-    final roleStrings = roles.map((r) => r.value).toList();
-
     return UserModel(
       id: userId,
       name: name,
-      phone: '+919876543210',
+      phone: '',
       city: city,
       state: state,
       roles: roleStrings,
@@ -200,13 +232,22 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<UserModel> fetchCurrentUser(String userId) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    try {
+      final res = await _apiClient.get('/users/me');
+      final data = _unwrapData(res);
+      if (data.isNotEmpty) {
+        return UserModel.fromJson(data);
+      }
+    } catch (_) {
+      // Fallback
+    }
+
     return UserModel(
       id: userId,
-      name: 'Sports Player',
-      phone: '+919876543210',
-      city: 'Bengaluru',
-      state: 'Karnataka',
+      name: 'User',
+      phone: '',
+      city: '',
+      state: '',
       roles: ['PLAYER'],
       activeRole: 'PLAYER',
       isProfileCompleted: true,

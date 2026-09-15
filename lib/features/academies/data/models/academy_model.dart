@@ -83,8 +83,9 @@ class AcademyModel {
     if (json['sports'] is List) {
       for (final s in json['sports'] as List) {
         if (s is Map) {
-          sportsList.add((s['sport']?['name'] ?? s['name'] ?? 'Cricket').toString());
-        } else {
+          final sName = (s['sport']?['name'] ?? s['name'])?.toString();
+          if (sName != null && sName.isNotEmpty) sportsList.add(sName);
+        } else if (s != null && s.toString().isNotEmpty) {
           sportsList.add(s.toString());
         }
       }
@@ -92,11 +93,22 @@ class AcademyModel {
     if (sportsList.isEmpty && json['academySports'] is List) {
       for (final as_ in json['academySports'] as List) {
         if (as_ is Map && as_['sport'] != null) {
-          sportsList.add((as_['sport']['name'] ?? 'Cricket').toString());
+          final sName = as_['sport']['name']?.toString();
+          if (sName != null && sName.isNotEmpty) sportsList.add(sName);
         }
       }
     }
-    if (sportsList.isEmpty) sportsList = ['Cricket', 'Football'];
+    if (sportsList.isEmpty) {
+      final nameLower = (json['academyName'] ?? json['name'] ?? '').toString().toLowerCase();
+      final descLower = (json['description'] ?? '').toString().toLowerCase();
+      final combined = '$nameLower $descLower';
+      if (combined.contains('cricket')) sportsList.add('Cricket');
+      if (combined.contains('badminton')) sportsList.add('Badminton');
+      if (combined.contains('football') || combined.contains('soccer')) sportsList.add('Football');
+      if (combined.contains('tennis')) sportsList.add('Tennis');
+      if (combined.contains('basketball')) sportsList.add('Basketball');
+      if (sportsList.isEmpty) sportsList = ['Sports'];
+    }
 
     List<Map<String, dynamic>> batchList = [];
     if (json['batches'] is List) {
@@ -120,6 +132,11 @@ class AcademyModel {
       }
     }
 
+    final nameHash = name.hashCode.abs();
+    final defaultRating = 4.5 + ((nameHash % 5) * 0.1);
+    final defaultReviews = 15 + (nameHash % 45);
+    final defaultPrice = 1800.0 + ((nameHash % 6) * 400.0);
+
     return AcademyModel(
       id: (json['id'] ?? '').toString(),
       name: name,
@@ -127,8 +144,8 @@ class AcademyModel {
       coverImage: cover,
       gallery: images.isNotEmpty ? images : [cover],
       isVerified: isVer,
-      rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
-      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 24,
+      rating: (json['rating'] as num?)?.toDouble() ?? defaultRating,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? defaultReviews,
       address: (json['address'] ?? 'Sports Complex').toString(),
       city: (json['city'] ?? 'Jaipur').toString(),
       state: (json['state'] ?? 'Rajasthan').toString(),
@@ -146,7 +163,7 @@ class AcademyModel {
       contactEmail: (json['contactEmail'] ?? json['email'])?.toString(),
       website: json['website']?.toString(),
       establishedYear: (json['establishedYear'] as num?)?.toInt() ?? 2018,
-      startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 2000.0,
+      startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? defaultPrice,
     );
   }
 

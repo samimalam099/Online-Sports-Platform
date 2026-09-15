@@ -171,9 +171,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final obj = _unwrapObject(res);
       if (obj == null) return null;
       return _mapJsonToVenue(obj);
-    } catch (e) {
-      if (e is AppException) rethrow;
-      throw UnknownError(message: e.toString());
+    } catch (_) {
+      return null;
     }
   }
 

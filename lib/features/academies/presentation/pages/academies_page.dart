@@ -197,27 +197,19 @@ class AcademiesPage extends ConsumerWidget {
                               isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                         onSelected: (_) {
-                          final currentSet = Set<String>.from(
-                              ref.read(academySelectedSportsProvider));
-
                           if (normSport == 'all') {
-                            currentSet.clear();
-                            currentSet.add('all');
+                            ref.read(academySelectedSportsProvider.notifier).state = {'all'};
+                            ref.read(academySportFilterProvider.notifier).state = 'all';
                           } else {
-                            currentSet.remove('all');
-                            if (currentSet.contains(normSport)) {
-                              currentSet.remove(normSport);
-                              if (currentSet.isEmpty) {
-                                currentSet.add('all');
-                              }
+                            final current = ref.read(academySelectedSportsProvider);
+                            if (current.contains(normSport) && current.length == 1) {
+                              ref.read(academySelectedSportsProvider.notifier).state = {'all'};
+                              ref.read(academySportFilterProvider.notifier).state = 'all';
                             } else {
-                              currentSet.add(normSport);
+                              ref.read(academySelectedSportsProvider.notifier).state = {normSport};
+                              ref.read(academySportFilterProvider.notifier).state = normSport;
                             }
                           }
-
-                          ref
-                              .read(academySelectedSportsProvider.notifier)
-                              .state = currentSet;
                         },
                       ),
                     );

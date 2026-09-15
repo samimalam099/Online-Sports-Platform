@@ -84,27 +84,14 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
 
       final allOrganizers = await _localDataSource.getAllOrganizers();
 
-      // Search in existing registered organizers
-      OrganizerProfile? matched = allOrganizers.firstWhere(
+      final matches = allOrganizers.where(
         (o) => o.email.toLowerCase() == query || o.mobileNumber == query,
-        orElse: () {
-          // Fallback demo matching for organizer test credentials
-          return OrganizerProfile(
-            id: 'org_${DateTime.now().millisecondsSinceEpoch}',
-            fullName: 'Organizer User',
-            email: query.contains('@') ? query : '$query@playxera.com',
-            mobileNumber: query.contains('@') ? '9876543210' : query,
-            organizationName: 'PlayXera Sports League',
-            city: 'Jaipur',
-            isVerified: true,
-            role: UserRole.organizer,
-            token: 'jwt_token_playxera_${DateTime.now().millisecondsSinceEpoch}',
-            createdAt: DateTime.now(),
-          );
-        },
       );
+      if (matches.isEmpty) {
+        return Result.failure(const UIErrorFailure(message: 'Invalid credentials or organizer not registered.'));
+      }
 
-      // Ensure token is attached
+      OrganizerProfile matched = matches.first;
       final token = matched.token ?? 'jwt_token_playxera_${DateTime.now().millisecondsSinceEpoch}';
       matched = matched.copyWith(token: token, role: UserRole.organizer);
 

@@ -26,7 +26,7 @@ class AcademyFacilityRepositoryImpl implements AcademyFacilityRepository {
   @override
   Future<Result<AcademyFacility?>> getFacilityById(String facilityId) async {
     try {
-      final list = await _dataSource.getAcademyFacilities('academy_101');
+      final list = await _dataSource.getAcademyFacilities('');
       try {
         return Result.success(list.firstWhere((f) => f.id == facilityId));
       } catch (_) {

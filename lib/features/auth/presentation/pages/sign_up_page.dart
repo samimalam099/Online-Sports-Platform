@@ -1,50 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../data/services/location_service.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
-
-class CityStateItem {
-  final String city;
-  final String state;
-
-  const CityStateItem(this.city, this.state);
-}
-
-const List<CityStateItem> kIndianCities = [
-  CityStateItem('Mumbai', 'Maharashtra'),
-  CityStateItem('Delhi', 'Delhi'),
-  CityStateItem('Bengaluru', 'Karnataka'),
-  CityStateItem('Hyderabad', 'Telangana'),
-  CityStateItem('Chennai', 'Tamil Nadu'),
-  CityStateItem('Kolkata', 'West Bengal'),
-  CityStateItem('Ahmedabad', 'Gujarat'),
-  CityStateItem('Pune', 'Maharashtra'),
-  CityStateItem('Jaipur', 'Rajasthan'),
-  CityStateItem('Lucknow', 'Uttar Pradesh'),
-  CityStateItem('Chandigarh', 'Punjab/Haryana'),
-  CityStateItem('Surat', 'Gujarat'),
-  CityStateItem('Indore', 'Madhya Pradesh'),
-  CityStateItem('Patna', 'Bihar'),
-  CityStateItem('Bhopal', 'Madhya Pradesh'),
-  CityStateItem('Nagpur', 'Maharashtra'),
-  CityStateItem('Visakhapatnam', 'Andhra Pradesh'),
-  CityStateItem('Vadodara', 'Gujarat'),
-  CityStateItem('Coimbatore', 'Tamil Nadu'),
-  CityStateItem('Kochi', 'Kerala'),
-  CityStateItem('Guwahati', 'Assam'),
-  CityStateItem('Bhubaneswar', 'Odisha'),
-  CityStateItem('Dehradun', 'Uttarakhand'),
-  CityStateItem('Ranchi', 'Jharkhand'),
-  CityStateItem('Raipur', 'Chhattisgarh'),
-  CityStateItem('Goa', 'Goa'),
-  CityStateItem('Agra', 'Uttar Pradesh'),
-  CityStateItem('Varanasi', 'Uttar Pradesh'),
-  CityStateItem('Ludhiana', 'Punjab'),
-  CityStateItem('Nashik', 'Maharashtra'),
-];
+import '../widgets/location_selector_bottom_sheet.dart';
 
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
@@ -60,17 +23,56 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
-  final TextEditingController _cityController = TextEditingController(text: 'Mumbai');
-  final TextEditingController _stateController = TextEditingController(text: 'Maharashtra');
+  final TextEditingController _stateController = TextEditingController();
+  final TextEditingController _districtController = TextEditingController();
   final TextEditingController _organizationController = TextEditingController();
   final TextEditingController _specializationController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   String _selectedRole = 'PLAYER';
+  bool _isLoadingLocations = false;
+  String? _locationError;
 
   final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
   final RegExp _phoneRegex = RegExp(r'^[0-9]{10}$');
+
+  @override
+  void initState() {
+    super.initState() ;
+    _initLocations();
+  }
+
+  Future<void> _initLocations() async {
+    final locationService = ref.read(locationServiceProvider);
+    if (!locationService.isLoaded) {
+      setState(() {
+        _isLoadingLocations = true;
+        _locationError = null;
+      });
+      try {
+        await locationService.loadLocations();
+        if (mounted) {
+          setState(() {
+            _locationError = null;
+          });
+        }
+      } catch (e, stack) {
+        debugPrint('Location load error: $e\n$stack');
+        if (mounted) {
+          setState(() {
+            _locationError = 'Failed to load location data. Tap here or restart app to retry.';
+          });
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoadingLocations = false;
+          });
+        }
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -79,168 +81,87 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _cityController.dispose();
     _stateController.dispose();
+    _districtController.dispose();
     _organizationController.dispose();
     _specializationController.dispose();
     super.dispose();
   }
 
-  void _showCitySearchSheet() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    const brandNavy = Color(0xFF003D68);
+  Future<void> _selectState() async {
+    final locationService = ref.read(locationServiceProvider);
+    if (!locationService.isLoaded) {
+      await _initLocations();
+    }
 
-    showModalBottomSheet(
+    final states = locationService.getStateNames();
+    if (states.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Location data not loaded yet. Please wait.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    final selected = await LocationSelectorBottomSheet.show(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: isDark ? const Color(0xFF1A222D) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        String searchQuery = '';
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final filteredList = kIndianCities.where((item) {
-              final q = searchQuery.toLowerCase();
-              return item.city.toLowerCase().contains(q) || item.state.toLowerCase().contains(q);
-            }).toList();
-
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.75,
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade400,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Select City & State',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : brandNavy,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    onChanged: (val) => setModalState(() => searchQuery = val),
-                    style: TextStyle(color: isDark ? Colors.white : Colors.black),
-                    decoration: InputDecoration(
-                      hintText: 'Search city or state (e.g. Bengaluru, Delhi)...',
-                      hintStyle: TextStyle(color: isDark ? Colors.white54 : Colors.grey.shade500, fontSize: 13),
-                      prefixIcon: const Icon(Icons.search_rounded, color: brandNavy),
-                      filled: true,
-                      fillColor: isDark ? const Color(0xFF121820) : const Color(0xFFF0F4F8),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: ['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata', 'Pune'].map((c) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ActionChip(
-                            label: Text(c, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                            backgroundColor: _cityController.text == c ? brandNavy : (isDark ? Colors.white10 : Colors.grey.shade200),
-                            labelStyle: TextStyle(color: _cityController.text == c ? Colors.white : (isDark ? Colors.white : brandNavy)),
-                            onPressed: () {
-                              final found = kIndianCities.firstWhere((element) => element.city == c);
-                              setState(() {
-                                _cityController.text = found.city;
-                                _stateController.text = found.state;
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  Expanded(
-                    child: filteredList.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.location_off_rounded, size: 40, color: Colors.grey),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'No city matches "$searchQuery"',
-                                  style: const TextStyle(color: Colors.grey, fontSize: 13),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      _cityController.text = searchQuery;
-                                      _stateController.text = 'India';
-                                    });
-                                    Navigator.pop(ctx);
-                                  },
-                                  child: Text('Use "$searchQuery" as Custom City'),
-                                ),
-                              ],
-                            ),
-                          )
-                        : ListView.separated(
-                            itemCount: filteredList.length,
-                            separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? Colors.white10 : Colors.grey.shade200),
-                            itemBuilder: (context, index) {
-                              final item = filteredList[index];
-                              final isSelected = _cityController.text == item.city;
-                              return ListTile(
-                                leading: Icon(
-                                  Icons.location_on_rounded,
-                                  color: isSelected ? AppColors.primary : brandNavy,
-                                ),
-                                title: Text(
-                                  item.city,
-                                  style: TextStyle(
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                    color: isDark ? Colors.white : Colors.black87,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  item.state,
-                                  style: TextStyle(color: isDark ? Colors.white54 : Colors.grey.shade600, fontSize: 12),
-                                ),
-                                trailing: isSelected ? const Icon(Icons.check_circle_rounded, color: AppColors.primary) : null,
-                                onTap: () {
-                                  setState(() {
-                                    _cityController.text = item.city;
-                                    _stateController.text = item.state;
-                                  });
-                                  Navigator.pop(ctx);
-                                },
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      title: 'Select State',
+      searchHint: 'Search state or union territory...',
+      items: states,
+      selectedItem: _stateController.text,
     );
+
+    if (selected != null && selected != _stateController.text) {
+      setState(() {
+        _stateController.text = selected;
+        _districtController.clear(); // Clear previous district on state change
+      });
+
+      // Automatically open District selector for the newly selected state
+      _selectDistrict();
+    }
+  }
+
+  Future<void> _selectDistrict() async {
+    final stateName = _stateController.text.trim();
+    if (stateName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a state first.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    final locationService = ref.read(locationServiceProvider);
+    final districts = locationService.getDistrictsForState(stateName);
+
+    if (districts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No districts found for $stateName.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    final selected = await LocationSelectorBottomSheet.show(
+      context: context,
+      title: 'Select City / District',
+      searchHint: 'Search district in $stateName...',
+      items: districts,
+      selectedItem: _districtController.text,
+    );
+
+    if (selected != null) {
+      setState(() {
+        _districtController.text = selected;
+      });
+    }
   }
 
   Future<void> _handleSignUp() async {
@@ -249,15 +170,26 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     final phone = _phoneController.text.trim();
-    final city = _cityController.text.trim();
-    final state = _stateController.text.trim();
+    final stateName = _stateController.text.trim();
+    final districtName = _districtController.text.trim();
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
 
-    if (name.isEmpty || email.isEmpty || phone.isEmpty || city.isEmpty || state.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+    if (name.isEmpty || email.isEmpty || phone.isEmpty || stateName.isEmpty || districtName.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('All fields are mandatory. Please complete all required information.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    final locationService = ref.read(locationServiceProvider);
+    if (!locationService.isValidDistrict(stateName, districtName)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please select a valid district for $stateName.'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -304,8 +236,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       return;
     }
 
-
-
     if (password != confirmPassword) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -322,8 +252,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           phone: phone,
           password: password,
           role: _selectedRole,
-          city: city,
-          stateName: state,
+          city: districtName,
+          stateName: stateName,
           organizationName: _organizationController.text.trim(),
           specialization: _specializationController.text.trim(),
         );
@@ -357,8 +287,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     const brandNavy = Color(0xFF003D68);
     const bgCream = Color(0xFFFAF7F0);
-
-    final passText = _passwordController.text;
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121820) : bgCream,
@@ -481,7 +409,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
                   TextFormField(
                     controller: _phoneController,
-                    keyboardType: TextInputType.phone,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(10),
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) return 'Mobile number is required *';
                       if (!_phoneRegex.hasMatch(val.trim())) return 'Enter a valid 10-digit mobile number';
@@ -509,42 +441,65 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                     const SizedBox(height: 14),
                   ],
 
+                  // Side-by-side State and City / District Dropdowns
                   Row(
                     children: [
+                      // State Field
                       Expanded(
                         child: GestureDetector(
-                          onTap: _showCitySearchSheet,
+                          onTap: _selectState,
                           child: AbsorbPointer(
                             child: TextFormField(
-                              controller: _cityController,
+                              controller: _stateController,
                               readOnly: true,
-                              validator: (val) => val == null || val.trim().isEmpty ? 'City is required *' : null,
+                              validator: (val) => val == null || val.trim().isEmpty ? 'Please select a state.' : null,
                               decoration: _inputDecoration(
-                                'City *',
-                                Icons.location_city_rounded,
+                                'Select State',
+                                Icons.map_rounded,
                                 brandNavy,
                                 isDark,
-                                suffixIcon: const Icon(Icons.arrow_drop_down_rounded, color: brandNavy),
+                                suffixIcon: _isLoadingLocations
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: Padding(
+                                          padding: EdgeInsets.all(12.0),
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        ),
+                                      )
+                                    : const Icon(Icons.arrow_drop_down_rounded, color: brandNavy),
                               ),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
+
+                      // City / District Field
                       Expanded(
                         child: GestureDetector(
-                          onTap: _showCitySearchSheet,
+                          onTap: _selectDistrict,
                           child: AbsorbPointer(
                             child: TextFormField(
-                              controller: _stateController,
+                              controller: _districtController,
                               readOnly: true,
-                              validator: (val) => val == null || val.trim().isEmpty ? 'State is required *' : null,
+                              validator: (val) {
+                                if (val == null || val.trim().isEmpty) {
+                                  return 'Please select a city or district.';
+                                }
+                                return null;
+                              },
                               decoration: _inputDecoration(
-                                'State *',
-                                Icons.map_rounded,
+                                'Select City / District',
+                                Icons.location_city_rounded,
                                 brandNavy,
                                 isDark,
-                                suffixIcon: const Icon(Icons.arrow_drop_down_rounded, color: brandNavy),
+                                suffixIcon: Icon(
+                                  Icons.arrow_drop_down_rounded,
+                                  color: _stateController.text.isEmpty
+                                      ? Colors.grey
+                                      : brandNavy,
+                                ),
                               ),
                             ),
                           ),
@@ -552,6 +507,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                       ),
                     ],
                   ),
+                  if (_locationError != null) ...[
+                    const SizedBox(height: 6),
+                    GestureDetector(
+                      onTap: _initLocations,
+                      child: Text(
+                        _locationError!,
+                        style: const TextStyle(color: AppColors.error, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
 
                   TextFormField(
@@ -679,39 +644,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     );
   }
 
-  Widget _buildPasswordCriterionChip(String label, bool met, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: met ? AppColors.primaryGreen.withOpacity(0.15) : (isDark ? Colors.white10 : Colors.grey.shade200),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: met ? AppColors.primaryGreen : Colors.transparent,
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-            size: 12,
-            color: met ? AppColors.primaryGreen : (isDark ? Colors.white38 : Colors.grey.shade600),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: met ? AppColors.primaryGreen : (isDark ? Colors.white54 : Colors.grey.shade600),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildRoleChip(String value, String label, IconData icon, Color brandNavy, bool isDark) {
     final selected = _selectedRole == value;
     return Expanded(
@@ -753,7 +685,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       hintText: hint,
       hintStyle: TextStyle(
         color: isDark ? Colors.white54 : Colors.grey.shade500,
-        fontSize: 14,
+        fontSize: 13,
       ),
       prefixIcon: Icon(icon, color: brandNavy, size: 20),
       suffixIcon: suffixIcon,

@@ -214,110 +214,195 @@ class HomePage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 20),
 
-                // 4. Personalized Hero Banner Card
-                PremiumCard(
-                  backgroundColor: AppColors.secondary,
-                  shadows: AppShadows.primaryGlow,
-                  padding: const EdgeInsets.all(20),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        right: -10,
-                        bottom: -10,
-                        child: Icon(
-                          Icons.sports_cricket_rounded,
-                          size: 110,
-                          color: Colors.white.withAlpha(15),
+                // 4. Personalized Hero Banner Card (Rich Sports Image Design)
+                Builder(
+                  builder: (context) {
+                    final bannerData = _getSportBannerData(primarySport);
+                    final circles = bannerData['circles'] as List<String>;
+                    return Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: AppShadows.primaryGlow,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Stack(
+                          children: [
+                            // 1. High Definition Sports Background Image
+                            Positioned.fill(
+                              child: Image.network(
+                                bannerData['bgUrl'] as String,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [Color(0xFF002B66), Color(0xFF004099)],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            // 2. Linear Gradient Mask for Text Contrast
+                            Positioned.fill(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                    colors: [
+                                      const Color(0xFF001E47).withAlpha(245),
+                                      const Color(0xFF003066).withAlpha(220),
+                                      const Color(0xFF004499).withAlpha(140),
+                                      Colors.transparent,
+                                    ],
+                                    stops: const [0.0, 0.45, 0.72, 1.0],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // 3. Right-side Circular Sports Badges
+                            Positioned(
+                              right: -10,
+                              top: 0,
+                              bottom: 0,
+                              child: SizedBox(
+                                width: 150,
+                                child: Stack(
+                                  alignment: Alignment.centerRight,
+                                  children: [
+                                    Positioned(
+                                      right: 12,
+                                      top: 14,
+                                      child: _buildCircularImageBadge(circles[0], size: 58),
+                                    ),
+                                    Positioned(
+                                      right: 42,
+                                      top: 60,
+                                      child: _buildCircularImageBadge(circles[1], size: 48),
+                                    ),
+                                    Positioned(
+                                      right: 10,
+                                      bottom: 14,
+                                      child: _buildCircularImageBadge(circles[2], size: 40),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // 4. Foreground Content Padding
+                            Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0070F3),
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFF0070F3).withAlpha(120),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        )
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: const [
+                                        Icon(Icons.auto_awesome_rounded,
+                                            color: Colors.white, size: 12),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'RECOMMENDED FOR YOU',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  SizedBox(
+                                    width: MediaQuery.of(context).size.width * 0.54,
+                                    child: Text(
+                                      'Ready for your next game?',
+                                      style: AppTypography.h1.copyWith(
+                                        color: Colors.white,
+                                        fontSize: 18.5,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      ElevatedButton.icon(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.white,
+                                          foregroundColor: const Color(0xFF003882),
+                                          elevation: 2,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 8),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(AppRadius.full),
+                                          ),
+                                        ),
+                                        onPressed: () =>
+                                            context.push(AppRoutes.grounds),
+                                        icon: const Icon(Icons.explore_rounded,
+                                            size: 15),
+                                        label: const Text(
+                                          'Book Ground',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      OutlinedButton(
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          side: const BorderSide(
+                                              color: Colors.white70, width: 1.2),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 10, vertical: 8),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(AppRadius.full),
+                                          ),
+                                        ),
+                                        onPressed: () =>
+                                            context.push(AppRoutes.academies),
+                                        child: const Text(
+                                          'Explore Academy',
+                                          style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: Colors.white),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Text(
-                              'RECOMMENDED FOR TODAY',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Ready for your next $primarySport game?',
-                            style: AppTypography.h1.copyWith(
-                              color: Colors.white,
-                              fontSize: 20,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Jaipur Cricket Arena • Open Slots 06:00 PM - 08:00 PM',
-                            style: TextStyle(
-                              color: Colors.grey.shade300,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 10),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(AppRadius.md),
-                                    ),
-                                  ),
-                                  onPressed: () =>
-                                      context.push(AppRoutes.grounds),
-                                  icon: const Icon(Icons.stadium_rounded,
-                                      size: 16),
-                                  label: const Text('Book Ground',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13)),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    side:
-                                        const BorderSide(color: Colors.white54),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 10),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(AppRadius.md),
-                                    ),
-                                  ),
-                                  onPressed: () =>
-                                      context.push(AppRoutes.academies),
-                                  child: const Text('Explore Academy',
-                                      style: TextStyle(fontSize: 13)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 24),
 
@@ -667,24 +752,41 @@ class HomePage extends ConsumerWidget {
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      Container(
+                      SizedBox(
                         height: 120,
                         width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkSurfaceVariant
-                              : Colors.blue.shade50,
-                          image: const DecorationImage(
-                            image: NetworkImage(
-                              'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?w=800',
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: Container(
+                                color: isDark
+                                    ? AppColors.darkSurfaceVariant
+                                    : Colors.blue.shade50,
+                                child: Image.network(
+                                  'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?w=800',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container(
+                                      color: isDark
+                                          ? AppColors.darkSurfaceVariant
+                                          : Colors.blue.shade100,
+                                      child: const Center(
+                                        child: Icon(
+                                          Icons.map_outlined,
+                                          size: 44,
+                                          color: Colors.black38,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        child: Container(
-                          color: Colors.black.withAlpha(80),
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
+                            Positioned.fill(
+                              child: Container(
+                                color: Colors.black.withAlpha(80),
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
@@ -717,7 +819,10 @@ class HomePage extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      Padding(
+                    ],
+                  ),
+                ),
+                Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 12),
                         child: Row(
@@ -900,5 +1005,100 @@ class HomePage extends ConsumerWidget {
       default:
         return '🏆';
     }
+  }
+
+  Map<String, dynamic> _getSportBannerData(String sportName) {
+    final s = sportName.toLowerCase();
+    if (s.contains('cricket')) {
+      return {
+        'bgUrl':
+            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1200&auto=format&fit=crop',
+        'circles': [
+          'https://images.unsplash.com/photo-1531415074968-036ba1b575da?q=80&w=400',
+          'https://images.unsplash.com/photo-1589487391730-58f20eb2c308?q=80&w=400',
+          'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?q=80&w=400',
+        ],
+      };
+    } else if (s.contains('football') || s.contains('soccer')) {
+      return {
+        'bgUrl':
+            'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=1200&auto=format&fit=crop',
+        'circles': [
+          'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=400',
+          'https://images.unsplash.com/photo-1518091043644-c1d4457512c6?q=80&w=400',
+          'https://images.unsplash.com/photo-1489945052260-4f71e391f144?q=80&w=400',
+        ],
+      };
+    } else if (s.contains('tennis') || s.contains('pickleball')) {
+      return {
+        'bgUrl':
+            'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?q=80&w=1200&auto=format&fit=crop',
+        'circles': [
+          'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?q=80&w=400',
+          'https://images.unsplash.com/photo-1530915534664-4ac6423ca938?q=80&w=400',
+          'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?q=80&w=400',
+        ],
+      };
+    } else if (s.contains('badminton')) {
+      return {
+        'bgUrl':
+            'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?q=80&w=1200&auto=format&fit=crop',
+        'circles': [
+          'https://images.unsplash.com/photo-1613918108466-292b78a8ef95?q=80&w=400',
+          'https://images.unsplash.com/photo-1521537634581-0dced2efa2ab?q=80&w=400',
+          'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?q=80&w=400',
+        ],
+      };
+    } else if (s.contains('basketball')) {
+      return {
+        'bgUrl':
+            'https://images.unsplash.com/photo-1546519638-68e109498ffc?q=80&w=1200&auto=format&fit=crop',
+        'circles': [
+          'https://images.unsplash.com/photo-1519861531473-9200262188bf?q=80&w=400',
+          'https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=400',
+          'https://images.unsplash.com/photo-1546519638-68e109498ffc?q=80&w=400',
+        ],
+      };
+    } else {
+      return {
+        'bgUrl':
+            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1200&auto=format&fit=crop',
+        'circles': [
+          'https://images.unsplash.com/photo-1531415074968-036ba1b575da?q=80&w=400',
+          'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=400',
+          'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?q=80&w=400',
+        ],
+      };
+    }
+  }
+
+  Widget _buildCircularImageBadge(String url, {required double size}) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(90),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: Image.network(
+          url,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              color: const Color(0xFF003882),
+              child: const Icon(Icons.sports_rounded, color: Colors.white, size: 18),
+            );
+          },
+        ),
+      ),
+    );
   }
 }

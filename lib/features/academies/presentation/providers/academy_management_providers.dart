@@ -11,14 +11,19 @@ import '../../domain/entities/attendance_record.dart';
 import '../../../coaches/domain/entities/coach_availability.dart';
 import '../../../coaches/domain/entities/coach_certification.dart';
 
+import '../../../auth/presentation/providers/auth_notifier.dart';
+
 final academyManagementDataSourceProvider =
     Provider<AcademyManagementLocalDataSource>((ref) {
   return AcademyManagementLocalDataSource();
 });
 
-final activeAcademyIdProvider = StateProvider<String>((ref) => 'academy_101');
-final activeCoachIdProvider = StateProvider<String>((ref) => 'coach_1');
-final activePlayerIdProvider = StateProvider<String>((ref) => 'usr_101');
+final activeAcademyIdProvider = StateProvider<String>((ref) => '');
+final activeCoachIdProvider = StateProvider<String>((ref) => '');
+final activePlayerIdProvider = Provider<String>((ref) {
+  final user = ref.watch(currentUserProvider);
+  return user?.id ?? '';
+});
 
 final academySportsProvider =
     FutureProvider.family<List<AcademySport>, String>((ref, academyId) async {

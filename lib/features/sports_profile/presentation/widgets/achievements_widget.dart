@@ -63,20 +63,44 @@ class AchievementsWidget extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.emoji_events_rounded,
-                      color: AppColors.warning, size: 22),
-                  const SizedBox(width: 8),
-                  Text(
-                    'MY ACHIEVEMENTS & BADGES',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(Icons.emoji_events_rounded,
+                        color: AppColors.warning, size: 22),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'MY ACHIEVEMENTS & BADGES',
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 6),
+              ElevatedButton.icon(
+                onPressed: () => _showAddAchievementModal(context, ref),
+                icon: const Icon(Icons.add_rounded, size: 14),
+                label: const Text(
+                  'Add',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: const Size(0, 30),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -171,9 +195,9 @@ class AchievementsWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          // Cricket Batting Milestones & Career Stats Card (ONLY shown in Cricket tab)
-          if (activeSportFilter == 'cricket')
-            _buildCricketStatsCard(context),
+          // Milestones & Career Stats Card for ALL Selected Sports (Cricket, Football, Tennis, etc.)
+          if (activeSportFilter != 'all')
+            _buildSportStatsCard(context, ref, activeSportFilter),
 
           // Claim Banner Alert (If new ready to claim achievement exists)
           if (claimableList.isNotEmpty) ...[
@@ -588,19 +612,27 @@ class AchievementsWidget extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Progress: ${ach.currentProgress} / ${ach.targetProgress} ${ach.progressUnit}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+              Flexible(
+                child: Text(
+                  'Progress: ${ach.currentProgress} / ${ach.targetProgress} ${ach.progressUnit}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
-              Text(
-                '🔥 Only ${ach.targetProgress - ach.currentProgress} ${ach.progressUnit} away!',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textSecondary.withAlpha(200),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '🔥 Only ${ach.targetProgress - ach.currentProgress} ${ach.progressUnit} away!',
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: AppColors.textSecondary.withAlpha(200),
+                  ),
                 ),
               ),
             ],
@@ -866,35 +898,452 @@ class AchievementsWidget extends ConsumerWidget {
     }
   }
 
-  Widget _buildCricketStatsCard(BuildContext context) {
+  void _showAddAchievementModal(BuildContext context, WidgetRef ref, {String? defaultSportId}) {
+    final activeFilter = ref.read(achievementSportFilterProvider);
+    String initialSport = defaultSportId ?? (activeFilter != 'all' ? activeFilter : 'cricket');
+
+    final titleController = TextEditingController();
+    final descriptionController = TextEditingController();
+    final tournamentController = TextEditingController();
+    final statsController = TextEditingController();
+
+    AchievementRarity selectedRarity = AchievementRarity.rare;
+    bool isUnlocked = true;
+    int targetProgress = 10;
+    int currentProgress = 5;
+    String progressUnit = 'Matches';
+    String selectedSportId = initialSport;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final theme = Theme.of(context);
+
+            return SafeArea(
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.85,
+                ),
+                margin: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.stars_rounded, color: AppColors.warning, size: 24),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Add Sports Achievement',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () => Navigator.of(ctx).pop(),
+                          ),
+                        ],
+                      ),
+                      const Divider(),
+                      const SizedBox(height: 8),
+
+                      // Select Game / Sport
+                      const Text(
+                        'Select Sport / Game',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 38,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _sportsCategories.where((c) => c.id != 'all').length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 6),
+                          itemBuilder: (context, index) {
+                            final cat = _sportsCategories.where((c) => c.id != 'all').toList()[index];
+                            final isSel = selectedSportId == cat.id;
+
+                            return ChoiceChip(
+                              showCheckmark: false,
+                              avatar: Text(cat.icon, style: const TextStyle(fontSize: 12)),
+                              label: Text(
+                                cat.label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
+                                  color: isSel ? Colors.white : AppColors.textPrimary,
+                                ),
+                              ),
+                              selected: isSel,
+                              selectedColor: AppColors.primary,
+                              onSelected: (_) {
+                                setModalState(() => selectedSportId = cat.id);
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Achievement Title
+                      TextField(
+                        controller: titleController,
+                        decoration: InputDecoration(
+                          labelText: 'Achievement Title *',
+                          hintText: 'e.g. Hat-trick, 100th Goal, Man of the Match',
+                          prefixIcon: const Icon(Icons.emoji_events_outlined),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Description
+                      TextField(
+                        controller: descriptionController,
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                          labelText: 'Description / Details *',
+                          hintText: 'e.g. Scored 102* off 45 balls in League Finals',
+                          prefixIcon: const Icon(Icons.notes_rounded),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Match / Tournament Name
+                      TextField(
+                        controller: tournamentController,
+                        decoration: InputDecoration(
+                          labelText: 'Tournament / Match Name (Optional)',
+                          hintText: 'e.g. District Premier League 2026',
+                          prefixIcon: const Icon(Icons.military_tech_outlined),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Performance Stats
+                      TextField(
+                        controller: statsController,
+                        decoration: InputDecoration(
+                          labelText: 'Key Performance Stats (Optional)',
+                          hintText: 'e.g. 102 Runs, 8 Sixes or 5 Goals, 2 Assists',
+                          prefixIcon: const Icon(Icons.analytics_outlined),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Badge Rarity
+                      const Text(
+                        'Badge Rarity Level',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: AchievementRarity.values.map((rarity) {
+                          final isSel = selectedRarity == rarity;
+                          final color = _getRarityColor(rarity);
+
+                          return ChoiceChip(
+                            label: Text(
+                              rarity.label,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: isSel ? Colors.white : color,
+                              ),
+                            ),
+                            selected: isSel,
+                            selectedColor: color,
+                            backgroundColor: color.withAlpha(20),
+                            onSelected: (_) {
+                              setModalState(() => selectedRarity = rarity);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Unlocked vs In-Progress
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isUnlocked ? 'Unlocked & Verified Badge' : 'Career Goal (In Progress)',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              ),
+                              Text(
+                                isUnlocked
+                                    ? 'Will show as earned verified badge'
+                                    : 'Will track progress towards goal',
+                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                              ),
+                            ],
+                          ),
+                          Switch(
+                            value: isUnlocked,
+                            activeColor: AppColors.primary,
+                            onChanged: (val) {
+                              setModalState(() => isUnlocked = val);
+                            },
+                          ),
+                        ],
+                      ),
+
+                      if (!isUnlocked) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Current Progress',
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (val) => currentProgress = int.tryParse(val) ?? 0,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  labelText: 'Target Progress',
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (val) => targetProgress = int.tryParse(val) ?? 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final title = titleController.text.trim();
+                            final desc = descriptionController.text.trim();
+
+                            if (title.isEmpty || desc.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter Title and Description'),
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              );
+                              return;
+                            }
+
+                            final sportCat = _sportsCategories
+                                .firstWhere((c) => c.id == selectedSportId, orElse: () => _sportsCategories[1]);
+
+                            final newAch = Achievement(
+                              id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+                              userId: 'user_a',
+                              title: title,
+                              description: desc,
+                              sportId: selectedSportId,
+                              sportName: sportCat.label,
+                              iconName: _getIconForSportId(selectedSportId),
+                              rarity: selectedRarity,
+                              category: AchievementCategory.sportSpecific,
+                              verificationStatus: isUnlocked ? VerificationStatus.verified : VerificationStatus.unverified,
+                              isClaimed: isUnlocked,
+                              isLocked: !isUnlocked,
+                              currentProgress: isUnlocked ? 100 : currentProgress,
+                              targetProgress: isUnlocked ? 100 : targetProgress,
+                              progressUnit: isUnlocked ? '' : progressUnit,
+                              uniqueReferenceId: 'PX-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}',
+                              matchOrTournamentName: tournamentController.text.trim().isNotEmpty
+                                  ? tournamentController.text.trim()
+                                  : null,
+                              relevantStats: statsController.text.trim().isNotEmpty
+                                  ? statsController.text.trim()
+                                  : null,
+                            );
+
+                            final currentCustoms = ref.read(userCustomAchievementsProvider);
+                            ref.read(userCustomAchievementsProvider.notifier).state = [
+                              newAch,
+                              ...currentCustoms,
+                            ];
+
+                            Navigator.of(ctx).pop();
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('✓ Added new ${sportCat.label} achievement: "$title"!'),
+                                backgroundColor: const Color(0xFF16A34A),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          child: const Text('SAVE ACHIEVEMENT', style: TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  String _getIconForSportId(String sportId) {
+    switch (sportId.toLowerCase()) {
+      case 'cricket':
+        return 'sports_cricket';
+      case 'football':
+        return 'sports_soccer';
+      case 'tennis':
+        return 'sports_tennis';
+      case 'basketball':
+        return 'sports_basketball';
+      case 'volleyball':
+        return 'sports_volleyball';
+      case 'athletics':
+        return 'directions_run';
+      case 'combat':
+        return 'sports_mma';
+      default:
+        return 'emoji_events';
+    }
+  }
+
+  Widget _buildSportStatsCard(BuildContext context, WidgetRef ref, String sportId) {
     final theme = Theme.of(context);
+    final customStatsMap = ref.watch(customSportStatsProvider);
+    final sportStats = customStatsMap[sportId] ?? {};
+
+    final cat = _sportsCategories.firstWhere((c) => c.id == sportId, orElse: () => (id: sportId, label: sportId, icon: '🏆'));
+
+    List<({String label, String value, Color color})> statTiles = [];
+
+    if (sportId == 'cricket') {
+      statTiles = [
+        (label: '100s', value: sportStats['100s'] ?? '2', color: const Color(0xFFD97706)),
+        (label: '50s', value: sportStats['50s'] ?? '7', color: const Color(0xFF2563EB)),
+        (label: 'Matches', value: sportStats['Matches'] ?? '22', color: AppColors.primary),
+        (label: 'Runs', value: sportStats['Runs'] ?? '760', color: const Color(0xFF16A34A)),
+        (label: 'Strike Rate', value: sportStats['Strike Rate'] ?? '142.8', color: const Color(0xFF9333EA)),
+        (label: '6s (Sixes)', value: sportStats['6s (Sixes)'] ?? '38', color: const Color(0xFFEA580C)),
+        (label: '4s (Fours)', value: sportStats['4s (Fours)'] ?? '64', color: const Color(0xFF0284C7)),
+      ];
+    } else if (sportId == 'football') {
+      statTiles = [
+        (label: 'Goals', value: sportStats['Goals'] ?? '15', color: const Color(0xFFD97706)),
+        (label: 'Assists', value: sportStats['Assists'] ?? '9', color: const Color(0xFF2563EB)),
+        (label: 'Matches', value: sportStats['Matches'] ?? '30', color: AppColors.primary),
+        (label: 'Shots', value: sportStats['Shots'] ?? '42', color: const Color(0xFF16A34A)),
+        (label: 'Clean Sheets', value: sportStats['Clean Sheets'] ?? '4', color: const Color(0xFF9333EA)),
+        (label: 'Pass Acc %', value: sportStats['Pass Acc %'] ?? '88%', color: const Color(0xFF0284C7)),
+      ];
+    } else if (sportId == 'tennis' || sportId == 'badminton') {
+      statTiles = [
+        (label: 'Singles Wins', value: sportStats['Singles Wins'] ?? '18', color: const Color(0xFFD97706)),
+        (label: 'Doubles Wins', value: sportStats['Doubles Wins'] ?? '12', color: const Color(0xFF2563EB)),
+        (label: 'Matches', value: sportStats['Matches'] ?? '35', color: AppColors.primary),
+        (label: 'Aces', value: sportStats['Aces'] ?? '64', color: const Color(0xFF16A34A)),
+        (label: 'Win Rate', value: sportStats['Win Rate'] ?? '85%', color: const Color(0xFF9333EA)),
+      ];
+    } else if (sportId == 'basketball') {
+      statTiles = [
+        (label: 'Points', value: sportStats['Points'] ?? '180', color: const Color(0xFFD97706)),
+        (label: 'Rebounds', value: sportStats['Rebounds'] ?? '45', color: const Color(0xFF2563EB)),
+        (label: 'Assists', value: sportStats['Assists'] ?? '32', color: AppColors.primary),
+        (label: 'Matches', value: sportStats['Matches'] ?? '20', color: const Color(0xFF16A34A)),
+        (label: '3-Pointers', value: sportStats['3-Pointers'] ?? '28', color: const Color(0xFF9333EA)),
+      ];
+    } else {
+      statTiles = [
+        (label: 'Matches', value: sportStats['Matches'] ?? '16', color: AppColors.primary),
+        (label: 'Wins', value: sportStats['Wins'] ?? '12', color: const Color(0xFF16A34A)),
+        (label: 'Win Rate', value: sportStats['Win Rate'] ?? '75%', color: const Color(0xFF2563EB)),
+        (label: 'Trophies', value: sportStats['Trophies'] ?? '4', color: const Color(0xFFD97706)),
+        (label: 'Best Rank', value: sportStats['Best Rank'] ?? '#1', color: const Color(0xFF9333EA)),
+      ];
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.primary.withAlpha(10),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.primary.withAlpha(60), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('🏏', style: TextStyle(fontSize: 14)),
-              const SizedBox(width: 6),
-              Text(
-                'CRICKET MILESTONES & CAREER STATS',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                  color: AppColors.primary,
+              Row(
+                children: [
+                  Text(cat.icon, style: const TextStyle(fontSize: 16)),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${cat.label.toUpperCase()} MILESTONES & CAREER STATS',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              InkWell(
+                onTap: () => _showEditStatsModal(context, ref, sportId, cat.label, statTiles),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(
+                    children: const [
+                      Icon(Icons.edit_note_rounded, size: 16, color: AppColors.primary),
+                      SizedBox(width: 2),
+                      Text(
+                        'Edit Stats',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           GridView.count(
             crossAxisCount: 4,
             shrinkWrap: true,
@@ -902,35 +1351,116 @@ class AchievementsWidget extends ConsumerWidget {
             mainAxisSpacing: 6,
             crossAxisSpacing: 6,
             childAspectRatio: 1.8,
-            children: [
-              _buildCricketStatTile(context,
-                  label: '100s', value: '2', color: const Color(0xFFD97706)),
-              _buildCricketStatTile(context,
-                  label: '50s', value: '7', color: const Color(0xFF2563EB)),
-              _buildCricketStatTile(context,
-                  label: 'Matches', value: '22', color: AppColors.primary),
-              _buildCricketStatTile(context,
-                  label: 'Runs', value: '760', color: const Color(0xFF16A34A)),
-              _buildCricketStatTile(context,
-                  label: 'Strike Rate',
-                  value: '142.8',
-                  color: const Color(0xFF9333EA)),
-              _buildCricketStatTile(context,
-                  label: '6s (Sixes)',
-                  value: '38',
-                  color: const Color(0xFFEA580C)),
-              _buildCricketStatTile(context,
-                  label: '4s (Fours)',
-                  value: '64',
-                  color: const Color(0xFF0284C7)),
-            ],
+            children: statTiles.map((t) {
+              return _buildStatTile(context, label: t.label, value: t.value, color: t.color);
+            }).toList(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCricketStatTile(BuildContext context,
+  void _showEditStatsModal(
+    BuildContext context,
+    WidgetRef ref,
+    String sportId,
+    String sportName,
+    List<({String label, String value, Color color})> statTiles,
+  ) {
+    final controllers = <String, TextEditingController>{};
+    for (final t in statTiles) {
+      controllers[t.label] = TextEditingController(text: t.value);
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => SafeArea(
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.75,
+          ),
+          margin: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Edit $sportName Career Stats',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                const SizedBox(height: 8),
+                ...statTiles.map((t) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextField(
+                      controller: controllers[t.label],
+                      decoration: InputDecoration(
+                        labelText: t.label,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      final updated = <String, String>{};
+                      controllers.forEach((k, v) {
+                        updated[k] = v.text.trim();
+                      });
+
+                      final currentMap = Map<String, Map<String, String>>.from(
+                        ref.read(customSportStatsProvider),
+                      );
+                      currentMap[sportId] = updated;
+                      ref.read(customSportStatsProvider.notifier).state = currentMap;
+
+                      Navigator.of(ctx).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('✓ $sportName stats updated!'),
+                          backgroundColor: const Color(0xFF16A34A),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: const Text('UPDATE STATS', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatTile(BuildContext context,
       {required String label, required String value, required Color color}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
@@ -956,7 +1486,7 @@ class AchievementsWidget extends ConsumerWidget {
           FittedBox(
             child: Text(
               label,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,

@@ -113,7 +113,7 @@ class MockAiGateway implements AiGateway {
       // Booking safety gate check
       if (lowerText.contains('confirm book')) {
         responseText =
-            'Booking Confirmed! Demo Sports Arena Court 1 is reserved for tomorrow 6:00 PM. Tap below to view your booking receipt.';
+            'Booking Confirmed! Sports Arena Court 1 is reserved for tomorrow 6:00 PM. Tap below to view your booking receipt.';
         actions = [
           const AiAction(
             type: AiActionType.viewVenue,
@@ -128,7 +128,7 @@ class MockAiGateway implements AiGateway {
           const AiSearchResult(
             type: AiSearchResultType.venue,
             id: 'ground_101',
-            title: 'Demo Sports Arena Court 1',
+            title: 'Sports Arena Court 1',
             subtitle: 'Indoor Wooden Court | ₹800/hr',
             priceText: '₹800/hr',
             ratingText: '4.9 ★',

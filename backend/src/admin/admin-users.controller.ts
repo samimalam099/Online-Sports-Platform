@@ -12,19 +12,36 @@ import { AdminUsersService } from './admin-users.service';
 export class AdminUsersController {
   constructor(private readonly adminUsersService: AdminUsersService) {}
 
+  @Get('stats')
+  async getUserStats() {
+    return this.adminUsersService.getUserStats();
+  }
+
   @Get()
   async getAllUsers(
     @Query('search') search?: string,
     @Query('role') role?: Role,
     @Query('isActive') isActiveStr?: string,
+    @Query('state') state?: string,
+    @Query('district') district?: string,
+    @Query('sortBy') sortBy?: 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'role',
     @Query('page') pageStr?: string,
     @Query('limit') limitStr?: string,
   ) {
     const page = pageStr ? parseInt(pageStr, 10) : 1;
     const limit = limitStr ? parseInt(limitStr, 10) : 20;
-    const isActive = isActiveStr !== undefined ? isActiveStr === 'true' : undefined;
+    const isActive = isActiveStr !== undefined && isActiveStr !== '' ? isActiveStr === 'true' : undefined;
 
-    return this.adminUsersService.findAllUsers(search, role, isActive, page, limit);
+    return this.adminUsersService.findAllUsers({
+      search,
+      role,
+      isActive,
+      state,
+      district,
+      sortBy,
+      page,
+      limit,
+    });
   }
 
   @Get(':id')

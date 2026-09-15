@@ -61,7 +61,6 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
     final viewMode = ref.watch(venueViewModeProvider);
     final venuesAsync = ref.watch(venuesListProvider);
     final filter = ref.watch(venueFilterProvider);
-    final sortOption = ref.watch(venueSortOptionProvider);
     final favorites = ref.watch(favoriteVenuesProvider);
     final locationAsync = ref.watch(locationProvider);
 
@@ -179,16 +178,14 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                         selectedColor: AppColors.primary,
                         backgroundColor: AppColors.surfaceContainerHigh,
                         onSelected: (_) {
-                          List<String> updatedSports =
-                              List<String>.from(filter.selectedSportIds);
+                          List<String> updatedSports = [];
 
-                          if (game.id == 'all') {
-                            updatedSports.clear();
-                          } else {
-                            if (updatedSports.contains(game.id)) {
-                              updatedSports.remove(game.id);
+                          if (game.id != 'all') {
+                            if (currentSports.length == 1 &&
+                                currentSports.contains(game.id)) {
+                              updatedSports = [];
                             } else {
-                              updatedSports.add(game.id);
+                              updatedSports = [game.id];
                             }
                           }
 
@@ -378,28 +375,37 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                 : venuesAsync.when(
                     data: (venues) {
                       if (venues.isEmpty) {
-                        return Center(
-                          child: Padding(
+                        return RefreshIndicator(
+                          onRefresh: () async {
+                            ref.invalidate(venuesListProvider);
+                          },
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: AppSpacing.insetAllLg,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.search_off,
-                                    size: 64, color: AppColors.textSecondary),
-                                const SizedBox(height: AppSpacing.md),
-                                Text(
-                                  'No sports grounds found',
-                                  style: AppTypography.h3
-                                      .copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  'Try adjusting your search terms or filter options.',
-                                  style: AppTypography.bodySmall
-                                      .copyWith(color: AppColors.textSecondary),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(height: 40),
+                                  const Icon(Icons.search_off,
+                                      size: 64, color: AppColors.textSecondary),
+                                  const SizedBox(height: AppSpacing.md),
+                                  Text(
+                                    'No sports grounds found',
+                                    style: AppTypography.h3
+                                        .copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    'Try adjusting your search terms or filter options.',
+                                    style: AppTypography.bodySmall
+                                        .copyWith(color: AppColors.textSecondary),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 40),
+                                ],
+                              ),
                             ),
                           ),
                         );
@@ -468,111 +474,116 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
 
           return SafeArea(
             child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.8,
+              ),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Theme.of(context).scaffoldBackgroundColor,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(24)),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.withAlpha(100),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Sort & Priority Filters',
-                        style: AppTypography.h3.copyWith(
-                          fontWeight: FontWeight.bold,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withAlpha(100),
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      TextButton(
-                        onPressed: () {
-                          ref.read(venueSortOptionsProvider.notifier).state = [
-                            VenueSortOption.recommended
-                          ];
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Sort & Priority Filters',
+                          style: AppTypography.h3.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            ref.read(venueSortOptionsProvider.notifier).state = [
+                              VenueSortOption.recommended
+                            ];
+                          },
+                          child: const Text('Reset'),
+                        ),
+                      ],
+                    ),
+                    const Text(
+                      'Select multiple options to combine sorting priorities (e.g. Nearest + Top Rated)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.lightTextSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ...VenueSortOption.values.map((opt) {
+                      final isChecked = selectedSorts.contains(opt);
+                      return CheckboxListTile(
+                        value: isChecked,
+                        activeColor: AppColors.primary,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          opt.label,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight:
+                                isChecked ? FontWeight.bold : FontWeight.w500,
+                            color: isChecked
+                                ? AppColors.primary
+                                : AppColors.lightTextPrimary,
+                          ),
+                        ),
+                        subtitle: Text(
+                          _getSortSubtitle(opt),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.lightTextSecondary,
+                          ),
+                        ),
+                        onChanged: (val) {
+                          List<VenueSortOption> updated =
+                              List.from(selectedSorts);
+                          if (val == true) {
+                            if (!updated.contains(opt)) updated.add(opt);
+                          } else {
+                            updated.remove(opt);
+                          }
+                          if (updated.isEmpty) {
+                            updated.add(VenueSortOption.recommended);
+                          }
+                          ref.read(venueSortOptionsProvider.notifier).state =
+                              updated;
                         },
-                        child: const Text('Reset'),
+                      );
+                    }),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Apply Sorting'),
                       ),
-                    ],
-                  ),
-                  const Text(
-                    'Select multiple options to combine sorting priorities (e.g. Nearest + Top Rated)',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.lightTextSecondary,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  ...VenueSortOption.values.map((opt) {
-                    final isChecked = selectedSorts.contains(opt);
-                    return CheckboxListTile(
-                      value: isChecked,
-                      activeColor: AppColors.primary,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        opt.label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight:
-                              isChecked ? FontWeight.bold : FontWeight.w500,
-                          color: isChecked
-                              ? AppColors.primary
-                              : AppColors.lightTextPrimary,
-                        ),
-                      ),
-                      subtitle: Text(
-                        _getSortSubtitle(opt),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.lightTextSecondary,
-                        ),
-                      ),
-                      onChanged: (val) {
-                        List<VenueSortOption> updated =
-                            List.from(selectedSorts);
-                        if (val == true) {
-                          if (!updated.contains(opt)) updated.add(opt);
-                        } else {
-                          updated.remove(opt);
-                        }
-                        if (updated.isEmpty) {
-                          updated.add(VenueSortOption.recommended);
-                        }
-                        ref.read(venueSortOptionsProvider.notifier).state =
-                            updated;
-                      },
-                    );
-                  }),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text('Apply Sorting'),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

@@ -105,6 +105,8 @@ model CoachProfile {
   city               String?
   state              String?
   country            String?
+  latitude           Float?
+  longitude          Float?
   bio                String?             @db.Text
   profileImage       String?
   profileImageUrl    String?
@@ -291,6 +293,8 @@ model Match {
   city              String?
   state             String?
   country           String?
+  latitude          Float?
+  longitude         Float?
   scheduledAt       DateTime
   registrationStart DateTime?
   registrationEnd   DateTime?
@@ -382,6 +386,8 @@ model Tournament {
   city              String?
   state             String?
   country           String?
+  latitude          Float?
+  longitude         Float?
   startDate         DateTime
   endDate           DateTime
   registrationStart DateTime?
@@ -684,6 +690,8 @@ model Ground {
   state        String?
   country      String?  @default("India")
   address      String?  @db.Text
+  latitude     Float?
+  longitude    Float?
   groundType   String   @default("OUTDOOR")
   pricePerHour Float    @default(0)
   description  String?  @db.Text

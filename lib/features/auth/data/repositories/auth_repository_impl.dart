@@ -131,7 +131,11 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     try {
       final cachedUser = await _localDataSource.getCachedUser();
-      final userId = cachedUser?.id ?? 'usr_demo_101';
+      if (cachedUser == null || cachedUser.id.isEmpty) {
+        return Result.failure(
+            const UIErrorFailure(message: 'Session expired. Please log in again.'));
+      }
+      final userId = cachedUser.id;
 
       final updatedModel = await _remoteDataSource.completeProfile(
         userId: userId,

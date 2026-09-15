@@ -27,7 +27,7 @@ class TrainingSessionRepositoryImpl implements TrainingSessionRepository {
   @override
   Future<Result<TrainingSession?>> getSessionById(String sessionId) async {
     try {
-      final sessions = await _dataSource.getTrainingSessions('academy_101');
+      final sessions = await _dataSource.getTrainingSessions('');
       try {
         return Result.success(sessions.firstWhere((s) => s.id == sessionId));
       } catch (_) {

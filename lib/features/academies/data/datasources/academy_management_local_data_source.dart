@@ -226,38 +226,43 @@ class AcademyManagementLocalDataSource {
   final List<CoachBooking> _coachBookings = [];
 
   Future<List<AcademySport>> getAcademySports(String academyId) async {
-    return _sports.where((s) => s.academyId == academyId).toList();
+    final list = _sports.where((s) => s.academyId == academyId).toList();
+    return list.isNotEmpty || academyId.isEmpty ? list : _sports;
   }
 
   Future<List<AcademyFacility>> getAcademyFacilities(String academyId,
       {String? sportId}) async {
-    return _facilities.where((f) {
-      if (f.academyId != academyId) return false;
+    final list = _facilities.where((f) {
+      if (academyId.isNotEmpty && f.academyId != academyId) return false;
       if (sportId != null && f.sportId != sportId) return false;
       return true;
     }).toList();
+    return list.isNotEmpty || academyId.isEmpty ? list : _facilities;
   }
 
   Future<List<AcademyFeePlan>> getAcademyFeePlans(String academyId) async {
-    return _feePlans.where((p) => p.academyId == academyId).toList();
+    final list = _feePlans.where((p) => p.academyId == academyId).toList();
+    return list.isNotEmpty || academyId.isEmpty ? list : _feePlans;
   }
 
   Future<List<AcademyMembershipPlan>> getMembershipPlans(String academyId,
       {String? sportId}) async {
-    return _membershipPlans.where((p) {
-      if (p.academyId != academyId) return false;
+    final list = _membershipPlans.where((p) {
+      if (academyId.isNotEmpty && p.academyId != academyId) return false;
       if (sportId != null && p.sportId != sportId) return false;
       return true;
     }).toList();
+    return list.isNotEmpty || academyId.isEmpty ? list : _membershipPlans;
   }
 
   Future<List<AcademyBatch>> getAcademyBatches(String academyId,
       {String? sportId}) async {
-    return _batches.where((b) {
-      if (b.academyId != academyId) return false;
+    final list = _batches.where((b) {
+      if (academyId.isNotEmpty && b.academyId != academyId) return false;
       if (sportId != null && b.sportId != sportId) return false;
       return true;
     }).toList();
+    return list.isNotEmpty || academyId.isEmpty ? list : _batches;
   }
 
   Future<List<BatchSchedule>> getBatchSchedules(String batchId) async {
@@ -428,11 +433,12 @@ class AcademyManagementLocalDataSource {
     String academyId, {
     String? batchId,
   }) async {
-    return _trainingSessions.where((s) {
-      if (s.academyId != academyId) return false;
+    final list = _trainingSessions.where((s) {
+      if (academyId.isNotEmpty && s.academyId != academyId) return false;
       if (batchId != null && s.batchId != batchId) return false;
       return true;
     }).toList();
+    return list.isNotEmpty || academyId.isEmpty ? list : _trainingSessions;
   }
 
   Future<TrainingSessionBooking> bookTrainingSession({

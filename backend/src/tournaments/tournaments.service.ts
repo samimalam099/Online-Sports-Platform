@@ -71,14 +71,27 @@ export class TournamentsService {
     page = 1,
     limit = 20,
   ) {
-    const skip = (page - 1) * limit;
+    if (sportId && typeof sportId === 'object') {
+      const filterObj = sportId as any;
+      sportId = filterObj.sportId;
+      city = filterObj.city;
+      status = filterObj.status;
+      format = filterObj.format;
+      search = filterObj.search;
+      if (filterObj.page) page = parseInt(filterObj.page, 10) || 1;
+      if (filterObj.limit) limit = parseInt(filterObj.limit, 10) || 20;
+    }
+
+    const pageNum = typeof page === 'number' ? page : parseInt(page as any, 10) || 1;
+    const limitNum = typeof limit === 'number' ? limit : parseInt(limit as any, 10) || 20;
+    const skip = (pageNum - 1) * limitNum;
 
     const where: Prisma.TournamentWhereInput = {};
-    if (sportId) where.sportId = sportId;
-    if (city) where.city = { contains: city };
-    if (status) where.status = status as any;
-    if (format) where.format = format as any;
-    if (search) {
+    if (typeof sportId === 'string' && sportId.trim()) where.sportId = sportId;
+    if (typeof city === 'string' && city.trim()) where.city = { contains: city };
+    if (typeof status === 'string' && status.trim()) where.status = status as any;
+    if (typeof format === 'string' && format.trim()) where.format = format as any;
+    if (typeof search === 'string' && search.trim()) {
       where.OR = [
         { name: { contains: search } },
         { slug: { contains: search } },
@@ -90,7 +103,7 @@ export class TournamentsService {
       this.prisma.tournament.findMany({
         where,
         skip,
-        take: limit,
+        take: limitNum,
         include: {
           sport: true,
           organizer: { select: { id: true, name: true, role: true } },
@@ -101,11 +114,11 @@ export class TournamentsService {
       this.prisma.tournament.count({ where }),
     ]);
 
-    const totalPages = Math.ceil(total / limit) || 1;
+    const totalPages = Math.ceil(total / limitNum) || 1;
 
     return {
       data,
-      meta: { page, limit, total, totalPages },
+      meta: { page: pageNum, limit: limitNum, total, totalPages },
     };
   }
 

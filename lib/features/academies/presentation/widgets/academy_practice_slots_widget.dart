@@ -93,7 +93,7 @@ class _AcademyPracticeSlotsWidgetState
         : monthsCount >= 3
             ? 10
             : 0;
-    final discountAmount = (grossTotal * discountPercent / 100).toInt();
+    final discountAmount = (grossTotal * discountPercent) ~/ 100;
     final netTotal = grossTotal - discountAmount;
 
     return Column(

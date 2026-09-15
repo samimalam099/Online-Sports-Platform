@@ -77,7 +77,7 @@ class MockRealtimeService implements RealtimeService {
               currentInnings: 2,
               targetRuns: 149,
               summaryText:
-                  'Demo Warriors need ${149 - (152 + timer.tick * 4)} runs',
+                  'Batting Team need ${149 - (152 + timer.tick * 4)} runs',
             ),
             latestEvent: MatchEvent(
               id: 'evt_${timer.tick}',

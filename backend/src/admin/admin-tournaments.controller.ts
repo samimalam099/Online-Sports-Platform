@@ -12,9 +12,27 @@ export class AdminTournamentsController {
   constructor(private readonly tournamentsService: TournamentsService) {}
 
   @Get()
-  async getTournaments(@Query() filter: any) {
-    const res = await this.tournamentsService.findAll(filter);
-    return { data: res };
+  async getTournaments(
+    @Query('sportId') sportId?: string,
+    @Query('city') city?: string,
+    @Query('status') status?: string,
+    @Query('format') format?: string,
+    @Query('search') search?: string,
+    @Query('page') pageStr?: string,
+    @Query('limit') limitStr?: string,
+  ) {
+    const page = pageStr ? parseInt(pageStr, 10) : 1;
+    const limit = limitStr ? parseInt(limitStr, 10) : 20;
+    const res = await this.tournamentsService.findAll(
+      sportId,
+      city,
+      status,
+      format,
+      search,
+      page,
+      limit,
+    );
+    return { data: res.data, meta: res.meta };
   }
 
   @Get(':id')

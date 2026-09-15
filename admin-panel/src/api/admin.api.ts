@@ -1,5 +1,5 @@
 import { api } from './axios';
-import { Role } from '../types/user';
+import { Role, UserQueryParams } from '../types/user';
 
 export const adminApi = {
   async getDashboardStats() {
@@ -12,13 +12,12 @@ export const adminApi = {
     return res.data.data?.data || res.data.data || res.data;
   },
 
-  async getUsers(params: {
-    search?: string;
-    role?: Role;
-    isActive?: boolean;
-    page?: number;
-    limit?: number;
-  }) {
+  async getUserStats() {
+    const res = await api.get('/admin/users/stats');
+    return res.data.data?.data || res.data.data || res.data;
+  },
+
+  async getUsers(params: UserQueryParams) {
     const res = await api.get('/admin/users', { params });
     const payload = res.data.data || res.data;
     return {

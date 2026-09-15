@@ -499,11 +499,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (booking == null) {
             return GroundBookingConfirmationPage(
               booking: GroundBooking(
-                id: 'gb_demo',
-                bookingNumber: 'GRD-948102',
-                userId: 'current_user',
+                id: 'gb_conf',
+                bookingNumber: 'GRD-PENDING',
+                userId: 'user',
                 venueId: id,
-                venueName: 'Demo Sports Arena',
+                venueName: 'Sports Arena',
                 resourceId: 'res_1_1',
                 resourceName: 'Badminton Court 1',
                 sportId: 'badminton',
@@ -571,11 +571,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           final booking = state.extra as CoachBooking?;
           if (booking == null) {
             final fallback = CoachBooking(
-              id: 'c_bk_demo',
-              bookingNumber: 'COACH-982104',
-              userId: 'current_user',
+              id: 'c_bk_conf',
+              bookingNumber: 'COACH-PENDING',
+              userId: 'user',
               coachId: 'coach_1',
-              coachName: 'Rahul Sharma',
+              coachName: 'Coach',
               pricingPlanId: 'plan_1_1',
               coachingType: CoachingType.oneToOne,
               sportId: 'cricket',
@@ -757,7 +757,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.tournamentRegisterConfirmation,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? 'unknown';
-          final regId = state.uri.queryParameters['regId'] ?? 'REG-DEMO99';
+          final regId = state.uri.queryParameters['regId'] ?? 'REG-000';
           return TournamentRegistrationConfirmationPage(
             tournamentId: id,
             regId: regId,

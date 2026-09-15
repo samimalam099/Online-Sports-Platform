@@ -9,25 +9,29 @@ import '../datasources/sports_remote_data_source.dart';
 
 class SportsRepositoryImpl implements SportsRepository {
   final SportsRemoteDataSource? _remoteDataSource;
-  final SportsLocalDataSource? _localDataSource;
+  final SportsLocalDataSource _localDataSource;
 
   SportsRepositoryImpl({
     SportsRemoteDataSource? remoteDataSource,
     SportsLocalDataSource? localDataSource,
   })  : _remoteDataSource = remoteDataSource,
-        _localDataSource = localDataSource;
+        _localDataSource = localDataSource ?? SportsLocalDataSourceImpl();
 
   @override
   Future<Result<List<SportEntity>>> getAllSports() async {
-    try {
-      if (_remoteDataSource != null) {
+    if (_remoteDataSource != null) {
+      try {
         final models = await _remoteDataSource.getAllSports();
-        return Result.success(models.map((m) => m.toEntity()).toList());
+        if (models.isNotEmpty) {
+          return Result.success(models.map((m) => m.toEntity()).toList());
+        }
+      } catch (_) {
+        // Fallback to local data source if remote fails or is offline
       }
-      final models = await _localDataSource!.getAllSports();
+    }
+    try {
+      final models = await _localDataSource.getAllSports();
       return Result.success(models.map((m) => m.toEntity()).toList());
-    } on AppException catch (e) {
-      return Result.failure(Failure.fromException(e));
     } catch (e) {
       return Result.failure(
           UIErrorFailure(message: 'Failed to load sports: ${e.toString()}'));
@@ -36,15 +40,17 @@ class SportsRepositoryImpl implements SportsRepository {
 
   @override
   Future<Result<List<SportEntity>>> getPopularSports() async {
-    try {
-      if (_remoteDataSource != null) {
+    if (_remoteDataSource != null) {
+      try {
         final models = await _remoteDataSource.getPopularSports();
-        return Result.success(models.map((m) => m.toEntity()).toList());
-      }
-      final models = await _localDataSource!.getPopularSports();
+        if (models.isNotEmpty) {
+          return Result.success(models.map((m) => m.toEntity()).toList());
+        }
+      } catch (_) {}
+    }
+    try {
+      final models = await _localDataSource.getPopularSports();
       return Result.success(models.map((m) => m.toEntity()).toList());
-    } on AppException catch (e) {
-      return Result.failure(Failure.fromException(e));
     } catch (e) {
       return Result.failure(UIErrorFailure(
           message: 'Failed to load popular sports: ${e.toString()}'));
@@ -53,15 +59,17 @@ class SportsRepositoryImpl implements SportsRepository {
 
   @override
   Future<Result<List<SportEntity>>> searchSports(String query) async {
-    try {
-      if (_remoteDataSource != null) {
+    if (_remoteDataSource != null) {
+      try {
         final models = await _remoteDataSource.searchSports(query);
-        return Result.success(models.map((m) => m.toEntity()).toList());
-      }
-      final models = await _localDataSource!.searchSports(query);
+        if (models.isNotEmpty) {
+          return Result.success(models.map((m) => m.toEntity()).toList());
+        }
+      } catch (_) {}
+    }
+    try {
+      final models = await _localDataSource.searchSports(query);
       return Result.success(models.map((m) => m.toEntity()).toList());
-    } on AppException catch (e) {
-      return Result.failure(Failure.fromException(e));
     } catch (e) {
       return Result.failure(
           UIErrorFailure(message: 'Failed to search sports: ${e.toString()}'));
@@ -70,15 +78,17 @@ class SportsRepositoryImpl implements SportsRepository {
 
   @override
   Future<Result<List<SportEntity>>> filterSports(SportCategory category) async {
-    try {
-      if (_remoteDataSource != null) {
+    if (_remoteDataSource != null) {
+      try {
         final models = await _remoteDataSource.filterSports(category.value);
-        return Result.success(models.map((m) => m.toEntity()).toList());
-      }
-      final models = await _localDataSource!.filterSports(category.value);
+        if (models.isNotEmpty) {
+          return Result.success(models.map((m) => m.toEntity()).toList());
+        }
+      } catch (_) {}
+    }
+    try {
+      final models = await _localDataSource.filterSports(category.value);
       return Result.success(models.map((m) => m.toEntity()).toList());
-    } on AppException catch (e) {
-      return Result.failure(Failure.fromException(e));
     } catch (e) {
       return Result.failure(
           UIErrorFailure(message: 'Failed to filter sports: ${e.toString()}'));
@@ -87,15 +97,17 @@ class SportsRepositoryImpl implements SportsRepository {
 
   @override
   Future<Result<SportEntity?>> getSportById(String id) async {
-    try {
-      if (_remoteDataSource != null) {
+    if (_remoteDataSource != null) {
+      try {
         final model = await _remoteDataSource.getSportById(id);
-        return Result.success(model?.toEntity());
-      }
-      final model = await _localDataSource!.getSportById(id);
+        if (model != null) {
+          return Result.success(model.toEntity());
+        }
+      } catch (_) {}
+    }
+    try {
+      final model = await _localDataSource.getSportById(id);
       return Result.success(model?.toEntity());
-    } on AppException catch (e) {
-      return Result.failure(Failure.fromException(e));
     } catch (e) {
       return Result.failure(
           UIErrorFailure(message: 'Failed to find sport: ${e.toString()}'));

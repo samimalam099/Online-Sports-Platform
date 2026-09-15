@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'app_environment.dart';
 
 class EnvConfig {
@@ -29,11 +31,13 @@ class EnvConfig {
 
     switch (environment) {
       case AppEnvironment.dev:
+        final defaultDevUrl = (!kIsWeb && (Platform.isAndroid || Platform.isIOS))
+            ? 'http://127.0.0.1:3000/api/v1'
+            : 'http://localhost:3000/api/v1';
+
         _instance = EnvConfig._(
           environment: AppEnvironment.dev,
-          apiBaseUrl: envApiBaseUrl.isNotEmpty
-              ? envApiBaseUrl
-              : 'http://localhost:3000/api/v1',
+          apiBaseUrl: envApiBaseUrl.isNotEmpty ? envApiBaseUrl : defaultDevUrl,
           googleMapsApiKey: 'DEV_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: 'sports-platform-dev',
           connectTimeoutMs: 15000,

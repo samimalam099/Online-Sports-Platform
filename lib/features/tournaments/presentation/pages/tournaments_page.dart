@@ -203,7 +203,23 @@ class TournamentsPage extends ConsumerWidget {
                 error: (err, _) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32.0),
-                    child: Text('Error loading tournaments: $err'),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.wifi_off_rounded,
+                            size: 48, color: AppColors.lightTextMuted),
+                        AppSpacing.gapSm,
+                        const Text(
+                          'Unable to connect to server',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        AppSpacing.gapXs,
+                        TextButton.icon(
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Tap to retry'),
+                          onPressed: () => ref.refresh(tournamentsListProvider),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

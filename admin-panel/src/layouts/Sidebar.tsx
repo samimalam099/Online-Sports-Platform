@@ -28,7 +28,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       title: 'Main Menu',
       items: [
         { label: 'Dashboard', path: '/', icon: LayoutDashboard },
-        { label: 'User Management', path: '/users', icon: Users },
+        { label: 'Users / Customers', path: '/users', icon: Users },
       ],
     },
     {

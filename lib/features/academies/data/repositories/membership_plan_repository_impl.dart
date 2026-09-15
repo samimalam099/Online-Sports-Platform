@@ -26,7 +26,7 @@ class MembershipPlanRepositoryImpl implements MembershipPlanRepository {
   @override
   Future<Result<AcademyMembershipPlan?>> getPlanById(String planId) async {
     try {
-      final plans = await _dataSource.getMembershipPlans('academy_101');
+      final plans = await _dataSource.getMembershipPlans('');
       try {
         return Result.success(plans.firstWhere((p) => p.id == planId));
       } catch (_) {

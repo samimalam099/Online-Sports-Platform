@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -16,7 +18,49 @@ class VenueMapPage extends ConsumerStatefulWidget {
 }
 
 class _VenueMapPageState extends ConsumerState<VenueMapPage> {
+  final MapController _mapController = MapController();
   VenueProfile? _selectedVenue;
+
+  static const LatLng _defaultCenter = LatLng(26.8920, 75.8050);
+
+  List<Marker> _buildVenueMarkers(List<VenueProfile> venues) {
+    return venues.map((venue) {
+      final isSelected = _selectedVenue?.venueId == venue.venueId;
+      return Marker(
+        point: LatLng(venue.latitude, venue.longitude),
+        width: isSelected ? 48 : 40,
+        height: isSelected ? 48 : 40,
+        child: GestureDetector(
+          onTap: () {
+            setState(() {
+              _selectedVenue = venue;
+            });
+            _mapController.move(LatLng(venue.latitude, venue.longitude), 14.0);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.secondary : AppColors.primary,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: (isSelected ? AppColors.secondary : AppColors.primary).withOpacity(0.4),
+                  blurRadius: isSelected ? 10 : 6,
+                  spreadRadius: isSelected ? 3 : 1,
+                ),
+              ],
+              border: Border.all(color: Colors.white, width: 2.5),
+            ),
+            child: const Icon(
+              Icons.sports_soccer_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+        ),
+      );
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +69,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Map Discovery - India Venues'),
+        title: const Text('Map Discovery - OpenStreetMap'),
         actions: [
           IconButton(
             icon: const Icon(Icons.list_rounded),
@@ -35,23 +79,41 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
       ),
       body: Stack(
         children: [
-          // Map Background Representation
-          Container(
-            color: const Color(0xFFE5E9EF),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+          // OpenStreetMap Container
+          venuesAsync.when(
+            data: (venues) {
+              final activeVenue = _selectedVenue ?? (venues.isNotEmpty ? venues.first : null);
+              final initialCenter = activeVenue != null
+                  ? LatLng(activeVenue.latitude, activeVenue.longitude)
+                  : _defaultCenter;
+
+              return FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: initialCenter,
+                  initialZoom: 12.5,
+                ),
                 children: [
-                  const Icon(Icons.map_rounded,
-                      size: 80, color: AppColors.primary),
-                  AppSpacing.gapMd,
-                  Text('Interactive Google Maps View',
-                      style: AppTypography.heading3),
-                  Text('Displaying verified sports grounds across India',
-                      style: AppTypography.caption),
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.example.sports_platform',
+                  ),
+                  RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution(
+                        'OpenStreetMap contributors',
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
+                  MarkerLayer(
+                    markers: _buildVenueMarkers(venues),
+                  ),
                 ],
-              ),
-            ),
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('Map Error: $err')),
           ),
 
           // Search & Filter Header
@@ -74,8 +136,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                           border: InputBorder.none,
                         ),
                         onChanged: (val) {
-                          ref.read(venueSearchQueryProvider.notifier).state =
-                              val;
+                          ref.read(venueSearchQueryProvider.notifier).state = val;
                         },
                       ),
                     ),
@@ -85,12 +146,51 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
             ),
           ),
 
-          // Venue Markers & Selected Preview Card
+          // Floating Recenter Button
+          Positioned(
+            right: 16,
+            bottom: 220,
+            child: FloatingActionButton.small(
+              heroTag: 'recenter_venue_map',
+              backgroundColor: Theme.of(context).cardTheme.color,
+              foregroundColor: AppColors.primary,
+              onPressed: () {
+                final venues = venuesAsync.asData?.value;
+                if (venues != null && venues.isNotEmpty) {
+                  final target = _selectedVenue ?? venues.first;
+                  _mapController.move(LatLng(target.latitude, target.longitude), 13.5);
+                } else {
+                  _mapController.move(_defaultCenter, 13.0);
+                }
+              },
+              child: const Icon(Icons.my_location_rounded),
+            ),
+          ),
+
+          // Selected Venue Preview Card
           venuesAsync.when(
             data: (venues) {
-              if (venues.isEmpty) return const SizedBox.shrink();
+              if (venues.isEmpty) {
+                return Positioned(
+                  bottom: 24,
+                  left: 16,
+                  right: 16,
+                  child: Card(
+                    elevation: 4,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: const [
+                          Icon(Icons.location_off_rounded, color: Colors.grey),
+                          SizedBox(width: 12),
+                          Text('No grounds available in this area.'),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
 
-              // Default selected venue
               final activeVenue = _selectedVenue ?? venues.first;
 
               return Positioned(
@@ -117,8 +217,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                               ),
                             ),
                             Chip(
-                              label: Text(
-                                  activeVenue.environment.name.toUpperCase()),
+                              label: Text(activeVenue.environment.name.toUpperCase()),
                               backgroundColor: AppColors.primary.withAlpha(20),
                             ),
                           ],
@@ -131,12 +230,10 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                         AppSpacing.gapSm,
                         Row(
                           children: [
-                            const Icon(Icons.star_rounded,
-                                color: Colors.amber, size: 18),
+                            const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
                             Text(
                               ' ${activeVenue.rating} (${activeVenue.reviewCount} reviews)',
-                              style: AppTypography.bodySmall
-                                  .copyWith(fontWeight: FontWeight.w600),
+                              style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -146,17 +243,13 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                             Expanded(
                               child: OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.md),
+                                    borderRadius: BorderRadius.circular(AppRadius.md),
                                   ),
                                 ),
-                                icon: const Icon(Icons.directions_rounded,
-                                    size: 18),
-                                label: const Text('Directions',
-                                    style: TextStyle(fontSize: 13)),
+                                icon: const Icon(Icons.directions_rounded, size: 18),
+                                label: const Text('Directions', style: TextStyle(fontSize: 13)),
                                 onPressed: () async {
                                   final url = await mapsService.getDirections(
                                     originLat: 26.8920,
@@ -166,9 +259,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                                   );
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                          content:
-                                              Text('Opening Directions: $url')),
+                                      SnackBar(content: Text('Opening OpenStreetMap Directions: $url')),
                                     );
                                   }
                                 },
@@ -178,21 +269,18 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                             Expanded(
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
                                   backgroundColor: AppColors.primary,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.md),
+                                    borderRadius: BorderRadius.circular(AppRadius.md),
                                   ),
                                 ),
-                                onPressed: () => context
-                                    .go('/ground/${activeVenue.venueId}'),
-                                child: const Text('View & Book',
-                                    style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold)),
+                                onPressed: () => context.go('/ground/${activeVenue.venueId}'),
+                                child: const Text(
+                                  'View & Book',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                ),
                               ),
                             ),
                           ],
@@ -203,8 +291,8 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                 ),
               );
             },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, _) => Center(child: Text('Map Error: $err')),
+            loading: () => const SizedBox.shrink(),
+            error: (_, __) => const SizedBox.shrink(),
           ),
         ],
       ),

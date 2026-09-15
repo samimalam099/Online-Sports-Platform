@@ -172,7 +172,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
         : monthsCount >= 3
             ? 10
             : 0;
-    final discountAmount = (grossTotal * discountPercent / 100).toInt();
+    final discountAmount = (grossTotal * discountPercent) ~/ 100;
     final netTotal = grossTotal - discountAmount;
 
     return Scaffold(

@@ -34,7 +34,7 @@ class MockMapsService implements MapsService {
       lat2: destLat,
       lon2: destLng,
     );
-    return 'https://maps.google.com/dir/$originLat,$originLng/$destLat,$destLng (Est. Distance: ${dist.toStringAsFixed(1)} km)';
+    return 'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=$originLat%2C$originLng%3B$destLat%2C$destLng (Est. Distance: ${dist.toStringAsFixed(1)} km)';
   }
 
   @override

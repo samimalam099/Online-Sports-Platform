@@ -23,7 +23,18 @@ export class CoachesService {
 
     if (filter.city) where.city = { contains: filter.city };
     if (filter.state) where.state = { contains: filter.state };
-    if (filter.verified === 'true') where.verificationStatus = 'VERIFIED';
+
+    if (filter.verified) {
+      const v = String(filter.verified).toUpperCase();
+      if (v === 'TRUE' || v === 'VERIFIED' || v === 'APPROVED') {
+        where.verificationStatus = 'VERIFIED';
+      } else if (v === 'PENDING') {
+        where.verificationStatus = 'PENDING';
+      } else if (v === 'REJECTED') {
+        where.verificationStatus = 'REJECTED';
+      }
+    }
+
     if (filter.isAvailable === 'true') where.isAvailable = true;
     if (filter.minExperience) {
       where.experienceYears = { gte: filter.minExperience };

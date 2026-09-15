@@ -7,9 +7,13 @@ import '../../domain/entities/profile_visibility_settings.dart';
 import '../../domain/entities/sports_interest_profile.dart';
 import '../../domain/entities/sports_stats.dart';
 
+import '../../../../core/providers/core_providers.dart';
+import '../../../recommendations/data/datasources/sports_profile_remote_data_source.dart';
+
 final sportsProfileLocalDataSourceProvider =
     Provider<SportsProfileLocalDataSource>((ref) {
-  return SportsProfileLocalDataSourceImpl();
+  final apiClient = ref.watch(apiClientProvider);
+  return SportsProfileRemoteDataSourceImpl(apiClient);
 });
 
 final sportsProfileRepositoryProvider =
@@ -39,15 +43,22 @@ final profileVisibilitySettingsProvider =
   return repo.getVisibilitySettings(userId);
 });
 
+final userCustomAchievementsProvider = StateProvider<List<Achievement>>((ref) => []);
+
+final customSportStatsProvider = StateProvider<Map<String, Map<String, String>>>((ref) => {});
+
 final achievementsProvider =
     FutureProvider.family<List<Achievement>, String>((ref, userId) async {
   final repo = ref.watch(sportsProfileRepositoryProvider);
   final list = await repo.getAchievements(userId);
   final claimedSet = ref.watch(claimedAchievementsStoreProvider);
+  final customList = ref.watch(userCustomAchievementsProvider);
 
-  if (claimedSet.isEmpty) return list;
+  final combined = [...customList, ...list];
 
-  return list.map((a) {
+  if (claimedSet.isEmpty) return combined;
+
+  return combined.map((a) {
     if (claimedSet.contains(a.id)) {
       return a.copyWith(isClaimed: true, claimedAt: DateTime.now());
     }

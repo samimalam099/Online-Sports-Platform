@@ -51,3 +51,6 @@ app.*.map.json
 .env
 *.env
 *.env.local
+
+# Scratch temporary files
+scratch/

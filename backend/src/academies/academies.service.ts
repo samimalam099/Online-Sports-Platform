@@ -79,11 +79,25 @@ export class AcademiesService {
     const limit = Math.min(100, Math.max(1, rawLimit)); // Clamp limit between 1 and 100
     const skip = (page - 1) * limit;
 
-    const where: Prisma.AcademyWhereInput = { isActive: true };
+    const where: Prisma.AcademyWhereInput = {};
+    if ((filter as any).includeInactive !== 'true' && (filter as any).includeInactive !== true) {
+      where.isActive = true;
+    }
 
     if (filter.city) where.city = { contains: filter.city };
     if (filter.state) where.state = { contains: filter.state };
-    if (filter.verified === 'true') where.verificationStatus = 'VERIFIED';
+
+    if (filter.verified) {
+      const v = String(filter.verified).toUpperCase();
+      if (v === 'TRUE' || v === 'VERIFIED' || v === 'APPROVED') {
+        where.verificationStatus = 'VERIFIED';
+      } else if (v === 'PENDING') {
+        where.verificationStatus = 'PENDING';
+      } else if (v === 'REJECTED') {
+        where.verificationStatus = 'REJECTED';
+      }
+    }
+
     if (filter.search) {
       where.OR = [
         { academyName: { contains: filter.search } },
