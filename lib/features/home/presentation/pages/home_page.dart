@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -12,6 +14,7 @@ import '../../../../core/widgets/location_header.dart';
 import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/widgets/smart_search_bar.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../grounds/presentation/providers/venue_management_providers.dart';
 import '../../../recommendations/domain/entities/recommendation_score.dart';
 import '../../../recommendations/presentation/providers/recommendation_providers.dart';
 import '../../../recommendations/presentation/widgets/recommendation_card_widget.dart';
@@ -29,6 +32,7 @@ class HomePage extends ConsumerWidget {
     final query = ref.watch(sportSearchQueryProvider);
     final filteredSportsAsync = ref.watch(filteredSportsProvider);
     final personalizedFeedAsync = ref.watch(personalizedHomeFeedProvider);
+    final searchedVenuesProviderAsync = ref.watch(searchedVenuesProvider);
 
     final preferredSports = ref.watch(userPreferredSportsProvider);
     final primarySport =
@@ -747,82 +751,173 @@ class HomePage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // 7. Nearby Sports Map Preview Card
+                // 7. Nearby Sports Map Preview Card (Interactive OpenStreetMap)
                 PremiumCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
                       SizedBox(
-                        height: 120,
+                        height: 200,
                         width: double.infinity,
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: Container(
-                                color: isDark
-                                    ? AppColors.darkSurfaceVariant
-                                    : Colors.blue.shade50,
-                                child: Image.network(
-                                  'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?w=800',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      color: isDark
-                                          ? AppColors.darkSurfaceVariant
-                                          : Colors.blue.shade100,
-                                      child: const Center(
-                                        child: Icon(
-                                          Icons.map_outlined,
-                                          size: 44,
-                                          color: Colors.black38,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                            Positioned.fill(
-                              child: Container(
-                                color: Colors.black.withAlpha(80),
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.end,
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(AppRadius.md)),
+                          child: Stack(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(8),
+                              searchedVenuesProviderAsync.when(
+                                data: (venues) {
+                                  final initialCenter = venues.isNotEmpty
+                                      ? LatLng(venues.first.latitude,
+                                          venues.first.longitude)
+                                      : const LatLng(26.8920, 75.8050);
+
+                                  return FlutterMap(
+                                    options: MapOptions(
+                                      initialCenter: initialCenter,
+                                      initialZoom: 12.0,
+                                      onTap: (_, __) {
+                                        context.push(AppRoutes.venueMap);
+                                      },
+                                    ),
+                                    children: [
+                                      TileLayer(
+                                        urlTemplate:
+                                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                        userAgentPackageName:
+                                            'com.example.sports_platform',
+                                      ),
+                                      RichAttributionWidget(
+                                        attributions: [
+                                          TextSourceAttribution(
+                                            'OpenStreetMap contributors',
+                                            onTap: () {},
+                                          ),
+                                        ],
+                                      ),
+                                      MarkerLayer(
+                                        markers: venues.map((venue) {
+                                          return Marker(
+                                            point: LatLng(venue.latitude,
+                                                venue.longitude),
+                                            width: 36,
+                                            height: 36,
+                                            child: GestureDetector(
+                                              onTap: () {
+                                                context.push(AppRoutes.venueMap);
+                                              },
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.primary,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                      color: Colors.white,
+                                                      width: 2),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: AppColors.primary
+                                                          .withAlpha(100),
+                                                      blurRadius: 6,
+                                                      spreadRadius: 1,
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: const Icon(
+                                                  Icons.sports_soccer_rounded,
+                                                  color: Colors.white,
+                                                  size: 18,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  );
+                                },
+                                loading: () => Container(
+                                  color: isDark
+                                      ? AppColors.darkSurfaceVariant
+                                      : Colors.blue.shade50,
+                                  child: const Center(
+                                      child: CircularProgressIndicator()),
                                 ),
-                                child: const Text(
-                                  '12 GROUNDS NEARBY',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                                error: (err, _) => Container(
+                                  color: isDark
+                                      ? AppColors.darkSurfaceVariant
+                                      : Colors.blue.shade50,
+                                  child: Center(
+                                    child: Text(
+                                      'Map error: $err',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark
+                                            ? AppColors.darkTextMuted
+                                            : AppColors.lightTextMuted,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Explore Nearby Sports Map',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
+
+                              // Map Header Overlay Badge
+                              Positioned(
+                                top: 12,
+                                left: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withAlpha(180),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                        color: Colors.white24, width: 1),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.success,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '${searchedVenuesProviderAsync.valueOrNull?.length ?? 12} GROUNDS NEARBY',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              // Fullscreen Map Expand FAB
+                              Positioned(
+                                bottom: 12,
+                                right: 12,
+                                child: FloatingActionButton.small(
+                                  heroTag: 'home_map_expand_btn',
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  tooltip: 'Full Screen Map',
+                                  onPressed: () =>
+                                      context.push(AppRoutes.venueMap),
+                                  child: const Icon(Icons.fullscreen_rounded,
+                                      size: 20),
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                Padding(
+                      Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 12),
                         child: Row(
@@ -831,13 +926,14 @@ class HomePage extends ConsumerWidget {
                             const Expanded(
                               child: Text(
                                 'Jaipur, Rajasthan (5 km radius)',
-                                style:
-                                    TextStyle(fontSize: 12, color: Colors.grey),
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.grey),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             TextButton.icon(
-                              onPressed: () => context.push(AppRoutes.venueMap),
+                              onPressed: () =>
+                                  context.push(AppRoutes.venueMap),
                               icon: const Icon(Icons.map_rounded, size: 16),
                               label: const Text('Explore Map'),
                             ),
