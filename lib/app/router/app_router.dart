@@ -14,6 +14,7 @@ import '../../features/academies/presentation/pages/book_session_page.dart';
 import '../../features/academies/presentation/pages/join_academy_page.dart';
 import '../../features/academies/presentation/pages/my_academies_page.dart';
 import '../../features/academies/presentation/pages/my_bookings_page.dart';
+import '../../features/sports_places/presentation/pages/google_nearby_sports_page.dart';
 import '../../features/ai_assistant/presentation/pages/ai_assistant_page.dart';
 import '../../features/ai_assistant/presentation/pages/ai_conversation_history_page.dart';
 import '../../features/ai_assistant/presentation/pages/ai_voice_page.dart';
@@ -469,6 +470,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.bookings,
         builder: (context, state) => const MyBookingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.googleNearbySports,
+        builder: (context, state) => const GoogleNearbySportsPage(),
       ),
       GoRoute(
         path: AppRoutes.groundDetail,

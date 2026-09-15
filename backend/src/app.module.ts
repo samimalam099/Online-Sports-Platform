@@ -19,6 +19,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { AdminModule } from './admin/admin.module';
 import { LocationsModule } from './locations/locations.module';
+import { PlacesModule } from './places/places.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { LocationsModule } from './locations/locations.module';
     MarketplaceModule,
     AdminModule,
     LocationsModule,
+    PlacesModule,
   ],
 })
 export class AppModule {}

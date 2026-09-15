@@ -18,6 +18,7 @@ abstract class AppRoutes {
 
   // Role Dashboard Placeholders
   static const String discoverMap = '/discover/map';
+  static const String googleNearbySports = '/google-nearby-sports';
   static const String placeDetail = '/place/:id';
   static const String myAcademies = '/my-academies';
   static const String bookings = '/bookings';

@@ -19,6 +19,7 @@ import { NotificationsPage } from '../pages/notifications/NotificationsPage';
 import { ReportsPage } from '../pages/reports/ReportsPage';
 import { AuditLogsPage } from '../pages/audit/AuditLogsPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
+import { DiscoveredPlacesPage } from '../pages/places/DiscoveredPlacesPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -45,6 +46,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="tournaments" element={<TournamentsListPage />} />
         <Route path="achievements" element={<AchievementsListPage />} />
         <Route path="bookings" element={<BookingsListPage />} />
+        <Route path="discovered-places" element={<DiscoveredPlacesPage />} />
         <Route path="marketplace" element={<MarketplacePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="reports" element={<ReportsPage />} />

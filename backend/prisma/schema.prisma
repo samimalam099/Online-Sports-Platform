@@ -480,6 +480,10 @@ model Academy {
   facilities         Json?
   openingTime        String?
   closingTime        String?
+  googlePlaceId      String?             @unique
+  externalProvider   String?             @default("GOOGLE_PLACES")
+  isVerified         Boolean             @default(true)
+  ratingFloat        Float?              @default(4.8)
   verificationStatus VerificationStatus  @default(PENDING)
   requiresApproval   Boolean             @default(true)
   isActive           Boolean             @default(true)
@@ -496,6 +500,7 @@ model Academy {
   @@index([verificationStatus])
   @@index([isActive])
   @@index([ownerId])
+  @@index([googlePlaceId])
   @@map("academies")
 }
 
@@ -683,28 +688,33 @@ model OrderItem {
 }
 
 model Ground {
-  id           String   @id @default(uuid())
-  name         String
-  slug         String   @unique
-  city         String?
-  state        String?
-  country      String?  @default("India")
-  address      String?  @db.Text
-  latitude     Float?
-  longitude    Float?
-  groundType   String   @default("OUTDOOR")
-  pricePerHour Float    @default(0)
-  description  String?  @db.Text
-  facilities   Json?
-  images       Json?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id               String   @id @default(uuid())
+  name             String
+  slug             String   @unique
+  city             String?
+  state            String?
+  country          String?  @default("India")
+  address          String?  @db.Text
+  latitude         Float?
+  longitude        Float?
+  groundType       String   @default("OUTDOOR")
+  pricePerHour     Float    @default(0)
+  description      String?  @db.Text
+  facilities       Json?
+  images           Json?
+  googlePlaceId    String?  @unique
+  externalProvider String?  @default("GOOGLE_PLACES")
+  isVerified       Boolean  @default(true)
+  ratingFloat      Float?   @default(4.5)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@index([city])
   @@index([state])
   @@index([groundType])
   @@index([isActive])
+  @@index([googlePlaceId])
   @@map("grounds")
 }
 

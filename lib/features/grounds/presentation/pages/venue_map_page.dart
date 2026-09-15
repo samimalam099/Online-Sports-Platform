@@ -69,8 +69,13 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Map Discovery - OpenStreetMap'),
+        title: const Text('Map Discovery'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.travel_explore_rounded),
+            tooltip: 'Google Places Discovery',
+            onPressed: () => context.push('/google-nearby-sports'),
+          ),
           IconButton(
             icon: const Icon(Icons.list_rounded),
             onPressed: () => context.go('/grounds'),
