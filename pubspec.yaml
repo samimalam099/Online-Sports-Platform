@@ -73,6 +73,9 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/onboarding_photo_1.png
+    - assets/images/onboarding_photo_2.png
+    - assets/images/onboarding_photo_3.png
     - assets/data/
     - assets/videos/
 

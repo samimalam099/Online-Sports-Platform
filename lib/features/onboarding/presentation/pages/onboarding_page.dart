@@ -171,12 +171,22 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
-                                  color: const Color(0xFFDDE8F0),
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        const Color(0xFFDDE8F0),
+                                        const Color(0xFF0F3959).withOpacity(0.85),
+                                      ],
+                                    ),
+                                  ),
                                   child: Center(
                                     child: Icon(
                                       step.icon,
-                                      size: 80,
-                                      color: const Color(0xFF0F3959),
+                                      size: 90,
+                                      color: Colors.white,
                                     ),
                                   ),
                                 );
