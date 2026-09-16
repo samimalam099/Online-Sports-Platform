@@ -282,9 +282,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         if (val == null || val.isEmpty) {
                           return 'Please enter your password *';
                         }
-                        if (val.length < 8) {
-                          return 'Password must be at least 8 characters long';
-                        }
                         return null;
                       },
                       decoration: InputDecoration(

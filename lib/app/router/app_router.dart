@@ -198,22 +198,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           loc == AppRoutes.profileSetup ||
           loc == AppRoutes.roleSelection;
 
-      // Dedicated Role-Based Security Check for Organizer Routes (/organizer/*)
+      // Dedicated Security Check for Organizer Routes (/organizer/*)
       if (loc.startsWith('/organizer/')) {
         final isAuthOrgRoute = loc == AppRoutes.organizerLogin ||
             loc == AppRoutes.organizerSignup ||
             loc == AppRoutes.organizerForgotPassword;
 
-        final organizerAuth = ref.watch(organizerAuthStateProvider);
-
-        if (!organizerAuth.isAuthenticated && !isAuthOrgRoute) {
-          return AppRoutes.organizerLogin;
-        }
-
-        if (organizerAuth.isAuthenticated && isAuthOrgRoute) {
-          return AppRoutes.organizerDashboard;
+        if (authState is! Authenticated && !isAuthOrgRoute) {
+          return AppRoutes.login;
         }
       }
+
 
       switch (authState) {
         case AuthInitial():
@@ -955,7 +950,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.organizerLogin,
-        builder: (context, state) => const OrganizerLoginPage(),
+        builder: (context, state) => const LoginPage(),
       ),
       GoRoute(
         path: AppRoutes.organizerForgotPassword,
