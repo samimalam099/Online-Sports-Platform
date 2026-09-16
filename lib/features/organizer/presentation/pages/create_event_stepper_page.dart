@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/organizer_event.dart';
 import '../../domain/entities/sport_config.dart';
@@ -265,8 +264,8 @@ class _CreateEventStepperPageState
       organizer: TournamentOrganizer(
         id: organizerId,
         name: event.organizationName,
-        avatar: '',
-        contactPhone: event.contactInfo,
+        logo: event.bannerUrl,
+        description: event.contactInfo,
       ),
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
