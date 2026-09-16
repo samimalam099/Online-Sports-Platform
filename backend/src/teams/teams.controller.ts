@@ -66,8 +66,8 @@ export class TeamsController {
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Create new team (ORGANIZER & ADMIN)' })
+  @Roles(Role.PLAYER, Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Create new team' })
   async create(@CurrentUser('id') userId: string, @Body() dto: CreateTeamDto) {
     const team = await this.teamsService.create(userId, dto);
     return {
@@ -79,8 +79,8 @@ export class TeamsController {
   @Patch(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Update team details (ORGANIZER & ADMIN)' })
+  @Roles(Role.PLAYER, Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update team details' })
   async update(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
@@ -97,8 +97,8 @@ export class TeamsController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Delete team (ORGANIZER & ADMIN)' })
+  @Roles(Role.PLAYER, Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Delete team' })
   async remove(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
@@ -114,8 +114,8 @@ export class TeamsController {
   @Post(':teamId/members')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Add player member to team roster (ORGANIZER & ADMIN)' })
+  @Roles(Role.PLAYER, Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Add player member to team roster' })
   async addMember(
     @Param('teamId') teamId: string,
     @CurrentUser('id') userId: string,
@@ -137,8 +137,8 @@ export class TeamsController {
   @Delete(':teamId/members/:playerId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Remove player member from team roster (ORGANIZER & ADMIN)' })
+  @Roles(Role.PLAYER, Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Remove player member from team roster' })
   async removeMember(
     @Param('teamId') teamId: string,
     @Param('playerId') playerId: string,

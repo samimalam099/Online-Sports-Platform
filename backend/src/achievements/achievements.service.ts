@@ -86,12 +86,14 @@ export class AchievementsService {
   }
 
   async claimAchievement(userId: string, achievementId: string) {
-    const playerProfile = await this.prisma.playerProfile.findUnique({
+    let playerProfile = await this.prisma.playerProfile.findUnique({
       where: { userId },
     });
 
     if (!playerProfile) {
-      throw new BadRequestException('User does not have an active PlayerProfile');
+      playerProfile = await this.prisma.playerProfile.create({
+        data: { userId },
+      });
     }
 
     const achievement = await this.findOne(achievementId);

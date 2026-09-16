@@ -13,36 +13,12 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
-import { SendOtpDto } from './dto/send-otp.dto';
-import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
-
-  @HttpCode(HttpStatus.OK)
-  @Post('send-otp')
-  async sendOtp(@Body() dto: SendOtpDto) {
-    const result = await this.authService.sendOtp(dto.phone);
-    return {
-      message: result.message,
-      data: result,
-    };
-  }
-
-  @HttpCode(HttpStatus.OK)
-  @Post('verify-otp')
-  async verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: Request) {
-    const ipAddress = req.ip;
-    const userAgent = req.headers['user-agent'];
-    const result = await this.authService.verifyOtp(dto.phone, dto.otp, ipAddress, userAgent);
-    return {
-      message: 'OTP verified successfully',
-      data: result,
-    };
-  }
 
   @Post('register')
   async register(@Body() dto: RegisterDto, @Req() req: Request) {

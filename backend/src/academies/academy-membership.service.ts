@@ -17,11 +17,13 @@ export class AcademyMembershipService {
   ) {}
 
   async joinAcademy(academyId: string, userId: string, dto: JoinAcademyDto) {
-    const playerProfile = await this.prisma.playerProfile.findUnique({
+    let playerProfile = await this.prisma.playerProfile.findUnique({
       where: { userId },
     });
     if (!playerProfile) {
-      throw new BadRequestException('Only registered players can join an academy');
+      playerProfile = await this.prisma.playerProfile.create({
+        data: { userId },
+      });
     }
 
     const academy = await this.prisma.academy.findUnique({
@@ -123,11 +125,13 @@ export class AcademyMembershipService {
   }
 
   async getPlayerMemberships(userId: string) {
-    const playerProfile = await this.prisma.playerProfile.findUnique({
+    let playerProfile = await this.prisma.playerProfile.findUnique({
       where: { userId },
     });
     if (!playerProfile) {
-      throw new BadRequestException('Player profile not found');
+      playerProfile = await this.prisma.playerProfile.create({
+        data: { userId },
+      });
     }
 
     return this.prisma.academyMembership.findMany({

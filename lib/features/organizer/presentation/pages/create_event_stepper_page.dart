@@ -276,24 +276,32 @@ class _CreateEventStepperPageState
       await ref.read(tournamentRepositoryProvider).createTournament(tournamentToCreate);
       ref.invalidate(organizerDashboardDataProvider);
       ref.invalidate(tournamentsListProvider);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isDraft
+                ? 'Event draft saved successfully!'
+                : 'Tournament "${event.name}" published successfully!',
+          ),
+          backgroundColor: AppColors.primaryGreen,
+        ),
+      );
+
+      context.go(AppRoutes.organizerDashboard);
     } catch (e) {
       debugPrint('Error syncing tournament to backend API: $e');
-    }
+      if (!mounted) return;
 
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isDraft
-              ? 'Event draft saved successfully!'
-              : 'Tournament "${event.name}" published successfully!',
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to publish tournament: $e'),
+          backgroundColor: Colors.red,
         ),
-        backgroundColor: AppColors.primaryGreen,
-      ),
-    );
-
-    context.go(AppRoutes.organizerDashboard);
+      );
+    }
   }
 
   @override

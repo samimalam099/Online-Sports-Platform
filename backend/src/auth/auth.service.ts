@@ -78,14 +78,14 @@ export class AuthService {
 
     const accessToken = this.jwtService.sign(payload, {
       secret: accessSecret,
-      expiresIn: accessExpiresIn as unknown as number,
+      expiresIn: accessExpiresIn as any,
     });
 
     const refreshToken = this.jwtService.sign(
       { sub: userId, nonce: crypto.randomBytes(16).toString('hex') },
       {
         secret: refreshSecret,
-        expiresIn: refreshExpiresIn as unknown as number,
+        expiresIn: refreshExpiresIn as any,
       },
     );
 
@@ -347,71 +347,6 @@ export class AuthService {
     }
 
     return this.sanitizeUser(user);
-  }
-
-  async sendOtp(phone: string) {
-    return {
-      message: 'OTP sent successfully',
-      phone,
-    };
-  }
-
-  async verifyOtp(phone: string, otp: string, ipAddress?: string, userAgent?: string) {
-    if (!otp || (otp !== '123456' && otp.length !== 6)) {
-      throw new BadRequestException('Invalid OTP entered');
-    }
-
-    const cleanPhone = phone.trim();
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [{ mobile: cleanPhone }, { email: `${cleanPhone}@playxera.local` }],
-      },
-      include: {
-        playerProfile: true,
-        organizerProfile: true,
-        coachProfile: true,
-      },
-    });
-
-    if (!user) {
-      const dummyPasswordHash = await this.hashPassword(crypto.randomUUID());
-      user = await this.prisma.user.create({
-        data: {
-          name: 'Player',
-          email: `${cleanPhone}@playxera.local`,
-          mobile: cleanPhone,
-          passwordHash: dummyPasswordHash,
-          role: Role.PLAYER,
-          isVerified: true,
-          playerProfile: {
-            create: {},
-          },
-        },
-        include: {
-          playerProfile: true,
-          organizerProfile: true,
-          coachProfile: true,
-        },
-      });
-    }
-
-    if (!user.isActive) {
-      throw new UnauthorizedException('Account is deactivated. Please contact support.');
-    }
-
-    const { accessToken, refreshToken } = this.generateTokens(
-      user.id,
-      user.email,
-      user.role,
-    );
-
-    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
-
-    return {
-      user: this.sanitizeUser(user),
-      accessToken,
-      refreshToken,
-    };
   }
 }
 

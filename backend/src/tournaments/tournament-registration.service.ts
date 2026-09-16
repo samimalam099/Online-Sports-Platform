@@ -44,6 +44,19 @@ export class TournamentRegistrationService {
       throw new BadRequestException('Team sport is incompatible with tournament sport');
     }
 
+    const totalRegistrations = await this.prisma.tournamentRegistration.count({
+      where: {
+        tournamentId,
+        status: { in: ['PENDING', 'APPROVED'] },
+      },
+    });
+
+    if (totalRegistrations >= tournament.maxTeams) {
+      throw new BadRequestException(
+        `Tournament registration capacity (${tournament.maxTeams} teams) has been reached`,
+      );
+    }
+
     const existing = await this.prisma.tournamentRegistration.findUnique({
       where: {
         tournamentId_teamId: { tournamentId, teamId },

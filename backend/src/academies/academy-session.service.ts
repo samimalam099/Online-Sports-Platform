@@ -43,6 +43,7 @@ export class AcademySessionService {
       throw new BadRequestException('Session start time must be before end time');
     }
 
+    let resolvedCoachId: string | null = null;
     if (dto.coachId) {
       let coachProfile = await this.prisma.coachProfile.findUnique({
         where: { id: dto.coachId },
@@ -68,13 +69,15 @@ export class AcademySessionService {
       if (!academyCoach || academyCoach.status !== 'ACTIVE') {
         throw new BadRequestException('The assigned coach is not an active coach at this academy');
       }
+
+      resolvedCoachId = coachProfile.id;
     }
 
     return this.prisma.academySession.create({
       data: {
         academyId,
         sportId: dto.sportId,
-        coachId: dto.coachId || null,
+        coachId: resolvedCoachId,
         title: dto.title,
         description: dto.description || null,
         dayOfWeek: dto.dayOfWeek.toUpperCase(),

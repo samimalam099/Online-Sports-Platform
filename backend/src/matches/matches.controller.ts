@@ -15,6 +15,7 @@ import { CreateMatchDto } from './dto/create-match.dto';
 import { UpdateMatchDto } from './dto/update-match.dto';
 import { SelectPlayerDto } from './dto/select-player.dto';
 import { AssignCaptainDto } from './dto/assign-captain.dto';
+import { UpdateMatchScoreDto } from './dto/update-match-score.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -243,6 +244,29 @@ export class MatchesController {
     return {
       message: `${dto.role} assigned successfully`,
       data: captain,
+    };
+  }
+
+  @Patch(':id/score')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update match score, result, and status (ORGANIZER & ADMIN)' })
+  async updateScore(
+    @Param('id') matchId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: UpdateMatchScoreDto,
+  ) {
+    const match = await this.matchesService.updateMatchScoreAndResult(
+      matchId,
+      dto,
+      userId,
+      role,
+    );
+    return {
+      message: 'Match score and result updated successfully',
+      data: match,
     };
   }
 }

@@ -81,7 +81,7 @@ export class TournamentsController {
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
   @ApiOperation({ summary: 'Create new tournament (ORGANIZER & ADMIN)' })
   async create(
     @CurrentUser('id') userId: string,
@@ -97,7 +97,7 @@ export class TournamentsController {
   @Patch(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
   @ApiOperation({ summary: 'Update tournament details (ORGANIZER & ADMIN)' })
   async update(
     @Param('id') id: string,
@@ -115,7 +115,7 @@ export class TournamentsController {
   @Patch(':id/status')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
   @ApiOperation({ summary: 'Update tournament status (ORGANIZER & ADMIN)' })
   async updateStatus(
     @Param('id') id: string,
@@ -133,7 +133,7 @@ export class TournamentsController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
   @ApiOperation({ summary: 'Delete tournament (ORGANIZER & ADMIN)' })
   async remove(
     @Param('id') id: string,
@@ -150,7 +150,7 @@ export class TournamentsController {
   @Post(':id/register')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
   @ApiOperation({ summary: 'Register team for a tournament' })
   async registerTeam(
     @Param('id') tournamentId: string,
@@ -180,7 +180,7 @@ export class TournamentsController {
   @Patch(':id/registrations/:registrationId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
   @ApiOperation({ summary: 'Approve or reject team registration (Capacity Enforced)' })
   async updateRegistrationStatus(
     @Param('id') tournamentId: string,
@@ -205,7 +205,7 @@ export class TournamentsController {
   @Post(':id/generate-fixtures')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
   @ApiOperation({ summary: 'Generate fixtures dynamically based on tournament format (ORGANIZER & ADMIN)' })
   async generateFixtures(
     @Param('id') tournamentId: string,

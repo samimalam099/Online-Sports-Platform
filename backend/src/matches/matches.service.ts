@@ -9,6 +9,7 @@ import { CreateMatchDto } from './dto/create-match.dto';
 import { UpdateMatchDto } from './dto/update-match.dto';
 import { SelectPlayerDto } from './dto/select-player.dto';
 import { AssignCaptainDto } from './dto/assign-captain.dto';
+import { UpdateMatchScoreDto } from './dto/update-match-score.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Role, Prisma } from '@prisma/client';
 
@@ -205,12 +206,14 @@ export class MatchesService {
       throw new BadRequestException(`Match registration capacity limit (${match.maxPlayers} players) has been reached`);
     }
 
-    const playerProfile = await this.prisma.playerProfile.findUnique({
+    let playerProfile = await this.prisma.playerProfile.findUnique({
       where: { userId },
     });
 
     if (!playerProfile) {
-      throw new BadRequestException('User does not have an active PlayerProfile');
+      playerProfile = await this.prisma.playerProfile.create({
+        data: { userId },
+      });
     }
 
     const existingReg = await this.prisma.matchRegistration.findUnique({
@@ -519,6 +522,106 @@ export class MatchesService {
           team: true,
         },
       });
+    });
+  }
+
+  async updateMatchScoreAndResult(
+    matchId: string,
+    dto: UpdateMatchScoreDto,
+    userId: string,
+    role: Role,
+  ) {
+    const match = await this.findOne(matchId);
+
+    if (role !== Role.ADMIN && match.organizerId !== userId) {
+      throw new ForbiddenException('You do not have permission to update scores for this match');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Update MatchTeam score and result for team1
+      await tx.matchTeam.upsert({
+        where: {
+          matchId_teamId: { matchId, teamId: dto.team1Id },
+        },
+        update: {
+          score: dto.team1Score,
+          result: dto.winnerTeamId === dto.team1Id ? 'WIN' : dto.winnerTeamId ? 'LOSS' : 'DRAW',
+          status: 'FINISHED',
+        },
+        create: {
+          matchId,
+          teamId: dto.team1Id,
+          score: dto.team1Score,
+          result: dto.winnerTeamId === dto.team1Id ? 'WIN' : dto.winnerTeamId ? 'LOSS' : 'DRAW',
+          status: 'FINISHED',
+        },
+      });
+
+      // 2. Update MatchTeam score and result for team2
+      await tx.matchTeam.upsert({
+        where: {
+          matchId_teamId: { matchId, teamId: dto.team2Id },
+        },
+        update: {
+          score: dto.team2Score,
+          result: dto.winnerTeamId === dto.team2Id ? 'WIN' : dto.winnerTeamId ? 'LOSS' : 'DRAW',
+          status: 'FINISHED',
+        },
+        create: {
+          matchId,
+          teamId: dto.team2Id,
+          score: dto.team2Score,
+          result: dto.winnerTeamId === dto.team2Id ? 'WIN' : dto.winnerTeamId ? 'LOSS' : 'DRAW',
+          status: 'FINISHED',
+        },
+      });
+
+      // 3. Update Match status
+      const updatedMatch = await tx.match.update({
+        where: { id: matchId },
+        data: {
+          status: dto.status || 'COMPLETED',
+        },
+        include: {
+          sport: true,
+          matchTeams: { include: { team: true } },
+        },
+      });
+
+      // 4. Update statistics for selected players
+      const selectedPlayers = await tx.matchPlayer.findMany({
+        where: { matchId, selectionStatus: 'SELECTED' },
+      });
+
+      for (const mp of selectedPlayers) {
+        const isWinner = dto.winnerTeamId && mp.teamId === dto.winnerTeamId;
+        const isLoss = dto.winnerTeamId && mp.teamId !== dto.winnerTeamId;
+        const isDraw = !dto.winnerTeamId;
+
+        await tx.playerStatistic.upsert({
+          where: {
+            playerId_sportId: { playerId: mp.playerId, sportId: match.sportId },
+          },
+          update: {
+            matchesPlayed: { increment: 1 },
+            wins: isWinner ? { increment: 1 } : undefined,
+            losses: isLoss ? { increment: 1 } : undefined,
+            draws: isDraw ? { increment: 1 } : undefined,
+            points: isWinner ? { increment: 3 } : isDraw ? { increment: 1 } : undefined,
+          },
+          create: {
+            playerId: mp.playerId,
+            sportId: match.sportId,
+            matchesPlayed: 1,
+            wins: isWinner ? 1 : 0,
+            losses: isLoss ? 1 : 0,
+            draws: isDraw ? 1 : 0,
+            points: isWinner ? 3 : isDraw ? 1 : 0,
+          },
+        });
+      }
+
+      return updatedMatch;
     });
   }
 }

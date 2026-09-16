@@ -13,7 +13,9 @@ final organizerLocalDataSourceProvider = Provider<OrganizerLocalDataSource>((ref
 
 final organizerRepositoryProvider = Provider<OrganizerRepository>((ref) {
   final ds = ref.watch(organizerLocalDataSourceProvider);
-  return OrganizerRepositoryImpl(ds);
+  final remoteDs = ref.watch(authRemoteDataSourceProvider);
+  final authLocalDs = ref.watch(authLocalDataSourceProvider);
+  return OrganizerRepositoryImpl(ds, remoteDs, authLocalDs);
 });
 
 class OrganizerAuthState {

@@ -174,6 +174,16 @@ export class TeamsService {
       throw new NotFoundException(`Player profile not found for '${playerId}'`);
     }
 
+    const currentMemberCount = await this.prisma.teamMember.count({
+      where: { teamId, status: 'ACTIVE' },
+    });
+    const maxAllowed = (team.sport?.maxPlayers || 22) + (team.sport?.substitutes || 5);
+    if (currentMemberCount >= maxAllowed) {
+      throw new BadRequestException(
+        `Team has reached maximum player capacity (${maxAllowed} players including substitutes) for this sport`,
+      );
+    }
+
     const existingMember = await this.prisma.teamMember.findUnique({
       where: {
         teamId_playerId: {

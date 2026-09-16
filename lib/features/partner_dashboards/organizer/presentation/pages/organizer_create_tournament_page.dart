@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
+import '../../../../tournaments/domain/entities/tournament.dart';
+import '../../../../tournaments/domain/entities/tournament_enums.dart';
+import '../../../../tournaments/domain/entities/tournament_organizer.dart';
+import '../../../../tournaments/presentation/providers/tournament_providers.dart';
 
 class OrganizerCreateTournamentPage extends ConsumerStatefulWidget {
   const OrganizerCreateTournamentPage({super.key});
@@ -108,15 +112,72 @@ class _OrganizerCreateTournamentPageState
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   if (_nameCtrl.text.trim().isEmpty) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                          'Tournament "${_nameCtrl.text.trim()}" submitted for Admin Verification.'),
+                  final feeVal = (double.tryParse(_feeCtrl.text.trim()) ?? 1500).toInt();
+                  final newTournament = Tournament(
+                    id: '',
+                    organizerId: 'org_current',
+                    name: _nameCtrl.text.trim(),
+                    description: 'Premier Tournament',
+                    sportId: 'cricket',
+                    sportName: 'Cricket',
+                    level: TournamentLevel.local,
+                    format: _selectedFormat == 'Knockout'
+                        ? CompetitionFormat.knockout
+                        : CompetitionFormat.roundRobin,
+                    participantType: ParticipantType.team,
+                    location: _locationCtrl.text.trim(),
+                    city: _locationCtrl.text.split(',').first.trim(),
+                    state: 'Karnataka',
+                    country: 'India',
+                    latitude: 12.9716,
+                    longitude: 77.5946,
+                    venueId: 'v_101',
+                    venueName: _locationCtrl.text.trim(),
+                    startDate: DateTime.now().add(const Duration(days: 7)).toIso8601String(),
+                    endDate: DateTime.now().add(const Duration(days: 14)).toIso8601String(),
+                    registrationStart: DateTime.now().toIso8601String(),
+                    registrationEnd: DateTime.now().add(const Duration(days: 6)).toIso8601String(),
+                    maxParticipants: 16,
+                    currentRegisteredTeams: 0,
+                    entryFee: feeVal,
+                    entryFeeInPaise: feeVal * 100,
+                    status: TournamentStatus.registrationOpen,
+                    verificationStatus: TournamentVerificationStatus.verified,
+                    coverImage: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+                    prizePoolText: '₹50,000 Cash Prize',
+                    rulesSummary: 'Standard official tournament rules apply.',
+                    organizer: const TournamentOrganizer(
+                      id: 'org_current',
+                      name: 'Organizer Club',
+                      logo: '🏆',
                     ),
+                    createdAt: DateTime.now(),
+                    updatedAt: DateTime.now(),
                   );
-                  Navigator.pop(context);
+
+                  try {
+                    await ref.read(tournamentRepositoryProvider).createTournament(newTournament);
+                    ref.invalidate(tournamentsListProvider);
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                            'Tournament "${_nameCtrl.text.trim()}" published successfully to database.'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    Navigator.pop(context);
+                  } catch (e) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to publish tournament: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
                 },
                 child: const Text('Submit Tournament for Verification'),
               ),

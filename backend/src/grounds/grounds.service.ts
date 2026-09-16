@@ -136,7 +136,10 @@ export class GroundsService {
     const existingBookings = await this.prisma.booking.findMany({
       where: {
         bookingType: 'GROUND',
-        venueName: ground.name,
+        OR: [
+          { groundId: ground.id },
+          { venueName: ground.name },
+        ],
         bookingDate: targetDate,
         status: { in: ['PENDING', 'CONFIRMED'] },
       },
@@ -180,49 +183,61 @@ export class GroundsService {
       throw new BadRequestException('End time must be after start time');
     }
 
-    // Check overlapping existing bookings
-    const existingBookings = await this.prisma.booking.findMany({
-      where: {
-        bookingType: 'GROUND',
-        venueName: ground.name,
-        bookingDate,
-        status: { in: ['PENDING', 'CONFIRMED'] },
-      },
-    });
-
-    const isOverlap = existingBookings.some(
-      (b) => b.startTime < dto.endTime && b.endTime > dto.startTime,
-    );
-
-    if (isOverlap) {
-      throw new BadRequestException('Selected time slot overlaps with an existing booking');
-    }
-
-    // Calculate duration in hours
-    const startHour = parseInt(dto.startTime.split(':')[0], 10) + parseInt(dto.startTime.split(':')[1], 10) / 60;
-    const endHour = parseInt(dto.endTime.split(':')[0], 10) + parseInt(dto.endTime.split(':')[1], 10) / 60;
+    // Calculate duration in hours and total price including 2% platform fee and 18% GST (matching client calculator)
+    const startParts = dto.startTime.split(':');
+    const endParts = dto.endTime.split(':');
+    const startHour = parseInt(startParts[0], 10) + (parseInt(startParts[1] || '0', 10) / 60);
+    const endHour = parseInt(endParts[0], 10) + (parseInt(endParts[1] || '0', 10) / 60);
     const duration = Math.max(0.5, endHour - startHour);
-    const amount = Math.round(duration * ground.pricePerHour * 100) / 100;
+    
+    const baseSlotPrice = duration * ground.pricePerHour;
+    const platformFee = Math.round(baseSlotPrice * 0.02 * 100) / 100;
+    const tax = Math.round((baseSlotPrice + platformFee) * 0.18 * 100) / 100;
+    const totalAmount = Math.round((baseSlotPrice + platformFee + tax) * 100) / 100;
 
-    const booking = await this.prisma.booking.create({
-      data: {
-        userId,
-        bookingType: 'GROUND',
-        title: `${ground.name} Booking`,
-        venueName: ground.name,
-        city: ground.city,
-        bookingDate,
-        startTime: dto.startTime,
-        endTime: dto.endTime,
-        amount,
-        status: 'CONFIRMED',
-      },
+    // Transaction to prevent TOCTOU race condition double-bookings
+    const booking = await this.prisma.$transaction(async (tx) => {
+      const existingBookings = await tx.booking.findMany({
+        where: {
+          bookingType: 'GROUND',
+          OR: [
+            { groundId: ground.id },
+            { venueName: ground.name },
+          ],
+          bookingDate,
+          status: { in: ['PENDING', 'CONFIRMED'] },
+        },
+      });
+
+      const isOverlap = existingBookings.some(
+        (b) => b.startTime < dto.endTime && b.endTime > dto.startTime,
+      );
+
+      if (isOverlap) {
+        throw new BadRequestException('Selected time slot overlaps with an existing booking');
+      }
+
+      return tx.booking.create({
+        data: {
+          userId,
+          groundId: ground.id,
+          bookingType: 'GROUND',
+          title: `${ground.name} Booking`,
+          venueName: ground.name,
+          city: ground.city,
+          bookingDate,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          amount: totalAmount,
+          status: 'CONFIRMED',
+        },
+      });
     });
 
     await this.notificationsService.createNotification({
       userId,
       title: 'Ground Booking Confirmed',
-      message: `${ground.name} booked for ${dto.startTime} - ${dto.endTime}. Amount: ₹${amount}`,
+      message: `${ground.name} booked for ${dto.startTime} - ${dto.endTime}. Amount: ₹${totalAmount}`,
       type: 'GROUND_BOOKING',
       metadata: { bookingId: booking.id, groundId },
     }).catch(() => null);
@@ -259,6 +274,20 @@ export class GroundsService {
 
     if ((booking.status as string) === 'COMPLETED') {
       throw new BadRequestException('Cannot cancel a completed booking');
+    }
+
+    // Enforce 6-hour advance cancellation policy for non-admin users
+    if (userRole !== Role.ADMIN) {
+      const slotStartTime = new Date(booking.bookingDate);
+      const [h, m] = booking.startTime.split(':');
+      slotStartTime.setHours(parseInt(h, 10), parseInt(m || '0', 10), 0, 0);
+
+      const hoursUntilSlot = (slotStartTime.getTime() - Date.now()) / (1000 * 60 * 60);
+      if (hoursUntilSlot < 6) {
+        throw new BadRequestException(
+          'Cancellations are only allowed up to 6 hours before slot start time',
+        );
+      }
     }
 
     const cancelledBooking = await this.prisma.booking.update({
