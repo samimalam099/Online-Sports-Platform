@@ -161,36 +161,67 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        // Sports Photography Image (Fills middle screen area)
+                        // Sports Photography Image / Rich Hero Card (Fills middle screen area)
                         Expanded(
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(20),
-                            child: Image.asset(
-                              step.photoPath,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  width: double.infinity,
-                                  decoration: BoxDecoration(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                // Rich Sports Gradient Card
+                                Container(
+                                  decoration: const BoxDecoration(
                                     gradient: LinearGradient(
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
                                       colors: [
-                                        const Color(0xFFDDE8F0),
-                                        const Color(0xFF0F3959).withOpacity(0.85),
+                                        Color(0xFFDDE8F0),
+                                        Color(0xFF1E4968),
+                                        Color(0xFF0F3959),
                                       ],
                                     ),
                                   ),
-                                  child: Center(
-                                    child: Icon(
-                                      step.icon,
-                                      size: 90,
-                                      color: Colors.white,
-                                    ),
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Positioned(
+                                        right: -30,
+                                        bottom: -30,
+                                        child: Icon(
+                                          step.icon,
+                                          size: 220,
+                                          color: Colors.white.withOpacity(0.08),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.all(24),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.15),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white.withOpacity(0.3),
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          step.icon,
+                                          size: 64,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                );
-                              },
+                                ),
+                                // Image Asset (Overlays seamlessly if loaded by dev server)
+                                Image.asset(
+                                  step.photoPath,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return const SizedBox.shrink();
+                                  },
+                                ),
+                              ],
                             ),
                           ),
                         ),
