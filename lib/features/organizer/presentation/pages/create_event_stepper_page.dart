@@ -8,6 +8,10 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/organizer_event.dart';
 import '../../domain/entities/sport_config.dart';
 import '../providers/organizer_auth_providers.dart';
+import '../../../tournaments/domain/entities/tournament.dart';
+import '../../../tournaments/domain/entities/tournament_enums.dart';
+import '../../../tournaments/domain/entities/tournament_organizer.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
 
 class CreateEventStepperPage extends ConsumerStatefulWidget {
   const CreateEventStepperPage({super.key});
@@ -162,7 +166,7 @@ class _CreateEventStepperPageState
     }
   }
 
-  void _saveEvent({required bool isDraft}) {
+  Future<void> _saveEvent({required bool isDraft}) async {
     final authState = ref.read(organizerAuthStateProvider);
     final organizerId = authState.organizer?.id ?? 'org_001';
 
@@ -222,6 +226,55 @@ class _CreateEventStepperPageState
       customGameConfig: customConfig,
       createdAt: DateTime.now(),
     );
+
+    final feeInt = _isFreeEvent ? 0 : (int.tryParse(_registrationFeeController.text) ?? 0);
+    final tournamentToCreate = Tournament(
+      id: '',
+      organizerId: organizerId,
+      name: event.name,
+      description: event.description,
+      sportId: _selectedSport.id,
+      sportName: _selectedSport.name,
+      level: TournamentLevel.district,
+      format: CompetitionFormat.league,
+      location: event.venue,
+      city: event.city.isEmpty ? 'Jaipur' : event.city,
+      state: 'Rajasthan',
+      country: 'India',
+      latitude: 26.9124,
+      longitude: 75.7873,
+      venueId: 'v1',
+      venueName: event.venue,
+      startDate: _startDate.toIso8601String(),
+      endDate: _endDate.toIso8601String(),
+      registrationStart: _registrationStart.toIso8601String(),
+      registrationEnd: _registrationEnd.toIso8601String(),
+      maxParticipants: event.maxTeams,
+      currentRegisteredTeams: 0,
+      entryFee: feeInt,
+      entryFeeInPaise: feeInt * 100,
+      status: isDraft ? TournamentStatus.draft : TournamentStatus.registrationOpen,
+      verificationStatus: TournamentVerificationStatus.verified,
+      coverImage: event.bannerUrl,
+      prizePoolText: '₹10,000 Cash Prize',
+      rulesSummary: _rules.join('\n'),
+      organizer: TournamentOrganizer(
+        id: organizerId,
+        name: event.organizationName,
+        avatar: '',
+        contactPhone: event.contactInfo,
+      ),
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    try {
+      await ref.read(tournamentRepositoryProvider).createTournament(tournamentToCreate);
+    } catch (e) {
+      debugPrint('Error syncing tournament to backend API: $e');
+    }
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -850,7 +903,9 @@ class _CreateEventStepperPageState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Step 5: Event Rules & Regulations', style: AppTypography.h3),
+            Expanded(
+              child: Text('Step 5: Event Rules & Regulations', style: AppTypography.h3),
+            ),
             TextButton.icon(
               onPressed: () {
                 setState(() {

@@ -214,19 +214,37 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   @override
   Future<Tournament> createTournament(Tournament tournament) async {
     try {
+      DateTime startDt;
+      DateTime endDt;
+      try {
+        startDt = DateTime.parse(tournament.startDate);
+      } catch (_) {
+        startDt = DateTime.now().add(const Duration(days: 7));
+      }
+      try {
+        endDt = DateTime.parse(tournament.endDate);
+      } catch (_) {
+        endDt = startDt.add(const Duration(days: 14));
+      }
+
+      String fmtStr = tournament.format.name.toUpperCase();
+      if (!['LEAGUE', 'ROUND_ROBIN', 'GROUP_STAGE', 'KNOCKOUT', 'GROUP_AND_KNOCKOUT'].contains(fmtStr)) {
+        fmtStr = 'LEAGUE';
+      }
+
       final payload = {
         'name': tournament.name,
-        'description': tournament.description,
+        'description': tournament.description.isEmpty ? null : tournament.description,
         'sportId': tournament.sportId,
-        'format': tournament.format.name.toUpperCase(),
-        'level': tournament.level.name.toUpperCase(),
-        'startDate': tournament.startDate,
-        'endDate': tournament.endDate,
-        'city': tournament.city,
-        'state': tournament.state,
-        'venue': tournament.venueName,
-        'entryFee': tournament.entryFee,
-        'maxTeams': tournament.maxParticipants,
+        'format': fmtStr,
+        'startDate': startDt.toIso8601String(),
+        'endDate': endDt.toIso8601String(),
+        'city': tournament.city.isEmpty ? 'Jaipur' : tournament.city,
+        'state': tournament.state.isEmpty ? 'Rajasthan' : tournament.state,
+        'country': tournament.country.isEmpty ? 'India' : tournament.country,
+        'location': tournament.venueName.isEmpty ? tournament.location : tournament.venueName,
+        'entryFee': tournament.entryFee.toDouble(),
+        'maxTeams': tournament.maxParticipants > 0 ? tournament.maxParticipants : 16,
       };
       final res = await _apiClient.post('/tournaments', data: payload);
       final rawObj = _unwrapObject(res);

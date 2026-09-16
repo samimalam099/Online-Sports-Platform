@@ -14,18 +14,38 @@ export class TournamentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(organizerId: string, dto: CreateTournamentDto) {
-    const sport = await this.prisma.sport.findUnique({
-      where: { id: dto.sportId },
+    let sport = await this.prisma.sport.findFirst({
+      where: {
+        OR: [
+          { id: dto.sportId },
+          { slug: dto.sportId },
+          { name: { equals: dto.sportId } },
+        ],
+      },
     });
+
     if (!sport) {
-      throw new BadRequestException(`Sport with ID '${dto.sportId}' not found`);
+      sport = await this.prisma.sport.findFirst();
+    }
+
+    if (!sport) {
+      throw new BadRequestException(`No active sports found in database. Please seed sports first.`);
+    }
+
+    let slug = dto.slug ? dto.slug.trim() : '';
+    if (!slug) {
+      const baseSlug = (dto.name || 'tournament')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)+/g, '');
+      slug = `${baseSlug}-${Date.now().toString(36)}`;
     }
 
     const existingSlug = await this.prisma.tournament.findUnique({
-      where: { slug: dto.slug },
+      where: { slug },
     });
     if (existingSlug) {
-      throw new BadRequestException(`Tournament slug '${dto.slug}' is already taken`);
+      slug = `${slug}-${Math.floor(Math.random() * 1000)}`;
     }
 
     const startDate = new Date(dto.startDate);
@@ -37,9 +57,9 @@ export class TournamentsService {
     return this.prisma.tournament.create({
       data: {
         name: dto.name,
-        slug: dto.slug,
+        slug: slug,
         description: dto.description || null,
-        sportId: dto.sportId,
+        sportId: sport.id,
         organizerId,
         location: dto.location || null,
         city: dto.city || null,

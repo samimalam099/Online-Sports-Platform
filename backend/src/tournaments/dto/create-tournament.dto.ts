@@ -7,10 +7,10 @@ export class CreateTournamentDto {
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ example: 'jaipur-premier-league-2026', description: 'Unique URL slug' })
+  @ApiPropertyOptional({ example: 'jaipur-premier-league-2026', description: 'Unique URL slug' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  slug: string;
+  slug?: string;
 
   @ApiPropertyOptional({ example: 'Annual premier T20 cricket tournament of Rajasthan', description: 'Description' })
   @IsOptional()

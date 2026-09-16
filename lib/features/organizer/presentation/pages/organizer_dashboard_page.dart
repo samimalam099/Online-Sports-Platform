@@ -592,7 +592,9 @@ class _OrganizerDashboardPageState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('My Events & Tournaments', style: AppTypography.h2),
+              Expanded(
+                child: Text('My Events & Tournaments', style: AppTypography.h2),
+              ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
                 onPressed: () => context.push(AppRoutes.organizerEventsCreate),
