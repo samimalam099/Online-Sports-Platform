@@ -14,12 +14,17 @@ export class TournamentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(organizerId: string, dto: CreateTournamentDto) {
+    const rawSportId = (dto.sportId || 'cricket').trim();
+    const cleanSlug = rawSportId.toLowerCase().replace(/_/g, '-');
+    const cleanName = rawSportId.replace(/_/g, ' ').replace(/-/g, ' ');
+
     let sport = await this.prisma.sport.findFirst({
       where: {
         OR: [
-          { id: dto.sportId },
-          { slug: dto.sportId },
-          { name: { equals: dto.sportId } },
+          { id: rawSportId },
+          { slug: rawSportId },
+          { slug: cleanSlug },
+          { name: { contains: cleanName } },
         ],
       },
     });
@@ -29,7 +34,12 @@ export class TournamentsService {
     }
 
     if (!sport) {
-      throw new BadRequestException(`No active sports found in database. Please seed sports first.`);
+      sport = await this.prisma.sport.create({
+        data: {
+          name: cleanName.toUpperCase(),
+          slug: cleanSlug,
+        },
+      });
     }
 
     let slug = dto.slug ? dto.slug.trim() : '';

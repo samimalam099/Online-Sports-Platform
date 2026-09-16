@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/organizer_event.dart';
 import '../../domain/entities/sport_config.dart';
 import '../providers/organizer_auth_providers.dart';
+import '../providers/organizer_dashboard_provider.dart';
 import '../../../tournaments/domain/entities/tournament.dart';
 import '../../../tournaments/domain/entities/tournament_enums.dart';
 import '../../../tournaments/domain/entities/tournament_organizer.dart';
@@ -273,6 +274,8 @@ class _CreateEventStepperPageState
 
     try {
       await ref.read(tournamentRepositoryProvider).createTournament(tournamentToCreate);
+      ref.invalidate(organizerDashboardDataProvider);
+      ref.invalidate(tournamentsListProvider);
     } catch (e) {
       debugPrint('Error syncing tournament to backend API: $e');
     }
@@ -290,7 +293,7 @@ class _CreateEventStepperPageState
       ),
     );
 
-    context.go(AppRoutes.organizerEvents);
+    context.go(AppRoutes.organizerDashboard);
   }
 
   @override
