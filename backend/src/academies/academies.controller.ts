@@ -244,6 +244,20 @@ export class AcademiesController {
     };
   }
 
+  @Post(':id/memberships')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.PLAYER)
+  @ApiOperation({ summary: 'Join an academy membership alias (PLAYER only)' })
+  async joinAcademyAlias(
+    @Param('id') academyId: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: JoinAcademyDto,
+  ) {
+    return this.joinAcademy(academyId, userId, dto);
+  }
+
+
   @Get(':id/members')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)

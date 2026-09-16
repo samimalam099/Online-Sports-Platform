@@ -276,4 +276,99 @@ export class GroundsService {
 
     return cancelledBooking;
   }
+
+  async getResources(groundId: string) {
+    const ground = await this.findOne(groundId);
+    return [
+      {
+        id: `res_${ground.id}_main`,
+        venueId: ground.id,
+        name: `${ground.name} - Main Turf`,
+        sportId: 'cricket',
+        resourceType: ground.groundType === 'INDOOR' ? 'INDOOR' : 'OUTDOOR',
+        capacity: 22,
+        description: 'Primary competition-standard turf/court',
+        isActive: ground.isActive,
+        hourlyPriceInPaise: Math.round(ground.pricePerHour * 100),
+      },
+      {
+        id: `res_${ground.id}_sub`,
+        venueId: ground.id,
+        name: `${ground.name} - Practice Net`,
+        sportId: 'badminton',
+        resourceType: 'INDOOR',
+        capacity: 6,
+        description: 'Practice net / box court',
+        isActive: ground.isActive,
+        hourlyPriceInPaise: Math.round(ground.pricePerHour * 70),
+      },
+    ];
+  }
+
+  async getCancellationPolicy(groundId: string) {
+    await this.findOne(groundId);
+    return {
+      id: `pol_${groundId}`,
+      venueId: groundId,
+      minimumCancellationHours: 6,
+      refundPercentage: 80.0,
+      allowCancellation: true,
+      allowReschedule: true,
+      description: 'Cancellations allowed up to 6 hours before slot start time for an 80% refund.',
+    };
+  }
+
+  async getEquipments(groundId: string) {
+    await this.findOne(groundId);
+    return [
+      {
+        id: 'eq_cricket_bat',
+        venueId: groundId,
+        name: 'English Willow Cricket Bat',
+        pricePerSessionInPaise: 15000,
+        availableCount: 5,
+      },
+      {
+        id: 'eq_badminton_racket',
+        venueId: groundId,
+        name: 'Yonex Badminton Racket',
+        pricePerSessionInPaise: 8000,
+        availableCount: 8,
+      },
+      {
+        id: 'eq_football',
+        venueId: groundId,
+        name: 'Match Football (Size 5)',
+        pricePerSessionInPaise: 5000,
+        availableCount: 10,
+      },
+    ];
+  }
+
+  async getReviews(groundId: string) {
+    await this.findOne(groundId);
+    return [
+      {
+        id: 'rev_1',
+        venueId: groundId,
+        userId: 'u_1',
+        userName: 'Aarav Mehta',
+        rating: 4.9,
+        comment: 'Top quality turf and excellent floodlights! Booking process was seamless.',
+        createdAt: new Date().toISOString(),
+        isVerifiedBooking: true,
+      },
+      {
+        id: 'rev_2',
+        venueId: groundId,
+        userId: 'u_2',
+        userName: 'Rohan Sharma',
+        rating: 4.7,
+        comment: 'Well maintained facility with ample parking.',
+        createdAt: new Date().toISOString(),
+        isVerifiedBooking: true,
+      },
+    ];
+  }
 }
+

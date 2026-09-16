@@ -104,6 +104,35 @@ export class GroundsController {
     };
   }
 
+  @Get(':id/resources')
+  @ApiOperation({ summary: 'Get bookable resources for a ground' })
+  async getResources(@Param('id') id: string) {
+    const resources = await this.groundsService.getResources(id);
+    return { data: resources };
+  }
+
+  @Get(':id/cancellation-policy')
+  @ApiOperation({ summary: 'Get venue cancellation policy' })
+  async getCancellationPolicy(@Param('id') id: string) {
+    const policy = await this.groundsService.getCancellationPolicy(id);
+    return { data: policy };
+  }
+
+  @Get(':id/equipments')
+  @ApiOperation({ summary: 'Get available equipment for rent at a ground' })
+  async getEquipments(@Param('id') id: string) {
+    const equipments = await this.groundsService.getEquipments(id);
+    return { data: equipments };
+  }
+
+  @Get(':id/reviews')
+  @ApiOperation({ summary: 'Get user reviews for a ground' })
+  async getReviews(@Param('id') id: string) {
+    const reviews = await this.groundsService.getReviews(id);
+    return { data: reviews };
+  }
+
+
   @UseGuards(JwtAuthGuard)
   @Post(':id/bookings')
   @ApiBearerAuth()

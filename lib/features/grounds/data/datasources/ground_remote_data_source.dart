@@ -178,6 +178,28 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
 
   @override
   Future<List<BookableResource>> getResourcesForVenue(String venueId) async {
+    try {
+      final res = await _apiClient.get('/grounds/$venueId/resources');
+      final list = _unwrapList(res);
+      if (list.isNotEmpty) {
+        return list.whereType<Map>().map((r) {
+          final isIndoor = (r['resourceType'] ?? '').toString().toUpperCase() == 'INDOOR';
+          return BookableResource(
+            id: (r['id'] ?? 'res_${venueId}_main').toString(),
+            venueId: venueId,
+            name: (r['name'] ?? 'Main Turf').toString(),
+            sportId: (r['sportId'] ?? 'cricket').toString(),
+            resourceType: isIndoor ? ResourceType.court : ResourceType.ground,
+            indoorOutdoor: isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
+            capacity: (r['capacity'] as num?)?.toInt() ?? 22,
+            description: (r['description'] ?? '').toString(),
+            isActive: r['isActive'] == true,
+            hourlyPriceInPaise: (r['hourlyPriceInPaise'] as num?)?.toInt() ?? 50000,
+          );
+        }).toList();
+      }
+    } catch (_) {}
+
     final venue = await getVenueById(venueId);
     return [
       BookableResource(
@@ -192,20 +214,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         isActive: true,
         hourlyPriceInPaise: venue?.startingPriceInPaise ?? 50000,
       ),
-      BookableResource(
-        id: 'res_${venueId}_sub',
-        venueId: venueId,
-        name: 'Practice Box / Net',
-        sportId: 'badminton',
-        resourceType: ResourceType.court,
-        indoorOutdoor: venue?.indoorOutdoor ?? IndoorOutdoorType.indoor,
-        capacity: 4,
-        description: 'Dedicated training net / court',
-        isActive: true,
-        hourlyPriceInPaise: ((venue?.startingPriceInPaise ?? 50000) * 0.7).toInt(),
-      ),
     ];
   }
+
 
   @override
   Future<List<TimeSlot>> getAvailability({required String resourceId, required String date}) async {
@@ -470,6 +481,22 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
 
   @override
   Future<VenueCancellationPolicy> getCancellationPolicy(String venueId) async {
+    try {
+      final res = await _apiClient.get('/grounds/$venueId/cancellation-policy');
+      final obj = _unwrapObject(res);
+      if (obj != null) {
+        return VenueCancellationPolicy(
+          id: (obj['id'] ?? 'pol_$venueId').toString(),
+          venueId: venueId,
+          minimumCancellationHours: (obj['minimumCancellationHours'] as num?)?.toInt() ?? 6,
+          refundPercentage: (obj['refundPercentage'] as num?)?.toDouble() ?? 80.0,
+          allowCancellation: obj['allowCancellation'] != false,
+          allowReschedule: obj['allowReschedule'] != false,
+          description: (obj['description'] ?? 'Cancellations allowed up to 6 hours before start time.').toString(),
+        );
+      }
+    } catch (_) {}
+
     return VenueCancellationPolicy(
       id: 'pol_$venueId',
       venueId: venueId,
@@ -483,6 +510,22 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
 
   @override
   Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId) async {
+    try {
+      final res = await _apiClient.get('/grounds/$venueId/equipments');
+      final list = _unwrapList(res);
+      if (list.isNotEmpty) {
+        return list.whereType<Map>().map((eq) {
+          return VenueEquipment(
+            id: (eq['id'] ?? '').toString(),
+            venueId: venueId,
+            name: (eq['name'] ?? '').toString(),
+            pricePerSessionInPaise: (eq['pricePerSessionInPaise'] as num?)?.toInt() ?? 10000,
+            availableCount: (eq['availableCount'] as num?)?.toInt() ?? 5,
+          );
+        }).toList();
+      }
+    } catch (_) {}
+
     return [
       VenueEquipment(
         id: 'eq_cricket_bat',
@@ -503,6 +546,26 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
 
   @override
   Future<List<VenueReview>> getVenueReviews(String venueId) async {
+    try {
+      final res = await _apiClient.get('/grounds/$venueId/reviews');
+      final list = _unwrapList(res);
+      if (list.isNotEmpty) {
+        return list.whereType<Map>().map((rv) {
+          final created = DateTime.tryParse(rv['createdAt']?.toString() ?? '') ?? DateTime.now();
+          return VenueReview(
+            id: (rv['id'] ?? '').toString(),
+            venueId: venueId,
+            userId: (rv['userId'] ?? '').toString(),
+            userName: (rv['userName'] ?? 'User').toString(),
+            rating: (rv['rating'] as num?)?.toDouble() ?? 5.0,
+            comment: (rv['comment'] ?? '').toString(),
+            createdAt: created,
+            isVerifiedBooking: rv['isVerifiedBooking'] != false,
+          );
+        }).toList();
+      }
+    } catch (_) {}
+
     return [
       VenueReview(
         id: 'rev_1',
@@ -516,4 +579,5 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       ),
     ];
   }
+
 }

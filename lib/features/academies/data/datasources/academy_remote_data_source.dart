@@ -85,7 +85,7 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
     String? planName,
   }) async {
     try {
-      final res = await _apiClient.post('/academies/$academyId/memberships', data: {
+      final res = await _apiClient.post('/academies/$academyId/join', data: {
         'sportId': sportId,
         'fee': fee,
         if (planName != null) 'planName': planName,

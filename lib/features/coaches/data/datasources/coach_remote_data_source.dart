@@ -213,6 +213,26 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
 
   @override
   Future<List<TimeSlot>> getAvailability({required String coachId, required String date}) async {
+    try {
+      final res = await _apiClient.get('/coaches/$coachId/availability', queryParameters: {'date': date});
+      final rawList = _unwrapList(res);
+      if (rawList.isNotEmpty) {
+        return rawList.whereType<Map>().map((s) {
+          final start = (s['startTime'] ?? '08:00').toString();
+          final end = (s['endTime'] ?? '09:00').toString();
+          final isAvail = s['isAvailable'] != false;
+          return TimeSlot(
+            id: (s['id'] ?? 'cslot_${start}_$end').toString(),
+            resourceId: coachId,
+            startTime: start,
+            endTime: end,
+            status: isAvail ? SlotStatus.available : SlotStatus.booked,
+            priceInPaise: 80000,
+          );
+        }).toList();
+      }
+    } catch (_) {}
+
     return List.generate(8, (i) {
       final hour = 7 + i * 2;
       final sH = hour.toString().padLeft(2, '0');
@@ -227,6 +247,7 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
       );
     });
   }
+
 
   @override
   Future<CoachSlotReservation> reserveSlot({

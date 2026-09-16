@@ -45,6 +45,14 @@ export class CoachesController {
     return { data: slots };
   }
 
+  @Get(':id/availability')
+  @ApiOperation({ summary: 'Get availability slots for a coach by ID' })
+  async getCoachAvailability(@Param('id') id: string) {
+    const slots = await this.coachesService.getAvailability(id);
+    return { data: slots };
+  }
+
+
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.COACH)
   @Post('me/availability')
