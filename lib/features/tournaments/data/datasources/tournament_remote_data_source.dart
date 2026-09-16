@@ -232,8 +232,15 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
         fmtStr = 'LEAGUE';
       }
 
+      final baseSlug = (tournament.name.isNotEmpty ? tournament.name : 'tournament')
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+          .replaceAll(RegExp(r'(^-|-$)+'), '');
+      final slug = '$baseSlug-${DateTime.now().millisecondsSinceEpoch}';
+
       final payload = {
         'name': tournament.name,
+        'slug': slug,
         'description': tournament.description.isEmpty ? null : tournament.description,
         'sportId': tournament.sportId,
         'format': fmtStr,

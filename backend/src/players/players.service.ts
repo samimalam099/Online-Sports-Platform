@@ -110,6 +110,40 @@ export class PlayersService {
     });
 
     if (!profile) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: identifier },
+      });
+      if (user) {
+        profile = await this.prisma.playerProfile.create({
+          data: {
+            userId: user.id,
+            bio: 'Sports Enthusiast & Player',
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                mobile: true,
+                role: true,
+                isActive: true,
+                isVerified: true,
+              },
+            },
+            achievements: {
+              include: { achievement: { include: { sport: true } } },
+            },
+            statistics: { include: { sport: true } },
+            teamMemberships: {
+              include: { team: { include: { sport: true } } },
+            },
+          },
+        });
+      }
+    }
+
+    if (!profile) {
       throw new NotFoundException(`Player profile not found for identifier '${identifier}'`);
     }
 
