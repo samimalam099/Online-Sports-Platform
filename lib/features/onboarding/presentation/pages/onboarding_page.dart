@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/core_providers.dart';
 
@@ -10,13 +9,13 @@ class OnboardingStepData {
   final String title;
   final String description;
   final IconData icon;
-  final String imagePath;
+  final String photoPath;
 
   const OnboardingStepData({
     required this.title,
     required this.description,
     required this.icon,
-    required this.imagePath,
+    required this.photoPath,
   });
 }
 
@@ -37,21 +36,21 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       description:
           'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
       icon: Icons.flag_rounded,
-      imagePath: 'assets/images/onboarding_1.png',
+      photoPath: 'assets/images/onboarding_photo_1.png',
     ),
     OnboardingStepData(
       title: 'Find Academies, Coaches & Grounds',
       description:
           'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
       icon: Icons.stadium_rounded,
-      imagePath: 'assets/images/onboarding_2.png',
+      photoPath: 'assets/images/onboarding_photo_2.png',
     ),
     OnboardingStepData(
       title: 'Play, Compete & Improve',
       description:
           'Track your player sports profile, participate in local tournaments and level up your game with AI.',
       icon: Icons.emoji_events_rounded,
-      imagePath: 'assets/images/onboarding_3.png',
+      photoPath: 'assets/images/onboarding_photo_3.png',
     ),
   ];
 
@@ -60,6 +59,17 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     await storage.setBool(AppConstants.onboardingCompletedKey, true);
     if (mounted) {
       context.go(AppRoutes.login);
+    }
+  }
+
+  void _nextPage() {
+    if (_currentPage < _steps.length - 1) {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      _completeOnboarding();
     }
   }
 
@@ -75,118 +85,163 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             // Top Bar with Skip Button
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (!isLast)
-                    TextButton(
-                      onPressed: _completeOnboarding,
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF0F3959),
+              child: SizedBox(
+                height: 36,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (!isLast)
+                      TextButton(
+                        onPressed: _completeOnboarding,
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F3959),
+                        ),
+                        child: const Text(
+                          'Skip',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                      child: const Text(
-                        'Skip',
-                        style: TextStyle(
+                  ],
+                ),
+              ),
+            ),
+            // PageView Slider taking full screen space
+            Expanded(
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: _steps.length,
+                onPageChanged: (index) {
+                  setState(() => _currentPage = index);
+                },
+                itemBuilder: (context, index) {
+                  final step = _steps[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 8),
+                        // Circular Icon Badge
+                        Container(
+                          width: 76,
+                          height: 76,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFDDE8F0),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            step.icon,
+                            size: 38,
+                            color: const Color(0xFF0F3959),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Title
+                        Text(
+                          step.title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F2942),
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        // Subtitle Description
+                        Text(
+                          step.description,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF5A6E85),
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Sports Photography Image (Fills middle screen area)
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: Image.asset(
+                              step.photoPath,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  color: const Color(0xFFDDE8F0),
+                                  child: Center(
+                                    child: Icon(
+                                      step.icon,
+                                      size: 80,
+                                      color: const Color(0xFF0F3959),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            // Bottom Section: Progress Dots Indicator & Real Native Action Button
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
+              child: Column(
+                children: [
+                  // Animated Progress Indicator Dots
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      _steps.length,
+                      (index) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: _currentPage == index ? 28 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _currentPage == index
+                              ? const Color(0xFF0F3959)
+                              : const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Real Native Next / Get Started Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: _nextPage,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F3959),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(26),
+                        ),
+                      ),
+                      child: Text(
+                        isLast ? 'Get Started' : 'Next',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                    )
-                  else
-                    const SizedBox(height: 36),
+                    ),
+                  ),
                 ],
               ),
             ),
-            // Centered Responsive Card Slider with exact 9:16 ratio
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: _steps.length,
-                    onPageChanged: (index) {
-                      setState(() => _currentPage = index);
-                    },
-                    itemBuilder: (context, index) {
-                      final step = _steps[index];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        child: Center(
-                          child: AspectRatio(
-                            aspectRatio: 9 / 16,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.12),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(24),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    // Perfect Fit Image (No Cropping / No Distortion)
-                                    Image.asset(
-                                      step.imagePath,
-                                      fit: BoxFit.contain,
-                                      errorBuilder:
-                                          (context, error, stackTrace) {
-                                        return Center(
-                                          child: Icon(
-                                            step.icon,
-                                            size: 80,
-                                            color: AppColors.primary,
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                    // Tappable Action Button Overlay at Bottom of Card
-                                    Positioned(
-                                      left: 16,
-                                      right: 16,
-                                      bottom: 12,
-                                      height: 52,
-                                      child: Material(
-                                        color: Colors.transparent,
-                                        child: InkWell(
-                                          borderRadius:
-                                              BorderRadius.circular(26),
-                                          onTap: () {
-                                            if (isLast) {
-                                              _completeOnboarding();
-                                            } else {
-                                              _pageController.nextPage(
-                                                duration: const Duration(
-                                                    milliseconds: 300),
-                                                curve: Curves.easeIn,
-                                              );
-                                            }
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
           ],
         ),
       ),
