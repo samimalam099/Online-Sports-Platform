@@ -72,100 +72,118 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top Bar with Skip
-            Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.centerRight,
-              child: !isLast
-                  ? TextButton(
+            // Top Bar with Skip Button
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (!isLast)
+                    TextButton(
                       onPressed: _completeOnboarding,
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF0F3959),
+                      ),
                       child: const Text(
                         'Skip',
                         style: TextStyle(
-                          color: Color(0xFF0F3959),
-                          fontWeight: FontWeight.bold,
                           fontSize: 16,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     )
-                  : const SizedBox.shrink(),
+                  else
+                    const SizedBox(height: 36),
+                ],
+              ),
             ),
-            // PageView displaying each slide separately
+            // Centered Responsive Card Slider with exact 9:16 ratio
             Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: _steps.length,
-                onPageChanged: (index) {
-                  setState(() => _currentPage = index);
-                },
-                itemBuilder: (context, index) {
-                  final step = _steps[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.08),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            // Individual Slide Image
-                            Image.asset(
-                              step.imagePath,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Center(
-                                  child: Icon(
-                                    step.icon,
-                                    size: 80,
-                                    color: AppColors.primary,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: _steps.length,
+                    onPageChanged: (index) {
+                      setState(() => _currentPage = index);
+                    },
+                    itemBuilder: (context, index) {
+                      final step = _steps[index];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: Center(
+                          child: AspectRatio(
+                            aspectRatio: 9 / 16,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.12),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 8),
                                   ),
-                                );
-                              },
-                            ),
-                            // Interactive Overlay to ensure tap on bottom button triggers slide change / completion
-                            Positioned(
-                              left: 16,
-                              right: 16,
-                              bottom: 16,
-                              height: 56,
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(28),
-                                  onTap: () {
-                                    if (isLast) {
-                                      _completeOnboarding();
-                                    } else {
-                                      _pageController.nextPage(
-                                        duration:
-                                            const Duration(milliseconds: 300),
-                                        curve: Curves.easeIn,
-                                      );
-                                    }
-                                  },
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    // Perfect Fit Image (No Cropping / No Distortion)
+                                    Image.asset(
+                                      step.imagePath,
+                                      fit: BoxFit.contain,
+                                      errorBuilder:
+                                          (context, error, stackTrace) {
+                                        return Center(
+                                          child: Icon(
+                                            step.icon,
+                                            size: 80,
+                                            color: AppColors.primary,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    // Tappable Action Button Overlay at Bottom of Card
+                                    Positioned(
+                                      left: 16,
+                                      right: 16,
+                                      bottom: 12,
+                                      height: 52,
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(26),
+                                          onTap: () {
+                                            if (isLast) {
+                                              _completeOnboarding();
+                                            } else {
+                                              _pageController.nextPage(
+                                                duration: const Duration(
+                                                    milliseconds: 300),
+                                                curve: Curves.easeIn,
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                },
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),
