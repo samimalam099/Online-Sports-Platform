@@ -12,11 +12,13 @@ class OnboardingStepData {
   final String title;
   final String description;
   final IconData icon;
+  final String imagePath;
 
   const OnboardingStepData({
     required this.title,
     required this.description,
     required this.icon,
+    required this.imagePath,
   });
 }
 
@@ -36,19 +38,22 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       title: 'Find Your Game',
       description:
           'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
-      icon: Icons.sports_score_rounded,
+      icon: Icons.flag_rounded,
+      imagePath: 'assets/images/onboarding_1.jpg',
     ),
     OnboardingStepData(
       title: 'Find Academies, Coaches & Grounds',
       description:
           'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
       icon: Icons.stadium_rounded,
+      imagePath: 'assets/images/onboarding_2.jpg',
     ),
     OnboardingStepData(
       title: 'Play, Compete & Improve',
       description:
           'Track your player sports profile, participate in local tournaments and level up your game with AI.',
       icon: Icons.emoji_events_rounded,
+      imagePath: 'assets/images/onboarding_3.jpg',
     ),
   ];
 
@@ -62,22 +67,33 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isLast = _currentPage == _steps.length - 1;
 
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          if (!isLast)
-            TextButton(
-              onPressed: _completeOnboarding,
-              child: const Text('Skip'),
-            ),
-        ],
-      ),
+      backgroundColor: const Color(0xFFF4F7F9),
       body: SafeArea(
         child: Column(
           children: [
+            // Top Bar with Skip
+            Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.centerRight,
+              child: !isLast
+                  ? TextButton(
+                      onPressed: _completeOnboarding,
+                      child: const Text(
+                        'Skip',
+                        style: TextStyle(
+                          color: Color(0xFF0F3959),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            // PageView displaying each slide separately
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -88,80 +104,73 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 itemBuilder: (context, index) {
                   final step = _steps[index];
                   return Padding(
-                    padding: AppSpacing.insetAllLg,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(32),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withAlpha(30),
-                            shape: BoxShape.circle,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.08),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
                           ),
-                          child: Icon(
-                            step.icon,
-                            size: 80,
-                            color: AppColors.primary,
-                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Individual Slide Image
+                            Image.asset(
+                              step.imagePath,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Center(
+                                  child: Icon(
+                                    step.icon,
+                                    size: 80,
+                                    color: AppColors.primary,
+                                  ),
+                                );
+                              },
+                            ),
+                            // Interactive Overlay to ensure tap on bottom button triggers slide change / completion
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              bottom: 16,
+                              height: 56,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(28),
+                                  onTap: () {
+                                    if (isLast) {
+                                      _completeOnboarding();
+                                    } else {
+                                      _pageController.nextPage(
+                                        duration:
+                                            const Duration(milliseconds: 300),
+                                        curve: Curves.easeIn,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        AppSpacing.gapXl,
-                        Text(
-                          step.title,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        AppSpacing.gapMd,
-                        Text(
-                          step.description,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.textTheme.bodySmall?.color,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 },
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                _steps.length,
-                (index) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: _currentPage == index ? 24 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: _currentPage == index
-                        ? AppColors.primary
-                        : AppColors.darkBorder,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-            ),
-            AppSpacing.gapLg,
-            Padding(
-              padding: AppSpacing.insetAllLg,
-              child: AppButton(
-                width: double.infinity,
-                text: isLast ? 'Get Started' : 'Next',
-                onPressed: () {
-                  if (isLast) {
-                    _completeOnboarding();
-                  } else {
-                    _pageController.nextPage(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeIn,
-                    );
-                  }
-                },
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
         ),
       ),
