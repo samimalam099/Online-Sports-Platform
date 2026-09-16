@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../auth/domain/entities/user_entity.dart';
 import '../../../auth/domain/entities/user_role.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../data/datasources/organizer_local_data_source.dart';
 import '../../data/repositories/organizer_repository_impl.dart';
 import '../../domain/entities/organizer_profile.dart';
@@ -44,13 +46,25 @@ class OrganizerAuthState {
 
 class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
   final OrganizerRepository _repository;
+  final Ref _ref;
 
-  OrganizerAuthNotifier(this._repository) : super(const OrganizerAuthState()) {
+  OrganizerAuthNotifier(this._repository, this._ref) : super(const OrganizerAuthState()) {
     checkCurrentOrganizerSession();
   }
 
   Future<void> checkCurrentOrganizerSession() async {
     state = state.copyWith(isLoading: true);
+    final user = _ref.read(currentUserProvider);
+    if (user != null && (user.activeRole == UserRole.organizer || user.roles.contains(UserRole.organizer))) {
+      final profile = _mapUserToOrganizerProfile(user);
+      state = state.copyWith(
+        isLoading: false,
+        organizer: profile,
+        isAuthenticated: true,
+      );
+      return;
+    }
+
     final organizer = await _repository.getCurrentOrganizer();
     if (organizer != null && organizer.role == UserRole.organizer) {
       state = state.copyWith(
@@ -60,6 +74,37 @@ class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
       );
     } else {
       state = state.copyWith(
+        isLoading: false,
+        organizer: null,
+        isAuthenticated: false,
+      );
+    }
+  }
+
+  OrganizerProfile _mapUserToOrganizerProfile(UserEntity user) {
+    return OrganizerProfile(
+      id: user.id,
+      fullName: user.name,
+      email: user.email ?? '${user.phone}@playxera.local',
+      mobileNumber: user.phone,
+      organizationName: user.name,
+      city: user.city ?? '',
+      profilePhotoUrl: user.profileImage,
+      isVerified: user.isVerified,
+      role: UserRole.organizer,
+      createdAt: user.createdAt,
+    );
+  }
+
+  void updateStateFromUser(UserEntity? nextUser) {
+    if (nextUser != null && (nextUser.activeRole == UserRole.organizer || nextUser.roles.contains(UserRole.organizer))) {
+      state = OrganizerAuthState(
+        isLoading: false,
+        organizer: _mapUserToOrganizerProfile(nextUser),
+        isAuthenticated: true,
+      );
+    } else if (nextUser != null && nextUser.activeRole == UserRole.player) {
+      state = const OrganizerAuthState(
         isLoading: false,
         organizer: null,
         isAuthenticated: false,
@@ -170,5 +215,11 @@ class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
 final organizerAuthStateProvider =
     StateNotifierProvider<OrganizerAuthNotifier, OrganizerAuthState>((ref) {
   final repo = ref.watch(organizerRepositoryProvider);
-  return OrganizerAuthNotifier(repo);
+  final notifier = OrganizerAuthNotifier(repo, ref);
+
+  ref.listen<UserEntity?>(currentUserProvider, (prev, nextUser) {
+    notifier.updateStateFromUser(nextUser);
+  });
+
+  return notifier;
 });
