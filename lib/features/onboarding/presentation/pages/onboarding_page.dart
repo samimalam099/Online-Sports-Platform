@@ -1,21 +1,25 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/core_providers.dart';
+import 'onboarding_assets.dart';
 
 class OnboardingStepData {
   final String title;
   final String description;
   final IconData icon;
-  final List<Color> gradientColors;
+  final Uint8List imageBytes;
+  final String assetPath;
 
   const OnboardingStepData({
     required this.title,
     required this.description,
     required this.icon,
-    required this.gradientColors,
+    required this.imageBytes,
+    required this.assetPath,
   });
 }
 
@@ -30,36 +34,30 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  static const List<OnboardingStepData> _steps = [
+  static final List<OnboardingStepData> _steps = [
     OnboardingStepData(
       title: 'Find Your Game',
       description:
           'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
       icon: Icons.flag_rounded,
-      gradientColors: [
-        Color(0xFF1B4D3E),
-        Color(0xFF0F3959),
-      ],
+      imageBytes: OnboardingImageAssets.photo1Bytes,
+      assetPath: 'assets/images/onboarding_photo_1.png',
     ),
     OnboardingStepData(
       title: 'Find Academies, Coaches & Grounds',
       description:
           'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
       icon: Icons.stadium_rounded,
-      gradientColors: [
-        Color(0xFF1E4968),
-        Color(0xFF0C2D48),
-      ],
+      imageBytes: OnboardingImageAssets.photo2Bytes,
+      assetPath: 'assets/images/onboarding_photo_2.png',
     ),
     OnboardingStepData(
       title: 'Play, Compete & Improve',
       description:
           'Track your player sports profile, participate in local tournaments and level up your game with AI.',
       icon: Icons.emoji_events_rounded,
-      gradientColors: [
-        Color(0xFF6B4226),
-        Color(0xFF0F3959),
-      ],
+      imageBytes: OnboardingImageAssets.photo3Bytes,
+      assetPath: 'assets/images/onboarding_photo_3.png',
     ),
   ];
 
@@ -170,48 +168,21 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        // Rich Sports Vector Hero Card (Fills middle screen area)
+                        // Exact User Sports Photography Image Card (Fills middle screen area)
                         Expanded(
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: step.gradientColors,
-                                ),
-                              ),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Positioned(
-                                    right: -30,
-                                    bottom: -30,
-                                    child: Icon(
-                                      step.icon,
-                                      size: 220,
-                                      color: Colors.white.withOpacity(0.08),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.all(28),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.15),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white.withOpacity(0.3),
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      step.icon,
-                                      size: 68,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            child: Image.memory(
+                              step.imageBytes,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Image.asset(
+                                  step.assetPath,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                );
+                              },
                             ),
                           ),
                         ),
