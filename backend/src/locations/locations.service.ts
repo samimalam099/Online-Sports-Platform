@@ -1,4 +1,4 @@
-﻿import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -71,14 +71,56 @@ export class LocationsService {
     return results;
   }
 
+  async getStates() {
+    try {
+      const fs = await import('fs');
+      const path = await import('path');
+      const jsonPath = path.join(__dirname, '../common/data/india_locations.json');
+      if (fs.existsSync(jsonPath)) {
+        const raw = fs.readFileSync(jsonPath, 'utf-8');
+        const parsed = JSON.parse(raw);
+        return parsed.states.map((s: any) => s.name);
+      }
+    } catch (e) {
+      this.logger.error('Failed to load states dataset', e);
+    }
+    return [];
+  }
+
+  async getDistricts(stateName: string) {
+    try {
+      const fs = await import('fs');
+      const path = await import('path');
+      const jsonPath = path.join(__dirname, '../common/data/india_locations.json');
+      if (fs.existsSync(jsonPath)) {
+        const raw = fs.readFileSync(jsonPath, 'utf-8');
+        const parsed = JSON.parse(raw);
+        const stateObj = parsed.states.find(
+          (s: any) => s.name.toLowerCase() === stateName.trim().toLowerCase(),
+        );
+        return stateObj ? stateObj.districts : [];
+      }
+    } catch (e) {
+      this.logger.error(`Failed to load districts for state ${stateName}`, e);
+    }
+    return [];
+  }
+
   async reverseGeocode(latitude: number, longitude: number) {
+    const nearbyGround = await this.prisma.ground.findFirst({
+      where: {
+        latitude: { gte: latitude - 0.5, lte: latitude + 0.5 },
+        longitude: { gte: longitude - 0.5, lte: longitude + 0.5 },
+      },
+    });
+
     return {
       latitude,
       longitude,
-      displayName: `Location at ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
-      city: 'Jaipur',
-      state: 'Rajasthan',
-      country: 'India',
+      displayName: nearbyGround?.address || `Coordinates (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
+      city: nearbyGround?.city || null,
+      state: nearbyGround?.state || null,
+      country: nearbyGround?.country || 'India',
       attribution: '© OpenStreetMap contributors',
     };
   }

@@ -1,4 +1,4 @@
-﻿import { Controller, Get, Query, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Query, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { LocationsService } from './locations.service';
 
@@ -32,6 +32,24 @@ export class LocationsController {
       throw new BadRequestException('Valid latitude and longitude required');
     }
     const data = await this.locationsService.reverseGeocode(lat, lng);
+    return { data };
+  }
+
+  @Get('states')
+  @ApiOperation({ summary: 'Get list of all Indian states & union territories' })
+  async getStates() {
+    const data = await this.locationsService.getStates();
+    return { data };
+  }
+
+  @Get('districts')
+  @ApiOperation({ summary: 'Get districts for a given state' })
+  @ApiQuery({ name: 'state', required: true })
+  async getDistricts(@Query('state') state: string) {
+    if (!state) {
+      throw new BadRequestException('State query param is required');
+    }
+    const data = await this.locationsService.getDistricts(state);
     return { data };
   }
 }

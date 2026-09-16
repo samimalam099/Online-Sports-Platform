@@ -34,7 +34,9 @@ class _CreateEventStepperPageState
   final _orgNameController = TextEditingController();
   final _contactInfoController = TextEditingController();
   final _venueController = TextEditingController();
-  final _cityController = TextEditingController(text: 'Jaipur');
+  final _cityController = TextEditingController();
+  final _stateController = TextEditingController();
+  final _countryController = TextEditingController();
 
   DateTime _startDate = DateTime.now().add(const Duration(days: 14));
   DateTime _endDate = DateTime.now().add(const Duration(days: 21));
@@ -102,6 +104,8 @@ class _CreateEventStepperPageState
     _contactInfoController.dispose();
     _venueController.dispose();
     _cityController.dispose();
+    _stateController.dispose();
+    _countryController.dispose();
 
     _customGameNameController.dispose();
     _customGameDescController.dispose();
@@ -237,14 +241,14 @@ class _CreateEventStepperPageState
       sportName: _selectedSport.name,
       level: TournamentLevel.district,
       format: CompetitionFormat.league,
-      location: event.venue,
-      city: event.city.isEmpty ? 'Jaipur' : event.city,
-      state: 'Rajasthan',
-      country: 'India',
-      latitude: 26.9124,
-      longitude: 75.7873,
-      venueId: 'v1',
-      venueName: event.venue,
+      location: _venueController.text.trim(),
+      city: _cityController.text.trim(),
+      state: _stateController.text.trim(),
+      country: _countryController.text.trim(),
+      latitude: 0.0,
+      longitude: 0.0,
+      venueId: '',
+      venueName: _venueController.text.trim(),
       startDate: _startDate.toIso8601String(),
       endDate: _endDate.toIso8601String(),
       registrationStart: _registrationStart.toIso8601String(),
@@ -454,19 +458,35 @@ class _CreateEventStepperPageState
           ),
           const SizedBox(height: 14),
 
+          TextFormField(
+            controller: _venueController,
+            decoration: const InputDecoration(
+              labelText: 'Venue / Stadium Name *',
+              hintText: 'Enter venue or ground name',
+              prefixIcon: Icon(Icons.location_on_outlined),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) {
+                return 'Please enter venue';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+
           Row(
             children: [
               Expanded(
                 child: TextFormField(
-                  controller: _venueController,
+                  controller: _cityController,
                   decoration: const InputDecoration(
-                    labelText: 'Venue *',
-                    hintText: 'Stadium / Ground Name',
-                    prefixIcon: Icon(Icons.location_on_outlined),
+                    labelText: 'City / District *',
+                    hintText: 'e.g. Mumbai, Delhi, Jaipur',
+                    prefixIcon: Icon(Icons.location_city_outlined),
                   ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
-                      return 'Please enter venue';
+                      return 'Please enter city / district';
                     }
                     return null;
                   },
@@ -475,15 +495,15 @@ class _CreateEventStepperPageState
               const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
-                  controller: _cityController,
+                  controller: _stateController,
                   decoration: const InputDecoration(
-                    labelText: 'City *',
-                    hintText: 'e.g. Jaipur',
-                    prefixIcon: Icon(Icons.location_city_outlined),
+                    labelText: 'State *',
+                    hintText: 'e.g. Maharashtra, Rajasthan',
+                    prefixIcon: Icon(Icons.map_outlined),
                   ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
-                      return 'Please enter city';
+                      return 'Please enter state';
                     }
                     return null;
                   },
