@@ -37,21 +37,21 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       description:
           'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
       icon: Icons.flag_rounded,
-      imagePath: 'assets/images/onboarding_1.jpg',
+      imagePath: 'assets/images/onboarding_1.png',
     ),
     OnboardingStepData(
       title: 'Find Academies, Coaches & Grounds',
       description:
           'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
       icon: Icons.stadium_rounded,
-      imagePath: 'assets/images/onboarding_2.jpg',
+      imagePath: 'assets/images/onboarding_2.png',
     ),
     OnboardingStepData(
       title: 'Play, Compete & Improve',
       description:
           'Track your player sports profile, participate in local tournaments and level up your game with AI.',
       icon: Icons.emoji_events_rounded,
-      imagePath: 'assets/images/onboarding_3.jpg',
+      imagePath: 'assets/images/onboarding_3.png',
     ),
   ];
 
