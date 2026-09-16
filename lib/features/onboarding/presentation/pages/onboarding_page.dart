@@ -9,13 +9,13 @@ class OnboardingStepData {
   final String title;
   final String description;
   final IconData icon;
-  final String photoPath;
+  final List<Color> gradientColors;
 
   const OnboardingStepData({
     required this.title,
     required this.description,
     required this.icon,
-    required this.photoPath,
+    required this.gradientColors,
   });
 }
 
@@ -36,21 +36,30 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       description:
           'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
       icon: Icons.flag_rounded,
-      photoPath: 'assets/images/onboarding_photo_1.png',
+      gradientColors: [
+        Color(0xFF1B4D3E),
+        Color(0xFF0F3959),
+      ],
     ),
     OnboardingStepData(
       title: 'Find Academies, Coaches & Grounds',
       description:
           'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
       icon: Icons.stadium_rounded,
-      photoPath: 'assets/images/onboarding_photo_2.png',
+      gradientColors: [
+        Color(0xFF1E4968),
+        Color(0xFF0C2D48),
+      ],
     ),
     OnboardingStepData(
       title: 'Play, Compete & Improve',
       description:
           'Track your player sports profile, participate in local tournaments and level up your game with AI.',
       icon: Icons.emoji_events_rounded,
-      photoPath: 'assets/images/onboarding_photo_3.png',
+      gradientColors: [
+        Color(0xFF6B4226),
+        Color(0xFF0F3959),
+      ],
     ),
   ];
 
@@ -161,67 +170,48 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        // Sports Photography Image / Rich Hero Card (Fills middle screen area)
+                        // Rich Sports Vector Hero Card (Fills middle screen area)
                         Expanded(
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(20),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                // Rich Sports Gradient Card
-                                Container(
-                                  decoration: const BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Color(0xFFDDE8F0),
-                                        Color(0xFF1E4968),
-                                        Color(0xFF0F3959),
-                                      ],
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: step.gradientColors,
+                                ),
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Positioned(
+                                    right: -30,
+                                    bottom: -30,
+                                    child: Icon(
+                                      step.icon,
+                                      size: 220,
+                                      color: Colors.white.withOpacity(0.08),
                                     ),
                                   ),
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Positioned(
-                                        right: -30,
-                                        bottom: -30,
-                                        child: Icon(
-                                          step.icon,
-                                          size: 220,
-                                          color: Colors.white.withOpacity(0.08),
-                                        ),
+                                  Container(
+                                    padding: const EdgeInsets.all(28),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.15),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white.withOpacity(0.3),
+                                        width: 2,
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.all(24),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withOpacity(0.15),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: Colors.white.withOpacity(0.3),
-                                            width: 2,
-                                          ),
-                                        ),
-                                        child: Icon(
-                                          step.icon,
-                                          size: 64,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
+                                    child: Icon(
+                                      step.icon,
+                                      size: 68,
+                                      color: Colors.white,
+                                    ),
                                   ),
-                                ),
-                                // Image Asset (Overlays seamlessly if loaded by dev server)
-                                Image.asset(
-                                  step.photoPath,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return const SizedBox.shrink();
-                                  },
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
