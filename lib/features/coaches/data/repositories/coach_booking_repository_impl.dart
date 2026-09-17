@@ -4,11 +4,17 @@ import '../../domain/entities/coach_enums.dart';
 import '../../domain/entities/coach_slot_reservation.dart';
 import '../../domain/repositories/coach_booking_repository.dart';
 import '../datasources/coach_local_data_source.dart';
+import '../datasources/coach_remote_data_source.dart';
 
 class CoachBookingRepositoryImpl implements CoachBookingRepository {
-  final CoachLocalDataSource _dataSource;
+  final CoachRemoteDataSource? _remoteDataSource;
+  final CoachLocalDataSource? _localDataSource;
 
-  CoachBookingRepositoryImpl(this._dataSource);
+  CoachBookingRepositoryImpl([dynamic dataSource, CoachLocalDataSource? localDataSource])
+      : _remoteDataSource = dataSource is CoachRemoteDataSource ? dataSource : null,
+        _localDataSource = dataSource is CoachLocalDataSource
+            ? dataSource
+            : (localDataSource ?? CoachLocalDataSource());
 
   @override
   Future<List<TimeSlot>> getCoachAvailability({
@@ -16,7 +22,13 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
     required String date,
     required CoachingType coachingType,
   }) async {
-    return _dataSource.getCoachAvailability(coachId, date, coachingType);
+    if (_remoteDataSource != null) {
+      try {
+        final slots = await _remoteDataSource!.getAvailability(coachId: coachId, date: date);
+        if (slots.isNotEmpty) return slots;
+      } catch (_) {}
+    }
+    return _localDataSource!.getCoachAvailability(coachId, date, coachingType);
   }
 
   @override
@@ -27,7 +39,18 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
     required String startTime,
     required String endTime,
   }) async {
-    return _dataSource.reserveCoachSlot(
+    if (_remoteDataSource != null) {
+      try {
+        return await _remoteDataSource!.reserveSlot(
+          userId: userId,
+          coachId: coachId,
+          date: date,
+          startTime: startTime,
+          endTime: endTime,
+        );
+      } catch (_) {}
+    }
+    return _localDataSource!.reserveCoachSlot(
       coachId: coachId,
       userId: userId,
       date: date,
@@ -57,6 +80,29 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
     String currency = 'INR',
     String? locationNotes,
   }) async {
+    if (_remoteDataSource != null) {
+      try {
+        return await _remoteDataSource!.createBooking(
+          reservationId: reservationId,
+          userId: userId,
+          coachId: coachId,
+          coachName: coachName,
+          planId: pricingPlanId,
+          planName: 'Standard Plan',
+          date: date,
+          startTime: startTime,
+          endTime: endTime,
+          paymentId: paymentId,
+          amountInPaise: amountInPaise,
+          platformFeeInPaise: platformFeeInPaise,
+          taxInPaise: taxInPaise,
+          totalAmountInPaise: totalAmountInPaise,
+          coachingType: coachingType,
+          locationAddress: locationNotes ?? 'Sports Complex',
+        );
+      } catch (_) {}
+    }
+
     final bookingNumber =
         'COACH-${(100000 + (DateTime.now().millisecondsSinceEpoch % 900000))}';
     final qrCodeData =
@@ -87,17 +133,22 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
       createdAt: DateTime.now(),
     );
 
-    return _dataSource.createCoachBooking(booking);
+    return _localDataSource!.createCoachBooking(booking);
   }
 
   @override
   Future<List<CoachBooking>> getMyCoachBookings({String? userId}) async {
-    return _dataSource.getMyCoachBookings(userId ?? 'current_user');
+    if (_remoteDataSource != null && userId != null && userId.isNotEmpty) {
+      try {
+        return await _remoteDataSource!.getMyBookings(userId);
+      } catch (_) {}
+    }
+    return _localDataSource!.getMyCoachBookings(userId ?? 'current_user');
   }
 
   @override
   Future<CoachBooking?> getCoachBookingById(String bookingId) async {
-    return _dataSource.getCoachBookingById(bookingId);
+    return _localDataSource!.getCoachBookingById(bookingId);
   }
 
   @override
@@ -105,6 +156,13 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
     required String bookingId,
     required String reason,
   }) async {
-    return _dataSource.cancelCoachBooking(bookingId);
+    if (_remoteDataSource != null) {
+      try {
+        await _remoteDataSource!.cancelBooking(bookingId: bookingId, reason: reason);
+        return true;
+      } catch (_) {}
+    }
+    return _localDataSource!.cancelCoachBooking(bookingId);
   }
 }
+

@@ -34,8 +34,9 @@ final coachRepositoryProvider = Provider<CoachRepository>((ref) {
 });
 
 final coachBookingRepositoryProvider = Provider<CoachBookingRepository>((ref) {
-  final ds = ref.watch(coachLocalDataSourceProvider);
-  return CoachBookingRepositoryImpl(ds);
+  final remoteDs = ref.watch(coachRemoteDataSourceProvider);
+  final localDs = ref.watch(coachLocalDataSourceProvider);
+  return CoachBookingRepositoryImpl(remoteDs, localDs);
 });
 
 // Search, Filter & Sort Providers
