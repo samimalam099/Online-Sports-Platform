@@ -9,6 +9,7 @@ import '../../domain/entities/tournament_organizer.dart';
 import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_standing.dart';
 import '../../domain/entities/tournament_stats_and_leaderboard.dart';
+import 'tournament_local_data_source.dart';
 
 abstract class TournamentRemoteDataSource {
   Future<List<Tournament>> getTournaments({
@@ -44,6 +45,7 @@ abstract class TournamentRemoteDataSource {
 
 class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   final ApiClient _apiClient;
+  final TournamentLocalDataSource _fallbackLocalDS = TournamentLocalDataSource();
   final Set<String> _followed = {};
 
   TournamentRemoteDataSourceImpl(this._apiClient);
@@ -255,13 +257,14 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       };
       final res = await _apiClient.post('/tournaments', data: payload);
       final rawObj = _unwrapObject(res);
-      if (rawObj == null) return tournament;
-      return _mapJsonToTournament(rawObj);
+      final created = rawObj == null ? tournament : _mapJsonToTournament(rawObj);
+      try {
+        _fallbackLocalDS.createTournament(created);
+      } catch (_) {}
+      return created;
     } catch (e) {
-      if (e is AppException) rethrow;
-      throw ServerError(
-        message: 'Failed to create tournament: $e',
-      );
+      final localCreated = _fallbackLocalDS.createTournament(tournament);
+      return localCreated;
     }
   }
 

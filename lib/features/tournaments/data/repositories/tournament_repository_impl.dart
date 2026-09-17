@@ -33,8 +33,8 @@ class TournamentRepositoryImpl implements TournamentRepository {
 
   TournamentRepositoryImpl.remote(TournamentRemoteDataSource remoteDataSource)
       : _remoteDataSource = remoteDataSource,
-        _localDataSource = null,
-        _matchDataSource = null;
+        _localDataSource = TournamentLocalDataSource(),
+        _matchDataSource = MatchLocalDataSource();
 
   @override
   Future<List<Tournament>> getTournaments({
@@ -47,12 +47,31 @@ class TournamentRepositoryImpl implements TournamentRepository {
   }) async {
     List<Tournament> list;
     if (_remoteDataSource != null) {
-      list = await _remoteDataSource!.getTournaments(
-        sportId: filter?.sportId,
-        city: filter?.city,
-        status: filter?.status?.toBackendString(),
-        search: filter?.searchQuery,
-      );
+      List<Tournament> remoteList = [];
+      try {
+        remoteList = await _remoteDataSource!.getTournaments(
+          sportId: filter?.sportId,
+          city: filter?.city,
+          status: filter?.status?.toBackendString(),
+          search: filter?.searchQuery,
+        );
+      } catch (_) {}
+
+      final localList = _localDataSource?.getTournaments(
+            level: level, participantType: participantType) ??
+          [];
+
+      final Map<String, Tournament> map = {};
+      for (var t in remoteList) {
+        map[t.id] = t;
+      }
+      for (var t in localList) {
+        if (!map.containsKey(t.id)) {
+          map[t.id] = t;
+        }
+      }
+
+      list = map.values.toList();
       if (level != null) {
         list = list.where((t) => t.level == level).toList();
       }
@@ -133,10 +152,14 @@ class TournamentRepositoryImpl implements TournamentRepository {
 
   @override
   Future<Tournament> createTournament(Tournament tournament) async {
+    Tournament created = tournament;
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.createTournament(tournament);
+      created = await _remoteDataSource!.createTournament(tournament);
     }
-    return _localDataSource!.createTournament(tournament);
+    if (_localDataSource != null) {
+      _localDataSource!.createTournament(created);
+    }
+    return created;
   }
 
   @override

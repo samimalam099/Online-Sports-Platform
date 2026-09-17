@@ -65,8 +65,9 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
           );
           final accessToken = res['accessToken'] as String? ?? '';
           final refreshToken = res['refreshToken'] as String? ?? '';
-          if (res['user'] != null && res['user'].id != null) {
-            userId = res['user'].id;
+          final userObj = res['user'];
+          if (userObj != null) {
+            userId = userObj.id;
           }
           if (accessToken.isNotEmpty) {
             token = accessToken;
@@ -78,7 +79,7 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
             }
           }
         } catch (e) {
-          // If remote fails, fallback gracefully
+          return Result.failure(UIErrorFailure(message: e.toString().replaceAll('Exception: ', '')));
         }
       }
 
@@ -131,8 +132,9 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
           );
           final accessToken = res['accessToken'] as String? ?? '';
           final refreshToken = res['refreshToken'] as String? ?? '';
-          if (res['user'] != null && res['user'].id != null) {
-            remoteUserId = res['user'].id;
+          final userObj = res['user'];
+          if (userObj != null) {
+            remoteUserId = userObj.id;
           }
           if (accessToken.isNotEmpty) {
             remoteToken = accessToken;
@@ -143,7 +145,9 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
               }
             }
           }
-        } catch (_) {}
+        } catch (e) {
+          return Result.failure(UIErrorFailure(message: e.toString().replaceAll('Exception: ', '')));
+        }
       }
 
       final allOrganizers = await _localDataSource.getAllOrganizers();

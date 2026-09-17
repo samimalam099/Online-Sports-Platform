@@ -93,15 +93,23 @@ export class UsersService {
             experience: dto.experience ?? user.playerProfile.experience,
           },
         });
-      } else if (user.role === Role.ORGANIZER && user.organizerProfile) {
-        await tx.organizerProfile.update({
+      } else if (user.role === Role.ORGANIZER) {
+        await tx.organizerProfile.upsert({
           where: { userId },
-          data: {
-            organizationName: dto.organizationName ?? user.organizerProfile.organizationName,
-            description: dto.bio ?? user.organizerProfile.description,
-            city: dto.city ?? user.organizerProfile.city,
-            state: dto.state ?? user.organizerProfile.state,
-            country: dto.country ?? user.organizerProfile.country,
+          create: {
+            userId,
+            organizationName: dto.organizationName ?? user.name ?? 'Organization',
+            description: dto.bio ?? null,
+            city: dto.city ?? null,
+            state: dto.state ?? null,
+            country: dto.country ?? 'India',
+          },
+          update: {
+            organizationName: dto.organizationName ?? (user.organizerProfile?.organizationName || user.name),
+            description: dto.bio ?? user.organizerProfile?.description,
+            city: dto.city ?? user.organizerProfile?.city,
+            state: dto.state ?? user.organizerProfile?.state,
+            country: dto.country ?? user.organizerProfile?.country,
           },
         });
       } else if (user.role === Role.COACH && user.coachProfile) {

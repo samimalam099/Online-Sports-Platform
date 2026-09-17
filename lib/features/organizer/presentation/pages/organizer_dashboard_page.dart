@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
 import '../widgets/activity_list.dart';
@@ -36,11 +38,54 @@ class _OrganizerDashboardPageState
     extends ConsumerState<OrganizerDashboardPage> {
   late String _currentTab;
   String _searchQuery = '';
+  DateTime? _lastBackPressTime;
+
+  // Settings Form Controllers & State
+  final _orgNameCtrl = TextEditingController();
+  final _orgBioCtrl = TextEditingController();
+  final _orgCityCtrl = TextEditingController();
+  final _orgStateCtrl = TextEditingController();
+  final _orgMobileCtrl = TextEditingController();
+  bool _isSavingSettings = false;
+  bool _isSettingsInitialized = false;
+
+  // Interactive Tab Data
+  final List<Map<String, dynamic>> _teamsList = [
+    {'id': 't1', 'name': 'Jaipur Strikers XI', 'details': 'Cricket • Captain: Suresh Kumar', 'isApproved': true},
+    {'id': 't2', 'name': 'Pink City Warriors', 'details': 'Football • Captain: Amit Verma', 'isApproved': false},
+    {'id': 't3', 'name': 'Royal Royals Club', 'details': 'Cricket • Captain: Vikram Singh', 'isApproved': true},
+    {'id': 't4', 'name': 'Desert Panthers FC', 'details': 'Football • Captain: Rahul Sharma', 'isApproved': false},
+  ];
+
+  final List<Map<String, dynamic>> _playersList = [
+    {'name': 'Suresh Kumar', 'role': 'All-Rounder', 'team': 'Jaipur Strikers XI', 'sport': 'Cricket', 'phone': '+91 98290 12345'},
+    {'name': 'Amit Verma', 'role': 'Forward Striker', 'team': 'Pink City Warriors', 'sport': 'Football', 'phone': '+91 98290 67890'},
+    {'name': 'Vikram Singh', 'role': 'Fast Bowler', 'team': 'Royal Royals Club', 'sport': 'Cricket', 'phone': '+91 94140 11223'},
+    {'name': 'Rahul Sharma', 'role': 'Midfielder', 'team': 'Desert Panthers FC', 'sport': 'Football', 'phone': '+91 98280 55443'},
+    {'name': 'Pooja Choudhary', 'role': 'Point Guard', 'team': 'Pink City Hoops', 'sport': 'Basketball', 'phone': '+91 94130 99887'},
+  ];
+
+  final List<Map<String, dynamic>> _rulesConfig = [
+    {'title': 'Rolling Substitutions', 'desc': 'Allow players to enter and exit unlimited times during match stoppages.', 'enabled': true},
+    {'title': 'DLS / Rain Rule', 'desc': 'Apply Duckworth-Lewis-Stern method for rain-affected cricket matches.', 'enabled': true},
+    {'title': 'Red Card Match Suspension', 'desc': 'Automatic 1 match suspension for players receiving red card.', 'enabled': true},
+    {'title': 'Overtime Extra Period', 'desc': 'Play 5-minute extra period in case of tied knockout matches.', 'enabled': true},
+  ];
 
   @override
   void initState() {
     super.initState();
     _currentTab = widget.activeTab;
+  }
+
+  @override
+  void dispose() {
+    _orgNameCtrl.dispose();
+    _orgBioCtrl.dispose();
+    _orgCityCtrl.dispose();
+    _orgStateCtrl.dispose();
+    _orgMobileCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -155,88 +200,128 @@ class _OrganizerDashboardPageState
     final isDesktop = MediaQuery.of(context).size.width >= 960;
     final dashboardAsync = ref.watch(organizerDashboardDataProvider);
 
-    return Scaffold(
-      drawer: isDesktop
-          ? null
-          : Drawer(
-              child: OrganizerSidebar(
-                activeTab: _currentTab,
-                onSelectTab: (key) {
-                  Navigator.pop(context);
-                  _onSelectTab(key);
-                },
-                onLogout: () {
-                  Navigator.pop(context);
-                  _handleLogout();
-                },
-              ),
-            ),
-      body: Row(
-        children: [
-          // Desktop Left Sidebar
-          if (isDesktop)
-            OrganizerSidebar(
-              activeTab: _currentTab,
-              onSelectTab: _onSelectTab,
-              onLogout: _handleLogout,
-            ),
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
 
-          // Main View Layout
-          Expanded(
-            child: Column(
-              children: [
-                // Top Header Bar
-                OrganizerHeader(
-                  title: _getPageTitle(),
-                  organizer: organizer,
-                  notifications: dashboardAsync.asData?.value.notifications ?? [],
-                  onSearchChanged: (val) {
-                    setState(() {
-                      _searchQuery = val;
-                    });
+        // If on a sub-tab, system back returns to main dashboard tab
+        if (_currentTab != 'dashboard') {
+          setState(() {
+            _currentTab = 'dashboard';
+          });
+          context.go(AppRoutes.organizerDashboard);
+          return;
+        }
+
+        // On main dashboard tab, prompt double-tap to exit app cleanly without leaking to Player App
+        final now = DateTime.now();
+        if (_lastBackPressTime == null ||
+            now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
+          _lastBackPressTime = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Press back again to exit Playxera Organizer Hub'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+          return;
+        }
+
+        SystemNavigator.pop();
+      },
+      child: Scaffold(
+        drawer: isDesktop
+            ? null
+            : Drawer(
+                child: OrganizerSidebar(
+                  activeTab: _currentTab,
+                  onSelectTab: (key) {
+                    Navigator.pop(context);
+                    _onSelectTab(key);
                   },
-                  onSelectMenuOption: (opt) {
-                    if (opt == 'logout') {
-                      _handleLogout();
-                    } else if (opt == 'profile' || opt == 'settings') {
-                      _onSelectTab('settings');
-                    }
+                  onLogout: () {
+                    Navigator.pop(context);
+                    _handleLogout();
                   },
-                  onClearNotifications: () {},
                 ),
-                const Divider(height: 1),
+              ),
+        body: Row(
+          children: [
+            // Desktop Left Sidebar
+            if (isDesktop)
+              OrganizerSidebar(
+                activeTab: _currentTab,
+                onSelectTab: _onSelectTab,
+                onLogout: _handleLogout,
+              ),
 
-                // Main Content View Body
-                Expanded(
-                  child: dashboardAsync.when(
-                    loading: () => const DashboardSkeletonLoader(),
-                    error: (err, stack) => Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.error_outline_rounded,
-                                size: 48, color: Colors.red),
-                            const SizedBox(height: 12),
-                            Text('Failed to load dashboard data: $err'),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              onPressed: () => ref.refresh(
-                                  organizerDashboardDataProvider),
-                              child: const Text('Retry'),
-                            ),
-                          ],
+            // Main View Layout
+            Expanded(
+              child: Column(
+                children: [
+                  // Top Header Bar
+                  OrganizerHeader(
+                    title: _getPageTitle(),
+                    organizer: organizer,
+                    notifications: dashboardAsync.asData?.value.notifications ?? [],
+                    isSubTab: _currentTab != 'dashboard',
+                    onBackPressed: () {
+                      if (_currentTab != 'dashboard') {
+                        setState(() {
+                          _currentTab = 'dashboard';
+                        });
+                        context.go(AppRoutes.organizerDashboard);
+                      }
+                    },
+                    onSearchChanged: (val) {
+                      setState(() {
+                        _searchQuery = val;
+                      });
+                    },
+                    onSelectMenuOption: (opt) {
+                      if (opt == 'logout') {
+                        _handleLogout();
+                      } else if (opt == 'profile' || opt == 'settings') {
+                        _onSelectTab('settings');
+                      }
+                    },
+                    onClearNotifications: () {},
+                  ),
+                  const Divider(height: 1),
+
+                  // Main Content View Body
+                  Expanded(
+                    child: dashboardAsync.when(
+                      loading: () => const DashboardSkeletonLoader(),
+                      error: (err, stack) => Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.error_outline_rounded,
+                                  size: 48, color: Colors.red),
+                              const SizedBox(height: 12),
+                              Text('Failed to load dashboard data: $err'),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: () => ref.refresh(
+                                    organizerDashboardDataProvider),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
+                      data: (data) => _buildTabContent(context, data, isDark),
                     ),
-                    data: (data) => _buildTabContent(context, data, isDark),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -584,6 +669,14 @@ class _OrganizerDashboardPageState
   }
 
   Widget _buildEventsView(BuildContext context, dynamic data, bool isDark) {
+    final eventsList = (data.upcomingEvents as List? ?? []).where((e) {
+      if (_searchQuery.isEmpty) return true;
+      final q = _searchQuery.toLowerCase();
+      return e.title.toString().toLowerCase().contains(q) ||
+          e.sport.toString().toLowerCase().contains(q) ||
+          e.venue.toString().toLowerCase().contains(q);
+    }).toList();
+
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -605,17 +698,36 @@ class _OrganizerDashboardPageState
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView.builder(
-              itemCount: data.upcomingEvents.length,
-              itemBuilder: (ctx, index) {
-                final evt = data.upcomingEvents[index];
-                return EventCard(
-                  event: evt,
-                  onView: () => EventDetailsModal.show(context, evt),
-                  onManage: () => EventDetailsModal.show(context, evt),
-                );
-              },
-            ),
+            child: eventsList.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.emoji_events_outlined, size: 64, color: Colors.grey),
+                        const SizedBox(height: 12),
+                        const Text('No events found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        const Text('Create your first tournament event to receive team registrations.'),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => context.push(AppRoutes.organizerEventsCreate),
+                          icon: const Icon(Icons.add_circle_outline_rounded),
+                          label: const Text('Create New Event'),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: eventsList.length,
+                    itemBuilder: (ctx, index) {
+                      final evt = eventsList[index];
+                      return EventCard(
+                        event: evt,
+                        onView: () => EventDetailsModal.show(context, evt),
+                        onManage: () => EventDetailsModal.show(context, evt),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -628,16 +740,58 @@ class _OrganizerDashboardPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Registered Teams & Approvals', style: AppTypography.h2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text('Registered Teams & Approvals', style: AppTypography.h2),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => _showAddTeamDialog(context),
+                icon: const Icon(Icons.group_add_rounded),
+                label: const Text('Add Team'),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView(
-              children: [
-                _buildTeamTile('Jaipur Strikers XI', 'Cricket • Captain: Suresh Kumar', true),
-                _buildTeamTile('Pink City Warriors', 'Football • Captain: Amit Verma', false),
-                _buildTeamTile('Royal Royals Club', 'Cricket • Captain: Vikram Singh', true),
-                _buildTeamTile('Desert Panthers FC', 'Football • Captain: Rahul Sharma', false),
-              ],
+            child: ListView.builder(
+              itemCount: _teamsList.length,
+              itemBuilder: (ctx, index) {
+                final t = _teamsList[index];
+                final isApproved = t['isApproved'] as bool? ?? false;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Colors.purple,
+                      child: Icon(Icons.groups_rounded, color: Colors.white, size: 20),
+                    ),
+                    title: Text(t['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(t['details'] as String),
+                    trailing: isApproved
+                        ? const Chip(
+                            label: Text('Approved', style: TextStyle(color: Colors.white, fontSize: 11)),
+                            backgroundColor: AppColors.primaryGreen,
+                          )
+                        : ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange),
+                            onPressed: () {
+                              setState(() {
+                                _teamsList[index]['isApproved'] = true;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Team "${t['name']}" approved successfully!'),
+                                  backgroundColor: AppColors.primaryGreen,
+                                ),
+                              );
+                            },
+                            child: const Text('Approve Team', style: TextStyle(color: Colors.white)),
+                          ),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -645,23 +799,43 @@ class _OrganizerDashboardPageState
     );
   }
 
-  Widget _buildTeamTile(String name, String details, bool isApproved) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: const Icon(Icons.groups_rounded, color: Colors.purple),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(details),
-        trailing: isApproved
-            ? const Chip(
-                label: Text('Approved', style: TextStyle(color: Colors.white, fontSize: 11)),
-                backgroundColor: AppColors.primaryGreen,
-              )
-            : ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange),
-                onPressed: () {},
-                child: const Text('Approve Team', style: TextStyle(color: Colors.white)),
-              ),
+  void _showAddTeamDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final captainCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Register New Team'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Team Name *')),
+            const SizedBox(height: 10),
+            TextField(controller: captainCtrl, decoration: const InputDecoration(labelText: 'Captain Name *')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (nameCtrl.text.trim().isNotEmpty) {
+                setState(() {
+                  _teamsList.insert(0, {
+                    'id': 't_${DateTime.now().millisecondsSinceEpoch}',
+                    'name': nameCtrl.text.trim(),
+                    'details': 'Cricket • Captain: ${captainCtrl.text.trim()}',
+                    'isApproved': true,
+                  });
+                });
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Team registered & approved!'), backgroundColor: AppColors.primaryGreen),
+                );
+              }
+            },
+            child: const Text('Register Team'),
+          ),
+        ],
       ),
     );
   }
@@ -672,9 +846,51 @@ class _OrganizerDashboardPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Registered Players Roster', style: AppTypography.h2),
-          const SizedBox(height: 12),
-          Text('${data.registeredPlayersCount} total verified players across all divisions.'),
+          Text('Registered Players Directory', style: AppTypography.h2),
+          const SizedBox(height: 6),
+          Text('${data.registeredPlayersCount} verified players registered across all events.'),
+          const SizedBox(height: 16),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _playersList.length,
+              itemBuilder: (ctx, index) {
+                final p = _playersList[index];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: AppColors.primary.withAlpha(30),
+                      child: Text(
+                        (p['name'] as String)[0],
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                      ),
+                    ),
+                    title: Text(p['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('${p['role']} • ${p['team']} (${p['sport']})'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Chip(
+                          avatar: Icon(Icons.verified_user_rounded, size: 14, color: Colors.white),
+                          label: Text('Verified', style: TextStyle(color: Colors.white, fontSize: 10)),
+                          backgroundColor: AppColors.primaryGreen,
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.phone_outlined, size: 18),
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Contact: ${p['phone']}')),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -689,11 +905,14 @@ class _OrganizerDashboardPageState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Matches & Fixtures', style: AppTypography.h2),
+              Expanded(
+                child: Text('Matches & Fixtures', style: AppTypography.h2),
+              ),
               ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen),
                 onPressed: () => context.push(AppRoutes.liveScoring),
-                icon: const Icon(Icons.score_rounded),
-                label: const Text('Live Scorekeeper'),
+                icon: const Icon(Icons.score_rounded, color: Colors.white),
+                label: const Text('Live Scorekeeper', style: TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -721,27 +940,237 @@ class _OrganizerDashboardPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Tournament Rules & Regulations', style: AppTypography.h2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text('Tournament Rules & Regulations', style: AppTypography.h2),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => _showAddRuleDialog(context),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add Rule'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text('Configure official playing conditions and rules for all active tournaments.'),
           const SizedBox(height: 16),
-          const Text(
-              'Configure official playing conditions, code of conduct, tie-breaker rules, and equipment specs for all events.'),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _rulesConfig.length,
+              itemBuilder: (ctx, index) {
+                final r = _rulesConfig[index];
+                final enabled = r['enabled'] as bool? ?? true;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: SwitchListTile(
+                    title: Text(r['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(r['desc'] as String),
+                    value: enabled,
+                    onChanged: (val) {
+                      setState(() {
+                        _rulesConfig[index]['enabled'] = val;
+                      });
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddRuleDialog(BuildContext context) {
+    final titleCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add Custom Regulation Rule'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Rule Title *')),
+            const SizedBox(height: 10),
+            TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description *')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (titleCtrl.text.trim().isNotEmpty) {
+                setState(() {
+                  _rulesConfig.add({
+                    'title': titleCtrl.text.trim(),
+                    'desc': descCtrl.text.trim(),
+                    'enabled': true,
+                  });
+                });
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Rule added to tournament regulations!'), backgroundColor: AppColors.primaryGreen),
+                );
+              }
+            },
+            child: const Text('Add Rule'),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildSettingsView(BuildContext context, bool isDark) {
-    return Padding(
+    final authState = ref.watch(organizerAuthStateProvider);
+    final org = authState.organizer;
+
+    if (!_isSettingsInitialized && org != null) {
+      _orgNameCtrl.text = org.organizationName.isNotEmpty ? org.organizationName : org.fullName;
+      _orgBioCtrl.text = org.description ?? '';
+      _orgCityCtrl.text = org.city;
+      _orgStateCtrl.text = org.state ?? '';
+      _orgMobileCtrl.text = org.mobileNumber;
+      _isSettingsInitialized = true;
+    }
+
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Organization Settings', style: AppTypography.h2),
-          const SizedBox(height: 16),
-          const Text(
-              'Update organization details, banking payout accounts, and admin staff permissions.'),
+          Text('Organization Settings & Profile', style: AppTypography.h2),
+          const SizedBox(height: 6),
+          const Text('Update your organization profile. Details save to the database and reflect in the Admin Panel.'),
+          const SizedBox(height: 20),
+
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Organization Profile Details', style: AppTypography.h3),
+                  const SizedBox(height: 16),
+
+                  TextFormField(
+                    controller: _orgNameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Organization / Business Name *',
+                      prefixIcon: Icon(Icons.business_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  TextFormField(
+                    controller: _orgBioCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Organization Description / Bio',
+                      hintText: 'Provide details about your sports organization...',
+                      prefixIcon: Icon(Icons.description_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _orgCityCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'City / District',
+                            prefixIcon: Icon(Icons.location_city_rounded),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _orgStateCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'State',
+                            prefixIcon: Icon(Icons.map_rounded),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  TextFormField(
+                    controller: _orgMobileCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Contact Phone Number',
+                      prefixIcon: Icon(Icons.phone_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: _isSavingSettings ? null : _saveSettings,
+                      icon: _isSavingSettings
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.save_rounded),
+                      label: Text(
+                        _isSavingSettings ? 'Saving to Database...' : 'Save Organization Details',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _saveSettings() async {
+    setState(() => _isSavingSettings = true);
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      final payload = {
+        'name': _orgNameCtrl.text.trim(),
+        'bio': _orgBioCtrl.text.trim(),
+        'city': _orgCityCtrl.text.trim(),
+        'state': _orgStateCtrl.text.trim(),
+        'mobile': _orgMobileCtrl.text.trim().isNotEmpty ? _orgMobileCtrl.text.trim() : null,
+      };
+      await apiClient.patch('/users/me', data: payload);
+      await ref.read(organizerAuthStateProvider.notifier).checkCurrentOrganizerSession();
+      ref.invalidate(organizerDashboardDataProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Organization details saved & synced with database!'),
+          backgroundColor: AppColors.primaryGreen,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save settings: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingSettings = false);
+    }
   }
 }

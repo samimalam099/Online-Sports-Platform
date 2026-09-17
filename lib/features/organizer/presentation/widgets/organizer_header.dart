@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../domain/entities/organizer_profile.dart';
@@ -14,6 +12,8 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<String> onSelectMenuOption;
   final VoidCallback onClearNotifications;
+  final bool isSubTab;
+  final VoidCallback? onBackPressed;
 
   const OrganizerHeader({
     super.key,
@@ -23,6 +23,8 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.onSearchChanged,
     required this.onSelectMenuOption,
     required this.onClearNotifications,
+    this.isSubTab = false,
+    this.onBackPressed,
   });
 
   @override
@@ -32,20 +34,23 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isMobile = MediaQuery.of(context).size.width < 768;
+    final hasDrawer = Scaffold.maybeOf(context)?.hasDrawer ?? false;
 
     return AppBar(
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_rounded),
-        tooltip: 'Back to Home',
-        onPressed: () {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          } else {
-            context.go(AppRoutes.home);
-          }
-        },
-      ),
-      titleSpacing: 0,
+      leading: isSubTab && onBackPressed != null
+          ? IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: 'Back to Organizer Dashboard',
+              onPressed: onBackPressed,
+            )
+          : (hasDrawer
+              ? IconButton(
+                  icon: const Icon(Icons.menu_rounded),
+                  tooltip: 'Open Menu',
+                  onPressed: () => Scaffold.of(context).openDrawer(),
+                )
+              : null),
+      titleSpacing: (isSubTab || hasDrawer) ? 0 : 16,
       title: Text(
         title,
         style: TextStyle(

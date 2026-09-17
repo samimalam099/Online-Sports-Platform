@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../domain/entities/user_role.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
 
@@ -40,6 +41,33 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
+  void _navigateToUserDashboard() {
+    final authState = ref.read(authNotifierProvider);
+    if (authState is Authenticated) {
+      switch (authState.activeRole) {
+        case UserRole.organizer:
+          context.go(AppRoutes.organizerDashboard);
+          break;
+        case UserRole.coach:
+          context.go(AppRoutes.coachDashboard);
+          break;
+        case UserRole.academyOwner:
+          context.go(AppRoutes.academyOwnerDashboard);
+          break;
+        case UserRole.groundOwner:
+          context.go(AppRoutes.groundOwnerDashboard);
+          break;
+        case UserRole.seller:
+          context.go(AppRoutes.sellerDashboard);
+          break;
+        default:
+          context.go(AppRoutes.home);
+      }
+    } else {
+      context.go(AppRoutes.home);
+    }
+  }
+
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -47,7 +75,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       final phone = _phoneController.text.trim();
       final success = await ref.read(authNotifierProvider.notifier).sendOtp(phone);
       if (success && mounted) {
-        context.go(AppRoutes.home);
+        _navigateToUserDashboard();
       }
     } else {
       final email = _emailController.text.trim();
@@ -85,7 +113,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             backgroundColor: AppColors.primaryGreen,
           ),
         );
-        context.go(AppRoutes.home);
+        _navigateToUserDashboard();
       } else if (mounted) {
         final authState = ref.read(authNotifierProvider);
         final errText = authState is AuthError ? authState.message : 'Invalid Email Address or Password. Access Denied.';

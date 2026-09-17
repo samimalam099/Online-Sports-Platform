@@ -7,6 +7,8 @@ class OrganizerProfile {
   final String mobileNumber;
   final String organizationName;
   final String city;
+  final String? state;
+  final String? description;
   final String? profilePhotoUrl;
   final bool isVerified;
   final UserRole role;
@@ -20,6 +22,8 @@ class OrganizerProfile {
     required this.mobileNumber,
     required this.organizationName,
     required this.city,
+    this.state,
+    this.description,
     this.profilePhotoUrl,
     this.isVerified = true,
     this.role = UserRole.organizer,
@@ -34,6 +38,8 @@ class OrganizerProfile {
     String? mobileNumber,
     String? organizationName,
     String? city,
+    String? state,
+    String? description,
     String? profilePhotoUrl,
     bool? isVerified,
     UserRole? role,
@@ -47,6 +53,8 @@ class OrganizerProfile {
       mobileNumber: mobileNumber ?? this.mobileNumber,
       organizationName: organizationName ?? this.organizationName,
       city: city ?? this.city,
+      state: state ?? this.state,
+      description: description ?? this.description,
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       isVerified: isVerified ?? this.isVerified,
       role: role ?? this.role,
@@ -63,6 +71,8 @@ class OrganizerProfile {
       'mobileNumber': mobileNumber,
       'organizationName': organizationName,
       'city': city,
+      'state': state,
+      'description': description,
       'profilePhotoUrl': profilePhotoUrl,
       'isVerified': isVerified,
       'role': role.value,
@@ -79,6 +89,8 @@ class OrganizerProfile {
       mobileNumber: json['mobileNumber'] as String? ?? '',
       organizationName: json['organizationName'] as String? ?? '',
       city: json['city'] as String? ?? '',
+      state: json['state'] as String?,
+      description: json['description'] as String?,
       profilePhotoUrl: json['profilePhotoUrl'] as String?,
       isVerified: json['isVerified'] as bool? ?? true,
       role: UserRoleX.fromString(json['role'] as String? ?? 'ORGANIZER'),
