@@ -358,7 +358,7 @@ class _OrganizerDashboardPageState
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: statCrossAxisCount,
-              childAspectRatio: 1.5,
+              childAspectRatio: 1.35,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               children: [
