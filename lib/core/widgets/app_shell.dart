@@ -149,16 +149,17 @@ class AppShell extends StatelessWidget {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 240),
                         curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             // Active Tab Icon inside a soft pill container when selected
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 220),
                               padding: EdgeInsets.symmetric(
-                                horizontal: isSelected ? 14 : 0,
-                                vertical: isSelected ? 3 : 0,
+                                horizontal: isSelected ? 12 : 0,
+                                vertical: isSelected ? 2 : 0,
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
@@ -171,7 +172,7 @@ class AppShell extends StatelessWidget {
                                 scale: isSelected ? 1.08 : 1.0,
                                 child: Icon(
                                   isSelected ? item.selectedIcon : item.icon,
-                                  size: 22,
+                                  size: 20,
                                   color: isSelected
                                       ? AppColors.primary
                                       : (isDark
@@ -180,22 +181,25 @@ class AppShell extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
 
                             // Simple & Clean Label
-                            Text(
-                              item.label,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : (isDark
-                                        ? AppColors.darkTextMuted
-                                        : const Color(0xFF64748B)),
-                                letterSpacing: 0.1,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                item.label,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : (isDark
+                                          ? AppColors.darkTextMuted
+                                          : const Color(0xFF64748B)),
+                                  letterSpacing: 0.1,
+                                ),
                               ),
                             ),
                           ],

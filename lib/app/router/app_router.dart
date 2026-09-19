@@ -178,14 +178,26 @@ import 'app_routes.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
+class RouterNotifier extends ChangeNotifier {
+  final Ref _ref;
+  RouterNotifier(this._ref) {
+    _ref.listen<AuthState>(
+      authNotifierProvider,
+      (_, __) => notifyListeners(),
+    );
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authNotifierProvider);
+  final routerNotifier = RouterNotifier(ref);
   final storageService = ref.watch(storageServiceProvider);
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
+    refreshListenable: routerNotifier,
     initialLocation: AppRoutes.splash,
     redirect: (context, state) {
+      final authState = ref.read(authNotifierProvider);
       final loc = state.matchedLocation;
       final onboardingDone =
           storageService.getBool(AppConstants.onboardingCompletedKey) ?? false;

@@ -111,20 +111,25 @@ class HomePage extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.sports_cricket_rounded,
-                            color: AppColors.primary, size: 20),
-                        const SizedBox(width: 6),
-                        Text('YOUR GAME',
-                            style: AppTypography.caption.copyWith(
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.1,
-                              color: isDark
-                                  ? AppColors.darkTextMuted
-                                  : AppColors.lightTextMuted,
-                            )),
-                      ],
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Icon(Icons.sports_cricket_rounded,
+                              color: AppColors.primary, size: 20),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text('YOUR GAME',
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.1,
+                                  color: isDark
+                                      ? AppColors.darkTextMuted
+                                      : AppColors.lightTextMuted,
+                                )),
+                          ),
+                        ],
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: () => AddEditSportsSheet.show(context),
@@ -323,13 +328,16 @@ class HomePage extends ConsumerWidget {
                                         Icon(Icons.auto_awesome_rounded,
                                             color: Colors.white, size: 12),
                                         SizedBox(width: 4),
-                                        Text(
-                                          'RECOMMENDED FOR YOU',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.bold,
-                                            letterSpacing: 0.8,
+                                        Flexible(
+                                          child: Text(
+                                            'RECOMMENDED FOR YOU',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                              letterSpacing: 0.8,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -349,7 +357,9 @@ class HomePage extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 14),
-                                  Row(
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
                                     children: [
                                       ElevatedButton.icon(
                                         style: ElevatedButton.styleFrom(
@@ -375,7 +385,6 @@ class HomePage extends ConsumerWidget {
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
                                       OutlinedButton(
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: Colors.white,
@@ -420,23 +429,29 @@ class HomePage extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withAlpha(20),
-                                  shape: BoxShape.circle,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withAlpha(20),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.flash_on_rounded,
+                                    color: AppColors.primary,
+                                    size: 18,
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.flash_on_rounded,
-                                  color: AppColors.primary,
-                                  size: 18,
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text('Quick Actions',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.h3),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text('Quick Actions', style: AppTypography.h3),
-                            ],
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -454,15 +469,18 @@ class HomePage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            'BOOK & TRAIN',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.1,
-                              color: isDark
-                                  ? AppColors.darkTextMuted
-                                  : AppColors.lightTextMuted,
+                          Flexible(
+                            child: Text(
+                              'BOOK & TRAIN',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                                color: isDark
+                                    ? AppColors.darkTextMuted
+                                    : AppColors.lightTextMuted,
+                              ),
                             ),
                           ),
                         ],
@@ -530,15 +548,18 @@ class HomePage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            'COMPETE & SHOP',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.1,
-                              color: isDark
-                                  ? AppColors.darkTextMuted
-                                  : AppColors.lightTextMuted,
+                          Flexible(
+                            child: Text(
+                              'COMPETE & SHOP',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                                color: isDark
+                                    ? AppColors.darkTextMuted
+                                    : AppColors.lightTextMuted,
+                              ),
                             ),
                           ),
                         ],
