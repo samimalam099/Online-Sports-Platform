@@ -1,19 +1,21 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/core_providers.dart';
-import 'onboarding_assets.dart';
 
 class OnboardingStepData {
-  final Uint8List imageBytes;
-  final String assetPath;
+  final String title;
+  final String description;
+  final IconData icon;
+  final String photoPath;
 
   const OnboardingStepData({
-    required this.imageBytes,
-    required this.assetPath,
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.photoPath,
   });
 }
 
@@ -28,18 +30,27 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  static final List<OnboardingStepData> _steps = [
+  static const List<OnboardingStepData> _steps = [
     OnboardingStepData(
-      imageBytes: OnboardingImageAssets.slide1Bytes,
-      assetPath: 'assets/images/onboarding_1.png',
+      title: 'Find Your Game',
+      description:
+          'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
+      icon: Icons.flag_rounded,
+      photoPath: 'assets/images/onboarding_photo_1.png',
     ),
     OnboardingStepData(
-      imageBytes: OnboardingImageAssets.slide2Bytes,
-      assetPath: 'assets/images/onboarding_2.png',
+      title: 'Find Academies, Coaches & Grounds',
+      description:
+          'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
+      icon: Icons.stadium_rounded,
+      photoPath: 'assets/images/onboarding_photo_2.png',
     ),
     OnboardingStepData(
-      imageBytes: OnboardingImageAssets.slide3Bytes,
-      assetPath: 'assets/images/onboarding_3.png',
+      title: 'Play, Compete & Improve',
+      description:
+          'Track your player sports profile, participate in local tournaments and level up your game with AI.',
+      icon: Icons.emoji_events_rounded,
+      photoPath: 'assets/images/onboarding_photo_3.png',
     ),
   ];
 
@@ -93,7 +104,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   : const SizedBox.shrink(),
             ),
 
-            // Onboarding Card Carousel displaying exact slide image cleanly
+            // Responsive Native Onboarding Card Carousel
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -104,59 +115,136 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 itemBuilder: (context, index) {
                   final step = _steps[index];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     child: Center(
                       child: AspectRatio(
                         aspectRatio: 9 / 17,
                         child: Container(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(28),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.10),
+                                color: Colors.black.withOpacity(0.08),
                                 blurRadius: 20,
                                 offset: const Offset(0, 6),
                               ),
                             ],
                           ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(28),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                // Full Slide Image (containing title, graphics, dots & next button)
-                                Image.memory(
-                                  step.imageBytes,
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Image.asset(
-                                      step.assetPath,
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                      height: double.infinity,
-                                    );
-                                  },
+                          child: Column(
+                            children: [
+                              // 1. Circular Icon Badge
+                              Container(
+                                width: 68,
+                                height: 68,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFDDE8F0),
+                                  shape: BoxShape.circle,
                                 ),
+                                child: Icon(
+                                  step.icon,
+                                  size: 34,
+                                  color: const Color(0xFF0E395B),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
 
-                                // Tappable Next Action Overlay over Bottom Button Area
-                                Positioned(
-                                  left: 16,
-                                  right: 16,
-                                  bottom: 12,
-                                  height: 64,
-                                  child: Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(32),
-                                      onTap: _nextPage,
+                              // 2. Title Text
+                              Text(
+                                step.title,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF0E395B),
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+
+                              // 3. Description Subtitle
+                              Text(
+                                step.description,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  color: Color(0xFF5A6E85),
+                                  height: 1.35,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 4. Middle Sports Photography Image Card
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Image.asset(
+                                    step.photoPath,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Container(
+                                        color: const Color(0xFFDDE8F0),
+                                        child: Center(
+                                          child: Icon(
+                                            step.icon,
+                                            size: 64,
+                                            color: const Color(0xFF0E395B),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+
+                              // 5. Progress Indicator Dots
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: List.generate(
+                                  _steps.length,
+                                  (dotIndex) => AnimatedContainer(
+                                    duration: const Duration(milliseconds: 250),
+                                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                                    width: _currentPage == dotIndex ? 26 : 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: _currentPage == dotIndex
+                                          ? const Color(0xFF0E395B)
+                                          : const Color(0xFFCBD5E1),
+                                      borderRadius: BorderRadius.circular(4),
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 6. Native Next / Get Started Action Button
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: _nextPage,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF0E395B),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isLast ? 'Get Started' : 'Next',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -172,3 +260,4 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     );
   }
 }
+
