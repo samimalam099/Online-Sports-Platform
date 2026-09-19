@@ -37,7 +37,7 @@ class ProductCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Image container with wishlist heart & discount badge
+              // Image container with wishlist heart, discount badge & PLAYXERA logo overlay
               Expanded(
                 child: Stack(
                   children: [
@@ -47,12 +47,15 @@ class ProductCard extends ConsumerWidget {
                         color: Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Center(
-                        child: Icon(
-                          Icons.sports_baseball_rounded,
-                          size: 48,
-                          color: AppColors.primary.withAlpha(100),
-                        ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: product.images.isNotEmpty
+                            ? Image.network(
+                                product.images.first,
+                                fit: BoxFit.cover,
+                                errorBuilder: (ctx, err, stack) => _buildPlaceholderIcon(),
+                              )
+                            : _buildPlaceholderIcon(),
                       ),
                     ),
                     if (product.discountPercentage != null)
@@ -87,14 +90,51 @@ class ProductCard extends ConsumerWidget {
                         },
                         child: CircleAvatar(
                           radius: 14,
-                          backgroundColor: Colors.white.withAlpha(200),
+                          backgroundColor: Colors.white.withAlpha(220),
                           child: Icon(
                             isWishlisted
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
                             size: 16,
-                            color: isWishlisted ? AppColors.error : Colors.grey,
+                            color: isWishlisted ? AppColors.error : Colors.grey.shade700,
                           ),
+                        ),
+                      ),
+                    ),
+                    // PLAYXERA Logo Badge attached to Product Image
+                    Positioned(
+                      bottom: 4,
+                      right: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(230),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: AppColors.primary.withAlpha(40)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(15),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              'assets/images/playxera_logo.png',
+                              height: 12,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Text(
+                                'PLAYXERA',
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -212,5 +252,42 @@ class ProductCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildPlaceholderIcon() {
+    final iconData = _getSportIcon(product.name);
+    return Center(
+      child: Icon(
+        iconData,
+        size: 44,
+        color: AppColors.primary.withAlpha(120),
+      ),
+    );
+  }
+
+  IconData _getSportIcon(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('cricket') || lower.contains('bat') || lower.contains('ball')) {
+      return Icons.sports_cricket_rounded;
+    }
+    if (lower.contains('football') || lower.contains('soccer')) {
+      return Icons.sports_soccer_rounded;
+    }
+    if (lower.contains('tennis') || lower.contains('racket')) {
+      return Icons.sports_tennis_rounded;
+    }
+    if (lower.contains('basketball') || lower.contains('hoop')) {
+      return Icons.sports_basketball_rounded;
+    }
+    if (lower.contains('volleyball')) {
+      return Icons.sports_volleyball_rounded;
+    }
+    if (lower.contains('badminton') || lower.contains('shuttle')) {
+      return Icons.sports_kabaddi_rounded;
+    }
+    if (lower.contains('hockey')) {
+      return Icons.sports_hockey_rounded;
+    }
+    return Icons.sports_rounded;
   }
 }
