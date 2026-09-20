@@ -98,6 +98,24 @@ class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
     );
   }
 
+  UserEntity _mapOrganizerToUserEntity(OrganizerProfile profile) {
+    return UserEntity(
+      id: profile.id,
+      name: profile.fullName,
+      email: profile.email,
+      phone: profile.mobileNumber,
+      profileImage: profile.profilePhotoUrl,
+      city: profile.city,
+      state: 'Rajasthan',
+      roles: const [UserRole.organizer],
+      activeRole: UserRole.organizer,
+      isProfileCompleted: true,
+      isVerified: profile.isVerified,
+      createdAt: profile.createdAt,
+      updatedAt: DateTime.now(),
+    );
+  }
+
   void updateStateFromUser(UserEntity? nextUser) {
     if (nextUser != null && (nextUser.activeRole == UserRole.organizer || nextUser.roles.contains(UserRole.organizer))) {
       state = OrganizerAuthState(
@@ -142,6 +160,8 @@ class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
           organizer: organizer,
           isAuthenticated: true,
         );
+        final userEntity = _mapOrganizerToUserEntity(organizer);
+        _ref.read(authNotifierProvider.notifier).setAuthenticated(userEntity, activeRole: UserRole.organizer);
         return true;
       },
       onFailure: (failure) {
@@ -175,6 +195,8 @@ class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
           organizer: organizer,
           isAuthenticated: true,
         );
+        final userEntity = _mapOrganizerToUserEntity(organizer);
+        _ref.read(authNotifierProvider.notifier).setAuthenticated(userEntity, activeRole: UserRole.organizer);
         return true;
       },
       onFailure: (failure) {

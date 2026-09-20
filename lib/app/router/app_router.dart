@@ -64,7 +64,6 @@ import '../../features/organizer/presentation/pages/organizer_login_page.dart';
 import '../../features/organizer/presentation/pages/organizer_forgot_password_page.dart';
 import '../../features/organizer/presentation/pages/organizer_dashboard_page.dart';
 import '../../features/organizer/presentation/pages/create_event_stepper_page.dart';
-import '../../features/organizer/presentation/providers/organizer_auth_providers.dart';
 import '../../features/partner_dashboards/coach/presentation/pages/coach_notes_page.dart';
 import '../../features/grounds/presentation/pages/venue_map_page.dart';
 import '../../features/grounds/presentation/pages/venue_owner_dashboard_page.dart';
@@ -232,7 +231,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (!onboardingDone) {
             return loc == AppRoutes.onboarding ? null : AppRoutes.onboarding;
           }
-          if (loc != AppRoutes.login && loc != AppRoutes.signUp && loc != AppRoutes.onboarding) {
+          if (loc != AppRoutes.login &&
+              loc != AppRoutes.signUp &&
+              loc != AppRoutes.onboarding &&
+              loc != AppRoutes.organizerLogin &&
+              loc != AppRoutes.organizerSignup &&
+              loc != AppRoutes.organizerForgotPassword) {
             return AppRoutes.login;
           }
           return null;

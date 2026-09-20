@@ -1,4 +1,3 @@
-import '../../../academies/domain/entities/operating_hours.dart';
 import '../../domain/entities/bookable_resource.dart';
 import '../../domain/entities/ground_booking.dart';
 import '../../domain/entities/ground_enums.dart';
@@ -25,13 +24,6 @@ class GroundLocalDataSource {
 
   void _initSampleData() {
     // Empty clean production state
-  }
-
-  String _formatDate(DateTime dt) {
-    final y = dt.year.toString().padLeft(4, '0');
-    final m = dt.month.toString().padLeft(2, '0');
-    final d = dt.day.toString().padLeft(2, '0');
-    return '$y-$m-$d';
   }
 
   Future<List<SportsVenue>> getVenues() async {

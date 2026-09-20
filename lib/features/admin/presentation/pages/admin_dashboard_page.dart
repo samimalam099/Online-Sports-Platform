@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/rbac_models.dart';
 import '../providers/admin_providers.dart';
+import 'admin_ground_verification_page.dart';
 
 class AdminDashboardPage extends ConsumerWidget {
   const AdminDashboardPage({super.key});
@@ -244,6 +245,16 @@ class AdminDashboardPage extends ConsumerWidget {
                   onPressed: () => context.push(AppRoutes.adminVerification),
                   icon: const Icon(Icons.verified_user_rounded),
                   label: const Text('Verification Queue'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AdminGroundVerificationPage()),
+                    );
+                  },
+                  icon: const Icon(Icons.sports_soccer_rounded),
+                  label: const Text('Ground Verification Requests'),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminReports),

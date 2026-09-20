@@ -1,7 +1,6 @@
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/user_role.dart';
-import '../models/player_profile_model.dart';
 import '../models/user_model.dart';
 
 abstract class AuthRemoteDataSource {
@@ -128,8 +127,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> sendOtp(String phone) async {
     try {
       await _apiClient.post('/auth/send-otp', data: {'phone': phone});
-    } catch (_) {
-      await Future.delayed(const Duration(milliseconds: 300));
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw NetworkError(message: 'Backend server is offline or unreachable.');
     }
   }
 
@@ -141,41 +141,21 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final res = await _apiClient.post('/auth/verify-otp', data: {'phone': phone, 'otp': otp});
       final data = _unwrapData(res);
-      if (data.isNotEmpty) {
-        final accessToken = data['accessToken']?.toString() ?? '';
-        final refreshToken = data['refreshToken']?.toString() ?? '';
-        final userRaw = data['user'];
-        final userMap = userRaw is Map ? Map<String, dynamic>.from(userRaw) : <String, dynamic>{};
-        final userModel = UserModel.fromJson(userMap);
+      final accessToken = data['accessToken']?.toString() ?? '';
+      final refreshToken = data['refreshToken']?.toString() ?? '';
+      final userRaw = data['user'];
+      final userMap = userRaw is Map ? Map<String, dynamic>.from(userRaw) : <String, dynamic>{};
+      final userModel = UserModel.fromJson(userMap);
 
-        return {
-          'accessToken': accessToken,
-          'refreshToken': refreshToken,
-          'user': userModel,
-        };
-      }
-    } catch (_) {
-      // Fallback
+      return {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'user': userModel,
+      };
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw NetworkError(message: 'Backend server is offline or unreachable. Verification failed.');
     }
-
-    final String userId = 'usr_${phone.replaceAll(RegExp(r'\D'), '')}';
-    final mockUser = UserModel(
-      id: userId,
-      name: '',
-      phone: phone,
-      roles: ['PLAYER'],
-      activeRole: 'PLAYER',
-      isProfileCompleted: false,
-      isVerified: true,
-      createdAt: DateTime.now().toIso8601String(),
-      updatedAt: DateTime.now().toIso8601String(),
-    );
-
-    return {
-      'accessToken': 'jwt_access_token_$userId',
-      'refreshToken': 'jwt_refresh_token_$userId',
-      'user': mockUser,
-    };
   }
 
   @override
@@ -187,8 +167,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required List<UserRole> roles,
     List<String>? preferredSports,
   }) async {
-    final roleStrings = roles.map((r) => r.value).toList();
-
     try {
       final res = await _apiClient.patch('/users/me', data: {
         'name': name,
@@ -200,34 +178,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (data.isNotEmpty) {
         return UserModel.fromJson(data);
       }
-    } catch (_) {
-      // Fallback
+      throw const ServerError(message: 'Failed to complete profile on server.');
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw NetworkError(message: 'Backend server is offline or unreachable.');
     }
-
-    final playerProfile = PlayerProfileModel(
-      playerId: 'player_$userId',
-      name: name,
-      city: city,
-      state: state,
-      preferredSports: preferredSports ?? ['Cricket', 'Football'],
-      skillLevel: 'beginner',
-      joinedDate: DateTime.now().toIso8601String(),
-    );
-
-    return UserModel(
-      id: userId,
-      name: name,
-      phone: '',
-      city: city,
-      state: state,
-      roles: roleStrings,
-      activeRole: roleStrings.first,
-      isProfileCompleted: true,
-      isVerified: true,
-      createdAt: DateTime.now().toIso8601String(),
-      updatedAt: DateTime.now().toIso8601String(),
-      playerProfile: playerProfile,
-    );
   }
 
   @override
@@ -238,22 +193,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (data.isNotEmpty) {
         return UserModel.fromJson(data);
       }
-    } catch (_) {
-      // Fallback
+      throw const ServerError(message: 'User session not found on server.');
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw NetworkError(message: 'Backend server is offline or unreachable.');
     }
-
-    return UserModel(
-      id: userId,
-      name: 'User',
-      phone: '',
-      city: '',
-      state: '',
-      roles: ['PLAYER'],
-      activeRole: 'PLAYER',
-      isProfileCompleted: true,
-      isVerified: true,
-      createdAt: DateTime.now().toIso8601String(),
-      updatedAt: DateTime.now().toIso8601String(),
-    );
   }
 }

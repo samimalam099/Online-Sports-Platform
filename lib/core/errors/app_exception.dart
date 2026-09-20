@@ -16,7 +16,7 @@ abstract class AppException implements Exception {
 class NetworkError extends AppException {
   const NetworkError({
     super.message =
-        'Network connection failed. Please check your internet connection.',
+        'Backend server is offline or unreachable. Please check backend connection.',
     super.statusCode,
     super.details,
   });

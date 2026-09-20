@@ -36,7 +36,7 @@ class _CreateEventStepperPageState
   final _venueController = TextEditingController();
   final _cityController = TextEditingController();
   final _stateController = TextEditingController();
-  final _countryController = TextEditingController();
+  final _countryController = TextEditingController(text: 'India');
 
   DateTime _startDate = DateTime.now().add(const Duration(days: 14));
   DateTime _endDate = DateTime.now().add(const Duration(days: 21));
@@ -210,6 +210,8 @@ class _CreateEventStepperPageState
           ? 'Jaipur Sports Arena'
           : _venueController.text.trim(),
       city: _cityController.text.trim(),
+      state: _stateController.text.trim(),
+      country: _countryController.text.trim().isEmpty ? 'India' : _countryController.text.trim(),
       startDate: _startDate,
       endDate: _endDate,
       registrationStart: _registrationStart,
@@ -244,7 +246,7 @@ class _CreateEventStepperPageState
       location: _venueController.text.trim(),
       city: _cityController.text.trim(),
       state: _stateController.text.trim(),
-      country: _countryController.text.trim(),
+      country: _countryController.text.trim().isEmpty ? 'India' : _countryController.text.trim(),
       latitude: 0.0,
       longitude: 0.0,
       venueId: '',

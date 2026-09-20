@@ -56,7 +56,6 @@ class MarketplacePage extends ConsumerWidget {
       orElse: () => _allSportsOptions.first,
     );
 
-    final categoriesAsync = ref.watch(marketplaceCategoriesProvider);
     final featuredAsync = ref.watch(featuredProductsProvider);
     final popularAsync = ref.watch(popularProductsProvider);
     final offersAsync = ref.watch(discountOffersProvider);

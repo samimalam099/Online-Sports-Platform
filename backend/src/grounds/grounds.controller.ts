@@ -166,12 +166,44 @@ export class GroundsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.ORGANIZER)
+  @Roles(Role.GROUND_OWNER, Role.ADMIN)
+  @Get('my')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current ground owner registered grounds' })
+  async getMyGrounds(@CurrentUser('id') userId: string) {
+    const grounds = await this.groundsService.findMyGrounds(userId);
+    return {
+      data: grounds,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.GROUND_OWNER, Role.ADMIN)
+  @Patch(':id/submit-verification')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Resubmit a rejected ground for admin verification' })
+  async submitForVerification(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    const ground = await this.groundsService.submitForVerification(id, userId);
+    return {
+      message: 'Ground submitted for verification successfully',
+      data: ground,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.ORGANIZER, Role.GROUND_OWNER)
   @Post()
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a new ground (ADMIN & ORGANIZER)' })
-  async create(@Body() dto: CreateGroundDto) {
-    const ground = await this.groundsService.create(dto);
+  @ApiOperation({ summary: 'Create a new ground (ADMIN, ORGANIZER & GROUND_OWNER)' })
+  async create(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: CreateGroundDto,
+  ) {
+    const ground = await this.groundsService.create(dto, userId, role);
     return {
       message: 'Ground created successfully',
       data: ground,
@@ -179,12 +211,17 @@ export class GroundsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.ORGANIZER)
+  @Roles(Role.ADMIN, Role.ORGANIZER, Role.GROUND_OWNER)
   @Put(':id')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Update ground details (ADMIN & ORGANIZER)' })
-  async update(@Param('id') id: string, @Body() dto: Partial<CreateGroundDto>) {
-    const ground = await this.groundsService.update(id, dto);
+  @ApiOperation({ summary: 'Update ground details (ADMIN, ORGANIZER & GROUND_OWNER)' })
+  async update(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+    @Body() dto: Partial<CreateGroundDto>,
+  ) {
+    const ground = await this.groundsService.update(id, dto, userId, role);
     return {
       message: 'Ground updated successfully',
       data: ground,

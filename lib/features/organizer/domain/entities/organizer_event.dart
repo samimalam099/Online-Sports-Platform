@@ -13,6 +13,8 @@ class OrganizerEvent {
   final String tournamentType;
   final String venue;
   final String city;
+  final String state;
+  final String country;
   final DateTime startDate;
   final DateTime endDate;
   final DateTime registrationStart;
@@ -44,6 +46,8 @@ class OrganizerEvent {
     required this.tournamentType,
     required this.venue,
     required this.city,
+    this.state = '',
+    this.country = 'India',
     required this.startDate,
     required this.endDate,
     required this.registrationStart,
@@ -76,6 +80,8 @@ class OrganizerEvent {
     String? tournamentType,
     String? venue,
     String? city,
+    String? state,
+    String? country,
     DateTime? startDate,
     DateTime? endDate,
     DateTime? registrationStart,
@@ -107,6 +113,8 @@ class OrganizerEvent {
       tournamentType: tournamentType ?? this.tournamentType,
       venue: venue ?? this.venue,
       city: city ?? this.city,
+      state: state ?? this.state,
+      country: country ?? this.country,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       registrationStart: registrationStart ?? this.registrationStart,
@@ -140,6 +148,8 @@ class OrganizerEvent {
         'tournamentType': tournamentType,
         'venue': venue,
         'city': city,
+        'state': state,
+        'country': country,
         'startDate': startDate.toIso8601String(),
         'endDate': endDate.toIso8601String(),
         'registrationStart': registrationStart.toIso8601String(),

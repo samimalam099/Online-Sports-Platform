@@ -104,9 +104,10 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     final sport = json['sport'] is Map ? json['sport'] as Map : {};
     final sportName = (sport['name'] ?? 'Cricket').toString();
     final sportId = (sport['slug'] ?? json['sportId'] ?? 'cricket').toString();
-    final city = (json['city'] ?? 'Jaipur').toString();
-    final state = (json['state'] ?? 'Rajasthan').toString();
-    final venueName = (json['venue'] ?? 'City Stadium').toString();
+    final city = (json['city'] ?? json['locationCity'] ?? '').toString();
+    final state = (json['state'] ?? json['locationState'] ?? '').toString();
+    final country = (json['country'] ?? 'India').toString();
+    final venueName = (json['location'] ?? json['venue'] ?? json['venueName'] ?? '').toString();
     final organizerMap = json['organizer'] is Map ? json['organizer'] as Map : {};
 
     final organizer = TournamentOrganizer(
@@ -141,7 +142,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       location: '$venueName, $city',
       city: city,
       state: state,
-      country: 'India',
+      country: country.isNotEmpty ? country : 'India',
       latitude: (json['latitude'] as num?)?.toDouble() ?? 26.9124,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 75.7873,
       venueId: 'venue_$id',
@@ -248,12 +249,15 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
         'format': fmtStr,
         'startDate': startDt.toIso8601String(),
         'endDate': endDt.toIso8601String(),
+        'registrationStart': tournament.registrationStart.isNotEmpty ? tournament.registrationStart : startDt.toIso8601String(),
+        'registrationEnd': tournament.registrationEnd.isNotEmpty ? tournament.registrationEnd : endDt.toIso8601String(),
         'city': tournament.city.trim().isEmpty ? null : tournament.city.trim(),
         'state': tournament.state.trim().isEmpty ? null : tournament.state.trim(),
-        'country': tournament.country.trim().isEmpty ? null : tournament.country.trim(),
+        'country': tournament.country.trim().isEmpty ? 'India' : tournament.country.trim(),
         'location': (tournament.venueName.isNotEmpty ? tournament.venueName : tournament.location).trim().isEmpty ? null : (tournament.venueName.isNotEmpty ? tournament.venueName : tournament.location).trim(),
         'entryFee': tournament.entryFee.toDouble(),
         'maxTeams': tournament.maxParticipants > 0 ? tournament.maxParticipants : 16,
+        'logo': tournament.coverImage.isEmpty ? null : tournament.coverImage,
       };
       final res = await _apiClient.post('/tournaments', data: payload);
       final rawObj = _unwrapObject(res);

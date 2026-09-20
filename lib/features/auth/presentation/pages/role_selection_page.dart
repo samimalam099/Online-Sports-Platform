@@ -94,7 +94,30 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
             );
 
     if (success && mounted) {
-      context.go(AppRoutes.home);
+      final authState = ref.read(authNotifierProvider);
+      if (authState is Authenticated) {
+        switch (authState.activeRole) {
+          case UserRole.organizer:
+            context.go(AppRoutes.organizerDashboard);
+            break;
+          case UserRole.coach:
+            context.go(AppRoutes.coachDashboard);
+            break;
+          case UserRole.academyOwner:
+            context.go(AppRoutes.academyOwnerDashboard);
+            break;
+          case UserRole.groundOwner:
+            context.go(AppRoutes.groundOwnerDashboard);
+            break;
+          case UserRole.seller:
+            context.go(AppRoutes.sellerDashboard);
+            break;
+          default:
+            context.go(AppRoutes.home);
+        }
+      } else {
+        context.go(AppRoutes.home);
+      }
     }
   }
 

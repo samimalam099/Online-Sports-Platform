@@ -10,6 +10,8 @@ import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '@prisma/client';
 
+import { GroundVerificationStatus } from '@prisma/client';
+
 @Injectable()
 export class GroundsService {
   constructor(
@@ -24,8 +26,13 @@ export class GroundsService {
     latitude?: number;
     longitude?: number;
     radius?: number;
+    includeUnverified?: boolean;
   }) {
     const where: any = { isActive: true };
+
+    if (!query?.includeUnverified) {
+      where.verificationStatus = GroundVerificationStatus.VERIFIED;
+    }
 
     if (query?.city) {
       where.city = { contains: query.city };
@@ -65,6 +72,13 @@ export class GroundsService {
     return grounds;
   }
 
+  async findMyGrounds(ownerId: string) {
+    return this.prisma.ground.findMany({
+      where: { ownerId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   private calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const p = 0.017453292519943295;
     const a =
@@ -86,13 +100,20 @@ export class GroundsService {
     return ground;
   }
 
-  async create(data: CreateGroundDto) {
+  async create(data: CreateGroundDto, ownerId?: string, userRole?: Role | string) {
     const slug =
       data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
+
+    const isExplicitAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
+    const initialStatus = isExplicitAdmin
+      ? GroundVerificationStatus.VERIFIED
+      : GroundVerificationStatus.PENDING_VERIFICATION;
+
     return this.prisma.ground.create({
       data: {
         name: data.name,
         slug,
+        ownerId: ownerId || null,
         city: data.city || 'Mumbai',
         state: data.state || 'Maharashtra',
         country: data.country || 'India',
@@ -100,17 +121,47 @@ export class GroundsService {
         latitude: data.latitude ?? null,
         longitude: data.longitude ?? null,
         groundType: (data.groundType?.toUpperCase() as any) || 'OUTDOOR',
+        sports: data.sports || ['Cricket', 'Football'],
         pricePerHour: data.pricePerHour !== undefined ? data.pricePerHour : 500,
+        weekendPrice: data.weekendPrice !== undefined ? data.weekendPrice : (data.pricePerHour || 500) * 1.2,
+        peakHourPrice: data.peakHourPrice !== undefined ? data.peakHourPrice : (data.pricePerHour || 500) * 1.3,
+        openingTime: data.openingTime || '06:00',
+        closingTime: data.closingTime || '23:00',
+        availableDays: data.availableDays || ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+        contactPhone: data.contactPhone || null,
+        contactEmail: data.contactEmail || null,
         description: data.description || '',
         facilities: data.facilities || ['Lighting', 'Parking', 'Changing Room'],
         images: data.images || [],
+        verificationStatus: initialStatus,
+        isVerified: initialStatus === GroundVerificationStatus.VERIFIED,
         isActive: data.isActive !== undefined ? data.isActive : true,
       },
     });
   }
 
-  async update(id: string, data: Partial<CreateGroundDto>) {
-    await this.findOne(id);
+  async submitForVerification(id: string, ownerId: string) {
+    const ground = await this.findOne(id);
+    if (ground.ownerId && ground.ownerId !== ownerId) {
+      throw new ForbiddenException('You are not authorized to resubmit this ground');
+    }
+
+    return this.prisma.ground.update({
+      where: { id },
+      data: {
+        verificationStatus: GroundVerificationStatus.PENDING_VERIFICATION,
+        rejectionReason: null,
+      },
+    });
+  }
+
+  async update(id: string, data: Partial<CreateGroundDto>, ownerId?: string, userRole?: Role | string) {
+    const ground = await this.findOne(id);
+
+    if (ownerId && userRole !== Role.ADMIN && userRole !== 'ADMIN' && ground.ownerId !== ownerId) {
+      throw new ForbiddenException('You do not have permission to modify this ground');
+    }
+
     return this.prisma.ground.update({
       where: { id },
       data: {
@@ -171,6 +222,10 @@ export class GroundsService {
 
     if (!ground.isActive) {
       throw new BadRequestException('Ground is currently inactive and cannot be booked');
+    }
+
+    if (ground.verificationStatus !== GroundVerificationStatus.VERIFIED && !ground.isVerified) {
+      throw new BadRequestException('Ground is not verified and cannot accept bookings');
     }
 
     const bookingDate = new Date(dto.bookingDate);

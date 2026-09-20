@@ -15,6 +15,7 @@ import { AdminMatchesController } from './admin-matches.controller';
 import { AdminTournamentsController } from './admin-tournaments.controller';
 import { AdminSportsController } from './admin-sports.controller';
 import { AdminAchievementsController } from './admin-achievements.controller';
+import { AdminGroundsController } from './admin-grounds.controller';
 
 import { AcademiesModule } from '../academies/academies.module';
 import { CoachesModule } from '../coaches/coaches.module';
@@ -36,6 +37,7 @@ import { AchievementsModule } from '../achievements/achievements.module';
   controllers: [
     AdminDashboardController,
     AdminUsersController,
+    AdminGroundsController,
     AdminAuditController,
     AdminNotificationsController,
     AdminBookingsController,

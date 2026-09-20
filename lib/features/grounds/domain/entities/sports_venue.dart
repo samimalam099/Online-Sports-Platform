@@ -27,6 +27,12 @@ class SportsVenue {
   final List<String> rules;
   final int startingPriceInPaise;
   final IndoorOutdoorType indoorOutdoor;
+  final String? ownerId;
+  final String verificationStatus; // PENDING_VERIFICATION, VERIFIED, REJECTED, SUSPENDED
+  final String? rejectionReason;
+  final String? suspensionReason;
+  final int? weekendPriceInPaise;
+  final int? peakHourPriceInPaise;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -36,6 +42,10 @@ class SportsVenue {
     required this.description,
     required this.facilityType,
     required this.isVerified,
+    this.verificationStatus = 'VERIFIED',
+    this.ownerId,
+    this.rejectionReason,
+    this.suspensionReason,
     required this.coverImage,
     required this.gallery,
     required this.address,
@@ -53,10 +63,12 @@ class SportsVenue {
     required this.contactEmail,
     required this.rules,
     required this.startingPriceInPaise,
+    this.weekendPriceInPaise,
+    this.peakHourPriceInPaise,
     required this.indoorOutdoor,
     required this.createdAt,
     required this.updatedAt,
   });
 
-  bool get isAvailable => true;
+  bool get isAvailable => verificationStatus == 'VERIFIED' && isVerified;
 }

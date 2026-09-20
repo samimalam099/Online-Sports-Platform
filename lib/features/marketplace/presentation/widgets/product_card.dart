@@ -51,7 +51,7 @@ class ProductCard extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(8),
                         child: product.images.isNotEmpty
                             ? Image.network(
-                                product.images.first,
+                                product.images.first.url,
                                 fit: BoxFit.cover,
                                 errorBuilder: (ctx, err, stack) => _buildPlaceholderIcon(),
                               )

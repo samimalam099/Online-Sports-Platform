@@ -75,7 +75,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       final phone = _phoneController.text.trim();
       final success = await ref.read(authNotifierProvider.notifier).sendOtp(phone);
       if (success && mounted) {
-        _navigateToUserDashboard();
+        context.push(AppRoutes.otp, extra: phone);
       }
     } else {
       final email = _emailController.text.trim();

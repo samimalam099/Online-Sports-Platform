@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/services/location_service.dart';
+import '../../domain/entities/user_role.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
 import '../widgets/location_selector_bottom_sheet.dart';
@@ -164,6 +165,33 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     }
   }
 
+  void _navigateToUserDashboard() {
+    final authState = ref.read(authNotifierProvider);
+    if (authState is Authenticated) {
+      switch (authState.activeRole) {
+        case UserRole.organizer:
+          context.go(AppRoutes.organizerDashboard);
+          break;
+        case UserRole.coach:
+          context.go(AppRoutes.coachDashboard);
+          break;
+        case UserRole.academyOwner:
+          context.go(AppRoutes.academyOwnerDashboard);
+          break;
+        case UserRole.groundOwner:
+          context.go(AppRoutes.groundOwnerDashboard);
+          break;
+        case UserRole.seller:
+          context.go(AppRoutes.sellerDashboard);
+          break;
+        default:
+          context.go(AppRoutes.home);
+      }
+    } else {
+      context.go(AppRoutes.home);
+    }
+  }
+
   Future<void> _handleSignUp() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -266,7 +294,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         ),
       );
 
-      context.go(AppRoutes.home);
+      _navigateToUserDashboard();
     } else if (mounted) {
       final authState = ref.read(authNotifierProvider);
       final errorMsg = authState is AuthError ? authState.message : 'Registration failed. Please check inputs or connectivity.';

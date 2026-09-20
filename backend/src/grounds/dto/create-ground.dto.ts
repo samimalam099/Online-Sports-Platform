@@ -67,6 +67,48 @@ export class CreateGroundDto {
   @IsArray()
   images?: string[];
 
+  @ApiPropertyOptional({ example: ['Cricket', 'Football'], description: 'Supported sports' })
+  @IsOptional()
+  @IsArray()
+  sports?: string[];
+
+  @ApiPropertyOptional({ example: 1000, description: 'Weekend price per hour in INR' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  weekendPrice?: number;
+
+  @ApiPropertyOptional({ example: 1200, description: 'Peak hour price per hour in INR' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  peakHourPrice?: number;
+
+  @ApiPropertyOptional({ example: '06:00', description: 'Opening time (HH:mm)' })
+  @IsOptional()
+  @IsString()
+  openingTime?: string;
+
+  @ApiPropertyOptional({ example: '23:00', description: 'Closing time (HH:mm)' })
+  @IsOptional()
+  @IsString()
+  closingTime?: string;
+
+  @ApiPropertyOptional({ example: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], description: 'Available days' })
+  @IsOptional()
+  @IsArray()
+  availableDays?: string[];
+
+  @ApiPropertyOptional({ example: '+919876543210', description: 'Contact phone number' })
+  @IsOptional()
+  @IsString()
+  contactPhone?: string;
+
+  @ApiPropertyOptional({ example: 'owner@example.com', description: 'Contact email' })
+  @IsOptional()
+  @IsString()
+  contactEmail?: string;
+
   @ApiPropertyOptional({ example: true, description: 'Whether ground is active' })
   @IsOptional()
   @IsBoolean()

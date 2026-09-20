@@ -14,6 +14,15 @@ import '../../domain/entities/venue_review.dart';
 abstract class GroundRemoteDataSource {
   Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? search});
   Future<SportsVenue?> getVenueById(String id);
+  Future<List<SportsVenue>> fetchMyGrounds();
+  Future<SportsVenue> registerGround(Map<String, dynamic> data);
+  Future<SportsVenue> updateGround(String id, Map<String, dynamic> data);
+  Future<SportsVenue> submitForVerification(String id);
+  Future<List<SportsVenue>> fetchGroundVerificationRequests({String? status});
+  Future<SportsVenue> verifyGround(String id);
+  Future<SportsVenue> rejectGround(String id, String reason);
+  Future<SportsVenue> suspendGround(String id, String reason);
+  Future<SportsVenue> restoreGround(String id);
   Future<List<BookableResource>> getResourcesForVenue(String venueId);
   Future<List<TimeSlot>> getAvailability({required String resourceId, required String date});
   Future<SlotReservation> reserveSlot({
@@ -92,6 +101,11 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       facilities = (json['facilities'] as List).map((e) => e.toString()).toList();
     }
 
+    List<String> sports = [];
+    if (json['sports'] is List) {
+      sports = (json['sports'] as List).map((e) => e.toString()).toList();
+    }
+
     List<String> images = [];
     if (json['images'] is List) {
       images = (json['images'] as List).map((e) => e.toString()).toList();
@@ -103,15 +117,28 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     final pricePerHour = (json['pricePerHour'] as num?)?.toDouble() ?? 500.0;
     final startingPriceInPaise = (pricePerHour * 100).toInt();
 
+    final weekendPrice = (json['weekendPrice'] as num?)?.toDouble();
+    final peakHourPrice = (json['peakHourPrice'] as num?)?.toDouble();
+
+    final status = (json['verificationStatus'] ?? (json['isVerified'] == true ? 'VERIFIED' : 'PENDING_VERIFICATION')).toString();
+    final isVerifiedBool = status == 'VERIFIED' || json['isVerified'] == true;
+
+    final openTime = json['openingTime']?.toString() ?? '06:00 AM';
+    final closeTime = json['closingTime']?.toString() ?? '10:00 PM';
+
     final createdAtStr = json['createdAt']?.toString();
     final updatedAtStr = json['updatedAt']?.toString();
 
     return SportsVenue(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
-      description: (json['description'] ?? 'Modern multi-sport sports facility.').toString(),
+      description: (json['description'] ?? 'Modern sports ground facility.').toString(),
       facilityType: isIndoor ? 'Indoor Arena' : 'Sports Turf',
-      isVerified: true,
+      isVerified: isVerifiedBool,
+      verificationStatus: status,
+      ownerId: json['ownerId']?.toString(),
+      rejectionReason: json['rejectionReason']?.toString(),
+      suspensionReason: json['suspensionReason']?.toString(),
       coverImage: cover,
       gallery: images.isNotEmpty ? images : [cover],
       address: (json['address'] ?? 'Sports Avenue').toString(),
@@ -120,24 +147,26 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       country: (json['country'] ?? 'India').toString(),
       latitude: (json['latitude'] as num?)?.toDouble() ?? 19.0760,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 72.8777,
-      sports: ['Cricket', 'Football', 'Badminton'],
+      sports: sports.isNotEmpty ? sports : ['Cricket', 'Football', 'Badminton'],
       facilities: facilities.isNotEmpty
           ? facilities
           : ['Parking', 'Changing Room', 'Floodlights', 'Drinking Water'],
-      rating: 4.8,
+      rating: (json['ratingFloat'] as num?)?.toDouble() ?? 4.5,
       reviewCount: 42,
-      operatingHours: const OperatingHours(
+      operatingHours: OperatingHours(
         day: 'All Days',
-        openingTime: '06:00 AM',
-        closingTime: '10:00 PM',
+        openingTime: openTime,
+        closingTime: closeTime,
       ),
-      contactPhone: '+91 9999999999',
-      contactEmail: 'contact@playxera.com',
+      contactPhone: (json['contactPhone'] ?? '+91 9999999999').toString(),
+      contactEmail: (json['contactEmail'] ?? 'owner@playxera.com').toString(),
       rules: const [
         'Sports footwear mandatory',
         'Please report 10 minutes prior to slot start',
       ],
       startingPriceInPaise: startingPriceInPaise,
+      weekendPriceInPaise: weekendPrice != null ? (weekendPrice * 100).toInt() : null,
+      peakHourPriceInPaise: peakHourPrice != null ? (peakHourPrice * 100).toInt() : null,
       indoorOutdoor: isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
       createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr) ?? DateTime.now() : DateTime.now(),
       updatedAt: updatedAtStr != null ? DateTime.tryParse(updatedAtStr) ?? DateTime.now() : DateTime.now(),
@@ -580,4 +609,126 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     ];
   }
 
+  @override
+  Future<List<SportsVenue>> fetchMyGrounds() async {
+    try {
+      final res = await _apiClient.get('/grounds/my');
+      final list = _unwrapList(res);
+      return list
+          .whereType<Map>()
+          .map((m) => _mapJsonToVenue(Map<String, dynamic>.from(m)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue> registerGround(Map<String, dynamic> data) async {
+    try {
+      final res = await _apiClient.post('/grounds', data: data);
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to create ground');
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue> updateGround(String id, Map<String, dynamic> data) async {
+    try {
+      final res = await _apiClient.put('/grounds/$id', data: data);
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to update ground');
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue> submitForVerification(String id) async {
+    try {
+      final res = await _apiClient.patch('/grounds/$id/submit-verification');
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to resubmit ground');
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<SportsVenue>> fetchGroundVerificationRequests({String? status}) async {
+    try {
+      final queryParams = <String, dynamic>{};
+      if (status != null && status.isNotEmpty) queryParams['status'] = status;
+      final res = await _apiClient.get('/admin/grounds/verification-requests', queryParameters: queryParams);
+      final list = _unwrapList(res);
+      return list
+          .whereType<Map>()
+          .map((m) => _mapJsonToVenue(Map<String, dynamic>.from(m)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue> verifyGround(String id) async {
+    try {
+      final res = await _apiClient.patch('/admin/grounds/$id/verify');
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to verify ground');
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue> rejectGround(String id, String reason) async {
+    try {
+      final res = await _apiClient.patch('/admin/grounds/$id/reject', data: {'reason': reason});
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to reject ground');
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue> suspendGround(String id, String reason) async {
+    try {
+      final res = await _apiClient.patch('/admin/grounds/$id/suspend', data: {'reason': reason});
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to suspend ground');
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<SportsVenue> restoreGround(String id) async {
+    try {
+      final res = await _apiClient.patch('/admin/grounds/$id/restore');
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to restore ground');
+      return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
 }

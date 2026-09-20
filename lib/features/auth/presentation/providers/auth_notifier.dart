@@ -211,6 +211,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const Unauthenticated();
   }
 
+  void setAuthenticated(UserEntity user, {UserRole? activeRole}) {
+    state = Authenticated(user: user, activeRole: activeRole ?? user.activeRole);
+  }
+
   void resetError() {
     if (state is AuthError) {
       state = const Unauthenticated();

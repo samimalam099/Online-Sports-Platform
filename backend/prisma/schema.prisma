@@ -31,6 +31,8 @@ model User {
   refreshSessions  RefreshSession[]
   teams            Team[]
   tournaments      Tournament[]
+  ownedGrounds     Ground[]          @relation("GroundOwner")
+  verifiedGrounds  Ground[]          @relation("AdminGroundVerifier")
 
   @@index([email])
   @@index([mobile])
@@ -702,13 +704,30 @@ model Ground {
   latitude         Float?
   longitude        Float?
   groundType       String   @default("OUTDOOR")
+  sports           Json?
   pricePerHour     Float    @default(0)
+  weekendPrice     Float?
+  peakHourPrice    Float?
+  openingTime      String?  @default("06:00")
+  closingTime      String?  @default("23:00")
+  availableDays    Json?
+  contactPhone     String?
+  contactEmail     String?
   description      String?  @db.Text
   facilities       Json?
   images           Json?
   googlePlaceId    String?  @unique
   externalProvider String?  @default("GOOGLE_PLACES")
   isVerified       Boolean  @default(true)
+  verificationStatus GroundVerificationStatus @default(PENDING_VERIFICATION)
+  ownerId          String?
+  owner            User?    @relation("GroundOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  verifiedByAdminId String?
+  verifiedByAdmin  User?    @relation("AdminGroundVerifier", fields: [verifiedByAdminId], references: [id], onDelete: SetNull)
+  verifiedAt       DateTime?
+  rejectionReason  String?  @db.Text
+  suspendedAt      DateTime?
+  suspensionReason String?  @db.Text
   ratingFloat      Float?   @default(4.5)
   isActive         Boolean  @default(true)
   createdAt        DateTime @default(now())
@@ -718,6 +737,8 @@ model Ground {
   @@index([city])
   @@index([state])
   @@index([groundType])
+  @@index([verificationStatus])
+  @@index([ownerId])
   @@index([isActive])
   @@index([googlePlaceId])
   @@map("grounds")
@@ -758,7 +779,15 @@ enum Role {
   PLAYER
   ORGANIZER
   COACH
+  GROUND_OWNER
   ADMIN
+}
+
+enum GroundVerificationStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+  SUSPENDED
 }
 
 enum VerificationStatus {
