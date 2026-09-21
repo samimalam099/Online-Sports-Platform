@@ -18,7 +18,7 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tournament Organizer Portal'),
+        title: const Text('Tournament Management'),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,

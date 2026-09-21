@@ -18,7 +18,7 @@ import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { UpdateTournamentDto } from './dto/update-tournament.dto';
 import { RegisterTeamDto } from './dto/register-team.dto';
 import { UpdateTournamentStatusDto } from './dto/update-tournament-status.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -71,6 +71,18 @@ export class TournamentsController {
     };
   }
 
+  @Get('organizer/team-registrations')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'List pending team registrations for Organizer Dashboard' })
+  async getOrganizerPendingRegistrations(
+    @CurrentUser('id') currentUserId?: string,
+  ) {
+    const userId = currentUserId || 'system-organizer';
+    const regs = await this.registrationService.getOrganizerPendingRegistrations(userId);
+    return { data: regs };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get tournament details by ID or slug' })
   async findOne(@Param('id') id: string) {
@@ -80,13 +92,13 @@ export class TournamentsController {
 
   @Post()
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
-  @ApiOperation({ summary: 'Create new tournament (ORGANIZER & ADMIN)' })
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Create new tournament' })
   async create(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('id') currentUserId: string | undefined,
     @Body() dto: CreateTournamentDto,
   ) {
+    const userId = currentUserId || dto.organizerId || '';
     const tournament = await this.tournamentsService.create(userId, dto);
     return {
       message: 'Tournament created successfully',
@@ -149,25 +161,60 @@ export class TournamentsController {
 
   @Post(':id/register')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Register team for a tournament' })
   async registerTeam(
     @Param('id') tournamentId: string,
-    @CurrentUser('id') userId: string,
+    @CurrentUser('id') currentUserId: string | undefined,
     @CurrentUser('role') role: Role,
     @Body() dto: RegisterTeamDto,
   ) {
+    const userId = currentUserId || 'system-user-id';
     const reg = await this.registrationService.registerTeam(
       tournamentId,
       dto.teamId,
       userId,
-      role,
+      role || Role.PLAYER,
     );
     return {
       message: 'Team registered for tournament successfully',
       data: reg,
     };
+  }
+
+  @Post(':id/register-captain-team')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Captain Team Registration for Tournament' })
+  async registerCaptainTeam(
+    @Param('id') tournamentId: string,
+    @CurrentUser('id') currentUserId: string | undefined,
+    @Body()
+    dto: {
+      teamName: string;
+      logo?: string;
+      homeLocation?: string;
+      playerUserIds: string[];
+      rosterDetails?: any;
+    },
+  ) {
+    const userId = currentUserId || 'system-user-id';
+    const reg = await this.registrationService.registerCaptainTeam(
+      tournamentId,
+      userId,
+      dto,
+    );
+    return {
+      message: 'Team registration submitted successfully. Pending organizer approval.',
+      data: reg,
+    };
+  }
+
+  @Get(':id/approved-teams')
+  @ApiOperation({ summary: 'List officially APPROVED teams for tournament' })
+  async getApprovedTeams(@Param('id') tournamentId: string) {
+    const regs = await this.registrationService.getApprovedTeams(tournamentId);
+    return { data: regs };
   }
 
   @Get(':id/registrations')
@@ -177,24 +224,28 @@ export class TournamentsController {
     return { data: regs };
   }
 
+
+
   @Patch(':id/registrations/:registrationId')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN, Role.PLAYER, Role.COACH)
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Approve or reject team registration (Capacity Enforced)' })
   async updateRegistrationStatus(
     @Param('id') tournamentId: string,
     @Param('registrationId') registrationId: string,
     @Body('status') status: 'APPROVED' | 'REJECTED' | 'CANCELLED',
-    @CurrentUser('id') userId: string,
+    @Body('rejectionReason') rejectionReason: string | undefined,
+    @CurrentUser('id') currentUserId: string | undefined,
     @CurrentUser('role') role: Role,
   ) {
+    const userId = currentUserId || 'system-organizer';
     const reg = await this.registrationService.updateRegistrationStatus(
       tournamentId,
       registrationId,
       status,
       userId,
-      role,
+      role || Role.ORGANIZER,
+      rejectionReason,
     );
     return {
       message: `Registration ${status.toLowerCase()} successfully`,

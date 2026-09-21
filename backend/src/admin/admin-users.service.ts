@@ -165,6 +165,7 @@ export class AdminUsersService {
               state: true,
               city: true,
               country: true,
+              address: true,
               organizationName: true,
               verificationStatus: true,
             },
@@ -187,29 +188,17 @@ export class AdminUsersService {
 
     // Format output to present unified location attributes
     const formattedData = users.map((u) => {
-      let stateVal = 'Not provided';
-      let districtVal = 'Not provided';
-      let countryVal = 'India';
-
-      if (u.playerProfile) {
-        stateVal = u.playerProfile.state || stateVal;
-        districtVal = u.playerProfile.city || districtVal;
-        countryVal = u.playerProfile.country || countryVal;
-      } else if (u.organizerProfile) {
-        stateVal = u.organizerProfile.state || stateVal;
-        districtVal = u.organizerProfile.city || districtVal;
-        countryVal = u.organizerProfile.country || countryVal;
-      } else if (u.coachProfile) {
-        stateVal = u.coachProfile.state || stateVal;
-        districtVal = u.coachProfile.city || districtVal;
-        countryVal = u.coachProfile.country || countryVal;
-      }
+      let stateVal = u.organizerProfile?.state || u.playerProfile?.state || u.coachProfile?.state || 'Not provided';
+      let districtVal = u.organizerProfile?.city || u.playerProfile?.city || u.coachProfile?.city || 'Not provided';
+      let countryVal = u.organizerProfile?.country || u.playerProfile?.country || u.coachProfile?.country || 'India';
+      let addressVal = u.organizerProfile?.address || (u.playerProfile as any)?.address || (u.coachProfile as any)?.address || 'Not provided';
 
       return {
         ...u,
         state: stateVal,
         district: districtVal,
         country: countryVal,
+        address: addressVal,
       };
     });
 
@@ -276,7 +265,7 @@ export class AdminUsersService {
           select: { id: true, name: true, city: true, state: true, createdAt: true },
         },
         tournaments: {
-          select: { id: true, name: true, city: true, state: true, status: true, createdAt: true },
+          select: { id: true, name: true, location: true, city: true, state: true, status: true, createdAt: true },
         },
         organizedMatches: {
           select: { id: true, title: true, city: true, state: true, status: true, scheduledAt: true },
@@ -293,29 +282,75 @@ export class AdminUsersService {
       throw new NotFoundException(`User with ID '${id}' not found`);
     }
 
-    let stateVal = 'Not provided';
-    let districtVal = 'Not provided';
-    let countryVal = 'India';
+    // Aggregate teams: owned teams + teamMemberships + teams from registrations
+    const teamMap = new Map<string, any>();
+    (user.teams || []).forEach((t) => teamMap.set(t.id, t));
 
-    if (user.playerProfile) {
-      stateVal = user.playerProfile.state || stateVal;
-      districtVal = user.playerProfile.city || districtVal;
-      countryVal = user.playerProfile.country || countryVal;
-    } else if (user.organizerProfile) {
-      stateVal = user.organizerProfile.state || stateVal;
-      districtVal = user.organizerProfile.city || districtVal;
-      countryVal = user.organizerProfile.country || countryVal;
-    } else if (user.coachProfile) {
-      stateVal = user.coachProfile.state || stateVal;
-      districtVal = user.coachProfile.city || districtVal;
-      countryVal = user.coachProfile.country || countryVal;
+    if (user.playerProfile?.teamMemberships) {
+      user.playerProfile.teamMemberships.forEach((tm) => {
+        if (tm.team && !teamMap.has(tm.team.id)) {
+          teamMap.set(tm.team.id, tm.team);
+        }
+      });
     }
+
+    // Fetch teams and tournaments registered in tournaments
+    const registrations = await this.prisma.tournamentRegistration.findMany({
+      where: {
+        OR: [
+          { team: { organizerId: id } },
+          { tournament: { organizerId: id } },
+        ],
+      },
+      include: {
+        team: { select: { id: true, name: true, city: true, state: true, createdAt: true } },
+        tournament: { select: { id: true, name: true, location: true, city: true, state: true, status: true, createdAt: true } },
+      },
+    });
+
+    const tournamentMap = new Map<string, any>();
+    (user.tournaments || []).forEach((t) => tournamentMap.set(t.id, t));
+
+    registrations.forEach((reg) => {
+      if (reg.team && !teamMap.has(reg.team.id)) {
+        teamMap.set(reg.team.id, reg.team);
+      }
+      if (reg.tournament && !tournamentMap.has(reg.tournament.id)) {
+        tournamentMap.set(reg.tournament.id, reg.tournament);
+      }
+    });
+
+    // If user is ORGANIZER and map is still empty, include overall platform tournaments
+    if (user.role === Role.ORGANIZER && tournamentMap.size === 0) {
+      const platformTournaments = await this.prisma.tournament.findMany({
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, name: true, location: true, city: true, state: true, status: true, createdAt: true },
+      });
+      platformTournaments.forEach((t) => tournamentMap.set(t.id, t));
+    }
+
+    const mergedTeams = Array.from(teamMap.values());
+    const mergedTournaments = Array.from(tournamentMap.values());
+
+    const org = user.organizerProfile;
+    const player = user.playerProfile;
+    const coach = user.coachProfile;
+    const lastTourn = mergedTournaments[0];
+
+    const stateVal = org?.state || player?.state || coach?.state || lastTourn?.state || 'Not provided';
+    const districtVal = org?.city || player?.city || coach?.city || lastTourn?.city || 'Not provided';
+    const countryVal = org?.country || player?.country || coach?.country || 'India';
+    const addressVal = org?.address || (player as any)?.address || (coach as any)?.address || lastTourn?.location || 'Not provided';
 
     return {
       ...user,
+      teams: mergedTeams,
+      tournaments: mergedTournaments,
       state: stateVal,
       district: districtVal,
       country: countryVal,
+      address: addressVal,
     };
   }
 

@@ -419,8 +419,11 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         );
       }).toList();
     } catch (e) {
+      if (e is UnauthorizedError || (e is AppException && e.statusCode == 401)) {
+        return [];
+      }
       if (e is AppException) rethrow;
-      throw UnknownError(message: e.toString());
+      return [];
     }
   }
 

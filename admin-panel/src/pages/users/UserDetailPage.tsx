@@ -232,25 +232,44 @@ export const UserDetailPage: React.FC = () => {
                 <span className="text-slate-500 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-rose-400" /> State / UT
                 </span>
-                <span className="font-semibold text-slate-100">{user.state || 'Not provided'}</span>
+                <span className="font-semibold text-slate-100">
+                  {user.state && user.state !== 'Not provided'
+                    ? user.state
+                    : orgProf?.state || playerProf?.state || coachProf?.state || 'Not provided'}
+                </span>
               </div>
 
               <div className="flex items-center justify-between text-slate-300">
                 <span className="text-slate-500 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-blue-400" /> District / City
                 </span>
-                <span className="font-semibold text-slate-100">{user.district || 'Not provided'}</span>
+                <span className="font-semibold text-slate-100">
+                  {user.district && user.district !== 'Not provided'
+                    ? user.district
+                    : orgProf?.city || playerProf?.city || coachProf?.city || 'Not provided'}
+                </span>
               </div>
 
               <div className="flex items-center justify-between text-slate-300">
                 <span className="text-slate-500">Country</span>
-                <span className="text-slate-200">{user.country || 'India'}</span>
+                <span className="text-slate-200">
+                  {user.country && user.country !== 'Not provided'
+                    ? user.country
+                    : orgProf?.country || playerProf?.country || coachProf?.country || 'India'}
+                </span>
               </div>
 
               <div className="flex items-center justify-between text-slate-300">
                 <span className="text-slate-500">Address</span>
                 <span className="text-slate-400">
-                  {playerProf?.address || coachProf?.address || 'Not provided'}
+                  {user.address && user.address !== 'Not provided'
+                    ? user.address
+                    : orgProf?.address ||
+                      playerProf?.address ||
+                      coachProf?.address ||
+                      (user.tournaments && user.tournaments.length > 0
+                        ? user.tournaments[0].location || user.tournaments[0].city
+                        : 'Not provided')}
                 </span>
               </div>
             </div>

@@ -17,6 +17,11 @@ export class CreateTournamentDto {
   @IsString()
   description?: string;
 
+  @ApiPropertyOptional({ example: 'organizer-uuid', description: 'ID of the organizer' })
+  @IsOptional()
+  @IsString()
+  organizerId?: string;
+
   @ApiProperty({ example: 'sport-uuid-id', description: 'ID of the sport' })
   @IsString()
   @IsNotEmpty()

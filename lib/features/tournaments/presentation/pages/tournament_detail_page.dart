@@ -6,288 +6,613 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/tournament_providers.dart';
 
-class TournamentDetailPage extends ConsumerWidget {
+class TournamentDetailPage extends ConsumerStatefulWidget {
   final String tournamentId;
 
   const TournamentDetailPage({super.key, required this.tournamentId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TournamentDetailPage> createState() =>
+      _TournamentDetailPageState();
+}
+
+class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
+  bool _isProcessingPayment = false;
+
+  Future<void> _handleWalletPayment(String registrationId) async {
+    setState(() => _isProcessingPayment = true);
+    try {
+      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+      final res = await remoteDs.payEventFee(registrationId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                res['message']?.toString() ?? 'Entry fee paid successfully via PlayXera Wallet!'),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
+        ref.invalidate(tournamentRegistrationsProvider(widget.tournamentId));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Payment failed: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessingPayment = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tournAsync = ref.watch(tournamentDetailsProvider(tournamentId));
+    final tournAsync = ref.watch(tournamentDetailsProvider(widget.tournamentId));
     final followedTournaments = ref.watch(followedTournamentsProvider);
-    final isFollowed = followedTournaments.contains(tournamentId);
+    final isFollowed = followedTournaments.contains(widget.tournamentId);
 
-    return Scaffold(
-      body: tournAsync.when(
-        data: (tourn) {
-          if (tourn == null) {
-            return Scaffold(
-              appBar: AppBar(),
-              body: const Center(child: Text('Tournament not found.')),
-            );
-          }
+    return tournAsync.when(
+      data: (tourn) {
+        if (tourn == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Tournament')),
+            body: const Center(child: Text('Tournament not found.')),
+          );
+        }
 
-          return NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              return [
-                SliverAppBar(
-                  expandedHeight: 220,
-                  pinned: true,
-                  flexibleSpace: FlexibleSpaceBar(
-                    title: Text(
-                      tourn.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        shadows: [Shadow(color: Colors.black, blurRadius: 8)],
+        return DefaultTabController(
+          length: 4,
+          child: Scaffold(
+            body: NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) {
+                return [
+                  SliverAppBar(
+                    expandedHeight: 200,
+                    pinned: true,
+                    flexibleSpace: FlexibleSpaceBar(
+                      title: Text(
+                        tourn.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          shadows: [Shadow(color: Colors.black, blurRadius: 8)],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    background: Image.network(
-                      tourn.coverImage,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: AppColors.primary.withAlpha(40),
-                        child: const Icon(Icons.emoji_events_rounded,
-                            size: 64, color: AppColors.primary),
+                      background: Image.network(
+                        tourn.coverImage,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: AppColors.primary.withAlpha(40),
+                          child: const Icon(Icons.emoji_events_rounded,
+                              size: 64, color: AppColors.primary),
+                        ),
                       ),
                     ),
-                  ),
-                  actions: [
-                    IconButton(
-                      icon: Icon(
-                        isFollowed
-                            ? Icons.bookmark_added_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: isFollowed ? AppColors.primary : Colors.white,
-                      ),
-                      onPressed: () {
-                        ref
-                            .read(followedTournamentsProvider.notifier)
-                            .toggleFollow(tournamentId);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(isFollowed
-                                ? 'Unfollowed tournament updates.'
-                                : 'Following tournament! You will receive fixture announcements.'),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ];
-            },
-            body: SingleChildScrollView(
-              padding: AppSpacing.insetAllMd,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Organizer & Verification Banner
-                  Card(
-                    child: Padding(
-                      padding: AppSpacing.insetAllMd,
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: AppColors.primary.withAlpha(30),
-                            child: Text(tourn.organizer.logo,
-                                style: const TextStyle(fontSize: 20)),
-                          ),
-                          AppSpacing.gapMd,
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      tourn.organizer.name,
-                                      style: AppTypography.h3,
-                                    ),
-                                    if (tourn.organizer.isVerified) ...[
-                                      AppSpacing.gapXs,
-                                      const Icon(Icons.verified_rounded,
-                                          size: 16, color: AppColors.primary),
-                                    ],
-                                  ],
-                                ),
-                                Text(
-                                  'Organized ${tourn.organizer.tournamentsOrganized} Tournaments',
-                                  style: AppTypography.caption.copyWith(
-                                    color: AppColors.lightTextMuted,
-                                  ),
-                                ),
-                              ],
+                    actions: [
+                      IconButton(
+                        icon: Icon(
+                          isFollowed
+                              ? Icons.bookmark_added_rounded
+                              : Icons.bookmark_border_rounded,
+                          color: isFollowed ? AppColors.primary : Colors.white,
+                        ),
+                        onPressed: () {
+                          ref
+                              .read(followedTournamentsProvider.notifier)
+                              .toggleFollow(widget.tournamentId);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(isFollowed
+                                  ? 'Unfollowed tournament.'
+                                  : 'Following tournament announcements!'),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  AppSpacing.gapMd,
-
-                  // Quick Action Tabs Bar
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 8),
-                          ),
-                          icon: const Icon(Icons.table_chart_rounded, size: 14),
-                          label: const Text('Fixtures',
-                              style: TextStyle(fontSize: 12)),
-                          onPressed: () => context
-                              .push('/tournament/$tournamentId/fixtures'),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 8),
-                          ),
-                          icon: const Icon(Icons.leaderboard_rounded, size: 14),
-                          label: const Text('Standings',
-                              style: TextStyle(fontSize: 12)),
-                          onPressed: () => context
-                              .push('/tournament/$tournamentId/standings'),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 8),
-                          ),
-                          icon: const Icon(Icons.groups_rounded, size: 14),
-                          label: const Text('Teams',
-                              style: TextStyle(fontSize: 12)),
-                          onPressed: () =>
-                              context.push('/tournament/$tournamentId/teams'),
-                        ),
+                          );
+                        },
                       ),
                     ],
-                  ),
-                  AppSpacing.gapLg,
-
-                  // Tournament Description & Overview
-                  Text('About Tournament', style: AppTypography.h2),
-                  AppSpacing.gapSm,
-                  Text(tourn.description, style: theme.textTheme.bodyMedium),
-                  AppSpacing.gapLg,
-
-                  // Tournament Rules
-                  Text('Rules & Format', style: AppTypography.h2),
-                  AppSpacing.gapSm,
-                  Container(
-                    width: double.infinity,
-                    padding: AppSpacing.insetAllMd,
-                    decoration: BoxDecoration(
-                      color: theme.cardTheme.color,
-                      borderRadius: BorderRadius.circular(12),
+                    bottom: const TabBar(
+                      isScrollable: true,
+                      indicatorColor: AppColors.primary,
+                      tabs: [
+                        Tab(text: 'Overview'),
+                        Tab(text: 'Teams'),
+                        Tab(text: 'Fixtures & Scores'),
+                        Tab(text: 'My Team & Wallet'),
+                      ],
                     ),
-                    child: Text(tourn.rulesSummary,
-                        style: theme.textTheme.bodyMedium),
                   ),
-                  AppSpacing.gapLg,
+                ];
+              },
+              body: TabBarView(
+                children: [
+                  // Tab 1: Overview
+                  _buildOverviewTab(context, theme, tourn),
 
-                  // Announcements Section
-                  if (tourn.announcements.isNotEmpty) ...[
-                    Text('Announcements', style: AppTypography.h2),
-                    AppSpacing.gapSm,
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: tourn.announcements.length,
-                      separatorBuilder: (_, __) => AppSpacing.gapSm,
-                      itemBuilder: (context, i) {
-                        final ann = tourn.announcements[i];
-                        return Card(
-                          color: ann.priority == 'warning'
-                              ? Colors.orange.withAlpha(20)
-                              : null,
-                          child: ListTile(
-                            leading: Icon(
-                              ann.priority == 'warning'
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.campaign_rounded,
-                              color: ann.priority == 'warning'
-                                  ? Colors.orange
-                                  : AppColors.primary,
-                            ),
-                            title: Text(ann.title,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold)),
-                            subtitle: Text(ann.message),
-                          ),
-                        );
-                      },
-                    ),
-                    AppSpacing.gapLg,
-                  ],
+                  // Tab 2: Officially Approved Teams
+                  _buildApprovedTeamsTab(context, theme),
+
+                  // Tab 3: Fixtures & Scores
+                  _buildFixturesTab(context, theme),
+
+                  // Tab 4: My Team Registration & Wallet Payment
+                  _buildMyTeamTab(context, theme, tourn),
                 ],
               ),
             ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
-      ),
-      bottomNavigationBar: tournAsync.asData?.value != null
-          ? Container(
-              padding: AppSpacing.insetAllMd,
-              decoration: BoxDecoration(
-                color: theme.cardTheme.color,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(30),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
-              ),
+            bottomNavigationBar: Container(
+              padding: AppSpacing.insetAllSm,
+              color: theme.cardTheme.color,
               child: SafeArea(
                 child: Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
+                        icon: const Icon(Icons.app_registration_rounded),
+                        label: const Text('Register Team'),
                         onPressed: () {
-                          context.push('/tournament/$tournamentId/standings');
+                          context.push('/tournament/${widget.tournamentId}/register');
                         },
-                        icon: const Icon(Icons.leaderboard_rounded, size: 16),
-                        label: const Text('Points Table', style: TextStyle(fontSize: 12)),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
+                        icon: const Icon(Icons.sports_soccer_rounded),
+                        label: const Text('Live Scores'),
                         onPressed: () {
-                          context.push('/tournament/$tournamentId/fixtures');
+                          context.push('/tournament/${widget.tournamentId}/fixtures');
                         },
-                        icon: const Icon(Icons.sports_soccer_rounded, size: 16),
-                        label: const Text('Matches & Scores', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],
                 ),
               ),
-            )
-          : null,
+            ),
+          ),
+        );
+      },
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (err, _) => Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text('Error: $err')),
+      ),
+    );
+  }
+
+  Widget _buildOverviewTab(
+      BuildContext context, ThemeData theme, dynamic tourn) {
+    return SingleChildScrollView(
+      padding: AppSpacing.insetAllMd,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Organizer Banner
+          Card(
+            child: Padding(
+              padding: AppSpacing.insetAllMd,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: AppColors.primary.withAlpha(30),
+                    child: Text(tourn.organizer.logo,
+                        style: const TextStyle(fontSize: 20)),
+                  ),
+                  AppSpacing.gapMd,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              tourn.organizer.name,
+                              style: AppTypography.h3,
+                            ),
+                            if (tourn.organizer.isVerified) ...[
+                              AppSpacing.gapXs,
+                              const Icon(Icons.verified_rounded,
+                                  size: 16, color: AppColors.primary),
+                            ],
+                          ],
+                        ),
+                        Text(
+                          'Organized ${tourn.organizer.tournamentsOrganized} Tournaments',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.lightTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AppSpacing.gapMd,
+
+          Text('About Tournament', style: AppTypography.h2),
+          AppSpacing.gapSm,
+          Text(tourn.description, style: theme.textTheme.bodyMedium),
+          AppSpacing.gapLg,
+
+          Text('Rules & Format', style: AppTypography.h2),
+          AppSpacing.gapSm,
+          Container(
+            width: double.infinity,
+            padding: AppSpacing.insetAllMd,
+            decoration: BoxDecoration(
+              color: theme.cardTheme.color,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(tourn.rulesSummary, style: theme.textTheme.bodyMedium),
+          ),
+          AppSpacing.gapLg,
+
+          if (tourn.announcements.isNotEmpty) ...[
+            Text('Announcements', style: AppTypography.h2),
+            AppSpacing.gapSm,
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: tourn.announcements.length,
+              separatorBuilder: (_, __) => AppSpacing.gapSm,
+              itemBuilder: (context, i) {
+                final ann = tourn.announcements[i];
+                return Card(
+                  color: ann.priority == 'warning'
+                      ? Colors.orange.withAlpha(20)
+                      : null,
+                  child: ListTile(
+                    leading: Icon(
+                      ann.priority == 'warning'
+                          ? Icons.warning_amber_rounded
+                          : Icons.campaign_rounded,
+                      color: ann.priority == 'warning'
+                          ? Colors.orange
+                          : AppColors.primary,
+                    ),
+                    title: Text(ann.title,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(ann.message),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApprovedTeamsTab(BuildContext context, ThemeData theme) {
+    final teamsAsync = ref.watch(approvedTeamsProvider(widget.tournamentId));
+
+    return teamsAsync.when(
+      data: (teams) {
+        if (teams.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
+                AppSpacing.gapMd,
+                const Text('No official approved teams yet.'),
+                AppSpacing.gapSm,
+                const Text('Organizer approval is required to appear here.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+          );
+        }
+
+        return ListView.builder(
+          padding: AppSpacing.insetAllMd,
+          itemCount: teams.length,
+          itemBuilder: (context, index) {
+            final t = teams[index];
+            final teamData = t['team'] is Map ? t['team'] as Map : {};
+            final teamName = teamData['name']?.toString() ?? 'Team ${index + 1}';
+            final logo = teamData['logo']?.toString() ?? '🛡️';
+            final members = teamData['members'] is List ? teamData['members'] as List : [];
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.primary.withAlpha(20),
+                  child: Text(logo, style: const TextStyle(fontSize: 18)),
+                ),
+                title: Text(teamName,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('${members.length} Registered Players'),
+                trailing: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryGreen.withAlpha(30),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'APPROVED',
+                    style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primaryGreen),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, _) => Center(child: Text('Error loading teams: $err')),
+    );
+  }
+
+  Widget _buildFixturesTab(BuildContext context, ThemeData theme) {
+    final fixturesAsync =
+        ref.watch(tournamentFixturesProvider(widget.tournamentId));
+
+    return fixturesAsync.when(
+      data: (matches) {
+        if (matches.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.table_chart_outlined, size: 48, color: Colors.grey),
+                AppSpacing.gapMd,
+                const Text('Fixtures have not been generated yet.'),
+                AppSpacing.gapSm,
+                ElevatedButton.icon(
+                  onPressed: () => context.push('/tournament/${widget.tournamentId}/fixtures'),
+                  icon: const Icon(Icons.sports_soccer_rounded),
+                  label: const Text('View Match Center'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView.builder(
+          padding: AppSpacing.insetAllMd,
+          itemCount: matches.length,
+          itemBuilder: (context, index) {
+            final m = matches[index];
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                title: Text('${m.teamAName} vs ${m.teamBName}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('${m.scheduledDate} ${m.startTime} • ${m.venueName}'),
+                trailing: ElevatedButton(
+                  onPressed: () => context.push('/matches/${m.id}/score'),
+                  child: const Text('Score'),
+                ),
+              ),
+            );
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, _) => Center(child: Text('Error: $err')),
+    );
+  }
+
+  Widget _buildMyTeamTab(
+      BuildContext context, ThemeData theme, dynamic tourn) {
+    final regsAsync =
+        ref.watch(tournamentRegistrationsProvider(widget.tournamentId));
+
+    return regsAsync.when(
+      data: (regs) {
+        if (regs.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: AppSpacing.insetAllLg,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.shield_outlined,
+                      size: 64, color: AppColors.primary),
+                  AppSpacing.gapMd,
+                  Text('Register Your Team', style: AppTypography.h2),
+                  AppSpacing.gapSm,
+                  const Text(
+                    'As Captain, select registered PlayXera users, create your roster, and submit for Organizer Approval.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                  AppSpacing.gapLg,
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 14),
+                    ),
+                    icon: const Icon(Icons.group_add_rounded),
+                    label: const Text('Start Captain Team Registration'),
+                    onPressed: () {
+                      context.push('/tournament/${widget.tournamentId}/register');
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Show registrations list (for this user/team)
+        return ListView.builder(
+          padding: AppSpacing.insetAllMd,
+          itemCount: regs.length,
+          itemBuilder: (context, index) {
+            final reg = regs[index];
+            final status = (reg['status'] ?? 'PENDING').toString();
+            final paymentStatus =
+                (reg['paymentStatus'] ?? 'UNPAID').toString();
+            final rejectionReason = reg['rejectionReason']?.toString();
+            final regId = reg['id'].toString();
+            final teamMap = reg['team'] is Map ? reg['team'] as Map : {};
+            final teamName =
+                teamMap['name']?.toString() ?? reg['teamName'] ?? 'Captain Team';
+
+            Color statusColor = Colors.orange;
+            if (status == 'APPROVED') statusColor = AppColors.primaryGreen;
+            if (status == 'REJECTED') statusColor = Colors.red;
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: statusColor.withAlpha(100), width: 1.5),
+              ),
+              child: Padding(
+                padding: AppSpacing.insetAllMd,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.shield_rounded, color: AppColors.primary),
+                        AppSpacing.gapSm,
+                        Expanded(
+                          child: Text(
+                            teamName,
+                            style: AppTypography.h3,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: statusColor.withAlpha(30),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            status.replaceAll('_', ' '),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: statusColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 24),
+
+                    // Rejection Reason Notice
+                    if (status == 'REJECTED' && rejectionReason != null) ...[
+                      Container(
+                        padding: AppSpacing.insetAllSm,
+                        decoration: BoxDecoration(
+                          color: Colors.red.withAlpha(20),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.error_outline,
+                                color: Colors.red, size: 20),
+                            AppSpacing.gapSm,
+                            Expanded(
+                              child: Text(
+                                'Rejection Reason: $rejectionReason',
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.red,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppSpacing.gapMd,
+                    ],
+
+                    // Payment Section
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Entry Fee',
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.grey)),
+                            Text('₹${tourn.entryFee}', style: AppTypography.h2),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: paymentStatus == 'PAID'
+                                ? AppColors.primaryGreen.withAlpha(30)
+                                : Colors.orange.withAlpha(30),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'PAYMENT: $paymentStatus',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: paymentStatus == 'PAID'
+                                  ? AppColors.primaryGreen
+                                  : Colors.orange,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    if (paymentStatus != 'PAID') ...[
+                      AppSpacing.gapMd,
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryGreen,
+                            foregroundColor: Colors.white,
+                          ),
+                          icon: _isProcessingPayment
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.account_balance_wallet_rounded),
+                          label: const Text('Pay Entry Fee via PlayXera Wallet'),
+                          onPressed: _isProcessingPayment
+                              ? null
+                              : () => _handleWalletPayment(regId),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, _) => Center(child: Text('Error: $err')),
     );
   }
 }

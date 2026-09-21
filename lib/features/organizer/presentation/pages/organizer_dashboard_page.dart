@@ -122,6 +122,9 @@ class _OrganizerDashboardPageState
       case 'teams':
         context.go(AppRoutes.organizerTeams);
         break;
+      case 'registrations':
+        context.push(AppRoutes.organizerRegistrations);
+        break;
       case 'players':
         context.go(AppRoutes.organizerPlayers);
         break;
@@ -164,7 +167,7 @@ class _OrganizerDashboardPageState
     if (confirm == true && mounted) {
       await ref.read(organizerAuthStateProvider.notifier).logout();
       if (mounted) {
-        context.go(AppRoutes.organizerLogin);
+        context.go(AppRoutes.login);
       }
     }
   }
@@ -509,58 +512,76 @@ class _OrganizerDashboardPageState
 
             // 2. Quick Actions Section
             Text('Quick Actions', style: AppTypography.h3),
-            const SizedBox(height: 12),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: screenWidth > 900 ? 3 : 2,
-              childAspectRatio: 2.8,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              children: [
-                QuickActionCard(
-                  title: 'Create New Event',
-                  subtitle: 'Set format, prizes & rules',
-                  icon: Icons.add_circle_outline_rounded,
-                  color: AppColors.primary,
-                  onTap: () => context.push(AppRoutes.organizerEventsCreate),
-                ),
-                QuickActionCard(
-                  title: 'Add Team',
-                  subtitle: 'Register new squad',
-                  icon: Icons.group_add_outlined,
-                  color: Colors.purple,
-                  onTap: () => _onSelectTab('teams'),
-                ),
-                QuickActionCard(
-                  title: 'View Players',
-                  subtitle: 'Rosters & IDs',
-                  icon: Icons.person_search_outlined,
-                  color: Colors.teal,
-                  onTap: () => _onSelectTab('players'),
-                ),
-                QuickActionCard(
-                  title: 'Create Match',
-                  subtitle: 'Add fixture entry',
-                  icon: Icons.sports_soccer_outlined,
-                  color: Colors.blue,
-                  onTap: () => _onSelectTab('matches'),
-                ),
-                QuickActionCard(
-                  title: 'Manage Fixtures',
-                  subtitle: 'Draws & schedules',
-                  icon: Icons.calendar_month_outlined,
-                  color: Colors.orange,
-                  onTap: () => _onSelectTab('matches'),
-                ),
-                QuickActionCard(
-                  title: 'Update Results',
-                  subtitle: 'Enter final scores',
-                  icon: Icons.scoreboard_outlined,
-                  color: AppColors.primaryGreen,
-                  onTap: () => _onSelectTab('matches'),
-                ),
-              ],
+            Builder(
+              builder: (context) {
+                final quickActions = [
+                  (
+                    title: 'Create New Event',
+                    subtitle: 'Set format, prizes & rules',
+                    icon: Icons.add_circle_outline_rounded,
+                    color: AppColors.primary,
+                    onTap: () => context.push(AppRoutes.organizerEventsCreate),
+                  ),
+                  (
+                    title: 'Add Team',
+                    subtitle: 'Register new squad',
+                    icon: Icons.group_add_outlined,
+                    color: Colors.purple,
+                    onTap: () => _onSelectTab('teams'),
+                  ),
+                  (
+                    title: 'View Players',
+                    subtitle: 'Rosters & IDs',
+                    icon: Icons.person_search_outlined,
+                    color: Colors.teal,
+                    onTap: () => _onSelectTab('players'),
+                  ),
+                  (
+                    title: 'Create Match',
+                    subtitle: 'Add fixture entry',
+                    icon: Icons.sports_soccer_outlined,
+                    color: Colors.blue,
+                    onTap: () => _onSelectTab('matches'),
+                  ),
+                  (
+                    title: 'Manage Fixtures',
+                    subtitle: 'Draws & schedules',
+                    icon: Icons.calendar_month_outlined,
+                    color: Colors.orange,
+                    onTap: () => _onSelectTab('matches'),
+                  ),
+                  (
+                    title: 'Update Results',
+                    subtitle: 'Enter final scores',
+                    icon: Icons.scoreboard_outlined,
+                    color: AppColors.primaryGreen,
+                    onTap: () => _onSelectTab('matches'),
+                  ),
+                ];
+
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount:
+                        screenWidth > 900 ? 3 : (screenWidth > 550 ? 2 : 1),
+                    mainAxisExtent: 64,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                  ),
+                  itemCount: quickActions.length,
+                  itemBuilder: (context, index) {
+                    final item = quickActions[index];
+                    return QuickActionCard(
+                      title: item.title,
+                      subtitle: item.subtitle,
+                      icon: item.icon,
+                      color: item.color,
+                      onTap: item.onTap,
+                    );
+                  },
+                );
+              },
             ),
             const SizedBox(height: 28),
 

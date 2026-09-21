@@ -49,7 +49,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           context.go(AppRoutes.organizerDashboard);
           break;
         case UserRole.coach:
-          context.go(AppRoutes.coachDashboard);
+          context.go(AppRoutes.home);
           break;
         case UserRole.academyOwner:
           context.go(AppRoutes.academyOwnerDashboard);

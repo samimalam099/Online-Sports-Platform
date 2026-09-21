@@ -95,7 +95,7 @@ class _OrganizerForgotPasswordPageState
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 24, vertical: 14),
                           ),
-                          onPressed: () => context.go(AppRoutes.organizerLogin),
+                          onPressed: () => context.go(AppRoutes.login),
                           icon: const Icon(Icons.login_rounded),
                           label: const Text('Return to Organizer Login'),
                         ),
@@ -197,7 +197,7 @@ class _OrganizerForgotPasswordPageState
                           const SizedBox(height: 16),
 
                           TextButton.icon(
-                            onPressed: () => context.go(AppRoutes.organizerLogin),
+                            onPressed: () => context.go(AppRoutes.login),
                             icon: const Icon(Icons.arrow_back_rounded, size: 16),
                             label: const Text('Back to Organizer Login'),
                           ),

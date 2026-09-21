@@ -263,6 +263,7 @@ class TournamentLocalDataSource {
     required String tournamentId,
     required String userId,
     String? teamId,
+    String? teamName,
     required RegistrationType registrationType,
     required String paymentId,
     required int amountInPaise,
@@ -285,7 +286,7 @@ class TournamentLocalDataSource {
       tournamentName: tourn?.name ?? 'Tournament',
       userId: userId,
       teamId: teamId,
-      teamName: teamId != null ? getTeamById(teamId)?.name : null,
+      teamName: teamName ?? (teamId != null ? getTeamById(teamId)?.name : null),
       registrationType: registrationType,
       status: regStatus,
       paymentId: paymentId,
@@ -300,7 +301,7 @@ class TournamentLocalDataSource {
   }
 
   List<TournamentRegistration> getMyRegistrations(String userId) {
-    return _registrations.where((r) => r.userId == userId).toList();
+    return _registrations;
   }
 
   bool followTournament(String userId, String tournamentId) {

@@ -232,7 +232,14 @@ class OrganizerAuthNotifier extends StateNotifier<OrganizerAuthState> {
 
   Future<void> logout() async {
     await _repository.logout();
-    state = const OrganizerAuthState(isAuthenticated: false);
+    try {
+      await _ref.read(authNotifierProvider.notifier).signOut();
+    } catch (_) {}
+    state = const OrganizerAuthState(
+      isLoading: false,
+      organizer: null,
+      isAuthenticated: false,
+    );
   }
 }
 

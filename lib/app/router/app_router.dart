@@ -63,6 +63,7 @@ import '../../features/organizer/presentation/pages/organizer_signup_page.dart';
 import '../../features/organizer/presentation/pages/organizer_login_page.dart';
 import '../../features/organizer/presentation/pages/organizer_forgot_password_page.dart';
 import '../../features/organizer/presentation/pages/organizer_dashboard_page.dart';
+import '../../features/organizer/presentation/pages/organizer_team_registrations_page.dart';
 import '../../features/organizer/presentation/pages/create_event_stepper_page.dart';
 import '../../features/partner_dashboards/coach/presentation/pages/coach_notes_page.dart';
 import '../../features/grounds/presentation/pages/venue_map_page.dart';
@@ -254,7 +255,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               case UserRole.captain:
                 return AppRoutes.home;
               case UserRole.coach:
-                return AppRoutes.coachDashboard;
+                return AppRoutes.home;
               case UserRole.academyOwner:
                 return AppRoutes.academyOwnerDashboard;
               case UserRole.groundOwner:
@@ -968,7 +969,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.organizerLogin,
-        builder: (context, state) => const OrganizerLoginPage(),
+        builder: (context, state) => const LoginPage(),
       ),
       GoRoute(
         path: AppRoutes.organizerForgotPassword,
@@ -1094,6 +1095,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.organizerTournamentDashboard,
         builder: (context, state) => const OrganizerTournamentDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.organizerRegistrations,
+        builder: (context, state) => const OrganizerTeamRegistrationsPage(),
       ),
       GoRoute(
         path: AppRoutes.aiVoice,

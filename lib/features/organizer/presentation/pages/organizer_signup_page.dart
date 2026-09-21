@@ -376,7 +376,7 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                       children: [
                         const Text('Already have an Organizer account? '),
                         GestureDetector(
-                          onTap: () => context.go(AppRoutes.organizerLogin),
+                          onTap: () => context.go(AppRoutes.login),
                           child: const Text(
                             'Sign In',
                             style: TextStyle(

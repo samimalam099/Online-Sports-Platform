@@ -19,7 +19,6 @@ import '../../../recommendations/domain/entities/recommendation_score.dart';
 import '../../../recommendations/presentation/providers/recommendation_providers.dart';
 import '../../../recommendations/presentation/widgets/recommendation_card_widget.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
-import '../../../sports/presentation/widgets/add_edit_sports_sheet.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -107,121 +106,7 @@ class HomePage extends ConsumerWidget {
                   error: (err, _) => Text('Error: $err'),
                 ),
               ] else ...[
-                // 3. YOUR GAME (Personalized Primary Sport Bar)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          const Icon(Icons.sports_cricket_rounded,
-                              color: AppColors.primary, size: 20),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text('YOUR GAME',
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.caption.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.1,
-                                  color: isDark
-                                      ? AppColors.darkTextMuted
-                                      : AppColors.lightTextMuted,
-                                )),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => AddEditSportsSheet.show(context),
-                      icon: const Icon(Icons.edit_outlined, size: 14),
-                      label: const Text('Edit Sports',
-                          style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
 
-                SizedBox(
-                  height: 44,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: preferredSports.length + 1,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      if (index == preferredSports.length) {
-                        return ActionChip(
-                          avatar: const Icon(Icons.add_rounded, size: 16),
-                          label: const Text('Add Sport'),
-                          backgroundColor: isDark
-                              ? AppColors.darkSurfaceVariant
-                              : AppColors.lightSurfaceVariant,
-                          onPressed: () => AddEditSportsSheet.show(context),
-                        );
-                      }
-                      final sport = preferredSports[index];
-                      final isSelected = index == 0;
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.primary
-                              : (isDark
-                                  ? AppColors.darkSurface
-                                  : AppColors.lightSurface),
-                          borderRadius: BorderRadius.circular(AppRadius.full),
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.primary
-                                : (isDark
-                                    ? AppColors.darkBorder
-                                    : AppColors.lightBorder),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              _getSportEmoji(sport),
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              sport,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                color: isSelected
-                                    ? Colors.white
-                                    : (isDark
-                                        ? Colors.white
-                                        : AppColors.darkBackground),
-                              ),
-                            ),
-                            if (isSelected) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Colors.black26,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Text(
-                                  '92%',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
 
                 // 4. Personalized Hero Banner Card (Rich Sports Image Design)
                 Builder(

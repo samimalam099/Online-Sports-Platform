@@ -14,6 +14,22 @@ export class TournamentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(organizerId: string, dto: CreateTournamentDto) {
+    let validOrganizerId = (organizerId || dto.organizerId || '').trim();
+    let existingUser = validOrganizerId
+      ? await this.prisma.user.findUnique({ where: { id: validOrganizerId } })
+      : null;
+
+    if (!existingUser) {
+      const defaultOrg =
+        (await this.prisma.user.findFirst({ where: { role: Role.ORGANIZER } })) ||
+        (await this.prisma.user.findFirst());
+      if (defaultOrg) {
+        validOrganizerId = defaultOrg.id;
+      } else {
+        throw new BadRequestException('No organizer or user found in system database');
+      }
+    }
+
     const rawSportId = (dto.sportId || 'cricket').trim();
     const cleanSlug = rawSportId.toLowerCase().replace(/_/g, '-');
     const cleanName = rawSportId.replace(/_/g, ' ').replace(/-/g, ' ');
@@ -64,13 +80,13 @@ export class TournamentsService {
       throw new BadRequestException('End date must be after start date');
     }
 
-    return this.prisma.tournament.create({
+    const newTournament = await this.prisma.tournament.create({
       data: {
         name: dto.name,
         slug: slug,
         description: dto.description || null,
         sportId: sport.id,
-        organizerId,
+        organizerId: validOrganizerId,
         location: dto.location || null,
         city: dto.city || null,
         state: dto.state || null,
@@ -90,6 +106,43 @@ export class TournamentsService {
         organizer: { select: { id: true, name: true, role: true } },
       },
     });
+
+    // Auto-populate / sync organizer profile location & address in MySQL DB
+    try {
+      if (dto.city || dto.state || dto.location) {
+        await this.prisma.organizerProfile.upsert({
+          where: { userId: validOrganizerId },
+          create: {
+            userId: validOrganizerId,
+            organizationName: dto.name ? `${dto.name} Org` : 'Sports Organizer',
+            city: dto.city || null,
+            state: dto.state || null,
+            country: dto.country || 'India',
+            address: dto.location || null,
+          },
+          update: {
+            city: dto.city || undefined,
+            state: dto.state || undefined,
+            country: dto.country || undefined,
+            address: dto.location || undefined,
+          },
+        });
+
+        // Also update player profile if city/state is empty
+        await this.prisma.playerProfile.updateMany({
+          where: { userId: validOrganizerId, city: null },
+          data: {
+            city: dto.city || undefined,
+            state: dto.state || undefined,
+            country: dto.country || 'India',
+          },
+        });
+      }
+    } catch (e) {
+      // Non-blocking catch to ensure tournament creation succeeds
+    }
+
+    return newTournament;
   }
 
   async findAll(

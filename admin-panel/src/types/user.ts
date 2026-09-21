@@ -13,6 +13,7 @@ export interface User {
   state?: string;
   district?: string;
   country?: string;
+  address?: string;
   playerProfile?: any;
   organizerProfile?: any;
   coachProfile?: any;

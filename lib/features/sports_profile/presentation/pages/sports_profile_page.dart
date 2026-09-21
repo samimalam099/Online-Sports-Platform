@@ -18,9 +18,17 @@ import '../../../recommendations/presentation/widgets/recommendation_card_widget
 import '../providers/sports_profile_providers.dart';
 import '../widgets/achievements_widget.dart';
 import '../widgets/privacy_settings_widget.dart';
-
-
 import '../widgets/sports_stats_widget.dart';
+
+import '../../../grounds/presentation/providers/ground_providers.dart';
+import '../../../grounds/domain/entities/ground_booking.dart';
+import '../../../academies/presentation/providers/booking_providers.dart';
+import '../../../academies/domain/entities/academy_booking.dart';
+import '../../../academies/domain/entities/academy_membership.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../../../tournaments/domain/entities/tournament_registration.dart';
+import '../../../coaches/presentation/providers/coach_providers.dart';
+import '../../../coaches/domain/entities/coach_booking.dart';
 
 class SportsProfilePage extends ConsumerStatefulWidget {
   const SportsProfilePage({super.key});
@@ -638,6 +646,9 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
 
 
 
+                // Temporarily disabled sections per user request:
+                // Sports Statistics, My Achievements, Personalized Matches & Academies, Profile Privacy Settings
+                /*
                 // 6. Player Statistics Grid
                 statsAsync.when(
                   data: (stats) => SportsStatsWidget(stats: stats),
@@ -682,6 +693,10 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                   loading: () => const AppLoading(),
                   error: (e, _) => const SizedBox(),
                 ),
+                */
+
+                // Live User Activity, Bookings & Tournament Registrations Section
+                const _MyActivityBookingsSection(),
                 const SizedBox(height: 32),
               ],
             ),
@@ -689,6 +704,780 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
         },
         loading: () => const AppLoading(message: 'Loading sports identity...'),
         error: (err, _) => AppErrorView(message: err.toString()),
+      ),
+    );
+  }
+}
+
+class _MyActivityBookingsSection extends ConsumerStatefulWidget {
+  const _MyActivityBookingsSection();
+
+  @override
+  ConsumerState<_MyActivityBookingsSection> createState() =>
+      __MyActivityBookingsSectionState();
+}
+
+class __MyActivityBookingsSectionState
+    extends ConsumerState<_MyActivityBookingsSection> {
+  int _selectedCategory = 0; // 0: All, 1: Grounds, 2: Academies, 3: Tournaments, 4: Coaches
+  final Map<String, String> _customNames = {};
+
+  void _showAddNewBookingSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Add New Booking or Registration',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: const CircleAvatar(
+                      backgroundColor: Colors.greenAccent, child: Icon(Icons.stadium_rounded, color: Colors.green)),
+                  title: const Text('Book a Sports Ground / Turf', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Find nearby grounds & reserve slot'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    context.push(AppRoutes.grounds);
+                  },
+                ),
+                ListTile(
+                  leading: const CircleAvatar(
+                      backgroundColor: Colors.amberAccent, child: Icon(Icons.emoji_events_rounded, color: Colors.amber)),
+                  title: const Text('Register for a Tournament', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Join upcoming leagues & competitions'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    context.push(AppRoutes.tournaments);
+                  },
+                ),
+                ListTile(
+                  leading: const CircleAvatar(
+                      backgroundColor: Colors.blueAccent, child: Icon(Icons.school_rounded, color: Colors.blue)),
+                  title: const Text('Enroll in an Academy', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Explore sports academies & coaching batches'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    context.push(AppRoutes.academies);
+                  },
+                ),
+                ListTile(
+                  leading: const CircleAvatar(
+                      backgroundColor: Colors.purpleAccent, child: Icon(Icons.sports_rounded, color: Colors.purple)),
+                  title: const Text('Book a Personal Coach', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Get 1-on-1 expert sports coaching'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    context.push(AppRoutes.coaches);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showBookingDetailAndEditModal({
+    required String id,
+    required String title,
+    required String subtitle,
+    required String currentName,
+    required String status,
+    required IconData icon,
+    required Color color,
+    VoidCallback? onOpenPage,
+  }) {
+    final controller = TextEditingController(text: _customNames[id] ?? currentName);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: color.withAlpha(25),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, color: color),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              style: const TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.bold),
+                              overflow: TextOverflow.ellipsis),
+                          Text('Ref ID: $id • Status: $status',
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const Divider(height: 24),
+                Text('Details: $subtitle',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 16),
+                const Text('Edit Team / Booking Name or Notes:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    labelText: 'Team / Display Name',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    prefixIcon: const Icon(Icons.edit_note_rounded),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    if (onOpenPage != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            onOpenPage();
+                          },
+                          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                          label: const Text('Open Page'),
+                        ),
+                      ),
+                    if (onOpenPage != null) const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () {
+                          final newName = controller.text.trim();
+                          if (newName.isNotEmpty) {
+                            setState(() {
+                              _customNames[id] = newName;
+                            });
+                          }
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Details saved successfully!'),
+                              backgroundColor: AppColors.primaryGreen,
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.save_rounded, size: 16),
+                        label: const Text('Save Changes'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groundBookingsAsync = ref.watch(myGroundBookingsProvider);
+    final academyMembershipsAsync = ref.watch(myMembershipsProvider);
+    final academyBookingsAsync = ref.watch(myBookingsProvider);
+    final tournamentRegsAsync = ref.watch(myRegistrationsProvider);
+    final coachBookingsAsync = ref.watch(myCoachBookingsProvider);
+
+    final groundBookings = groundBookingsAsync.valueOrNull ?? [];
+    final academyMemberships = academyMembershipsAsync.valueOrNull ?? [];
+    final academyBookings = academyBookingsAsync.valueOrNull ?? [];
+    final tournamentRegs = tournamentRegsAsync.valueOrNull ?? [];
+    final coachBookings = coachBookingsAsync.valueOrNull ?? [];
+
+    final totalCount = groundBookings.length +
+        academyMemberships.length +
+        academyBookings.length +
+        tournamentRegs.length +
+        coachBookings.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.bookmark_added_rounded,
+                color: AppColors.primary, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'My Bookings & Registrations',
+                style: AppTypography.h2,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            IconButton(
+              onPressed: _showAddNewBookingSheet,
+              icon: const Icon(Icons.add_circle_outline_rounded,
+                  color: AppColors.primary, size: 22),
+              tooltip: 'Add New Booking',
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withAlpha(25),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '$totalCount Items',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // Filter chips bar
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _buildFilterChip(0, 'All ($totalCount)'),
+              const SizedBox(width: 6),
+              _buildFilterChip(1, 'Grounds (${groundBookings.length})'),
+              const SizedBox(width: 6),
+              _buildFilterChip(
+                  2, 'Academies (${academyMemberships.length + academyBookings.length})'),
+              const SizedBox(width: 6),
+              _buildFilterChip(3, 'Tournaments (${tournamentRegs.length})'),
+              const SizedBox(width: 6),
+              _buildFilterChip(4, 'Coaches (${coachBookings.length})'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        if (totalCount == 0)
+          Container(
+            padding: const EdgeInsets.all(24),
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.calendar_today_outlined,
+                    size: 36, color: Colors.grey),
+                const SizedBox(height: 8),
+                const Text(
+                  'No Bookings or Registrations Yet',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Book a ground slot, join an academy, or register for a tournament to see it here live.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: _showAddNewBookingSheet,
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('Add Booking / Registration'),
+                ),
+              ],
+            ),
+          )
+        else
+          Column(
+            children: [
+              // 1. Ground Bookings
+              if (_selectedCategory == 0 || _selectedCategory == 1)
+                ...groundBookings.map((gb) => _buildGroundCard(gb)),
+
+              // 2. Academy Memberships & Bookings
+              if (_selectedCategory == 0 || _selectedCategory == 2) ...[
+                ...academyMemberships.map((m) => _buildMembershipCard(m)),
+                ...academyBookings.map((b) => _buildAcademyBookingCard(b)),
+              ],
+
+              // 3. Tournament Registrations
+              if (_selectedCategory == 0 || _selectedCategory == 3)
+                ...tournamentRegs.map((tr) => _buildTournamentRegCard(tr)),
+
+              // 4. Coach Bookings
+              if (_selectedCategory == 0 || _selectedCategory == 4)
+                ...coachBookings.map((cb) => _buildCoachBookingCard(cb)),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFilterChip(int index, String label) {
+    final isSel = _selectedCategory == index;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSel,
+      selectedColor: AppColors.primary,
+      backgroundColor: Colors.grey.shade100,
+      labelStyle: TextStyle(
+        color: isSel ? Colors.white : AppColors.darkText,
+        fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+        fontSize: 12,
+      ),
+      onSelected: (sel) {
+        if (sel) setState(() => _selectedCategory = index);
+      },
+    );
+  }
+
+  Widget _buildGroundCard(GroundBooking gb) {
+    final amount = (gb.totalAmountInPaise / 100).toStringAsFixed(0);
+    final displayName = _customNames[gb.id] ?? gb.venueName;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1,
+      child: ListTile(
+        onTap: () => _showBookingDetailAndEditModal(
+          id: gb.id,
+          title: displayName,
+          subtitle: '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
+          currentName: displayName,
+          status: gb.status.name.toUpperCase(),
+          icon: Icons.stadium_rounded,
+          color: Colors.green,
+          onOpenPage: () => context.push('/ground/${gb.venueId}'),
+        ),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.green.withAlpha(25),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.stadium_rounded, color: Colors.green),
+        ),
+        title: Text(displayName,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        subtitle: Text(
+          '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
+          style: const TextStyle(fontSize: 12),
+        ),
+        isThreeLine: true,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('₹$amount',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontSize: 14)),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade100,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    gb.status.name.toUpperCase(),
+                    style: TextStyle(
+                        color: Colors.green.shade800,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+              onPressed: () => _showBookingDetailAndEditModal(
+                id: gb.id,
+                title: displayName,
+                subtitle: '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
+                currentName: displayName,
+                status: gb.status.name.toUpperCase(),
+                icon: Icons.stadium_rounded,
+                color: Colors.green,
+                onOpenPage: () => context.push('/ground/${gb.venueId}'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMembershipCard(AcademyMembership m) {
+    final displayName = _customNames[m.id] ?? m.academyName;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1,
+      child: ListTile(
+        onTap: () => _showBookingDetailAndEditModal(
+          id: m.id,
+          title: displayName,
+          subtitle: '${m.sportName} • ${m.planName} (${m.batchName})\nRef: ${m.membershipNumber}',
+          currentName: displayName,
+          status: m.status.name.toUpperCase(),
+          icon: Icons.school_rounded,
+          color: Colors.blue,
+          onOpenPage: () => context.push('/academy/${m.academyId}'),
+        ),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.blue.withAlpha(25),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.school_rounded, color: Colors.blue),
+        ),
+        title: Text(displayName,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        subtitle: Text(
+          '${m.sportName} • ${m.planName} (${m.batchName})\nRef: ${m.membershipNumber}',
+          style: const TextStyle(fontSize: 12),
+        ),
+        isThreeLine: true,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade100,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                m.status.name.toUpperCase(),
+                style: TextStyle(
+                    color: Colors.blue.shade800,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+              onPressed: () => _showBookingDetailAndEditModal(
+                id: m.id,
+                title: displayName,
+                subtitle: '${m.sportName} • ${m.planName} (${m.batchName})\nRef: ${m.membershipNumber}',
+                currentName: displayName,
+                status: m.status.name.toUpperCase(),
+                icon: Icons.school_rounded,
+                color: Colors.blue,
+                onOpenPage: () => context.push('/academy/${m.academyId}'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAcademyBookingCard(AcademyBooking b) {
+    final amount = (b.totalAmountInPaise / 100).toStringAsFixed(0);
+    final displayName = _customNames[b.id] ?? b.academyName;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1,
+      child: ListTile(
+        onTap: () => _showBookingDetailAndEditModal(
+          id: b.id,
+          title: displayName,
+          subtitle: '${b.sportName} • ${b.batchName}\nBooking #: ${b.id}',
+          currentName: displayName,
+          status: b.status.name.toUpperCase(),
+          icon: Icons.fitness_center_rounded,
+          color: Colors.teal,
+          onOpenPage: () => context.push('/academy/${b.academyId}'),
+        ),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.teal.withAlpha(25),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.fitness_center_rounded, color: Colors.teal),
+        ),
+        title: Text(displayName,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        subtitle: Text(
+          '${b.sportName} • ${b.batchName}\nBooking #: ${b.id}',
+          style: const TextStyle(fontSize: 12),
+        ),
+        isThreeLine: true,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('₹$amount',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontSize: 14)),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.shade100,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    b.status.name.toUpperCase(),
+                    style: TextStyle(
+                        color: Colors.teal.shade800,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+              onPressed: () => _showBookingDetailAndEditModal(
+                id: b.id,
+                title: displayName,
+                subtitle: '${b.sportName} • ${b.batchName}\nBooking #: ${b.id}',
+                currentName: displayName,
+                status: b.status.name.toUpperCase(),
+                icon: Icons.fitness_center_rounded,
+                color: Colors.teal,
+                onOpenPage: () => context.push('/academy/${b.academyId}'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTournamentRegCard(TournamentRegistration tr) {
+    final amount = (tr.totalAmountInPaise / 100).toStringAsFixed(0);
+    final displayName = _customNames[tr.id] ?? tr.teamName ?? "Individual";
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1,
+      child: ListTile(
+        onTap: () => _showBookingDetailAndEditModal(
+          id: tr.id,
+          title: tr.tournamentName,
+          subtitle: 'Team: $displayName • Reg Date: ${tr.createdAt.toString().split(" ")[0]}',
+          currentName: displayName,
+          status: tr.status.name.toUpperCase(),
+          icon: Icons.emoji_events_rounded,
+          color: Colors.amber,
+          onOpenPage: () => context.push('/tournament/${tr.tournamentId}'),
+        ),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.amber.withAlpha(35),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.emoji_events_rounded, color: Colors.amber),
+        ),
+        title: Text(tr.tournamentName,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        subtitle: Text(
+          'Team: $displayName • Reg ID: ${tr.id}\nRegistered: ${tr.createdAt.toString().split(" ")[0]}',
+          style: const TextStyle(fontSize: 12),
+        ),
+        isThreeLine: true,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('₹$amount',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontSize: 14)),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade100,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    tr.status.name.toUpperCase(),
+                    style: TextStyle(
+                        color: Colors.amber.shade900,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+              onPressed: () => _showBookingDetailAndEditModal(
+                id: tr.id,
+                title: tr.tournamentName,
+                subtitle: 'Team: $displayName • Reg Date: ${tr.createdAt.toString().split(" ")[0]}',
+                currentName: displayName,
+                status: tr.status.name.toUpperCase(),
+                icon: Icons.emoji_events_rounded,
+                color: Colors.amber,
+                onOpenPage: () => context.push('/tournament/${tr.tournamentId}'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCoachBookingCard(CoachBooking cb) {
+    final amount = (cb.totalAmountInPaise / 100).toStringAsFixed(0);
+    final displayName = _customNames[cb.id] ?? cb.coachName;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 1,
+      child: ListTile(
+        onTap: () => _showBookingDetailAndEditModal(
+          id: cb.id,
+          title: displayName,
+          subtitle: '${cb.sportName} • ${cb.coachingType.name}\n📅 ${cb.date} (${cb.startTime} - ${cb.endTime})',
+          currentName: displayName,
+          status: cb.status.name.toUpperCase(),
+          icon: Icons.sports_rounded,
+          color: Colors.purple,
+          onOpenPage: () => context.push('/coach/${cb.coachId}'),
+        ),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.purple.withAlpha(25),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.sports_rounded, color: Colors.purple),
+        ),
+        title: Text(displayName,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        subtitle: Text(
+          '${cb.sportName} • ${cb.coachingType.name}\n📅 ${cb.date} (${cb.startTime} - ${cb.endTime})',
+          style: const TextStyle(fontSize: 12),
+        ),
+        isThreeLine: true,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('₹$amount',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                        fontSize: 14)),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.purple.shade100,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    cb.status.name.toUpperCase(),
+                    style: TextStyle(
+                        color: Colors.purple.shade800,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+              onPressed: () => _showBookingDetailAndEditModal(
+                id: cb.id,
+                title: displayName,
+                subtitle: '${cb.sportName} • ${cb.coachingType.name}\n📅 ${cb.date} (${cb.startTime} - ${cb.endTime})',
+                currentName: displayName,
+                status: cb.status.name.toUpperCase(),
+                icon: Icons.sports_rounded,
+                color: Colors.purple,
+                onOpenPage: () => context.push('/coach/${cb.coachId}'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

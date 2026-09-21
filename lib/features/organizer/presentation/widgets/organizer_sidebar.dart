@@ -19,14 +19,13 @@ class OrganizerSidebar extends StatelessWidget {
     (key: 'events', label: 'My Events', icon: Icons.emoji_events_rounded),
     (key: 'create_event', label: 'Create Event', icon: Icons.add_circle_outline_rounded),
     (key: 'teams', label: 'Teams', icon: Icons.groups_rounded),
+    (key: 'registrations', label: 'Team Approvals', icon: Icons.how_to_reg_rounded),
     (key: 'players', label: 'Players', icon: Icons.person_search_rounded),
     (key: 'matches', label: 'Matches', icon: Icons.sports_soccer_rounded),
     (key: 'fixtures', label: 'Fixtures', icon: Icons.calendar_month_rounded),
     (key: 'results', label: 'Results', icon: Icons.scoreboard_rounded),
     (key: 'rules', label: 'Rules & Regulations', icon: Icons.gavel_rounded),
     (key: 'notifications', label: 'Notifications', icon: Icons.notifications_none_rounded),
-    (key: 'profile', label: 'Profile', icon: Icons.account_circle_outlined),
-    (key: 'settings', label: 'Settings', icon: Icons.settings_outlined),
   ];
 
   @override
@@ -145,26 +144,6 @@ class OrganizerSidebar extends StatelessWidget {
             ),
           ),
 
-          // Logout Item
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: ListTile(
-              dense: true,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-              leading: const Icon(Icons.logout_rounded, color: Colors.red, size: 20),
-              title: const Text(
-                'Logout',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.red,
-                ),
-              ),
-              onTap: onLogout,
-            ),
-          ),
         ],
       ),
     );

@@ -173,7 +173,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           context.go(AppRoutes.organizerDashboard);
           break;
         case UserRole.coach:
-          context.go(AppRoutes.coachDashboard);
+          context.go(AppRoutes.home);
           break;
         case UserRole.academyOwner:
           context.go(AppRoutes.academyOwnerDashboard);

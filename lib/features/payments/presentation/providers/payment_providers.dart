@@ -10,6 +10,7 @@ import '../../domain/entities/user_wallet.dart';
 import '../../domain/services/payment_provider.dart';
 
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../../core/providers/core_providers.dart';
 
 final paymentDataSourceProvider = Provider<PaymentLocalDataSource>((ref) {
   return PaymentLocalDataSource();
@@ -41,6 +42,25 @@ final userInvoicesProvider = FutureProvider<List<Invoice>>((ref) async {
 final userWalletProvider = FutureProvider<UserWallet>((ref) async {
   final dataSource = ref.watch(paymentDataSourceProvider);
   final userId = ref.watch(activeUserIdProvider);
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/wallet');
+    final data = res is Map && res.containsKey('data') ? res['data'] : res;
+    if (data is Map && data.containsKey('balance')) {
+      final bal = (data['balance'] as num?)?.toDouble() ?? 0.0;
+      final currency = (data['currency'] ?? 'INR').toString();
+      final id = (data['id'] ?? 'wallet_$userId').toString();
+      return UserWallet(
+        id: id,
+        userId: userId,
+        balance: bal,
+        currency: currency,
+        updatedAt: DateTime.now(),
+      );
+    }
+  } catch (_) {
+    // Fallback to local data source if backend fails or offline
+  }
   return dataSource.getWallet(userId);
 });
 

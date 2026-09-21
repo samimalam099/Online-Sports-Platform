@@ -176,6 +176,8 @@ class _TournamentRegistrationSummaryPageState
                                       priceBreakdown.totalInPaise,
                                 );
 
+                                ref.invalidate(myRegistrationsProvider);
+
                                 if (mounted) {
                                   context.go(
                                     '/tournament/${widget.tournamentId}/register/confirmation?regId=${registration.id}',

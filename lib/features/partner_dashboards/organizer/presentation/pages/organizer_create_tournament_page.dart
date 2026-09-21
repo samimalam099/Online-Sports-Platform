@@ -152,6 +152,7 @@ class _OrganizerCreateTournamentPageState
                       id: 'org_current',
                       name: 'Organizer Club',
                       logo: '🏆',
+                      description: 'PlayXera Verified Tournament Organizer',
                     ),
                     createdAt: DateTime.now(),
                     updatedAt: DateTime.now(),

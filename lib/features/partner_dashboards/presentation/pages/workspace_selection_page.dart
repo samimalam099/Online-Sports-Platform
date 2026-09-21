@@ -32,46 +32,13 @@ class WorkspaceSelectionPage extends ConsumerWidget {
             _buildWorkspaceTile(
               context: context,
               ref: ref,
-              title: 'Player App',
+              title: 'PlayXera Sports Portal',
               subtitle:
-                  'Book grounds, discover coaches, register for tournaments',
+                  'Discover events, book grounds, manage academies, and view tournaments',
               icon: Icons.sports_soccer_rounded,
               color: Colors.blue,
               role: 'player',
               route: AppRoutes.home,
-            ),
-            _buildWorkspaceTile(
-              context: context,
-              ref: ref,
-              title: 'Academy Owner / Manager',
-              subtitle:
-                  'Manage players, training batches, schedules, and attendance',
-              icon: Icons.school_rounded,
-              color: Colors.purple,
-              role: 'academyManager',
-              route: AppRoutes.academyDashboard,
-            ),
-            _buildWorkspaceTile(
-              context: context,
-              ref: ref,
-              title: 'Coach Workspace',
-              subtitle:
-                  'Manage coaching availability, bookings, session notes & earnings',
-              icon: Icons.person_rounded,
-              color: Colors.orange,
-              role: 'coach',
-              route: AppRoutes.coachDashboard,
-            ),
-            _buildWorkspaceTile(
-              context: context,
-              ref: ref,
-              title: 'Tournament Organizer',
-              subtitle:
-                  'Create tournaments, approve team registrations & generate fixtures',
-              icon: Icons.emoji_events_rounded,
-              color: Colors.teal,
-              role: 'tournamentManager',
-              route: AppRoutes.organizerDashboard,
             ),
           ],
         ),

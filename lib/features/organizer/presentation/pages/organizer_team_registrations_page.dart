@@ -1,0 +1,471 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
+
+final organizerRegistrationsProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
+  return remoteDs.getOrganizerPendingRegistrations();
+});
+
+class OrganizerTeamRegistrationsPage extends ConsumerStatefulWidget {
+  const OrganizerTeamRegistrationsPage({super.key});
+
+  @override
+  ConsumerState<OrganizerTeamRegistrationsPage> createState() =>
+      _OrganizerTeamRegistrationsPageState();
+}
+
+class _OrganizerTeamRegistrationsPageState
+    extends ConsumerState<OrganizerTeamRegistrationsPage> {
+  String _selectedStatus = 'PENDING';
+
+  @override
+  Widget build(BuildContext context) {
+    final regsAsync = ref.watch(organizerRegistrationsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Team Registrations & Approvals'),
+      ),
+      body: Column(
+        children: [
+          // Filter Bar
+          Padding(
+            padding: AppSpacing.insetAllSm,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildFilterChip('PENDING', 'Pending Approval'),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('APPROVED', 'Approved'),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('REJECTED', 'Rejected'),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+
+          Expanded(
+            child: regsAsync.when(
+              data: (allRegs) {
+                final filtered = allRegs.where((r) {
+                  final status = (r['status'] ?? 'PENDING').toString().toUpperCase();
+                  return status == _selectedStatus;
+                }).toList();
+
+                if (filtered.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _selectedStatus == 'PENDING'
+                                ? Icons.pending_actions_rounded
+                                : _selectedStatus == 'APPROVED'
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.highlight_off_rounded,
+                            size: 48,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No $_selectedStatus team registrations found.',
+                            style: AppTypography.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return ListView.separated(
+                  padding: AppSpacing.insetAllMd,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (ctx, i) {
+                    final item = filtered[i];
+                    final regId = item['id'].toString();
+                    final tourn = item['tournament'] is Map ? item['tournament'] as Map : {};
+                    final team = item['team'] is Map ? item['team'] as Map : {};
+                    final captain = team['organizer'] is Map ? team['organizer'] as Map : {};
+                    final members = team['members'] is List ? team['members'] as List : [];
+                    final status = (item['status'] ?? 'PENDING').toString();
+                    final rejectionReason = item['rejectionReason']?.toString();
+
+                    return Card(
+                      child: Padding(
+                        padding: AppSpacing.insetAllMd,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: AppColors.primary.withAlpha(30),
+                                  child: Text(
+                                    team['logo'] ?? '🏏',
+                                    style: const TextStyle(fontSize: 18),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        team['name'] ?? 'Team Name',
+                                        style: AppTypography.h3,
+                                      ),
+                                      Text(
+                                        'Event: ${tourn['name'] ?? 'Tournament'}',
+                                        style: AppTypography.caption.copyWith(
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                _buildStatusBadge(status),
+                              ],
+                            ),
+                            const Divider(height: 20),
+
+                            // Captain Details
+                            Row(
+                              children: [
+                                const Icon(Icons.person_outline_rounded,
+                                    size: 16, color: Colors.grey),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Captain: ${captain['name'] ?? 'Captain'} (${captain['mobile'] ?? captain['email'] ?? 'No contact'})',
+                                  style: AppTypography.caption,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+
+                            // Roster Summary & Full Player Roster
+                            () {
+                              final roster = item['rosterDetails'] is List
+                                  ? item['rosterDetails'] as List
+                                  : [];
+                              final totalCount = roster.isNotEmpty
+                                  ? roster.length
+                                  : members.length;
+
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.groups_rounded,
+                                          size: 16, color: Colors.grey),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Roster: $totalCount Players Included',
+                                        style: AppTypography.caption.copyWith(
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                  if (roster.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withAlpha(10),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                            color: AppColors.primary
+                                                .withAlpha(30)),
+                                      ),
+                                      child: Column(
+                                        children: roster.asMap().entries.map((entry) {
+                                          final idx = entry.key;
+                                          final p = entry.value is Map
+                                              ? entry.value as Map
+                                              : {};
+                                          final name = p['name']?.toString() ??
+                                              'Player ${idx + 1}';
+                                          final phone =
+                                              p['contactNo']?.toString() ?? '-';
+                                          final age =
+                                              p['age']?.toString() ?? '-';
+                                          final role =
+                                              p['role']?.toString() ?? 'Player';
+
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 10, vertical: 6),
+                                            decoration: BoxDecoration(
+                                              border: idx > 0
+                                                  ? Border(
+                                                      top: BorderSide(
+                                                          color: Colors.grey
+                                                              .withAlpha(30)))
+                                                  : null,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                CircleAvatar(
+                                                  radius: 10,
+                                                  backgroundColor: AppColors
+                                                      .primary
+                                                      .withAlpha(40),
+                                                  child: Text(
+                                                    '${idx + 1}',
+                                                    style: const TextStyle(
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color:
+                                                            AppColors.primary),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        name,
+                                                        style: const TextStyle(
+                                                            fontSize: 12,
+                                                            fontWeight:
+                                                                FontWeight.bold),
+                                                      ),
+                                                      Text(
+                                                        'Phone: $phone • Age: $age',
+                                                        style: const TextStyle(
+                                                            fontSize: 10,
+                                                            color: Colors.grey),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.primary,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                  ),
+                                                  child: Text(
+                                                    role,
+                                                    style: const TextStyle(
+                                                        fontSize: 9,
+                                                        color: Colors.white,
+                                                        fontWeight:
+                                                            FontWeight.bold),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              );
+                            }(),
+
+                            if (rejectionReason != null && rejectionReason.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withAlpha(20),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Rejection Reason: $rejectionReason',
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Colors.red),
+                                ),
+                              ),
+                            ],
+
+                            if (status == 'PENDING') ...[
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                        side: const BorderSide(color: Colors.red),
+                                      ),
+                                      icon: const Icon(Icons.close_rounded, size: 16),
+                                      label: const Text('Reject'),
+                                      onPressed: () => _handleReject(
+                                          tourn['id'].toString(), regId, team['name']),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.primaryGreen,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      icon: const Icon(Icons.check_rounded, size: 16),
+                                      label: const Text('Approve Team'),
+                                      onPressed: () => _handleApprove(
+                                          tourn['id'].toString(), regId, team['name']),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => Center(child: Text('Error: $err')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(String value, String label) {
+    final isSelected = _selectedStatus == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (val) {
+        if (val) {
+          setState(() {
+            _selectedStatus = value;
+          });
+        }
+      },
+    );
+  }
+
+  Widget _buildStatusBadge(String status) {
+    Color color = Colors.orange;
+    if (status == 'APPROVED') color = Colors.green;
+    if (status == 'REJECTED') color = Colors.red;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withAlpha(30),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
+      ),
+    );
+  }
+
+  Future<void> _handleApprove(String tournamentId, String regId, String teamName) async {
+    try {
+      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+      await remoteDs.updateRegistrationStatus(
+        tournamentId: tournamentId,
+        registrationId: regId,
+        status: 'APPROVED',
+      );
+      ref.invalidate(organizerRegistrationsProvider);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Team "$teamName" APPROVED for event!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to approve team: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleReject(String tournamentId, String regId, String teamName) async {
+    final reasonController = TextEditingController();
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Reject Team "$teamName"'),
+        content: TextField(
+          controller: reasonController,
+          decoration: const InputDecoration(
+            labelText: 'Reason for rejection',
+            hintText: 'e.g., Ineligible players or incorrect squad count',
+          ),
+        ),
+        actions: [
+          TextButton(
+            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Reject Team'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+      await remoteDs.updateRegistrationStatus(
+        tournamentId: tournamentId,
+        registrationId: regId,
+        status: 'REJECTED',
+        rejectionReason: reasonController.text.trim().isEmpty
+            ? 'Does not meet tournament requirements'
+            : reasonController.text.trim(),
+      );
+      ref.invalidate(organizerRegistrationsProvider);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Team "$teamName" REJECTED.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to reject team: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+}

@@ -84,6 +84,186 @@ export class TournamentRegistrationService {
     });
   }
 
+  async registerCaptainTeam(
+    tournamentId: string,
+    captainUserId: string,
+    dto: {
+      teamName: string;
+      logo?: string;
+      homeLocation?: string;
+      playerUserIds: string[];
+      rosterDetails?: any;
+    },
+  ) {
+    const tournament = await this.prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
+    }
+
+    if ((tournament.status as string) === 'CANCELLED' || (tournament.status as string) === 'COMPLETED') {
+      throw new BadRequestException('Tournament is not open for registration');
+    }
+
+    // 1. Find or Create Captain's Team
+    let validCaptainId = captainUserId;
+    if (captainUserId) {
+      const userExists = await this.prisma.user.findUnique({
+        where: { id: captainUserId },
+      });
+      if (!userExists) {
+        validCaptainId = tournament.organizerId;
+      }
+    } else {
+      validCaptainId = tournament.organizerId;
+    }
+
+    let team = await this.prisma.team.findFirst({
+      where: {
+        organizerId: validCaptainId,
+        name: { equals: dto.teamName.trim() },
+      },
+    });
+
+    if (!team) {
+      team = await this.prisma.team.create({
+        data: {
+          name: dto.teamName.trim(),
+          sportId: tournament.sportId,
+          organizerId: validCaptainId,
+          logo: dto.logo || null,
+          city: dto.homeLocation || tournament.city || null,
+        },
+      });
+    }
+
+    // 2. Add Registered Playxera Players to Team
+    for (const userId of dto.playerUserIds) {
+      const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (!userExists) continue;
+
+      let playerProf = await this.prisma.playerProfile.findUnique({
+        where: { userId },
+      });
+      if (!playerProf) {
+        playerProf = await this.prisma.playerProfile.create({
+          data: { userId },
+        });
+      }
+
+      await this.prisma.teamMember.upsert({
+        where: {
+          teamId_playerId: { teamId: team.id, playerId: playerProf.id },
+        },
+        create: {
+          teamId: team.id,
+          playerId: playerProf.id,
+          status: 'ACTIVE',
+        },
+        update: { status: 'ACTIVE' },
+      });
+    }
+
+    // 3. Create or Update Tournament Registration with PENDING status
+    const existingReg = await this.prisma.tournamentRegistration.findUnique({
+      where: {
+        tournamentId_teamId: { tournamentId, teamId: team.id },
+      },
+    });
+
+    let reg;
+    if (existingReg) {
+      reg = await this.prisma.tournamentRegistration.update({
+        where: { id: existingReg.id },
+        data: {
+          status: 'PENDING',
+          paymentStatus: tournament.entryFee > 0 ? 'UNPAID' : 'PAID',
+          paymentAmount: tournament.entryFee,
+          rosterDetails: dto.rosterDetails ?? null,
+          registeredAt: new Date(),
+          rejectionReason: null,
+        },
+        include: { team: true },
+      });
+    } else {
+      reg = await this.prisma.tournamentRegistration.create({
+        data: {
+          tournamentId,
+          teamId: team.id,
+          status: 'PENDING',
+          paymentStatus: tournament.entryFee > 0 ? 'UNPAID' : 'PAID',
+          paymentAmount: tournament.entryFee,
+          rosterDetails: dto.rosterDetails ?? null,
+        },
+        include: { team: true },
+      });
+    }
+
+    // 4. Notify Tournament Organizer
+    try {
+      await this.prisma.notification.create({
+        data: {
+          userId: tournament.organizerId,
+          title: 'New Team Registration Pending',
+          message: `Team "${team.name}" registered for "${tournament.name}" and is waiting for your approval.`,
+          type: 'EVENT',
+        },
+      });
+    } catch (_) {}
+
+    return reg;
+  }
+
+  async getApprovedTeams(tournamentId: string) {
+    return this.prisma.tournamentRegistration.findMany({
+      where: {
+        tournamentId,
+        status: 'APPROVED',
+      },
+      include: {
+        team: {
+          include: {
+            members: {
+              where: { status: 'ACTIVE' },
+              include: {
+                player: {
+                  include: { user: { select: { id: true, name: true, email: true, mobile: true } } },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { approvedAt: 'asc' },
+    });
+  }
+
+  async getOrganizerPendingRegistrations(organizerId: string) {
+    return this.prisma.tournamentRegistration.findMany({
+      where: {
+        tournament: { organizerId },
+      },
+      include: {
+        tournament: { select: { id: true, name: true, entryFee: true } },
+        team: {
+          include: {
+            organizer: { select: { id: true, name: true, email: true, mobile: true } },
+            members: {
+              include: {
+                player: {
+                  include: { user: { select: { id: true, name: true, email: true, mobile: true } } },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { registeredAt: 'desc' },
+    });
+  }
+
   async getRegistrations(tournamentId: string) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
@@ -98,11 +278,12 @@ export class TournamentRegistrationService {
       include: {
         team: {
           include: {
+            organizer: { select: { id: true, name: true, email: true, mobile: true } },
             members: {
               where: { status: 'ACTIVE' },
               include: {
                 player: {
-                  include: { user: { select: { id: true, name: true } } },
+                  include: { user: { select: { id: true, name: true, email: true, mobile: true } } },
                 },
               },
             },
@@ -119,6 +300,7 @@ export class TournamentRegistrationService {
     status: 'APPROVED' | 'REJECTED' | 'CANCELLED',
     userId: string,
     userRole: Role,
+    rejectionReason?: string,
   ) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
@@ -134,15 +316,15 @@ export class TournamentRegistrationService {
 
     const reg = await this.prisma.tournamentRegistration.findUnique({
       where: { id: registrationId },
+      include: { team: true },
     });
 
     if (!reg || reg.tournamentId !== tournamentId) {
       throw new NotFoundException('Tournament registration not found');
     }
 
-    // Capacity limit check in database transaction upon approval
     if (status === 'APPROVED') {
-      return this.prisma.$transaction(async (tx) => {
+      const updated = await this.prisma.$transaction(async (tx) => {
         const approvedCount = await tx.tournamentRegistration.count({
           where: { tournamentId, status: 'APPROVED' },
         });
@@ -159,15 +341,47 @@ export class TournamentRegistrationService {
           include: { team: true },
         });
       });
+
+      // Send approval notification to Captain
+      try {
+        await this.prisma.notification.create({
+          data: {
+            userId: reg.team.organizerId,
+            title: 'Team Registration Approved! 🎉',
+            message: `Your team "${reg.team.name}" has been approved for "${tournament.name}". You can now view fixtures and complete fee payment.`,
+            type: 'EVENT',
+          },
+        });
+      } catch (_) {}
+
+      return updated;
     }
 
-    return this.prisma.tournamentRegistration.update({
+    const updated = await this.prisma.tournamentRegistration.update({
       where: { id: registrationId },
       data: {
         status,
-        ...(status === 'REJECTED' ? { rejectedAt: new Date() } : {}),
+        ...(status === 'REJECTED'
+          ? { rejectedAt: new Date(), rejectionReason: rejectionReason || 'Does not meet criteria' }
+          : {}),
       },
       include: { team: true },
     });
+
+    // Send rejection notification to Captain
+    if (status === 'REJECTED') {
+      try {
+        await this.prisma.notification.create({
+          data: {
+            userId: reg.team.organizerId,
+            title: 'Team Registration Rejected',
+            message: `Your team "${reg.team.name}" for "${tournament.name}" was rejected. Reason: ${rejectionReason || 'Does not meet criteria'}`,
+            type: 'EVENT',
+          },
+        });
+      } catch (_) {}
+    }
+
+    return updated;
   }
 }

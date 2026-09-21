@@ -23,7 +23,6 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
 
   static const List<UserRole> _selectableRoles = [
     UserRole.player,
-    UserRole.coach,
     UserRole.academyOwner,
     UserRole.groundOwner,
     UserRole.organizer,
@@ -101,7 +100,7 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
             context.go(AppRoutes.organizerDashboard);
             break;
           case UserRole.coach:
-            context.go(AppRoutes.coachDashboard);
+            context.go(AppRoutes.home);
             break;
           case UserRole.academyOwner:
             context.go(AppRoutes.academyOwnerDashboard);

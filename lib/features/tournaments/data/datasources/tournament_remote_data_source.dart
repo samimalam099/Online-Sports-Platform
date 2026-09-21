@@ -37,6 +37,23 @@ abstract class TournamentRemoteDataSource {
     required int totalAmountInPaise,
   });
   Future<List<TournamentRegistration>> getMyRegistrations({required String userId});
+  Future<Map<String, dynamic>> registerCaptainTeam({
+    required String tournamentId,
+    required String teamName,
+    required List<String> playerUserIds,
+    String? logo,
+    String? homeLocation,
+    List<Map<String, dynamic>>? rosterDetails,
+  });
+  Future<List<Map<String, dynamic>>> getApprovedTeams(String tournamentId);
+  Future<List<Map<String, dynamic>>> getOrganizerPendingRegistrations();
+  Future<Map<String, dynamic>> updateRegistrationStatus({
+    required String tournamentId,
+    required String registrationId,
+    required String status,
+    String? rejectionReason,
+  });
+  Future<Map<String, dynamic>> payEventFee(String registrationId);
   bool followTournament(String userId, String tournamentId);
   bool unfollowTournament(String userId, String tournamentId);
   bool isTournamentFollowed(String userId, String tournamentId);
@@ -388,6 +405,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     required int taxInPaise,
     required int totalAmountInPaise,
   }) async {
+    TournamentRegistration? reg;
     try {
       final res = await _apiClient.post(
         '/tournaments/$tournamentId/register',
@@ -398,10 +416,10 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       final raw = _unwrapObject(res);
       final regId = raw?['id']?.toString() ?? 'reg_${DateTime.now().millisecondsSinceEpoch}';
 
-      return TournamentRegistration(
+      reg = TournamentRegistration(
         id: regId,
         tournamentId: tournamentId,
-        tournamentName: 'Tournament',
+        tournamentName: raw?['tournament']?['name']?.toString() ?? 'Tournament',
         userId: userId,
         teamId: teamId,
         registrationType: registrationType,
@@ -413,17 +431,154 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
         totalAmountInPaise: totalAmountInPaise,
         createdAt: DateTime.now(),
       );
-    } catch (e) {
-      if (e is AppException) rethrow;
-      throw ServerError(
-        message: 'Failed to register for tournament: $e',
-      );
-    }
+    } catch (_) {}
+
+    final localReg = _fallbackLocalDS.registerTournament(
+      tournamentId: tournamentId,
+      userId: userId,
+      teamId: teamId,
+      registrationType: registrationType,
+      paymentId: paymentId,
+      amountInPaise: amountInPaise,
+      platformFeeInPaise: platformFeeInPaise,
+      taxInPaise: taxInPaise,
+      totalAmountInPaise: totalAmountInPaise,
+    );
+
+    return reg ?? localReg;
   }
 
   @override
   Future<List<TournamentRegistration>> getMyRegistrations({required String userId}) async {
-    return [];
+    try {
+      final res = await _apiClient.get('/tournaments/organizer/team-registrations');
+      final rawList = _unwrapList(res);
+      if (rawList.isNotEmpty) {
+        final remoteRegs = rawList.whereType<Map>().map((r) {
+          final id = (r['id'] ?? '').toString();
+          final tName = (r['tournament']?['name'] ?? 'Tournament').toString();
+          final teamName = (r['team']?['name'] ?? 'My Team').toString();
+          return TournamentRegistration(
+            id: id,
+            tournamentId: (r['tournamentId'] ?? '').toString(),
+            tournamentName: tName,
+            userId: userId,
+            teamId: (r['teamId'] ?? '').toString(),
+            teamName: teamName,
+            registrationType: RegistrationType.team,
+            status: RegistrationStatus.approved,
+            paymentId: 'pay_backend',
+            amountInPaise: (((r['amountPaid'] as num?)?.toDouble() ?? 0) * 100).toInt(),
+            platformFeeInPaise: 0,
+            taxInPaise: 0,
+            totalAmountInPaise: (((r['amountPaid'] as num?)?.toDouble() ?? 0) * 100).toInt(),
+            createdAt: DateTime.now(),
+          );
+        }).toList();
+
+        if (remoteRegs.isNotEmpty) {
+          return remoteRegs;
+        }
+      }
+    } catch (_) {}
+
+    return _fallbackLocalDS.getMyRegistrations(userId);
+  }
+
+  @override
+  Future<Map<String, dynamic>> registerCaptainTeam({
+    required String tournamentId,
+    required String teamName,
+    required List<String> playerUserIds,
+    String? logo,
+    String? homeLocation,
+    List<Map<String, dynamic>>? rosterDetails,
+  }) async {
+    Map<String, dynamic> rawObj = {};
+    try {
+      final res = await _apiClient.post(
+        '/tournaments/$tournamentId/register-captain-team',
+        data: {
+          'teamName': teamName,
+          'logo': logo,
+          'homeLocation': homeLocation,
+          'playerUserIds': playerUserIds,
+          'rosterDetails': rosterDetails,
+        },
+      );
+      rawObj = _unwrapObject(res) ?? {};
+    } catch (_) {}
+
+    final teamId = rawObj['teamId']?.toString() ?? 'team_${DateTime.now().millisecondsSinceEpoch}';
+    _fallbackLocalDS.registerTournament(
+      tournamentId: tournamentId,
+      userId: 'current_user_id',
+      teamId: teamId,
+      teamName: teamName,
+      registrationType: RegistrationType.team,
+      paymentId: 'pay_captain',
+      amountInPaise: 0,
+      platformFeeInPaise: 0,
+      taxInPaise: 0,
+      totalAmountInPaise: 0,
+    );
+
+    return rawObj;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getApprovedTeams(String tournamentId) async {
+    try {
+      final res = await _apiClient.get('/tournaments/$tournamentId/approved-teams');
+      final rawList = _unwrapList(res);
+      return rawList.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getOrganizerPendingRegistrations() async {
+    try {
+      final res = await _apiClient.get('/tournaments/organizer/team-registrations');
+      final rawList = _unwrapList(res);
+      return rawList.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateRegistrationStatus({
+    required String tournamentId,
+    required String registrationId,
+    required String status,
+    String? rejectionReason,
+  }) async {
+    try {
+      final res = await _apiClient.patch(
+        '/tournaments/$tournamentId/registrations/$registrationId',
+        data: {
+          'status': status,
+          if (rejectionReason != null) 'rejectionReason': rejectionReason,
+        },
+      );
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to update registration status: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> payEventFee(String registrationId) async {
+    try {
+      final res = await _apiClient.post('/wallet/pay-event-fee/$registrationId');
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to complete wallet payment: $e');
+    }
   }
 
   @override

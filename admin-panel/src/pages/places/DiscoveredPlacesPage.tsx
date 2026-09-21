@@ -30,10 +30,21 @@ export const DiscoveredPlacesPage: React.FC = () => {
       );
       if (response.ok) {
         const json = await response.json();
-        setPlaces(json.data || []);
+        const payload = json.data || json;
+        const list = Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(payload)
+          ? payload
+          : Array.isArray(json)
+          ? json
+          : [];
+        setPlaces(list);
+      } else {
+        setPlaces([]);
       }
     } catch (error) {
       console.error('Failed to fetch discovered places:', error);
+      setPlaces([]);
     } finally {
       setLoading(false);
     }
@@ -50,11 +61,12 @@ export const DiscoveredPlacesPage: React.FC = () => {
     );
   };
 
-  const filteredPlaces = places.filter(
+  const placesList = Array.isArray(places) ? places : [];
+  const filteredPlaces = placesList.filter(
     (p) =>
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchTerm.toLowerCase())
+      p?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p?.address?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p?.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -142,7 +154,7 @@ export const DiscoveredPlacesPage: React.FC = () => {
                       {place.category} • {place.address}
                     </p>
                     <p className="text-xs text-gray-400">
-                      Place ID: {place.placeId} | Coords: ({place.latitude.toFixed(4)}, {place.longitude.toFixed(4)})
+                      Place ID: {place.placeId} | Coords: ({place.latitude != null ? place.latitude.toFixed(4) : 'N/A'}, {place.longitude != null ? place.longitude.toFixed(4) : 'N/A'})
                     </p>
                   </div>
 

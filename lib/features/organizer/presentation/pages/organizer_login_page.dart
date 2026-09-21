@@ -57,14 +57,7 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Organizer Portal'),
-        actions: [
-          TextButton.icon(
-            onPressed: () => context.go(AppRoutes.home),
-            icon: const Icon(Icons.sports_rounded, size: 16),
-            label: const Text('Player App'),
-          ),
-        ],
+        title: const Text('PlayXera Sign In'),
       ),
       body: SafeArea(
         child: Center(

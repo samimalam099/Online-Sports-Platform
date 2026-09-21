@@ -37,6 +37,7 @@ abstract class AppRoutes {
   static const String organizerEvents = '/organizer/events';
   static const String organizerEventsCreate = '/organizer/events/create';
   static const String organizerTeams = '/organizer/teams';
+  static const String organizerRegistrations = '/organizer/registrations';
   static const String organizerPlayers = '/organizer/players';
   static const String organizerMatches = '/organizer/matches';
   static const String organizerRules = '/organizer/rules';

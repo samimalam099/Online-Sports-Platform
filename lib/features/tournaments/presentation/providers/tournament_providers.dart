@@ -186,6 +186,20 @@ final followedTournamentsProvider =
   return FollowedTournamentsNotifier(repository, 'current_user_id');
 });
 
+// Approved Teams & Tournament Registrations Providers
+final approvedTeamsProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, tournamentId) async {
+  final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
+  return remoteDs.getApprovedTeams(tournamentId);
+});
+
+final tournamentRegistrationsProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, tournamentId) async {
+  final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
+  final regs = await remoteDs.getOrganizerPendingRegistrations();
+  return regs.where((r) => r['tournamentId'] == tournamentId).toList();
+});
+
 // My Registrations Provider
 final myRegistrationsProvider =
     FutureProvider<List<TournamentRegistration>>((ref) async {

@@ -74,16 +74,6 @@ class ProfileDropdown extends StatelessWidget {
             ],
           ),
         ),
-        const PopupMenuItem(
-          value: 'settings',
-          child: Row(
-            children: [
-              Icon(Icons.settings_outlined, size: 18),
-              SizedBox(width: 10),
-              Text('Organization Settings'),
-            ],
-          ),
-        ),
         const PopupMenuDivider(),
         const PopupMenuItem(
           value: 'logout',

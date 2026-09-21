@@ -3,14 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models/india_location_model.dart';
 import 'india_locations_fallback.dart';
 
+import '../../../../core/network/api_client.dart';
+import '../../../../core/providers/core_providers.dart';
+
 final locationServiceProvider = Provider<LocationService>((ref) {
-  return LocationService();
+  return LocationService(apiClient: ref.watch(apiClientProvider));
 });
 
 class LocationService {
   IndiaLocationData? _data;
+  final ApiClient? _apiClient;
 
-  LocationService() {
+  LocationService({ApiClient? apiClient}) : _apiClient = apiClient {
     _initSynchronously();
   }
 
@@ -28,6 +32,18 @@ class LocationService {
   IndiaLocationData? get locationData => _data;
 
   Future<IndiaLocationData> loadLocations() async {
+    if (_apiClient != null) {
+      try {
+        final res = await _apiClient.get('/locations');
+        final mapData = res is Map && res.containsKey('data') ? res['data'] : res;
+        if (mapData is Map<String, dynamic>) {
+          _data = IndiaLocationData.fromJson(mapData);
+          return _data!;
+        }
+      } catch (_) {
+        // Fallback to local offline dataset
+      }
+    }
     if (_data == null) {
       _initSynchronously();
     }
