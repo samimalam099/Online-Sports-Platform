@@ -406,8 +406,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                       _buildRoleChip('PLAYER', 'Player', Icons.sports_score_rounded, brandNavy, isDark),
                       const SizedBox(width: 8),
                       _buildRoleChip('ORGANIZER', 'Organizer', Icons.event_available_rounded, brandNavy, isDark),
-                      const SizedBox(width: 8),
-                      _buildRoleChip('COACH', 'Coach', Icons.sports_rounded, brandNavy, isDark),
                     ],
                   ),
                   const SizedBox(height: 18),
