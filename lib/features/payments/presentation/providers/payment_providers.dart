@@ -55,7 +55,6 @@ final userWalletProvider = FutureProvider<UserWallet>((ref) async {
         userId: userId,
         balance: bal,
         currency: currency,
-        updatedAt: DateTime.now(),
       );
     }
   } catch (_) {
