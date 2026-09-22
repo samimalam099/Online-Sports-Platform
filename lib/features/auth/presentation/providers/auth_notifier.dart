@@ -194,6 +194,26 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
+  Future<bool> updateSportProfile({
+    required String preferredSport,
+    required String primaryPosition,
+  }) async {
+    final result = await _repository.updateSportProfile(
+      preferredSport: preferredSport,
+      primaryPosition: primaryPosition,
+    );
+    return result.fold(
+      onSuccess: (user) {
+        state = Authenticated(user: user, activeRole: user.activeRole);
+        return true;
+      },
+      onFailure: (failure) {
+        state = AuthError(message: failure.message);
+        return false;
+      },
+    );
+  }
+
   Future<void> switchActiveRole(UserRole newRole) async {
     final result = await _repository.switchActiveRole(newRole);
     result.fold(

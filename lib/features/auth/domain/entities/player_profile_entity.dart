@@ -42,6 +42,7 @@ class PlayerProfileEntity {
   final String city;
   final String state;
   final List<String> preferredSports;
+  final String? primaryPosition;
   final SkillLevel skillLevel;
   final DateTime joinedDate;
 
@@ -52,6 +53,7 @@ class PlayerProfileEntity {
     required this.city,
     required this.state,
     required this.preferredSports,
+    this.primaryPosition,
     required this.skillLevel,
     required this.joinedDate,
   });
@@ -63,6 +65,7 @@ class PlayerProfileEntity {
     String? city,
     String? state,
     List<String>? preferredSports,
+    String? primaryPosition,
     SkillLevel? skillLevel,
     DateTime? joinedDate,
   }) {
@@ -73,6 +76,7 @@ class PlayerProfileEntity {
       city: city ?? this.city,
       state: state ?? this.state,
       preferredSports: preferredSports ?? this.preferredSports,
+      primaryPosition: primaryPosition ?? this.primaryPosition,
       skillLevel: skillLevel ?? this.skillLevel,
       joinedDate: joinedDate ?? this.joinedDate,
     );

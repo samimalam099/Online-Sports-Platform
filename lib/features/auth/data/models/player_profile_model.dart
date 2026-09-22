@@ -7,6 +7,7 @@ class PlayerProfileModel {
   final String city;
   final String state;
   final List<String> preferredSports;
+  final String? primaryPosition;
   final String skillLevel;
   final String joinedDate;
 
@@ -17,6 +18,7 @@ class PlayerProfileModel {
     required this.city,
     required this.state,
     required this.preferredSports,
+    this.primaryPosition,
     required this.skillLevel,
     required this.joinedDate,
   });
@@ -32,6 +34,7 @@ class PlayerProfileModel {
               ?.map((e) => e.toString())
               .toList() ??
           (json['preferredSport'] != null ? [json['preferredSport'].toString()] : []),
+      primaryPosition: (json['primaryPosition'] ?? json['position'] ?? json['role']) as String?,
       skillLevel: json['skillLevel'] as String? ?? 'beginner',
       joinedDate:
           (json['joinedDate'] ?? json['createdAt']) as String? ?? DateTime.now().toIso8601String(),
@@ -46,6 +49,7 @@ class PlayerProfileModel {
       'city': city,
       'state': state,
       'preferredSports': preferredSports,
+      'primaryPosition': primaryPosition,
       'skillLevel': skillLevel,
       'joinedDate': joinedDate,
     };
@@ -59,6 +63,7 @@ class PlayerProfileModel {
       city: city,
       state: state,
       preferredSports: preferredSports,
+      primaryPosition: primaryPosition,
       skillLevel: SkillLevelX.fromString(skillLevel),
       joinedDate: DateTime.tryParse(joinedDate) ?? DateTime.now(),
     );
@@ -72,6 +77,7 @@ class PlayerProfileModel {
       city: entity.city,
       state: entity.state,
       preferredSports: entity.preferredSports,
+      primaryPosition: entity.primaryPosition,
       skillLevel: entity.skillLevel.name,
       joinedDate: entity.joinedDate.toIso8601String(),
     );

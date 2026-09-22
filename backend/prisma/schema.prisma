@@ -62,6 +62,7 @@ model RefreshSession {
 model PlayerProfile {
   id                 String              @id @default(uuid())
   userId             String              @unique
+  playerCode         String?             @unique @map("player_code")
   dateOfBirth        DateTime?
   gender             String?
   city               String?
@@ -70,6 +71,7 @@ model PlayerProfile {
   profileImage       String?
   bio                String?             @db.Text
   preferredSport     String?
+  primaryPosition    String?             @map("primary_position")
   experience         String?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
@@ -81,6 +83,7 @@ model PlayerProfile {
   statistics         PlayerStatistic[]
   teamMemberships    TeamMember[]
 
+  @@index([playerCode])
   @@map("player_profiles")
 }
 

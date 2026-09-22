@@ -6,6 +6,26 @@ import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_organizer.dart';
 import '../providers/tournament_providers.dart';
 
+const List<String> kIndianStates = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
+  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Chandigarh', 'Puducherry'
+];
+
+const List<String> kIndianCities = [
+  'Jaipur', 'Delhi', 'Mumbai', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata',
+  'Ahmedabad', 'Pune', 'Surat', 'Lucknow', 'Kanpur', 'Indore', 'Bhopal',
+  'Chandigarh', 'Noida', 'Gurgaon', 'Ghaziabad', 'Faridabad', 'Kota',
+  'Jodhpur', 'Udaipur', 'Ajmer', 'Bikaner', 'Bhilwara', 'Alwar', 'Sikar',
+  'Patna', 'Ranchi', 'Dhanbad', 'Jamshedpur', 'Guwahati', 'Varanasi',
+  'Agra', 'Meerut', 'Allahabad', 'Ludhiana', 'Amritsar', 'Dehradun',
+  'Nagpur', 'Nashik', 'Thane', 'Vadodara', 'Rajkot', 'Visakhapatnam',
+  'Vijayawada', 'Coimbatore', 'Madurai', 'Kochi', 'Trivandrum', 'Raipur'
+];
+
 class CreateTournamentPage extends ConsumerStatefulWidget {
   const CreateTournamentPage({super.key});
 
@@ -20,6 +40,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   final _descriptionController = TextEditingController();
   final _cityController = TextEditingController(text: 'Jaipur');
   final _stateController = TextEditingController(text: 'Rajasthan');
+  final _cityFocusNode = FocusNode();
+  final _stateFocusNode = FocusNode();
   final _entryFeeController = TextEditingController(text: '1500');
   final _prizePoolController =
       TextEditingController(text: '₹50,000 Cash Prize');
@@ -46,6 +68,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
     _descriptionController.dispose();
     _cityController.dispose();
     _stateController.dispose();
+    _cityFocusNode.dispose();
+    _stateFocusNode.dispose();
     _entryFeeController.dispose();
     _prizePoolController.dispose();
     _maxTeamsController.dispose();
@@ -228,24 +252,144 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               ),
               const SizedBox(height: 16),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: TextFormField(
-                      controller: _cityController,
-                      decoration: const InputDecoration(
-                        labelText: 'City',
-                        border: OutlineInputBorder(),
-                      ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return RawAutocomplete<String>(
+                          focusNode: _cityFocusNode,
+                          textEditingController: _cityController,
+                          optionsBuilder: (TextEditingValue textEditingValue) {
+                            if (textEditingValue.text.isEmpty) {
+                              return kIndianCities;
+                            }
+                            return kIndianCities.where((String city) =>
+                                city.toLowerCase().contains(
+                                    textEditingValue.text.toLowerCase()));
+                          },
+                          onSelected: (String selection) {
+                            _cityController.text = selection;
+                          },
+                          fieldViewBuilder: (context, controller, focusNode,
+                              onEditingComplete) {
+                            return TextFormField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              decoration: const InputDecoration(
+                                labelText: 'City',
+                                border: OutlineInputBorder(),
+                                prefixIcon: Icon(Icons.location_city_outlined),
+                              ),
+                            );
+                          },
+                          optionsViewBuilder: (context, onSelected, options) {
+                            return Align(
+                              alignment: Alignment.topLeft,
+                              child: Material(
+                                elevation: 4,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  width: constraints.maxWidth,
+                                  constraints: const BoxConstraints(maxHeight: 200),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).cardColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: options.length,
+                                    itemBuilder: (context, index) {
+                                      final option = options.elementAt(index);
+                                      return ListTile(
+                                        dense: true,
+                                        leading: const Icon(
+                                            Icons.location_city_rounded,
+                                            size: 16),
+                                        title: Text(option,
+                                            style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600)),
+                                        onTap: () => onSelected(option),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: TextFormField(
-                      controller: _stateController,
-                      decoration: const InputDecoration(
-                        labelText: 'State',
-                        border: OutlineInputBorder(),
-                      ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return RawAutocomplete<String>(
+                          focusNode: _stateFocusNode,
+                          textEditingController: _stateController,
+                          optionsBuilder: (TextEditingValue textEditingValue) {
+                            if (textEditingValue.text.isEmpty) {
+                              return kIndianStates;
+                            }
+                            return kIndianStates.where((String state) =>
+                                state.toLowerCase().contains(
+                                    textEditingValue.text.toLowerCase()));
+                          },
+                          onSelected: (String selection) {
+                            _stateController.text = selection;
+                          },
+                          fieldViewBuilder: (context, controller, focusNode,
+                              onEditingComplete) {
+                            return TextFormField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              decoration: const InputDecoration(
+                                labelText: 'State',
+                                border: OutlineInputBorder(),
+                                prefixIcon: Icon(Icons.map_outlined),
+                              ),
+                            );
+                          },
+                          optionsViewBuilder: (context, onSelected, options) {
+                            return Align(
+                              alignment: Alignment.topLeft,
+                              child: Material(
+                                elevation: 4,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  width: constraints.maxWidth,
+                                  constraints: const BoxConstraints(maxHeight: 200),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).cardColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: options.length,
+                                    itemBuilder: (context, index) {
+                                      final option = options.elementAt(index);
+                                      return ListTile(
+                                        dense: true,
+                                        leading: const Icon(Icons.map_rounded,
+                                            size: 16),
+                                        title: Text(option,
+                                            style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600)),
+                                        onTap: () => onSelected(option),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
                   ),
                 ],

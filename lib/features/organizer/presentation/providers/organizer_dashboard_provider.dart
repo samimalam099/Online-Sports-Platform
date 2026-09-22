@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
-import 'organizer_auth_providers.dart';
-
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 
 final organizerDashboardDataProvider =
     FutureProvider.autoDispose<OrganizerDashboardData>((ref) async {
   final repo = ref.watch(tournamentRepositoryProvider);
+  final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
 
   List<OrganizerEventItem> events = [];
   int registeredTeamsSum = 0;
@@ -36,8 +35,36 @@ final organizerDashboardDataProvider =
     events = [];
   }
 
+  // Fetch real team registrations for organizer from backend API
+  List<PendingActionItem> pendingActionsList = [];
+  try {
+    final pendingRegs = await remoteDs.getOrganizerPendingRegistrations();
+    for (final reg in pendingRegs) {
+      final team = reg['team'] is Map ? reg['team'] as Map : {};
+      final tourn = reg['tournament'] is Map ? reg['tournament'] as Map : {};
+      final teamName = (team['name'] ?? 'Registered Team').toString();
+      final tournTitle = (tourn['name'] ?? 'Tournament').toString();
+      final status = (reg['status'] ?? 'PENDING').toString();
+      final regId = (reg['id'] ?? '').toString();
+      final tId = (reg['tournamentId'] ?? '').toString();
+
+      pendingActionsList.add(
+        PendingActionItem(
+          id: regId,
+          tournamentId: tId,
+          title: 'Team Registration: $teamName',
+          subtitle: 'Event: $tournTitle • Status: $status',
+          category: 'Team Registration',
+          actionLabel: status == 'APPROVED' ? 'Approved ✓' : 'Approve Team',
+          isApproved: status == 'APPROVED',
+        ),
+      );
+    }
+  } catch (_) {}
+
   final totalEvts = events.length;
-  final registeredPlayersEst = registeredTeamsSum * 11; // 11 players per team average
+  final registeredPlayersEst = registeredTeamsSum * 11;
+  final pendingCount = pendingActionsList.where((a) => !a.isApproved).length;
 
   return OrganizerDashboardData(
     totalEvents: totalEvts,
@@ -46,10 +73,10 @@ final organizerDashboardDataProvider =
     registeredTeamsCount: registeredTeamsSum,
     registeredPlayersCount: registeredPlayersEst,
     completedMatchesCount: totalEvts * 2,
-    pendingApprovalsCount: 0,
+    pendingApprovalsCount: pendingCount,
     upcomingEvents: events,
     upcomingMatches: const [],
-    pendingActions: const [],
+    pendingActions: pendingActionsList,
     recentActivities: const [],
     notifications: const [],
   );

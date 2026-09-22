@@ -725,70 +725,80 @@ class __MyActivityBookingsSectionState
   void _showAddNewBookingSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.85,
+            ),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Add New Booking or Registration',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.of(ctx).pop(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
+                          child: Text('Add New Booking or Registration',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.of(ctx).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ListTile(
+                      leading: const CircleAvatar(
+                          backgroundColor: Colors.greenAccent, child: Icon(Icons.stadium_rounded, color: Colors.green)),
+                      title: const Text('Book a Sports Ground / Turf', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('Find nearby grounds & reserve slot'),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        context.push(AppRoutes.grounds);
+                      },
+                    ),
+                    ListTile(
+                      leading: const CircleAvatar(
+                          backgroundColor: Colors.amberAccent, child: Icon(Icons.emoji_events_rounded, color: Colors.amber)),
+                      title: const Text('Register for a Tournament', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('Join upcoming leagues & competitions'),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        context.push(AppRoutes.tournaments);
+                      },
+                    ),
+                    ListTile(
+                      leading: const CircleAvatar(
+                          backgroundColor: Colors.blueAccent, child: Icon(Icons.school_rounded, color: Colors.blue)),
+                      title: const Text('Enroll in an Academy', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('Explore sports academies & coaching batches'),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        context.push(AppRoutes.academies);
+                      },
+                    ),
+                    ListTile(
+                      leading: const CircleAvatar(
+                          backgroundColor: Colors.purpleAccent, child: Icon(Icons.sports_rounded, color: Colors.purple)),
+                      title: const Text('Book a Personal Coach', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('Get 1-on-1 expert sports coaching'),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        context.push(AppRoutes.coaches);
+                      },
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                ListTile(
-                  leading: const CircleAvatar(
-                      backgroundColor: Colors.greenAccent, child: Icon(Icons.stadium_rounded, color: Colors.green)),
-                  title: const Text('Book a Sports Ground / Turf', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Find nearby grounds & reserve slot'),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    context.push(AppRoutes.grounds);
-                  },
-                ),
-                ListTile(
-                  leading: const CircleAvatar(
-                      backgroundColor: Colors.amberAccent, child: Icon(Icons.emoji_events_rounded, color: Colors.amber)),
-                  title: const Text('Register for a Tournament', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Join upcoming leagues & competitions'),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    context.push(AppRoutes.tournaments);
-                  },
-                ),
-                ListTile(
-                  leading: const CircleAvatar(
-                      backgroundColor: Colors.blueAccent, child: Icon(Icons.school_rounded, color: Colors.blue)),
-                  title: const Text('Enroll in an Academy', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Explore sports academies & coaching batches'),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    context.push(AppRoutes.academies);
-                  },
-                ),
-                ListTile(
-                  leading: const CircleAvatar(
-                      backgroundColor: Colors.purpleAccent, child: Icon(Icons.sports_rounded, color: Colors.purple)),
-                  title: const Text('Book a Personal Coach', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Get 1-on-1 expert sports coaching'),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    context.push(AppRoutes.coaches);
-                  },
-                ),
-              ],
+              ),
             ),
           ),
         );

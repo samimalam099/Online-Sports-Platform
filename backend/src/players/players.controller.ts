@@ -10,6 +10,12 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 export class PlayersController {
   constructor(private readonly playersService: PlayersService) {}
 
+  @Get('search')
+  @ApiOperation({ summary: 'Search registered players by name, Player ID (PX-IND-xxxxxx), or mobile' })
+  async searchPlayers(@Query('q') query?: string) {
+    return this.playersService.searchPlayers(query);
+  }
+
   @Get()
   @ApiOperation({ summary: 'Search and filter player directory' })
   @ApiResponse({ status: 200, description: 'Return paginated player list' })

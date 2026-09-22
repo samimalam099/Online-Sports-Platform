@@ -14,7 +14,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger'
 import { GroundsService } from './grounds.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
 import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -74,12 +74,15 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('user/bookings')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user ground bookings' })
-  async getUserBookings(@CurrentUser('id') userId: string) {
-    const bookings = await this.groundsService.getUserBookings(userId);
+  async getUserBookings(@CurrentUser('id') currentUserId?: string) {
+    if (!currentUserId) {
+      return { data: [] };
+    }
+    const bookings = await this.groundsService.getUserBookings(currentUserId);
     return {
       data: bookings,
     };

@@ -41,6 +41,7 @@ abstract class TournamentRemoteDataSource {
     required String tournamentId,
     required String teamName,
     required List<String> playerUserIds,
+    String? captainName,
     String? logo,
     String? homeLocation,
     List<Map<String, dynamic>>? rosterDetails,
@@ -53,6 +54,7 @@ abstract class TournamentRemoteDataSource {
     required String status,
     String? rejectionReason,
   });
+  Future<Map<String, dynamic>> generateFixtures(String tournamentId);
   Future<Map<String, dynamic>> payEventFee(String registrationId);
   bool followTournament(String userId, String tournamentId);
   bool unfollowTournament(String userId, String tournamentId);
@@ -490,40 +492,44 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     required String tournamentId,
     required String teamName,
     required List<String> playerUserIds,
+    String? captainName,
     String? logo,
     String? homeLocation,
     List<Map<String, dynamic>>? rosterDetails,
   }) async {
-    Map<String, dynamic> rawObj = {};
     try {
       final res = await _apiClient.post(
         '/tournaments/$tournamentId/register-captain-team',
         data: {
           'teamName': teamName,
+          'captainName': captainName,
           'logo': logo,
           'homeLocation': homeLocation,
           'playerUserIds': playerUserIds,
           'rosterDetails': rosterDetails,
         },
       );
-      rawObj = _unwrapObject(res) ?? {};
-    } catch (_) {}
-
-    final teamId = rawObj['teamId']?.toString() ?? 'team_${DateTime.now().millisecondsSinceEpoch}';
-    _fallbackLocalDS.registerTournament(
-      tournamentId: tournamentId,
-      userId: 'current_user_id',
-      teamId: teamId,
-      teamName: teamName,
-      registrationType: RegistrationType.team,
-      paymentId: 'pay_captain',
-      amountInPaise: 0,
-      platformFeeInPaise: 0,
-      taxInPaise: 0,
-      totalAmountInPaise: 0,
-    );
-
-    return rawObj;
+      final rawObj = _unwrapObject(res) ?? {};
+      final teamId = rawObj['teamId']?.toString() ?? 'team_${DateTime.now().millisecondsSinceEpoch}';
+      try {
+        _fallbackLocalDS.registerTournament(
+          tournamentId: tournamentId,
+          userId: 'current_user_id',
+          teamId: teamId,
+          teamName: teamName,
+          registrationType: RegistrationType.team,
+          paymentId: 'pay_captain',
+          amountInPaise: 0,
+          platformFeeInPaise: 0,
+          taxInPaise: 0,
+          totalAmountInPaise: 0,
+        );
+      } catch (_) {}
+      return rawObj;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to submit registration: $e');
+    }
   }
 
   @override
@@ -567,6 +573,17 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to update registration status: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> generateFixtures(String tournamentId) async {
+    try {
+      final res = await _apiClient.post('/tournaments/$tournamentId/generate-fixtures');
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to generate fixtures: $e');
     }
   }
 

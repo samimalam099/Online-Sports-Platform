@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -7,6 +9,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../providers/tournament_providers.dart';
 
 class SportRoleInfo {
@@ -19,6 +22,19 @@ class SportRoleInfo {
     required this.icon,
     required this.description,
   });
+}
+
+String getSportIcon(String sportId, String sportName) {
+  final s = '${sportId.toLowerCase()} ${sportName.toLowerCase()}';
+  if (s.contains('football') || s.contains('soccer')) return '⚽️';
+  if (s.contains('cricket')) return '🏏';
+  if (s.contains('basketball')) return '🏀';
+  if (s.contains('volleyball')) return '🏐';
+  if (s.contains('kabaddi')) return '🤼';
+  if (s.contains('badminton')) return '🏸';
+  if (s.contains('tennis')) return '🎾';
+  if (s.contains('hockey')) return '🏑';
+  return '🏆';
 }
 
 List<SportRoleInfo> getSportRoles(String sportId, String sportName) {
@@ -114,38 +130,83 @@ List<SportRoleInfo> getSportRoles(String sportId, String sportName) {
           role: 'Goalkeeper', icon: '🧤', description: 'Goal Keeper'),
       SportRoleInfo(
           role: 'Full Back', icon: '🛡️', description: 'Defensive Line'),
-      SportRoleInfo(
-          role: 'Half Back', icon: '🏃', description: 'Midfield Line'),
-      SportRoleInfo(
-          role: 'Forward / Striker', icon: '🏑', description: 'Attacking Line'),
+      SportRoleInfo(role: 'Forward (FW)', icon: '⚽', description: 'Attacker / Striker'),
+      SportRoleInfo(role: 'Midfielder (MF)', icon: '🏃', description: 'Playmaker'),
+      SportRoleInfo(role: 'Defender (DF)', icon: '🛡️', description: 'Center/Full Back'),
+      SportRoleInfo(role: 'Goalkeeper (GK)', icon: '🧤', description: 'Goalie'),
+    ];
+  } else if (s.contains('basketball')) {
+    return const [
+      SportRoleInfo(role: 'Point Guard (PG)', icon: '🏀', description: 'Primary ball-handler'),
+      SportRoleInfo(role: 'Shooting Guard (SG)', icon: '🎯', description: 'Perimeter scorer'),
+      SportRoleInfo(role: 'Small Forward (SF)', icon: '⚡', description: 'Versatile wing'),
+      SportRoleInfo(role: 'Power Forward (PF)', icon: '💪', description: 'Interior scorer/rebounder'),
+      SportRoleInfo(role: 'Center (C)', icon: '🧱', description: 'Rim protector'),
+    ];
+  } else if (s.contains('volleyball')) {
+    return const [
+      SportRoleInfo(role: 'Outside Hitter', icon: '🏐', description: 'Primary attacker'),
+      SportRoleInfo(role: 'Setter', icon: '🤲', description: 'Play coordinator'),
+      SportRoleInfo(role: 'Middle Blocker', icon: '🧱', description: 'Net blocker'),
+      SportRoleInfo(role: 'Opposite Hitter', icon: '💥', description: 'Right side attacker'),
+      SportRoleInfo(role: 'Libero', icon: '🛡️', description: 'Defensive specialist'),
     ];
   }
-
+  // Default to Cricket roles
   return const [
-    SportRoleInfo(
-        role: 'Captain', icon: '👑', description: 'Team Leader & Captain'),
-    SportRoleInfo(
-        role: 'Main Player', icon: '🏃', description: 'Starting Lineup Player'),
-    SportRoleInfo(
-        role: 'Substitute', icon: '🔄', description: 'Bench / Reserve Player'),
+    SportRoleInfo(role: 'Batsman', icon: '🏏', description: 'Top/Middle Order Batter'),
+    SportRoleInfo(role: 'Bowler', icon: '⚾', description: 'Pace/Spin Bowler'),
+    SportRoleInfo(role: 'All-Rounder', icon: '⚡', description: 'Bat & Bowl'),
+    SportRoleInfo(role: 'Wicket Keeper', icon: '🧤', description: 'Keeper & Batter'),
   ];
 }
 
-final registeredPlayersProvider =
-    FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final dioClient = DioClient(SecureStorageService());
-  final apiClient = ApiClient(dioClient);
-  try {
-    final res = await apiClient.get('/players');
-    if (res is Map && res['data'] is List) {
+List<Map<String, dynamic>> _extractPlayerList(dynamic res) {
+  if (res == null) return [];
+  if (res is List) {
+    return res.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+  }
+  if (res is Map) {
+    if (res['data'] is List) {
       return (res['data'] as List)
           .whereType<Map>()
           .map((m) => Map<String, dynamic>.from(m))
           .toList();
     }
-  } catch (_) {}
+    if (res['data'] is Map && (res['data'] as Map)['data'] is List) {
+      return ((res['data'] as Map)['data'] as List)
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+    }
+  }
   return [];
+}
+
+final _sharedApiClient = ApiClient(DioClient(SecureStorageService()));
+
+final playerSearchProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, query) async {
+  final trimmed = query.trim();
+  if (trimmed.isEmpty) return [];
+  try {
+    final res = await _sharedApiClient.get('/players/search', queryParameters: {'q': trimmed});
+    return _extractPlayerList(res);
+  } catch (_) {
+    return [];
+  }
 });
+
+const List<String> kIndianCities = [
+  'Jaipur', 'Delhi', 'Mumbai', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata',
+  'Ahmedabad', 'Pune', 'Surat', 'Lucknow', 'Kanpur', 'Indore', 'Bhopal',
+  'Chandigarh', 'Noida', 'Gurgaon', 'Ghaziabad', 'Faridabad', 'Kota',
+  'Jodhpur', 'Udaipur', 'Ajmer', 'Bikaner', 'Bhilwara', 'Alwar', 'Sikar',
+  'Patna', 'Ranchi', 'Dhanbad', 'Jamshedpur', 'Guwahati', 'Varanasi',
+  'Agra', 'Meerut', 'Allahabad', 'Ludhiana', 'Amritsar', 'Dehradun',
+  'Nagpur', 'Nashik', 'Thane', 'Vadodara', 'Rajkot', 'Visakhapatnam',
+  'Vijayawada', 'Coimbatore', 'Madurai', 'Kochi', 'Trivandrum', 'Raipur'
+];
 
 class TournamentRegistrationPage extends ConsumerStatefulWidget {
   final String tournamentId;
@@ -162,209 +223,566 @@ class _TournamentRegistrationPageState
   final _formKey = GlobalKey<FormState>();
   final _teamNameController = TextEditingController();
   final _homeLocationController = TextEditingController(text: 'Jaipur');
-  final _logoController = TextEditingController(text: '🛡️');
+  final _captainNameController = TextEditingController();
+  final _cityFocusNode = FocusNode();
+  bool _hasPrefilledCaptainName = false;
+  bool _hasPrefilledHomeCity = false;
 
-  final List<Map<String, dynamic>> _selectedPlayers = [];
-  final List<Map<String, dynamic>> _customRosterPlayers = [];
+  final List<Map<String, dynamic>> _rosterPlayers = [];
   bool _isSubmitting = false;
+  bool _agreedToRules = true;
 
   @override
   void dispose() {
     _teamNameController.dispose();
     _homeLocationController.dispose();
-    _logoController.dispose();
+    _captainNameController.dispose();
+    _cityFocusNode.dispose();
     super.dispose();
   }
 
-  void _showAddPlayerDialog(
-      {Map<String, dynamic>? editPlayer, int? editIndex}) {
-    final nameCtrl =
-        TextEditingController(text: editPlayer?['name']?.toString() ?? '');
-    final phoneCtrl =
-        TextEditingController(text: editPlayer?['contactNo']?.toString() ?? '');
-    final ageCtrl = TextEditingController(
-        text: editPlayer?['age']?.toString() ?? '22');
+  void _showSearchAndAddPlayerModal() {
+    final searchQueryController = TextEditingController();
+    String currentQuery = '';
+    Timer? debounceTimer;
 
     final tourn =
         ref.read(tournamentDetailsProvider(widget.tournamentId)).asData?.value;
     final availableRoles = getSportRoles(
         tourn?.sportId ?? '', tourn?.sportName ?? 'Cricket');
 
-    SportRoleInfo selectedRoleInfo = availableRoles.firstWhere(
-      (r) => r.role == editPlayer?['role'],
-      orElse: () => availableRoles.first,
-    );
-
-    final dialogFormKey = GlobalKey<FormState>();
-
-    showDialog(
+    showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              title: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withAlpha(20),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.person_add_alt_1_rounded,
-                        color: AppColors.primary, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      editIndex == null
-                          ? 'Add ${tourn?.sportName ?? ''} Player'
-                          : 'Edit Player Details',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: dialogFormKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextFormField(
-                        controller: nameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Player Full Name *',
-                          hintText: 'e.g. Suresh Kumar',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.person_outline_rounded),
-                        ),
-                        validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Player name is required'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Contact / Mobile Number *',
-                          hintText: '+91 98290 12345',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.phone_outlined),
-                        ),
-                        validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Contact number is required'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: ageCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Player Age *',
-                          hintText: 'e.g. 23',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.cake_outlined),
-                        ),
-                        validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Age is required'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
+          builder: (context, setModalState) {
+            return Consumer(
+              builder: (consumerCtx, ref, child) {
+                final searchAsync =
+                    ref.watch(playerSearchProvider(currentQuery));
 
-                      // Sport Role Dropdown with Descriptions
-                      const Text(
-                        'Select Position / Role for Game:',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey),
-                      ),
-                      const SizedBox(height: 4),
-                      DropdownButtonFormField<SportRoleInfo>(
-                        isExpanded: true,
-                        isDense: true,
-                        value: selectedRoleInfo,
-                        decoration: const InputDecoration(
-                          labelText: 'Role / Position',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.sports_rounded),
-                          contentPadding: EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 12),
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+                left: 16,
+                right: 16,
+                top: 20,
+              ),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.80,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Modal Header
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withAlpha(20),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.person_search_rounded,
+                              color: AppColors.primary, size: 24),
                         ),
-                        items: availableRoles.map((roleObj) {
-                          return DropdownMenuItem<SportRoleInfo>(
-                            value: roleObj,
-                            child: Text(
-                              '${roleObj.icon}  ${roleObj.role} — ${roleObj.description}',
-                              style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
-                        selectedItemBuilder: (context) {
-                          return availableRoles.map((roleObj) {
-                            return Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '${roleObj.icon}  ${roleObj.role}',
-                                style: const TextStyle(
-                                    fontSize: 13, fontWeight: FontWeight.bold),
-                                overflow: TextOverflow.ellipsis,
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Search Registered Player',
+                                style: TextStyle(
+                                    fontSize: 18, fontWeight: FontWeight.bold),
                               ),
-                            );
-                          }).toList();
-                        },
-                        onChanged: (val) {
-                          if (val != null) {
-                            setDialogState(() => selectedRoleInfo = val);
-                          }
-                        },
+                              Text(
+                                'Search by Name, Player ID (PX-IND-xxxxxx), or Mobile',
+                                style: TextStyle(fontSize: 11, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            debounceTimer?.cancel();
+                            Navigator.pop(ctx);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Search Input Box
+                    TextField(
+                      controller: searchQueryController,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: 'Type Name, PX-IND ID, or Mobile...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: currentQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear_rounded),
+                                onPressed: () {
+                                  debounceTimer?.cancel();
+                                  searchQueryController.clear();
+                                  setModalState(() => currentQuery = '');
+                                },
+                              )
+                            : null,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ],
-                  ),
+                      onChanged: (val) {
+                        debounceTimer?.cancel();
+                        debounceTimer =
+                            Timer(const Duration(milliseconds: 250), () {
+                          if (ctx.mounted) {
+                            setModalState(() => currentQuery = val.trim());
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Results List & Empty States
+                    Expanded(
+                      child: currentQuery.isEmpty
+                          ? Center(
+                              child: SingleChildScrollView(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24.0),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary
+                                              .withAlpha(20),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                            Icons.person_search_rounded,
+                                            size: 48,
+                                            color: AppColors.primary),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Type to Search Registered Players',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                            color: AppColors.primary),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        'Enter Name, PX-IND Player ID (e.g. PX-IND-787831), or Mobile number to search registered Playxera user accounts.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                            fontSize: 12, color: Colors.grey),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            )
+                          : searchAsync.when(
+                              data: (players) {
+                                if (players.isEmpty) {
+                                  return Center(
+                                    child: SingleChildScrollView(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(24.0),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                                Icons.no_accounts_outlined,
+                                                size: 56,
+                                                color: Colors.grey),
+                                            const SizedBox(height: 12),
+                                            const Text(
+                                              'Player Not Found',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 16),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              'No registered Playxera account matches "$currentQuery". Manual guest additions are strictly blocked.',
+                                              style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.grey),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                            const SizedBox(height: 16),
+                                            ElevatedButton.icon(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    AppColors.primary,
+                                                foregroundColor: Colors.white,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                ),
+                                              ),
+                                              icon: const Icon(
+                                                  Icons.share_rounded,
+                                                  size: 16),
+                                              label: const Text(
+                                                  'Invite Player to Playxera'),
+                                              onPressed: () {
+                                                Clipboard.setData(const ClipboardData(
+                                                    text:
+                                                        'Join me on Playxera! Register your account to participate in sports tournaments: https://playxera.com/app'));
+                                                ScaffoldMessenger.of(context)
+                                                    .showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text(
+                                                        'Invite link copied to clipboard! Share it with your teammate.'),
+                                                    backgroundColor: Colors.green,
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8.0),
+                                child: Text(
+                                  currentQuery.isEmpty
+                                      ? 'Registered Playxera Players (${players.length}):'
+                                      : 'Search Results for "$currentQuery" (${players.length}):',
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.grey),
+                                ),
+                              ),
+                              Expanded(
+                                child: ListView.builder(
+                                  itemCount: players.length,
+                                  itemBuilder: (modalCtx, index) {
+                                    final p = players[index];
+                                    final userId = (p['userId'] ?? p['id']).toString();
+                                    final name = (p['name'] ??
+                                            p['user']?['name'] ??
+                                            'Registered Player')
+                                        .toString();
+                                    final playerCode = (p['playerCode'] ??
+                                            'PX-IND-${userId.substring(0, 6).toUpperCase()}')
+                                        .toString();
+                                    final mobile = (p['mobile'] ??
+                                            p['user']?['mobile'] ??
+                                            '')
+                                        .toString();
+
+                                    final isAlreadyAdded = _rosterPlayers.any(
+                                        (rp) => rp['userId'].toString() == userId);
+
+                                    SportRoleInfo selectedRole = availableRoles.first;
+
+                                    return Card(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        side: BorderSide(
+                                          color: isAlreadyAdded
+                                              ? Colors.green.withAlpha(100)
+                                              : Colors.grey.withAlpha(40),
+                                        ),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                CircleAvatar(
+                                                  radius: 22,
+                                                  backgroundColor: AppColors
+                                                      .primary
+                                                      .withAlpha(30),
+                                                  child: Text(
+                                                    name.isNotEmpty
+                                                        ? name[0].toUpperCase()
+                                                        : 'P',
+                                                    style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: AppColors.primary,
+                                                        fontSize: 18),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: [
+                                                      Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child: Text(
+                                                              name,
+                                                              style: const TextStyle(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  fontSize: 15),
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                            ),
+                                                          ),
+                                                          Container(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal: 8,
+                                                                    vertical: 3),
+                                                            decoration: BoxDecoration(
+                                                              color: Colors.green
+                                                                  .withAlpha(25),
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          10),
+                                                              border: Border.all(
+                                                                  color: Colors
+                                                                      .green
+                                                                      .withAlpha(
+                                                                          100)),
+                                                            ),
+                                                            child: const Row(
+                                                              mainAxisSize:
+                                                                  MainAxisSize
+                                                                      .min,
+                                                              children: [
+                                                                Icon(
+                                                                    Icons
+                                                                        .check_circle_rounded,
+                                                                    size: 11,
+                                                                    color: Colors
+                                                                        .green),
+                                                                SizedBox(
+                                                                    width: 4),
+                                                                Text(
+                                                                  'Registered Player',
+                                                                  style: TextStyle(
+                                                                      fontSize: 10,
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .bold,
+                                                                      color: Colors
+                                                                          .green),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(height: 4),
+                                                      Row(
+                                                        children: [
+                                                          Container(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal: 6,
+                                                                    vertical: 2),
+                                                            decoration: BoxDecoration(
+                                                              color: AppColors
+                                                                  .primary
+                                                                  .withAlpha(20),
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          6),
+                                                            ),
+                                                            child: Text(
+                                                              playerCode,
+                                                              style: const TextStyle(
+                                                                  fontSize: 11,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  color: AppColors
+                                                                      .primary),
+                                                            ),
+                                                          ),
+                                                          if (mobile.isNotEmpty)
+                                                            Text(
+                                                              '•  $mobile',
+                                                              style: const TextStyle(
+                                                                  fontSize: 11,
+                                                                  color: Colors
+                                                                      .grey),
+                                                            ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 10),
+                                            const Divider(height: 1),
+                                            const SizedBox(height: 10),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child:
+                                                      DropdownButtonFormField<
+                                                          SportRoleInfo>(
+                                                    value: selectedRole,
+                                                    isExpanded: true,
+                                                    isDense: true,
+                                                    decoration:
+                                                        const InputDecoration(
+                                                      labelText: 'Assign Role',
+                                                      border:
+                                                          OutlineInputBorder(),
+                                                      contentPadding:
+                                                          EdgeInsets.symmetric(
+                                                              horizontal: 10,
+                                                              vertical: 8),
+                                                    ),
+                                                    items:
+                                                        availableRoles.map((r) {
+                                                      return DropdownMenuItem<
+                                                          SportRoleInfo>(
+                                                        value: r,
+                                                        child: Text(
+                                                          '${r.icon} ${r.role}',
+                                                          overflow:
+                                                              TextOverflow
+                                                                  .ellipsis,
+                                                          style: const TextStyle(
+                                                              fontSize: 12),
+                                                        ),
+                                                      );
+                                                    }).toList(),
+                                                    onChanged: (val) {
+                                                      if (val != null) {
+                                                        setModalState(() =>
+                                                            selectedRole = val);
+                                                      }
+                                                    },
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                ElevatedButton.icon(
+                                                  style:
+                                                      ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        isAlreadyAdded
+                                                            ? Colors.green
+                                                            : AppColors.primary,
+                                                    foregroundColor: Colors.white,
+                                                    padding:
+                                                        const EdgeInsets
+                                                            .symmetric(
+                                                            horizontal: 10,
+                                                            vertical: 10),
+                                                  ),
+                                                  icon: Icon(
+                                                      isAlreadyAdded
+                                                          ? Icons.check_circle_rounded
+                                                          : Icons.add_rounded,
+                                                      size: 16),
+                                                  label: Text(isAlreadyAdded
+                                                      ? 'Added'
+                                                      : 'Add'),
+                                                  onPressed: isAlreadyAdded
+                                                      ? null
+                                                      : () {
+                                                          setState(() {
+                                                            _rosterPlayers.add({
+                                                              'userId': userId,
+                                                              'name': name,
+                                                              'playerCode': playerCode,
+                                                              'contactNo': mobile,
+                                                              'role': selectedRole.role,
+                                                              'icon': selectedRole.icon,
+                                                            });
+                                                          });
+                                                          setModalState(() {});
+                                                          ScaffoldMessenger.of(context)
+                                                              .hideCurrentSnackBar();
+                                                          ScaffoldMessenger.of(context)
+                                                              .showSnackBar(
+                                                            SnackBar(
+                                                              content: Row(
+                                                                children: [
+                                                                  const Icon(
+                                                                      Icons.check_circle,
+                                                                      color: Colors.white,
+                                                                      size: 18),
+                                                                  const SizedBox(
+                                                                      width: 8),
+                                                                  Expanded(
+                                                                    child: Text(
+                                                                      'Added $name ($playerCode) as ${selectedRole.role}',
+                                                                      style: const TextStyle(
+                                                                          fontWeight:
+                                                                              FontWeight.bold),
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              backgroundColor:
+                                                                  Colors.green.shade700,
+                                                              duration:
+                                                                  const Duration(
+                                                                      seconds: 2),
+                                                              behavior:
+                                                                  SnackBarBehavior
+                                                                      .floating,
+                                                            ),
+                                                          );
+                                                        },
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (err, _) => Center(child: Text('Error: $err')),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    if (dialogFormKey.currentState!.validate()) {
-                      final playerData = {
-                        'name': nameCtrl.text.trim(),
-                        'contactNo': phoneCtrl.text.trim(),
-                        'age': int.tryParse(ageCtrl.text.trim()) ?? 22,
-                        'role': selectedRoleInfo.role,
-                        'icon': selectedRoleInfo.icon,
-                      };
-
-                      setState(() {
-                        if (editIndex != null) {
-                          _customRosterPlayers[editIndex] = playerData;
-                        } else {
-                          _customRosterPlayers.add(playerData);
-                        }
-                      });
-                      Navigator.pop(ctx);
-                    }
-                  },
-                  child: Text(editIndex == null ? 'Save Player' : 'Update Player'),
-                ),
-              ],
+            );
+              },
             );
           },
         );
@@ -374,23 +792,34 @@ class _TournamentRegistrationPageState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tournAsync =
+    final currentUser = ref.watch(currentUserProvider);
+    if (!_hasPrefilledCaptainName && currentUser != null && currentUser.name.isNotEmpty) {
+      _captainNameController.text = currentUser.name;
+      _hasPrefilledCaptainName = true;
+    }
+
+    final asyncTourn =
         ref.watch(tournamentDetailsProvider(widget.tournamentId));
-    final playersAsync = ref.watch(registeredPlayersProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Captain Team Registration'),
+        centerTitle: true,
       ),
-      body: tournAsync.when(
+      body: asyncTourn.when(
         data: (tourn) {
           if (tourn == null) {
-            return const Center(child: Text('Tournament not found.'));
+            return const Center(child: Text('Tournament details not found.'));
+          }
+
+          if (!_hasPrefilledHomeCity && tourn.city.isNotEmpty) {
+            _homeLocationController.text = tourn.city;
+            _hasPrefilledHomeCity = true;
           }
 
           final availableRoles =
               getSportRoles(tourn.sportId, tourn.sportName);
+          final sportIcon = getSportIcon(tourn.sportId, tourn.sportName);
 
           return SingleChildScrollView(
             padding: AppSpacing.insetAllMd,
@@ -399,7 +828,7 @@ class _TournamentRegistrationPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Banner & Tournament Context Header
+                  // Header Banner Card
                   Container(
                     width: double.infinity,
                     padding: AppSpacing.insetAllMd,
@@ -426,35 +855,38 @@ class _TournamentRegistrationPageState
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withAlpha(40),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    availableRoles.isNotEmpty
-                                        ? availableRoles.first.icon
-                                        : '🏆',
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    tourn.sportName.toUpperCase(),
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withAlpha(40),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      sportIcon,
+                                      style: const TextStyle(fontSize: 14),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        tourn.sportName.toUpperCase(),
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 4),
@@ -499,14 +931,16 @@ class _TournamentRegistrationPageState
                           ),
                           child: const Row(
                             children: [
-                              Icon(Icons.info_outline_rounded,
-                                  size: 16, color: Colors.amber),
+                              Icon(Icons.verified_user_rounded,
+                                  size: 16, color: Colors.greenAccent),
                               SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Team registration requires organizer approval. Ensure all player details are accurate.',
+                                  'PLAYXERA POLICY: Only registered users with verified Player IDs can be added to team rosters.',
                                   style: TextStyle(
-                                      fontSize: 11, color: Colors.white),
+                                      fontSize: 11,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ],
@@ -546,28 +980,112 @@ class _TournamentRegistrationPageState
                           ),
                           AppSpacing.gapMd,
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // Captain Name * (First / Left)
                               Expanded(
-                                flex: 3,
                                 child: TextFormField(
-                                  controller: _homeLocationController,
+                                  controller: _captainNameController,
                                   decoration: const InputDecoration(
-                                    labelText: 'Home City / Location',
+                                    labelText: 'Captain Name *',
+                                    hintText: 'e.g. Rahul Sharma',
                                     border: OutlineInputBorder(),
-                                    prefixIcon:
-                                        Icon(Icons.location_on_outlined),
+                                    prefixIcon: Icon(Icons.person_outlined),
                                   ),
+                                  validator: (val) =>
+                                      (val == null || val.trim().isEmpty)
+                                          ? 'Captain name is required'
+                                          : null,
                                 ),
                               ),
                               const SizedBox(width: 10),
+                              // Home City / Location (Second / Right) with Autocomplete
                               Expanded(
-                                flex: 2,
-                                child: TextFormField(
-                                  controller: _logoController,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Team Logo Emoji',
-                                    border: OutlineInputBorder(),
-                                  ),
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    return RawAutocomplete<String>(
+                                      focusNode: _cityFocusNode,
+                                      textEditingController:
+                                          _homeLocationController,
+                                      optionsBuilder:
+                                          (TextEditingValue textEditingValue) {
+                                        if (textEditingValue.text.isEmpty) {
+                                          return kIndianCities;
+                                        }
+                                        return kIndianCities.where((String city) =>
+                                            city.toLowerCase().contains(
+                                                textEditingValue.text
+                                                    .toLowerCase()));
+                                      },
+                                      onSelected: (String selection) {
+                                        _homeLocationController.text =
+                                            selection;
+                                      },
+                                      fieldViewBuilder: (context, controller,
+                                          focusNode, onEditingComplete) {
+                                        return TextFormField(
+                                          controller: controller,
+                                          focusNode: focusNode,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Home City / Location',
+                                            border: OutlineInputBorder(),
+                                            prefixIcon: Icon(
+                                                Icons.location_on_outlined),
+                                          ),
+                                        );
+                                      },
+                                      optionsViewBuilder:
+                                          (context, onSelected, options) {
+                                        return Align(
+                                          alignment: Alignment.topLeft,
+                                          child: Material(
+                                            elevation: 4,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            child: Container(
+                                              width: constraints.maxWidth,
+                                              constraints: const BoxConstraints(
+                                                  maxHeight: 200),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    Theme.of(context).cardColor,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: ListView.builder(
+                                                padding: EdgeInsets.zero,
+                                                shrinkWrap: true,
+                                                itemCount: options.length,
+                                                itemBuilder:
+                                                    (BuildContext context,
+                                                        int index) {
+                                                  final String option =
+                                                      options.elementAt(index);
+                                                  return ListTile(
+                                                    dense: true,
+                                                    leading: const Icon(
+                                                        Icons
+                                                            .location_city_rounded,
+                                                        size: 16,
+                                                        color:
+                                                            AppColors.primary),
+                                                    title: Text(option,
+                                                        style: const TextStyle(
+                                                            fontSize: 13,
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w600)),
+                                                    onTap: () =>
+                                                        onSelected(option),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
                                 ),
                               ),
                             ],
@@ -578,156 +1096,114 @@ class _TournamentRegistrationPageState
                   ),
                   AppSpacing.gapLg,
 
-                  // Section 2: Registered PlayXera Users (Optional)
+                  // Section 2: Team Roster & Registered Player Selection
                   Row(
                     children: [
-                      const Icon(Icons.person_search_rounded,
+                      const Icon(Icons.groups_rounded,
                           color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          '2. Registered PlayXera Users (Optional)',
-                          style: AppTypography.h2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    'Quickly select existing registered user profiles',
-                    style: AppTypography.caption,
-                  ),
-                  AppSpacing.gapSm,
-                  playersAsync.when(
-                    data: (players) {
-                      if (players.isEmpty) {
-                        return Container(
-                          padding: AppSpacing.insetAllSm,
-                          decoration: BoxDecoration(
-                            color: theme.cardTheme.color,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text(
-                            'No other registered profiles found. Add custom team players in Section 3 below.',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        );
-                      }
-
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: players.map((p) {
-                          final userId = (p['userId'] ?? p['id']).toString();
-                          final userName = (p['user']?['name'] ??
-                                  p['name'] ??
-                                  'Player')
-                              .toString();
-                          final isSelected = _selectedPlayers.any((sp) =>
-                              (sp['userId'] ?? sp['id']).toString() == userId);
-
-                          return FilterChip(
-                            label: Text(userName),
-                            avatar: isSelected
-                                ? const Icon(Icons.check, size: 16)
-                                : null,
-                            selected: isSelected,
-                            onSelected: (sel) {
-                              setState(() {
-                                if (sel) {
-                                  _selectedPlayers.add(p);
-                                } else {
-                                  _selectedPlayers.removeWhere((sp) =>
-                                      (sp['userId'] ?? sp['id']).toString() ==
-                                      userId);
-                                }
-                              });
-                            },
-                          );
-                        }).toList(),
-                      );
-                    },
-                    loading: () => const CircularProgressIndicator(),
-                    error: (_, __) => const SizedBox(),
-                  ),
-                  AppSpacing.gapLg,
-
-                  // Section 3: Team Roster & Player Details
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Row(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
                           children: [
-                            const Icon(Icons.groups_rounded,
-                                color: AppColors.primary),
-                            const SizedBox(width: 8),
-                            Expanded(
+                            Text('2. Team Members', style: AppTypography.h2),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withAlpha(20),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                               child: Text(
-                                '3. Team Roster & Roles',
-                                style: AppTypography.h2,
-                                overflow: TextOverflow.ellipsis,
+                                '${_rosterPlayers.length} Players',
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
+                              horizontal: 12, vertical: 8),
                         ),
                         icon: const Icon(Icons.person_add_alt_1_rounded,
-                            size: 18),
+                            size: 16),
                         label: const Text('+ Add Player'),
-                        onPressed: _showAddPlayerDialog,
+                        onPressed: _showSearchAndAddPlayerModal,
                       ),
                     ],
                   ),
-                  Text(
-                    'Specify Player Name, Contact No, Age, and ${tourn.sportName} Role',
-                    style: AppTypography.caption,
-                  ),
                   AppSpacing.gapSm,
 
-                  if (_customRosterPlayers.isEmpty && _selectedPlayers.isEmpty)
+                  if (_rosterPlayers.isEmpty)
                     Card(
-                      child: Padding(
-                        padding: AppSpacing.insetAllLg,
-                        child: Column(
-                          children: [
-                            const Icon(Icons.badge_outlined,
-                                size: 48, color: Colors.orange),
-                            AppSpacing.gapSm,
-                            const Text(
-                              'No Players Added to Roster Yet',
-                              style: TextStyle(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: AppColors.primary.withAlpha(80),
+                          width: 1.5,
+                        ),
+                      ),
+                      color: AppColors.primary.withAlpha(8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: _showSearchAndAddPlayerModal,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 24),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withAlpha(30),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.person_search_rounded,
+                                  size: 32,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              const Text(
+                                'Tap Here to Search & Add Players',
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.orange),
-                            ),
-                            AppSpacing.gapXs,
-                            Text(
-                              'Click "+ Add Player" above to enter Player Name, Contact Number, Age, and role (e.g., ${availableRoles.map((r) => r.role).take(3).join(', ')}).',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.grey),
-                            ),
-                          ],
+                                  fontSize: 15,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                '1-Tap to search registered Playxera accounts by Name or PX-IND Player ID.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontSize: 12, color: Colors.grey),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     )
                   else ...[
-                    // Custom Roster List View
+                    // Roster List View
                     ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _customRosterPlayers.length,
+                      itemCount: _rosterPlayers.length,
                       itemBuilder: (context, index) {
-                        final p = _customRosterPlayers[index];
+                        final p = _rosterPlayers[index];
                         final roleName = p['role'] ?? 'Player';
+                        final playerCode = p['playerCode'] ?? '';
                         final matchedRole = availableRoles.firstWhere(
                           (r) => r.role == roleName,
                           orElse: () => SportRoleInfo(
@@ -762,92 +1238,95 @@ class _TournamentRegistrationPageState
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        p['name'] ?? 'Player Name',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 15,
-                                        ),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              p['name'] ?? 'Player Name',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          const Icon(Icons.check_circle_rounded,
+                                              size: 14, color: Colors.green),
+                                        ],
                                       ),
                                       const SizedBox(height: 2),
                                       Wrap(
-                                        spacing: 8,
+                                        spacing: 6,
                                         runSpacing: 2,
                                         crossAxisAlignment:
                                             WrapCrossAlignment.center,
                                         children: [
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Icon(Icons.phone_outlined,
-                                                  size: 11,
-                                                  color: Colors.grey),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                p['contactNo'] ?? '-',
-                                                style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: Colors.grey),
-                                              ),
-                                            ],
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primary
+                                                  .withAlpha(20),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              playerCode,
+                                              style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppColors.primary),
+                                            ),
                                           ),
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Icon(Icons.cake_outlined,
-                                                  size: 11,
-                                                  color: Colors.grey),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                'Age: ${p['age'] ?? '-'}',
-                                                style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: Colors.grey),
-                                              ),
-                                            ],
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primary,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(matchedRole.icon,
+                                                    style: const TextStyle(
+                                                        fontSize: 11)),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  roleName,
+                                                  style: const TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight:
+                                                        FontWeight.bold,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
+                                          if (p['contactNo'] != null &&
+                                              p['contactNo']
+                                                  .toString()
+                                                  .isNotEmpty)
+                                            Text(
+                                              '• ${p['contactNo']}',
+                                              style: const TextStyle(
+                                                  fontSize: 11,
+                                                  color: Colors.grey),
+                                            ),
                                         ],
                                       ),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(matchedRole.icon,
-                                          style: const TextStyle(fontSize: 12)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        roleName,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.edit_outlined,
-                                      color: AppColors.primary, size: 20),
-                                  onPressed: () => _showAddPlayerDialog(
-                                      editPlayer: p, editIndex: index),
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline,
                                       color: Colors.red, size: 20),
                                   onPressed: () {
                                     setState(() {
-                                      _customRosterPlayers.removeAt(index);
+                                      _rosterPlayers.removeAt(index);
                                     });
                                   },
                                 ),
@@ -858,6 +1337,62 @@ class _TournamentRegistrationPageState
                       },
                     ),
                   ],
+                  AppSpacing.gapLg,
+
+                  // Section 3: Tournament Rules & Regulations
+                  Row(
+                    children: [
+                      const Icon(Icons.gavel_rounded, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text('3. Tournament Rules & Regulations', style: AppTypography.h2),
+                    ],
+                  ),
+                  AppSpacing.gapSm,
+                  Card(
+                    child: Padding(
+                      padding: AppSpacing.insetAllMd,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Official Rules & Playing Conditions:',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(15),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.primary.withAlpha(40)),
+                            ),
+                            child: Text(
+                              tourn.rulesSummary.isNotEmpty
+                                  ? tourn.rulesSummary
+                                  : '• Standard official tournament rules apply.\n• All players must present valid verified PlayXera IDs.\n• Unsportsmanlike conduct leads to team disqualification.',
+                              style: const TextStyle(fontSize: 12, height: 1.4),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: _agreedToRules,
+                            title: const Text(
+                              'I have read and agree to comply with all official tournament rules & regulations.',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            activeColor: AppColors.primaryGreen,
+                            onChanged: (val) {
+                              setState(() {
+                                _agreedToRules = val ?? false;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   AppSpacing.gapLg,
 
                   // Submit Registration Button
@@ -903,33 +1438,44 @@ class _TournamentRegistrationPageState
   Future<void> _submitRegistration() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (!_agreedToRules) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Please check the box to agree to official tournament rules & regulations.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_rosterPlayers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Please add at least 1 registered Playxera player to your team roster.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     try {
       final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
-      final playerIds = _selectedPlayers
-          .map((p) => (p['userId'] ?? p['id']).toString())
+      final playerIds = _rosterPlayers
+          .map((p) => p['userId'].toString())
+          .where((id) => id.isNotEmpty)
           .toList();
-
-      final combinedRoster = [
-        ..._selectedPlayers.map((p) => {
-              'name': (p['user']?['name'] ?? p['name'] ?? 'Player').toString(),
-              'contactNo':
-                  (p['phone'] ?? p['user']?['mobile'] ?? '').toString(),
-              'age': p['age'] ?? 22,
-              'role': p['role'] ?? 'Player',
-              'userId': (p['userId'] ?? p['id']).toString(),
-            }),
-        ..._customRosterPlayers,
-      ];
 
       await remoteDs.registerCaptainTeam(
         tournamentId: widget.tournamentId,
         teamName: _teamNameController.text.trim(),
-        logo: _logoController.text.trim(),
+        captainName: _captainNameController.text.trim(),
         homeLocation: _homeLocationController.text.trim(),
         playerUserIds: playerIds,
-        rosterDetails: combinedRoster,
+        rosterDetails: _rosterPlayers,
       );
 
       ref.invalidate(myRegistrationsProvider);

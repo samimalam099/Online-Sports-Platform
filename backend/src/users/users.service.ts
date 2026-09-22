@@ -90,6 +90,7 @@ export class UsersService {
             state: dto.state ?? user.playerProfile.state,
             country: dto.country ?? user.playerProfile.country,
             preferredSport: dto.preferredSport ?? user.playerProfile.preferredSport,
+            primaryPosition: dto.primaryPosition ?? user.playerProfile.primaryPosition,
             experience: dto.experience ?? user.playerProfile.experience,
           },
         });

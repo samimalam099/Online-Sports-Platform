@@ -13,6 +13,26 @@ import '../../../tournaments/domain/entities/tournament_enums.dart';
 import '../../../tournaments/domain/entities/tournament_organizer.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 
+const List<String> kIndianStates = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
+  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
+  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
+  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Chandigarh', 'Puducherry'
+];
+
+const List<String> kIndianCities = [
+  'Jaipur', 'Delhi', 'Mumbai', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata',
+  'Ahmedabad', 'Pune', 'Surat', 'Lucknow', 'Kanpur', 'Indore', 'Bhopal',
+  'Chandigarh', 'Noida', 'Gurgaon', 'Ghaziabad', 'Faridabad', 'Kota',
+  'Jodhpur', 'Udaipur', 'Ajmer', 'Bikaner', 'Bhilwara', 'Alwar', 'Sikar',
+  'Patna', 'Ranchi', 'Dhanbad', 'Jamshedpur', 'Guwahati', 'Varanasi',
+  'Agra', 'Meerut', 'Allahabad', 'Ludhiana', 'Amritsar', 'Dehradun',
+  'Nagpur', 'Nashik', 'Thane', 'Vadodara', 'Rajkot', 'Visakhapatnam',
+  'Vijayawada', 'Coimbatore', 'Madurai', 'Kochi', 'Trivandrum', 'Raipur'
+];
+
 class CreateEventStepperPage extends ConsumerStatefulWidget {
   const CreateEventStepperPage({super.key});
 
@@ -37,6 +57,8 @@ class _CreateEventStepperPageState
   final _cityController = TextEditingController();
   final _stateController = TextEditingController();
   final _countryController = TextEditingController(text: 'India');
+  final _cityFocusNode = FocusNode();
+  final _stateFocusNode = FocusNode();
 
   DateTime _startDate = DateTime.now().add(const Duration(days: 14));
   DateTime _endDate = DateTime.now().add(const Duration(days: 21));
@@ -106,6 +128,8 @@ class _CreateEventStepperPageState
     _cityController.dispose();
     _stateController.dispose();
     _countryController.dispose();
+    _cityFocusNode.dispose();
+    _stateFocusNode.dispose();
 
     _customGameNameController.dispose();
     _customGameDescController.dispose();
@@ -487,37 +511,158 @@ class _CreateEventStepperPageState
           const SizedBox(height: 14),
 
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // City / District Autocomplete
               Expanded(
-                child: TextFormField(
-                  controller: _cityController,
-                  decoration: const InputDecoration(
-                    labelText: 'City / District *',
-                    hintText: 'e.g. Mumbai, Delhi, Jaipur',
-                    prefixIcon: Icon(Icons.location_city_outlined),
-                  ),
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Please enter city / district';
-                    }
-                    return null;
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return RawAutocomplete<String>(
+                      focusNode: _cityFocusNode,
+                      textEditingController: _cityController,
+                      optionsBuilder: (TextEditingValue textEditingValue) {
+                        if (textEditingValue.text.isEmpty) {
+                          return kIndianCities;
+                        }
+                        return kIndianCities.where((String city) =>
+                            city.toLowerCase().contains(
+                                textEditingValue.text.toLowerCase()));
+                      },
+                      onSelected: (String selection) {
+                        _cityController.text = selection;
+                      },
+                      fieldViewBuilder: (context, controller, focusNode,
+                          onEditingComplete) {
+                        return TextFormField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          decoration: const InputDecoration(
+                            labelText: 'City / District *',
+                            hintText: 'e.g. Jaipur, Delhi, Mumbai',
+                            prefixIcon: Icon(Icons.location_city_outlined),
+                          ),
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Please select city / district';
+                            }
+                            return null;
+                          },
+                        );
+                      },
+                      optionsViewBuilder: (context, onSelected, options) {
+                        return Align(
+                          alignment: Alignment.topLeft,
+                          child: Material(
+                            elevation: 4,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              width: constraints.maxWidth,
+                              constraints: const BoxConstraints(maxHeight: 200),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).cardColor,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                shrinkWrap: true,
+                                itemCount: options.length,
+                                itemBuilder: (context, index) {
+                                  final option = options.elementAt(index);
+                                  return ListTile(
+                                    dense: true,
+                                    leading: const Icon(
+                                        Icons.location_city_rounded,
+                                        size: 16,
+                                        color: AppColors.primary),
+                                    title: Text(option,
+                                        style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600)),
+                                    onTap: () => onSelected(option),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
                   },
                 ),
               ),
               const SizedBox(width: 12),
+              // State Autocomplete
               Expanded(
-                child: TextFormField(
-                  controller: _stateController,
-                  decoration: const InputDecoration(
-                    labelText: 'State *',
-                    hintText: 'e.g. Maharashtra, Rajasthan',
-                    prefixIcon: Icon(Icons.map_outlined),
-                  ),
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Please enter state';
-                    }
-                    return null;
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return RawAutocomplete<String>(
+                      focusNode: _stateFocusNode,
+                      textEditingController: _stateController,
+                      optionsBuilder: (TextEditingValue textEditingValue) {
+                        if (textEditingValue.text.isEmpty) {
+                          return kIndianStates;
+                        }
+                        return kIndianStates.where((String state) =>
+                            state.toLowerCase().contains(
+                                textEditingValue.text.toLowerCase()));
+                      },
+                      onSelected: (String selection) {
+                        _stateController.text = selection;
+                      },
+                      fieldViewBuilder: (context, controller, focusNode,
+                          onEditingComplete) {
+                        return TextFormField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          decoration: const InputDecoration(
+                            labelText: 'State *',
+                            hintText: 'e.g. Rajasthan, Maharashtra',
+                            prefixIcon: Icon(Icons.map_outlined),
+                          ),
+                          validator: (val) {
+                            if (val == null || val.trim().isEmpty) {
+                              return 'Please select state';
+                            }
+                            return null;
+                          },
+                        );
+                      },
+                      optionsViewBuilder: (context, onSelected, options) {
+                        return Align(
+                          alignment: Alignment.topLeft,
+                          child: Material(
+                            elevation: 4,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              width: constraints.maxWidth,
+                              constraints: const BoxConstraints(maxHeight: 200),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).cardColor,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                shrinkWrap: true,
+                                itemCount: options.length,
+                                itemBuilder: (context, index) {
+                                  final option = options.elementAt(index);
+                                  return ListTile(
+                                    dense: true,
+                                    leading: const Icon(Icons.map_rounded,
+                                        size: 16, color: AppColors.primary),
+                                    title: Text(option,
+                                        style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600)),
+                                    onTap: () => onSelected(option),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
                   },
                 ),
               ),
@@ -525,33 +670,7 @@ class _CreateEventStepperPageState
           ),
           const SizedBox(height: 14),
 
-          // Date Selection Row
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _selectDate(context, _startDate, (d) {
-                    setState(() => _startDate = d);
-                  }),
-                  icon: const Icon(Icons.calendar_month_outlined, size: 16),
-                  label: Text('Start: ${_startDate.day}/${_startDate.month}/${_startDate.year}'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _selectDate(context, _endDate, (d) {
-                    setState(() => _endDate = d);
-                  }),
-                  icon: const Icon(Icons.event_available_outlined, size: 16),
-                  label: Text('End: ${_endDate.day}/${_endDate.month}/${_endDate.year}'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Registration Window Dates
+          // Registration Window Dates (NOW ON TOP)
           Row(
             children: [
               Expanded(
@@ -560,7 +679,8 @@ class _CreateEventStepperPageState
                     setState(() => _registrationStart = d);
                   }),
                   icon: const Icon(Icons.timer_outlined, size: 16),
-                  label: Text('Reg Start: ${_registrationStart.day}/${_registrationStart.month}'),
+                  label: Text(
+                      'Reg Start: ${_registrationStart.day}/${_registrationStart.month}'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -570,7 +690,36 @@ class _CreateEventStepperPageState
                     setState(() => _registrationEnd = d);
                   }),
                   icon: const Icon(Icons.timer_off_outlined, size: 16),
-                  label: Text('Reg End: ${_registrationEnd.day}/${_registrationEnd.month}'),
+                  label: Text(
+                      'Reg End: ${_registrationEnd.day}/${_registrationEnd.month}'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Tournament Start & End Dates (NOW BELOW)
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _selectDate(context, _startDate, (d) {
+                    setState(() => _startDate = d);
+                  }),
+                  icon: const Icon(Icons.calendar_month_outlined, size: 16),
+                  label: Text(
+                      'Start: ${_startDate.day}/${_startDate.month}/${_startDate.year}'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _selectDate(context, _endDate, (d) {
+                    setState(() => _endDate = d);
+                  }),
+                  icon: const Icon(Icons.event_available_outlined, size: 16),
+                  label: Text(
+                      'End: ${_endDate.day}/${_endDate.month}/${_endDate.year}'),
                 ),
               ),
             ],

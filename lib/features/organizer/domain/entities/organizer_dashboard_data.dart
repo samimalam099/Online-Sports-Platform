@@ -74,17 +74,21 @@ class OrganizerMatchItem {
 
 class PendingActionItem {
   final String id;
+  final String? tournamentId;
   final String title;
   final String subtitle;
   final String category;
   final String actionLabel;
+  final bool isApproved;
 
   const PendingActionItem({
     required this.id,
+    this.tournamentId,
     required this.title,
     required this.subtitle,
     required this.category,
     required this.actionLabel,
+    this.isApproved = false,
   });
 }
 

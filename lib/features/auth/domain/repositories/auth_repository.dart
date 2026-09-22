@@ -25,6 +25,10 @@ abstract class AuthRepository {
     required List<UserRole> roles,
     List<String>? preferredSports,
   });
+  Future<Result<UserEntity>> updateSportProfile({
+    required String preferredSport,
+    required String primaryPosition,
+  });
   Future<Result<UserEntity?>> getCurrentUser();
   Future<Result<UserEntity>> switchActiveRole(UserRole newRole);
   Future<Result<void>> signOut();

@@ -40,6 +40,10 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
+  primaryPosition?: string;
+
+  @IsOptional()
+  @IsString()
   experience?: string;
 
   @IsOptional()

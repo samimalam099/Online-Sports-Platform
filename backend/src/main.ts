@@ -60,9 +60,18 @@ async function bootstrap() {
   // Enable graceful shutdown hooks
   app.enableShutdownHooks();
 
-  await app.listen(port, '0.0.0.0');
-  logger.log(`Playxera Backend running on port ${port} (0.0.0.0) with API prefix /api/v1`);
-  logger.log(`Swagger OpenAPI Documentation available at http://localhost:${port}/api/docs`);
+  try {
+    await app.listen(port, '0.0.0.0');
+    logger.log(`Playxera Backend running on port ${port} (0.0.0.0) with API prefix /api/v1`);
+    logger.log(`Swagger OpenAPI Documentation available at http://localhost:${port}/api/docs`);
+  } catch (err: any) {
+    if (err && err.code === 'EADDRINUSE') {
+      logger.error(`Port ${port} is already in use by another process. Free port ${port} or terminate existing Node instances.`);
+    } else {
+      logger.error(`Failed to start server: ${err?.message || err}`);
+    }
+    process.exit(1);
+  }
 }
 
 bootstrap();

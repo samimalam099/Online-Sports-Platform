@@ -6,6 +6,80 @@ import { PlayerFilterDto } from './dto/player-filter.dto';
 export class PlayersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private generatePlayerCode(): string {
+    const randomNum = Math.floor(100000 + Math.random() * 900000);
+    return `PX-IND-${randomNum}`;
+  }
+
+  private async ensurePlayerCode(profile: any) {
+    if (!profile.playerCode) {
+      const code = this.generatePlayerCode();
+      try {
+        const updated = await this.prisma.playerProfile.update({
+          where: { id: profile.id },
+          data: { playerCode: code },
+        });
+        profile.playerCode = updated.playerCode;
+      } catch (_) {
+        profile.playerCode = code;
+      }
+    }
+    return profile;
+  }
+
+  async searchPlayers(q?: string) {
+    const searchStr = (q || '').trim();
+    const where: any = {};
+
+    if (searchStr) {
+      where.OR = [
+        { playerCode: { contains: searchStr } },
+        { user: { name: { contains: searchStr } } },
+        { user: { mobile: { contains: searchStr } } },
+        { user: { email: { contains: searchStr } } },
+      ];
+    }
+
+    const profiles = await this.prisma.playerProfile.findMany({
+      where,
+      take: 20,
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true,
+            role: true,
+            isActive: true,
+            isVerified: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const results = [];
+    for (const p of profiles) {
+      const ensured = await this.ensurePlayerCode(p);
+      results.push({
+        id: ensured.id,
+        userId: ensured.userId,
+        playerCode: ensured.playerCode || `PX-IND-${ensured.id.substring(0, 6).toUpperCase()}`,
+        name: ensured.user?.name || 'Registered Player',
+        mobile: ensured.user?.mobile || '',
+        email: ensured.user?.email || '',
+        profileImage: ensured.profileImage || null,
+        preferredSport: ensured.preferredSport || 'Cricket',
+        primaryPosition: ensured.primaryPosition || null,
+        isVerified: ensured.user?.isVerified ?? true,
+        registered: true,
+      });
+    }
+
+    return results;
+  }
+
   async findAll(filter: PlayerFilterDto) {
     const page = parseInt(filter.page || '1', 10) || 1;
     const limit = parseInt(filter.limit || '20', 10) || 20;
@@ -27,8 +101,10 @@ export class PlayersService {
     }
     if (filter.search) {
       where.OR = [
+        { playerCode: { contains: filter.search } },
         { bio: { contains: filter.search } },
         { user: { name: { contains: filter.search } } },
+        { user: { mobile: { contains: filter.search } } },
       ];
     }
 
@@ -63,6 +139,10 @@ export class PlayersService {
       this.prisma.playerProfile.count({ where }),
     ]);
 
+    for (const item of data) {
+      await this.ensurePlayerCode(item);
+    }
+
     const totalPages = Math.ceil(total / limit) || 1;
 
     return {
@@ -79,7 +159,7 @@ export class PlayersService {
   async getPlayerProfile(identifier: string) {
     let profile = await this.prisma.playerProfile.findFirst({
       where: {
-        OR: [{ id: identifier }, { userId: identifier }],
+        OR: [{ id: identifier }, { userId: identifier }, { playerCode: identifier }],
       },
       include: {
         user: {
@@ -117,6 +197,7 @@ export class PlayersService {
         profile = await this.prisma.playerProfile.create({
           data: {
             userId: user.id,
+            playerCode: this.generatePlayerCode(),
             bio: 'Sports Enthusiast & Player',
           },
           include: {
@@ -147,7 +228,7 @@ export class PlayersService {
       throw new NotFoundException(`Player profile not found for identifier '${identifier}'`);
     }
 
-    return profile;
+    return this.ensurePlayerCode(profile);
   }
 
   async getPlayerStatistics(playerIdOrUserId: string) {

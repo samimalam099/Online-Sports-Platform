@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/utils/sport_positions.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../auth/domain/entities/player_profile_entity.dart';
@@ -12,6 +13,145 @@ import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
 
 class PlayerProfilePage extends ConsumerWidget {
   const PlayerProfilePage({super.key});
+
+  void _showEditSportPositionDialog(
+      BuildContext context, WidgetRef ref, String initialSport, String? initialPosition) {
+    String selectedSport = initialSport.isNotEmpty ? initialSport : 'Cricket';
+    List<String> availablePositions = SportPositions.getPositionsForSport(selectedSport);
+    String selectedPosition = (initialPosition != null && availablePositions.contains(initialPosition))
+        ? initialPosition
+        : availablePositions.first;
+
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (dlgCtx) {
+        return StatefulBuilder(
+          builder: (context, setDlgState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Row(
+                children: [
+                  Icon(Icons.sports_rounded, color: AppColors.primary),
+                  SizedBox(width: 8),
+                  Text('Edit Sport & Position',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Select Primary Sport:',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    value: SportPositions.allSports
+                            .any((s) => s.sportName == selectedSport)
+                        ? selectedSport
+                        : 'Cricket',
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    ),
+                    items: SportPositions.allSports.map((s) {
+                      return DropdownMenuItem(
+                        value: s.sportName,
+                        child: Text('${s.sportIcon} ${s.sportName}'),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDlgState(() {
+                          selectedSport = val;
+                          availablePositions = SportPositions.getPositionsForSport(selectedSport);
+                          selectedPosition = availablePositions.first;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Select Playing Position:',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    value: availablePositions.contains(selectedPosition)
+                        ? selectedPosition
+                        : availablePositions.first,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    ),
+                    items: availablePositions.map((pos) {
+                      return DropdownMenuItem(
+                        value: pos,
+                        child: Text(
+                          pos,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDlgState(() => selectedPosition = val);
+                      }
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.pop(dlgCtx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: isSaving
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check_rounded, size: 16),
+                  label: Text(isSaving ? 'Saving...' : 'Save Profile'),
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          setDlgState(() => isSaving = true);
+                          final success = await ref
+                              .read(authNotifierProvider.notifier)
+                              .updateSportProfile(
+                                preferredSport: selectedSport,
+                                primaryPosition: selectedPosition,
+                              );
+                          if (context.mounted) {
+                            Navigator.pop(dlgCtx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(success
+                                    ? '✅ Sport Profile updated: $selectedSport ($selectedPosition)'
+                                    : '❌ Failed to update sport profile.'),
+                                backgroundColor:
+                                    success ? Colors.green : Colors.red,
+                              ),
+                            );
+                          }
+                        },
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,6 +178,13 @@ class PlayerProfilePage extends ConsumerWidget {
         ),
       );
     }
+
+    final prefSportsList = user.playerProfile?.preferredSports;
+    final currentSport = (prefSportsList != null && prefSportsList.isNotEmpty)
+        ? prefSportsList.first
+        : 'Cricket';
+    final currentPosition = user.playerProfile?.primaryPosition ?? 'Not set';
+    final sportIcon = SportPositions.getSportIcon(currentSport);
 
     return Scaffold(
       appBar: AppBar(
@@ -121,9 +268,20 @@ class PlayerProfilePage extends ConsumerWidget {
             ],
 
             // Player Profile Details Card
-            Text('Player Stats & Skill Level',
-                style: theme.textTheme.titleMedium),
-            AppSpacing.gapMd,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Player Stats & Skill Level',
+                    style: theme.textTheme.titleMedium),
+                TextButton.icon(
+                  icon: const Icon(Icons.edit_rounded, size: 16),
+                  label: const Text('Edit Sport & Position'),
+                  onPressed: () => _showEditSportPositionDialog(
+                      context, ref, currentSport, currentPosition),
+                ),
+              ],
+            ),
+            AppSpacing.gapSm,
 
             AppCard(
               child: Column(
@@ -143,10 +301,14 @@ class PlayerProfilePage extends ConsumerWidget {
                   const Divider(),
                   _buildDetailRow(
                     context,
-                    label: 'Preferred Sports',
-                    value: user.playerProfile?.preferredSports.isNotEmpty == true
-                        ? user.playerProfile!.preferredSports.join(', ')
-                        : 'Not specified',
+                    label: 'Primary Sport',
+                    value: '$sportIcon $currentSport',
+                  ),
+                  const Divider(),
+                  _buildDetailRow(
+                    context,
+                    label: 'Playing Position',
+                    value: currentPosition,
                   ),
                   const Divider(),
                   _buildDetailRow(

@@ -157,6 +157,27 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<UserEntity>> updateSportProfile({
+    required String preferredSport,
+    required String primaryPosition,
+  }) async {
+    try {
+      final updatedModel = await _remoteDataSource.updateSportProfile(
+        preferredSport: preferredSport,
+        primaryPosition: primaryPosition,
+      );
+
+      await _localDataSource.cacheUser(updatedModel);
+      return Result.success(updatedModel.toEntity());
+    } on AppException catch (e) {
+      return Result.failure(Failure.fromException(e));
+    } catch (e) {
+      return Result.failure(UIErrorFailure(
+          message: 'Failed to update sport profile: ${e.toString()}'));
+    }
+  }
+
+  @override
   Future<Result<UserEntity?>> getCurrentUser() async {
     try {
       final cachedUser = await _localDataSource.getCachedUser();

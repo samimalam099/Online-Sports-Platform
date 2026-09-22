@@ -27,6 +27,10 @@ abstract class AuthRemoteDataSource {
     required List<UserRole> roles,
     List<String>? preferredSports,
   });
+  Future<UserModel> updateSportProfile({
+    required String preferredSport,
+    required String primaryPosition,
+  });
   Future<UserModel> fetchCurrentUser(String userId);
 }
 
@@ -179,6 +183,27 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         return UserModel.fromJson(data);
       }
       throw const ServerError(message: 'Failed to complete profile on server.');
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw NetworkError(message: 'Backend server is offline or unreachable.');
+    }
+  }
+
+  @override
+  Future<UserModel> updateSportProfile({
+    required String preferredSport,
+    required String primaryPosition,
+  }) async {
+    try {
+      final res = await _apiClient.patch('/users/me', data: {
+        'preferredSport': preferredSport,
+        'primaryPosition': primaryPosition,
+      });
+      final data = _unwrapData(res);
+      if (data.isNotEmpty) {
+        return UserModel.fromJson(data);
+      }
+      throw const ServerError(message: 'Failed to update sport profile on server.');
     } catch (e) {
       if (e is AppException) rethrow;
       throw NetworkError(message: 'Backend server is offline or unreachable.');

@@ -89,6 +89,7 @@ export class TournamentRegistrationService {
     captainUserId: string,
     dto: {
       teamName: string;
+      captainName?: string;
       logo?: string;
       homeLocation?: string;
       playerUserIds: string[];
@@ -115,6 +116,13 @@ export class TournamentRegistrationService {
       });
       if (!userExists) {
         validCaptainId = tournament.organizerId;
+      } else if (dto.captainName && dto.captainName.trim().length > 0) {
+        try {
+          await this.prisma.user.update({
+            where: { id: captainUserId },
+            data: { name: dto.captainName.trim() },
+          });
+        } catch (_) {}
       }
     } else {
       validCaptainId = tournament.organizerId;
@@ -139,10 +147,14 @@ export class TournamentRegistrationService {
       });
     }
 
-    // 2. Add Registered Playxera Players to Team
+    // 2. Add Registered Playxera Players to Team (Strict Validation)
     for (const userId of dto.playerUserIds) {
       const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
-      if (!userExists) continue;
+      if (!userExists) {
+        throw new BadRequestException(
+          `Only registered Playxera players with valid accounts can be added. User '${userId}' not found.`,
+        );
+      }
 
       let playerProf = await this.prisma.playerProfile.findUnique({
         where: { userId },
