@@ -1312,9 +1312,62 @@ class _OrganizerDashboardPageState
                         event: evt,
                         onView: () => EventDetailsModal.show(context, evt),
                         onManage: () => EventDetailsModal.show(context, evt),
+                        onDelete: () => _confirmDeleteEvent(context, evt),
                       );
                     },
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDeleteEvent(BuildContext context, OrganizerEventItem event) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Delete Event'),
+          ],
+        ),
+        content: Text('Are you sure you want to delete "${event.title}"? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                await remoteDs.deleteTournament(event.id);
+                ref.invalidate(organizerDashboardDataProvider);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Event "${event.title}" deleted successfully!'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Failed to delete event: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+            child: const Text('Delete'),
           ),
         ],
       ),

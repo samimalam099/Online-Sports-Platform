@@ -7,12 +7,14 @@ class EventCard extends StatelessWidget {
   final OrganizerEventItem event;
   final VoidCallback onView;
   final VoidCallback onManage;
+  final VoidCallback? onDelete;
 
   const EventCard({
     super.key,
     required this.event,
     required this.onView,
     required this.onManage,
+    this.onDelete,
   });
 
   Color _getStatusColor(String status) {
@@ -157,6 +159,19 @@ class EventCard extends StatelessWidget {
                       label: const Text('Manage Event', style: TextStyle(fontSize: 12)),
                     ),
                   ),
+                  if (onDelete != null) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.red.withAlpha(20),
+                        foregroundColor: Colors.red,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: onDelete,
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      tooltip: 'Delete Event',
+                    ),
+                  ],
                 ],
               ),
             ],

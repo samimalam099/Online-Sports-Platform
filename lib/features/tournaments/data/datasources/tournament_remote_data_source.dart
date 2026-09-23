@@ -67,6 +67,7 @@ abstract class TournamentRemoteDataSource {
     String? roundOrGroup,
   });
   Future<Map<String, dynamic>> payEventFee(String registrationId);
+  Future<bool> deleteTournament(String tournamentId);
   bool followTournament(String userId, String tournamentId);
   bool unfollowTournament(String userId, String tournamentId);
   bool isTournamentFollowed(String userId, String tournamentId);
@@ -639,6 +640,17 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to complete wallet payment: $e');
+    }
+  }
+
+  @override
+  Future<bool> deleteTournament(String tournamentId) async {
+    try {
+      await _apiClient.delete('/tournaments/$tournamentId');
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to delete tournament: $e');
     }
   }
 
