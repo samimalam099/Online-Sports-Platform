@@ -46,7 +46,7 @@ final organizerDashboardDataProvider =
       final tournTitle = (tourn['name'] ?? 'Tournament').toString();
       final status = (reg['status'] ?? 'PENDING').toString();
       final regId = (reg['id'] ?? '').toString();
-      final tId = (reg['tournamentId'] ?? '').toString();
+      final tId = (reg['tournamentId'] ?? tourn['id'] ?? '').toString();
       final captName = reg['captainName']?.toString() ?? team['captainName']?.toString() ?? 'Captain';
       final captMobile = reg['captainMobile']?.toString() ?? team['captainMobile']?.toString() ?? team['mobileNumber']?.toString();
       

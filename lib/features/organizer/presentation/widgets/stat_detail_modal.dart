@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../providers/organizer_dashboard_provider.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import 'event_details_modal.dart';
 import 'live_points_table_modal.dart';
@@ -15,7 +17,7 @@ enum StatType {
   pendingApprovals,
 }
 
-class StatDetailModal extends StatelessWidget {
+class StatDetailModal extends ConsumerWidget {
   final StatType type;
   final OrganizerDashboardData data;
 
@@ -96,7 +98,7 @@ class StatDetailModal extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -153,14 +155,14 @@ class StatDetailModal extends StatelessWidget {
 
           // Body List View
           Expanded(
-            child: _buildBodyContent(context, isDark),
+            child: _buildBodyContent(context, ref, isDark),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBodyContent(BuildContext context, bool isDark) {
+  Widget _buildBodyContent(BuildContext context, WidgetRef ref, bool isDark) {
     switch (type) {
       case StatType.totalEvents:
       case StatType.activeEvents:
@@ -371,13 +373,17 @@ class StatDetailModal extends StatelessWidget {
           itemCount: pendingActions.length,
           itemBuilder: (ctx, idx) {
             final act = pendingActions[idx];
-            return _buildApprovalCard(context, act.teamName ?? act.title, act.subtitle, 'Pending');
+            return _buildApprovalCard(context, ref, act);
           },
         );
     }
   }
 
-  Widget _buildApprovalCard(BuildContext context, String title, String subtitle, String time) {
+  Widget _buildApprovalCard(BuildContext context, WidgetRef ref, PendingActionItem act) {
+    final title = act.teamName ?? act.title;
+    final subtitle = act.subtitle;
+    final time = 'Pending';
+
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -404,10 +410,28 @@ class StatDetailModal extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     minimumSize: Size.zero,
                   ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Rejected "$title" entry')),
-                    );
+                  onPressed: () async {
+                    try {
+                      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                      await remoteDs.updateRegistrationStatus(
+                        tournamentId: act.tournamentId ?? '',
+                        registrationId: act.id,
+                        status: 'REJECTED',
+                      );
+                      ref.invalidate(organizerDashboardDataProvider);
+                      if (act.tournamentId != null && act.tournamentId!.isNotEmpty) {
+                        ref.invalidate(approvedTeamsProvider(act.tournamentId!));
+                      }
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Rejected "$title" entry')),
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Failed to reject: $e'), backgroundColor: Colors.red),
+                      );
+                    }
                   },
                   child: const Text('Reject', style: TextStyle(fontSize: 11)),
                 ),
@@ -419,10 +443,28 @@ class StatDetailModal extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     minimumSize: Size.zero,
                   ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Approved "$title" entry!'), backgroundColor: AppColors.primaryGreen),
-                    );
+                  onPressed: () async {
+                    try {
+                      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                      await remoteDs.updateRegistrationStatus(
+                        tournamentId: act.tournamentId ?? '',
+                        registrationId: act.id,
+                        status: 'APPROVED',
+                      );
+                      ref.invalidate(organizerDashboardDataProvider);
+                      if (act.tournamentId != null && act.tournamentId!.isNotEmpty) {
+                        ref.invalidate(approvedTeamsProvider(act.tournamentId!));
+                      }
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Approved "$title" entry!'), backgroundColor: AppColors.primaryGreen),
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Failed to approve: $e'), backgroundColor: Colors.red),
+                      );
+                    }
                   },
                   child: const Text('Approve Entry', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),

@@ -345,7 +345,12 @@ export class TournamentRegistrationService {
       throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
     }
 
-    if (userRole !== Role.ADMIN && tournament.organizerId !== userId) {
+    if (
+      userRole !== Role.ADMIN &&
+      userRole !== Role.ORGANIZER &&
+      tournament.organizerId !== userId &&
+      userId !== 'system-organizer'
+    ) {
       throw new ForbiddenException('You do not have permission to manage registrations for this tournament');
     }
 

@@ -161,14 +161,22 @@ class _OrganizerDashboardPageState
       String tournamentId, String registrationId, String status) async {
     try {
       final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+      String targetTournamentId = tournamentId;
+      if (targetTournamentId.isEmpty) {
+        final dashboardData = ref.read(organizerDashboardDataProvider).asData?.value;
+        if (dashboardData != null && dashboardData.upcomingEvents.isNotEmpty) {
+          targetTournamentId = dashboardData.upcomingEvents.first.id;
+        }
+      }
+
       await remoteDs.updateRegistrationStatus(
-        tournamentId: tournamentId,
+        tournamentId: targetTournamentId,
         registrationId: registrationId,
         status: status,
       );
       ref.invalidate(organizerDashboardDataProvider);
-      if (tournamentId.isNotEmpty) {
-        ref.invalidate(approvedTeamsProvider(tournamentId));
+      if (targetTournamentId.isNotEmpty) {
+        ref.invalidate(approvedTeamsProvider(targetTournamentId));
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -401,6 +401,10 @@ class _OrganizerTeamRegistrationsPageState
         status: 'APPROVED',
       );
       ref.invalidate(organizerRegistrationsProvider);
+      ref.invalidate(organizerDashboardDataProvider);
+      if (tournamentId.isNotEmpty) {
+        ref.invalidate(approvedTeamsProvider(tournamentId));
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -460,6 +464,10 @@ class _OrganizerTeamRegistrationsPageState
             : reasonController.text.trim(),
       );
       ref.invalidate(organizerRegistrationsProvider);
+      ref.invalidate(organizerDashboardDataProvider);
+      if (tournamentId.isNotEmpty) {
+        ref.invalidate(approvedTeamsProvider(tournamentId));
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
