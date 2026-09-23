@@ -9,7 +9,6 @@ import '../../../tournaments/domain/entities/tournament_standing.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../providers/organizer_dashboard_provider.dart';
-import 'register_team_player_modal.dart';
 
 class TournamentManagementPanel extends ConsumerStatefulWidget {
   final List<OrganizerEventItem> events;
@@ -285,13 +284,6 @@ class _TournamentManagementPanelState
               style: TextStyle(fontSize: 12, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-              onPressed: () => context.push(AppRoutes.organizerEventsCreate),
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
-              label: const Text('Create Tournament', style: TextStyle(color: Colors.white)),
-            ),
           ],
         ),
       );
@@ -310,23 +302,8 @@ class _TournamentManagementPanelState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title Header
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Tournament Management Hub', style: AppTypography.h3),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-              onPressed: () => context.push(AppRoutes.organizerEventsCreate),
-              icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-              label: const Text('Create Event', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
+        // Title Header (Removed + Create Event button as requested)
+        Text('Tournament Management Hub', style: AppTypography.h3),
         const SizedBox(height: 12),
 
         // Main Management Adaptive Card
@@ -459,49 +436,6 @@ class _TournamentManagementPanelState
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 12),
-
-                    // Quick Action Buttons Grid inside Management Hub
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            onPressed: () => RegisterTeamPlayerModal.show(context, selectedEvt),
-                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 14),
-                            label: const Text('Register Team', style: TextStyle(fontSize: 11)),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            onPressed: _showAddCustomFixtureDialog,
-                            icon: const Icon(Icons.add_rounded, size: 14),
-                            label: const Text('Add Match', style: TextStyle(fontSize: 11)),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            onPressed: () => context.push(AppRoutes.liveScoring),
-                            icon: const Icon(Icons.score_rounded, size: 14),
-                            label: const Text('Live Score', style: TextStyle(fontSize: 11)),
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -556,37 +490,16 @@ class _TournamentManagementPanelState
     return regsAsync.when(
       data: (regs) {
         final approvedList = approvedTeamsAsync.asData?.value ?? [];
-        if (regs.isEmpty && approvedList.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
-                  const SizedBox(height: 12),
-                  const Text('No Registrations Yet', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  const Text('Teams that register will appear here for management and approvals.', style: TextStyle(color: Colors.grey, fontSize: 12)),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen),
-                    onPressed: () => RegisterTeamPlayerModal.show(context, _selectedEvent!),
-                    icon: const Icon(Icons.person_add_rounded, color: Colors.white, size: 16),
-                    label: const Text('Register Squad', style: TextStyle(color: Colors.white)),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
 
         final List<Widget> cards = [];
+        final Set<String> addedNames = {};
 
         for (final reg in regs) {
           final regId = (reg['id'] ?? '').toString();
           final team = reg['team'] is Map ? reg['team'] as Map : {};
-          final name = (team['name'] ?? reg['teamName'] ?? 'Registered Team').toString();
+          final name = (team['name'] ?? reg['teamName'] ?? '').toString();
+          if (name.isEmpty || name.toLowerCase() == 'team' || name.toLowerCase() == 'registered team') continue;
+
           final status = (reg['status'] ?? 'PENDING').toString().toUpperCase();
           final captName = (reg['captainName'] ?? team['captainName'] ?? 'Team Captain').toString();
           final captMobile = (reg['captainMobile'] ?? team['captainMobile'] ?? 'N/A').toString();
@@ -596,6 +509,7 @@ class _TournamentManagementPanelState
             roster = (reg['rosterDetails'] as List).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
           }
 
+          addedNames.add(name.toLowerCase());
           cards.add(_buildTeamManagementCard(
             regId: regId,
             name: name,
@@ -607,8 +521,12 @@ class _TournamentManagementPanelState
           ));
         }
 
+        // Only add from approvedList if not already in regs and not generic dummy 'Team'
         for (final appTeam in approvedList) {
-          final name = (appTeam['name'] ?? 'Team').toString();
+          final name = (appTeam['name'] ?? '').toString();
+          if (name.isEmpty || name.toLowerCase() == 'team' || name.toLowerCase() == 'registered team' || addedNames.contains(name.toLowerCase())) {
+            continue;
+          }
           final captName = (appTeam['captainName'] ?? 'Team Captain').toString();
           cards.add(_buildTeamManagementCard(
             regId: '',
@@ -619,6 +537,24 @@ class _TournamentManagementPanelState
             roster: const [],
             isDark: isDark,
           ));
+        }
+
+        if (cards.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
+                  const SizedBox(height: 12),
+                  const Text('No Registered Teams', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  const Text('Teams that register will appear here for management and approvals.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                ],
+              ),
+            ),
+          );
         }
 
         return ListView(
@@ -782,7 +718,7 @@ class _TournamentManagementPanelState
               ),
               child: roster.isEmpty
                   ? const Text(
-                      'Standard squad list active.',
+                      'Official registered squad roster active.',
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     )
                   : Column(

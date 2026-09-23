@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
 import '../providers/tournament_providers.dart';
 
 class LiveMatchScoringPage extends ConsumerStatefulWidget {
@@ -52,9 +53,11 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isOrganizer = ref.watch(organizerAuthStateProvider).isAuthenticated;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('Live Scoring - ${widget.matchId}'),
+        title: Text(isOrganizer ? 'Live Scoring - ${widget.matchId}' : 'Match Center - ${widget.matchId}'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -72,11 +75,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    const Text('OFFICIAL SCORING DESK',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber)),
+                    Text(
+                      isOrganizer
+                          ? 'OFFICIAL SCORING DESK (ORGANIZER)'
+                          : 'LIVE MATCH SCORECARD (READ ONLY)',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.amber),
+                    ),
                     const SizedBox(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -88,7 +95,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                             const SizedBox(height: 4),
                             Text('$_homeScore/$_homeWickets',
                                 style: const TextStyle(
-                                    fontSize: 28, fontWeight: FontWeight.bold)),
+                                    fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
                           ],
                         ),
                         const Text('VS',
@@ -103,7 +110,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                             const SizedBox(height: 4),
                             Text('$_awayScore/$_awayWickets',
                                 style: const TextStyle(
-                                    fontSize: 28, fontWeight: FontWeight.bold)),
+                                    fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
                             Text('($_overs overs)',
                                 style: const TextStyle(
                                     fontSize: 12, color: Colors.white70)),
@@ -121,52 +128,78 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
               ),
             ),
             const SizedBox(height: 24),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Quick Score Increments',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ElevatedButton(
-                  onPressed: () => setState(() => _awayScore += 1),
-                  child: const Text('+1 Run'),
-                ),
-                ElevatedButton(
-                  onPressed: () => setState(() => _awayScore += 4),
-                  child: const Text('+4 Four'),
-                ),
-                ElevatedButton(
-                  onPressed: () => setState(() => _awayScore += 6),
-                  child: const Text('+6 Six'),
-                ),
-                ElevatedButton(
-                  onPressed: () => setState(() => _awayWickets += 1),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                  child: const Text('+Wicket',
-                      style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: _isSaving ? null : _updateScore,
-                icon: const Icon(Icons.send),
-                label: _isSaving
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Publish Score Update'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green.shade700,
-                  foregroundColor: Colors.white,
+
+            if (isOrganizer) ...[
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Quick Score Increments',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ElevatedButton(
+                    onPressed: () => setState(() => _awayScore += 1),
+                    child: const Text('+1 Run'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => setState(() => _awayScore += 4),
+                    child: const Text('+4 Four'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => setState(() => _awayScore += 6),
+                    child: const Text('+6 Six'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => setState(() => _awayWickets += 1),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                    child: const Text('+Wicket',
+                        style: TextStyle(color: Colors.white)),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: _isSaving ? null : _updateScore,
+                  icon: const Icon(Icons.send),
+                  label: _isSaving
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text('Publish Score Update'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green.shade700,
+                    foregroundColor: Colors.white,
+                  ),
                 ),
               ),
-            ),
+            ] else ...[
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withAlpha(20),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.blue.withAlpha(40)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, color: Colors.blue),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Live scores are updated in real-time by the official tournament organizer. Player edit controls are disabled.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+            ],
           ],
         ),
       ),
