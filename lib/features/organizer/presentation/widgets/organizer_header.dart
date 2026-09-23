@@ -33,7 +33,8 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMobile = MediaQuery.of(context).size.width < 768;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isWide = screenWidth >= 960;
     final hasDrawer = Scaffold.maybeOf(context)?.hasDrawer ?? false;
 
     return AppBar(
@@ -53,6 +54,7 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: (isSubTab || hasDrawer) ? 0 : 16,
       title: Text(
         title,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -60,18 +62,18 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
-        // Search Box (Desktop & Tablet)
-        if (!isMobile)
+        // Search Box (Desktop Only)
+        if (isWide)
           Container(
-            width: 220,
-            height: 38,
-            margin: const EdgeInsets.only(right: 12),
+            width: 180,
+            height: 36,
+            margin: const EdgeInsets.only(right: 8),
             child: TextField(
               onChanged: onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search events, teams...',
-                hintStyle: const TextStyle(fontSize: 12),
-                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                hintText: 'Search events...',
+                hintStyle: const TextStyle(fontSize: 11),
+                prefixIcon: const Icon(Icons.search_rounded, size: 16),
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
                 fillColor: isDark
                     ? AppColors.darkSurfaceVariant
@@ -85,19 +87,17 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
 
-        // Notifications Dropdown
         NotificationDropdown(
           notifications: notifications,
           onClearAll: onClearNotifications,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
 
-        // Profile Dropdown
         ProfileDropdown(
           organizer: organizer,
           onSelectOption: onSelectMenuOption,
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 8),
       ],
     );
   }

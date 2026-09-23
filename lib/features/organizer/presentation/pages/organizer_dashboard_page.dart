@@ -311,6 +311,7 @@ class _OrganizerDashboardPageState
   void _showFixtureOptionsDialog(BuildContext context, [String? preselectedId]) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
@@ -320,72 +321,74 @@ class _OrganizerDashboardPageState
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.withAlpha(100),
-                    borderRadius: BorderRadius.circular(2),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withAlpha(100),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Match Fixtures & Scheduling',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Choose how you want to schedule match fixtures for your tournament.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                const Text(
+                  'Match Fixtures & Scheduling',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Choose how you want to schedule match fixtures for your tournament.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 20),
 
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: AppColors.primaryGreen.withAlpha(80)),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: AppColors.primaryGreen.withAlpha(80)),
+                  ),
+                  tileColor: AppColors.primaryGreen.withAlpha(15),
+                  leading: const CircleAvatar(
+                    backgroundColor: AppColors.primaryGreen,
+                    child: Icon(Icons.bolt_rounded, color: Colors.white),
+                  ),
+                  title: const Text('Auto-Generate Draws & Fixtures', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Automatically pair approved teams into tournament draws'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showGenerateFixturesDialog(context, preselectedId);
+                  },
                 ),
-                tileColor: AppColors.primaryGreen.withAlpha(15),
-                leading: const CircleAvatar(
-                  backgroundColor: AppColors.primaryGreen,
-                  child: Icon(Icons.bolt_rounded, color: Colors.white),
-                ),
-                title: const Text('Auto-Generate Draws & Fixtures', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Automatically pair approved teams into tournament draws'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showGenerateFixturesDialog(context, preselectedId);
-                },
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: AppColors.primary.withAlpha(80)),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: AppColors.primary.withAlpha(80)),
+                  ),
+                  tileColor: AppColors.primary.withAlpha(15),
+                  leading: const CircleAvatar(
+                    backgroundColor: AppColors.primary,
+                    child: Icon(Icons.edit_calendar_rounded, color: Colors.white),
+                  ),
+                  title: const Text('Add Custom Match Fixture (Manual)', style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Manually select registered teams, date, venue & round/group'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showCreateCustomFixtureModal(context, preselectedId);
+                  },
                 ),
-                tileColor: AppColors.primary.withAlpha(15),
-                leading: const CircleAvatar(
-                  backgroundColor: AppColors.primary,
-                  child: Icon(Icons.edit_calendar_rounded, color: Colors.white),
-                ),
-                title: const Text('Add Custom Match Fixture (Manual)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Manually select teams, date, venue & round/group'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showCreateCustomFixtureModal(context, preselectedId);
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         );
       },
@@ -419,12 +422,19 @@ class _OrganizerDashboardPageState
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final approvedTeamsAsync = ref.watch(approvedTeamsProvider(selectedTournamentId));
+            final registeredTeamNames = approvedTeamsAsync.asData?.value
+                    .map((t) => (t['team']?['name'] ?? t['teamName'] ?? t['name'] ?? '').toString())
+                    .where((n) => n.isNotEmpty)
+                    .toList() ??
+                [];
+
             return AlertDialog(
               title: const Row(
                 children: [
                   Icon(Icons.sports_soccer_rounded, color: AppColors.primary),
                   SizedBox(width: 8),
-                  Text('Create Custom Fixture'),
+                  Text('Create Custom Match Fixture'),
                 ],
               ),
               content: SingleChildScrollView(
@@ -435,7 +445,7 @@ class _OrganizerDashboardPageState
                     DropdownButtonFormField<String>(
                       value: selectedTournamentId,
                       decoration: const InputDecoration(
-                        labelText: 'Tournament *',
+                        labelText: 'Select Tournament *',
                         border: OutlineInputBorder(),
                       ),
                       items: events.map((e) {
@@ -457,24 +467,77 @@ class _OrganizerDashboardPageState
                       },
                     ),
                     const SizedBox(height: 12),
+
+                    // Team A Selector
+                    if (registeredTeamNames.isNotEmpty) ...[
+                      DropdownButtonFormField<String>(
+                        decoration: const InputDecoration(
+                          labelText: 'Select Home Team (Team A) *',
+                          prefixIcon: Icon(Icons.shield_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        items: registeredTeamNames.map((name) {
+                          return DropdownMenuItem<String>(
+                            value: name,
+                            child: Text(name),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setDialogState(() {
+                              teamACtrl.text = val;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     TextField(
                       controller: teamACtrl,
                       decoration: const InputDecoration(
                         labelText: 'Home Team Name (Team A) *',
-                        prefixIcon: Icon(Icons.shield_outlined),
+                        hintText: 'Or type custom team name...',
+                        prefixIcon: Icon(Icons.edit_note_rounded),
                         border: OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
+
+                    // Team B Selector
+                    if (registeredTeamNames.isNotEmpty) ...[
+                      DropdownButtonFormField<String>(
+                        decoration: const InputDecoration(
+                          labelText: 'Select Away Team (Team B) *',
+                          prefixIcon: Icon(Icons.shield_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        items: registeredTeamNames.map((name) {
+                          return DropdownMenuItem<String>(
+                            value: name,
+                            child: Text(name),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setDialogState(() {
+                              teamBCtrl.text = val;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     TextField(
                       controller: teamBCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Away Team Name (Team B) *',
-                        prefixIcon: Icon(Icons.shield_outlined),
+                        hintText: 'Or type custom team name...',
+                        prefixIcon: Icon(Icons.edit_note_rounded),
                         border: OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
+
                     TextField(
                       controller: roundCtrl,
                       decoration: const InputDecoration(
