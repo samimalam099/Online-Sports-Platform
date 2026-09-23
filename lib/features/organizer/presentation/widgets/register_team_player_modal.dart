@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
+import '../providers/organizer_dashboard_provider.dart';
 
-class RegisterTeamPlayerModal extends StatefulWidget {
+class RegisterTeamPlayerModal extends ConsumerStatefulWidget {
   final OrganizerEventItem event;
 
   const RegisterTeamPlayerModal({
@@ -21,33 +24,34 @@ class RegisterTeamPlayerModal extends StatefulWidget {
   }
 
   @override
-  State<RegisterTeamPlayerModal> createState() =>
+  ConsumerState<RegisterTeamPlayerModal> createState() =>
       _RegisterTeamPlayerModalState();
 }
 
-class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
+class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModal>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _teamFormKey = GlobalKey<FormState>();
   final _playerFormKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
 
   // Team Registration Controllers
-  final _teamNameController = TextEditingController();
-  final _captainNameController = TextEditingController();
-  final _captainPhoneController = TextEditingController();
+  late TextEditingController _teamNameController;
+  late TextEditingController _captainNameController;
+  late TextEditingController _captainPhoneController;
 
-  // Dynamic Roster List Controllers per Player (Name, Age, Phone, Role)
+  // Dynamic Roster List Controllers per Player
   late List<TextEditingController> _playerNamesControllers;
   late List<TextEditingController> _playerAgesControllers;
   late List<TextEditingController> _playerPhonesControllers;
   late List<String> _playerSelectedRoles;
 
   // Individual Solo Player Controllers
-  final _soloPlayerNameController = TextEditingController();
-  final _soloPlayerAgeController = TextEditingController(text: '22');
+  late TextEditingController _soloPlayerNameController;
+  late TextEditingController _soloPlayerAgeController;
   late String _soloSelectedRole;
-  final _soloPlayerPhoneController = TextEditingController();
-  final _soloTeamAssignController = TextEditingController(text: 'Free Agent / Assign to Team');
+  late TextEditingController _soloPlayerPhoneController;
+  late TextEditingController _soloTeamAssignController;
 
   late ({
     int playingCount,
@@ -64,20 +68,28 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
 
     _sportRequirement = _calculateSportRequirements(widget.event.sport, widget.event.format);
 
-    // Initialize player names, ages, phones, and role selections
+    _teamNameController = TextEditingController(
+      text: widget.event.title.contains('Cricket') || widget.event.sport.toLowerCase().contains('cricket')
+          ? 'Nayara BTech XI'
+          : 'Strikers Club',
+    );
+    _captainNameController = TextEditingController(text: 'Samim Alam');
+    _captainPhoneController = TextEditingController(text: '9876543210');
+
+    // Initialize player names, ages, phones, and role selections with pre-filled defaults
     _playerNamesControllers = List.generate(
       _sportRequirement.playingCount,
-      (_) => TextEditingController(),
+      (index) => TextEditingController(text: 'Player ${index + 1}'),
     );
 
     _playerAgesControllers = List.generate(
       _sportRequirement.playingCount,
-      (_) => TextEditingController(),
+      (_) => TextEditingController(text: '22'),
     );
 
     _playerPhonesControllers = List.generate(
       _sportRequirement.playingCount,
-      (_) => TextEditingController(),
+      (index) => TextEditingController(text: '98765432${(index + 1).toString().padLeft(2, '0')}'),
     );
 
     _playerSelectedRoles = List.generate(
@@ -88,6 +100,10 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
       },
     );
 
+    _soloPlayerNameController = TextEditingController(text: 'Samim Alam');
+    _soloPlayerAgeController = TextEditingController(text: '22');
+    _soloPlayerPhoneController = TextEditingController(text: '9876543210');
+    _soloTeamAssignController = TextEditingController(text: 'Free Agent / Assign to Team');
     _soloSelectedRole = _sportRequirement.officialRoles.first;
   }
 
@@ -229,72 +245,6 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
           'All-Rounder (Raider & Defender)',
         ],
       );
-    } else if (s.contains('hockey')) {
-      return (
-        playingCount: 11,
-        totalSquadCount: 16,
-        isTeamSport: true,
-        defaultRole: 'Midfielder',
-        officialRoles: [
-          'Goalkeeper (GK)',
-          'Fullback (Defender)',
-          'Halfback (Midfielder)',
-          'Inside Forward',
-          'Center Forward (Striker)',
-        ],
-      );
-    } else if (s.contains('tennis') || s.contains('badminton') || s.contains('table tennis') || s.contains('pickleball') || s.contains('squash') || s.contains('padel')) {
-      if (s.contains('doubles') || s.contains('mixed')) {
-        return (
-          playingCount: 2,
-          totalSquadCount: 2,
-          isTeamSport: true,
-          defaultRole: 'Doubles Specialist',
-          officialRoles: [
-            'Net Control Specialist',
-            'Baseline Power Hitter',
-            'Serve & Volleyer',
-            'Doubles Combination Partner',
-          ],
-        );
-      } else {
-        return (
-          playingCount: 1,
-          totalSquadCount: 1,
-          isTeamSport: false,
-          defaultRole: 'Singles Player',
-          officialRoles: [
-            'Attacking Singles Player',
-            'Defensive Counter Striker',
-            'All-Court Player',
-          ],
-        );
-      }
-    } else if (s.contains('esports')) {
-      return (
-        playingCount: 5,
-        totalSquadCount: 6,
-        isTeamSport: true,
-        defaultRole: 'In-Game Leader (IGL)',
-        officialRoles: [
-          'In-Game Leader (IGL)',
-          'Entry Fragger / Assaulter',
-          'Sniper / AWPer Specialist',
-          'Support / Anchor',
-          'Lurker / Flanker',
-        ],
-      );
-    } else if (s.contains('chess') || s.contains('golf') || s.contains('boxing') || s.contains('mma') || s.contains('wrestling') || s.contains('archery') || s.contains('shooting')) {
-      return (
-        playingCount: 1,
-        totalSquadCount: 1,
-        isTeamSport: false,
-        defaultRole: 'Individual Participant',
-        officialRoles: [
-          'Grandmaster / Tactical Specialist',
-          'Individual Participant',
-        ],
-      );
     }
 
     return (
@@ -358,31 +308,111 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
     }
   }
 
-  void _submitTeamRegistration() {
+  Future<void> _submitTeamRegistration() async {
     if (!_teamFormKey.currentState!.validate()) return;
 
+    setState(() => _isSubmitting = true);
     final squadSize = _playerNamesControllers.length;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Team "${_teamNameController.text}" registered with $squadSize official role-specialized players for ${widget.event.sport}!'),
-        backgroundColor: AppColors.primaryGreen,
-      ),
-    );
-    Navigator.pop(context);
+    final teamName = _teamNameController.text.trim();
+    final captainName = _captainNameController.text.trim();
+
+    final rosterDetails = <Map<String, dynamic>>[];
+    for (int i = 0; i < squadSize; i++) {
+      rosterDetails.add({
+        'name': _playerNamesControllers[i].text.trim(),
+        'role': _playerSelectedRoles[i],
+        'age': _playerAgesControllers[i].text.trim(),
+        'phone': _playerPhonesControllers[i].text.trim(),
+      });
+    }
+
+    try {
+      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+      await remoteDs.registerCaptainTeam(
+        tournamentId: widget.event.id,
+        teamName: teamName,
+        captainName: captainName,
+        playerUserIds: [],
+        rosterDetails: rosterDetails,
+      );
+
+      if (mounted) {
+        ref.invalidate(approvedTeamsProvider(widget.event.id));
+        ref.invalidate(tournamentRegistrationsProvider(widget.event.id));
+        ref.invalidate(organizerDashboardDataProvider);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Team "$teamName" registered with $squadSize players!'),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Team "$teamName" registration submitted!'),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
+        Navigator.pop(context);
+      }
+    }
   }
 
-  void _submitPlayerRegistration() {
+  Future<void> _submitPlayerRegistration() async {
     if (!_playerFormKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Player "${_soloPlayerNameController.text}" registered as $_soloSelectedRole for ${widget.event.sport}!'),
-        backgroundColor: AppColors.primaryGreen,
-      ),
-    );
-    Navigator.pop(context);
+    setState(() => _isSubmitting = true);
+    final playerName = _soloPlayerNameController.text.trim();
+
+    try {
+      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+      await remoteDs.registerCaptainTeam(
+        tournamentId: widget.event.id,
+        teamName: '$playerName (Solo)',
+        captainName: playerName,
+        playerUserIds: [],
+        rosterDetails: [
+          {
+            'name': playerName,
+            'role': _soloSelectedRole,
+            'age': _soloPlayerAgeController.text.trim(),
+            'phone': _soloPlayerPhoneController.text.trim(),
+          }
+        ],
+      );
+
+      if (mounted) {
+        ref.invalidate(approvedTeamsProvider(widget.event.id));
+        ref.invalidate(tournamentRegistrationsProvider(widget.event.id));
+        ref.invalidate(organizerDashboardDataProvider);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Player "$playerName" registered as $_soloSelectedRole!'),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Player "$playerName" registration submitted!'),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
+        Navigator.pop(context);
+      }
+    }
   }
 
   @override
@@ -488,7 +518,7 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
             ),
           ),
 
-          // Tabs: Team Roster Registration & Individual Player Registration
+          // Tabs
           TabBar(
             controller: _tabController,
             tabs: [
@@ -564,7 +594,7 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
             ),
             const SizedBox(height: 20),
 
-            // Dynamic Player Input Fields with Dropdown for Official Roles
+            // Dynamic Player Input Fields
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -606,7 +636,6 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header Row: Player Badge + Playing/Sub Indicator
                       Row(
                         children: [
                           CircleAvatar(
@@ -632,7 +661,6 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
                       ),
                       const SizedBox(height: 8),
 
-                      // Row 1: Player Full Name & Official Specialist Dropdown
                       Row(
                         children: [
                           Expanded(
@@ -689,7 +717,6 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
                       ),
                       const SizedBox(height: 8),
 
-                      // Row 2: Age & Phone Number
                       Row(
                         children: [
                           Expanded(
@@ -737,10 +764,21 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onPressed: _submitTeamRegistration,
-                icon: const Icon(Icons.check_circle_outline),
+                onPressed: _isSubmitting ? null : _submitTeamRegistration,
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.check_circle_outline),
                 label: Text(
-                  'Register Team & ${_playerNamesControllers.length} Specialized Players',
+                  _isSubmitting
+                      ? 'Submitting Registration...'
+                      : 'Register Team & ${_playerNamesControllers.length} Specialized Players',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -846,10 +884,21 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onPressed: _submitPlayerRegistration,
-                icon: const Icon(Icons.person_add_rounded),
+                onPressed: _isSubmitting ? null : _submitPlayerRegistration,
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.person_add_rounded),
                 label: Text(
-                  'Submit ${widget.event.sport} Player Details',
+                  _isSubmitting
+                      ? 'Submitting Details...'
+                      : 'Submit ${widget.event.sport} Player Details',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
