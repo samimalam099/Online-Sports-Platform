@@ -23,6 +23,7 @@ import '../widgets/quick_action_card.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/stat_detail_modal.dart';
 import '../widgets/registration_details_modal.dart';
+import '../widgets/tournament_management_panel.dart';
 
 class OrganizerDashboardPage extends ConsumerStatefulWidget {
   final String activeTab;
@@ -1014,79 +1015,8 @@ class _OrganizerDashboardPageState
             ),
             const SizedBox(height: 28),
 
-            // 2. Quick Actions Section
-            Text('Quick Actions', style: AppTypography.h3),
-            Builder(
-              builder: (context) {
-                final quickActions = [
-                  (
-                    title: 'Create New Event',
-                    subtitle: 'Set format, prizes & rules',
-                    icon: Icons.add_circle_outline_rounded,
-                    color: AppColors.primary,
-                    onTap: () => context.push(AppRoutes.organizerEventsCreate),
-                  ),
-                  (
-                    title: 'Add Team',
-                    subtitle: 'Register new squad',
-                    icon: Icons.group_add_outlined,
-                    color: Colors.purple,
-                    onTap: () => _onSelectTab('teams'),
-                  ),
-                  (
-                    title: 'View Players',
-                    subtitle: 'Rosters & IDs',
-                    icon: Icons.person_search_outlined,
-                    color: Colors.teal,
-                    onTap: () => _onSelectTab('players'),
-                  ),
-                  (
-                    title: 'Create Match',
-                    subtitle: 'Add fixture entry',
-                    icon: Icons.sports_soccer_outlined,
-                    color: Colors.blue,
-                    onTap: () => _showFixtureOptionsDialog(context),
-                  ),
-                  (
-                    title: 'Manage Fixtures',
-                    subtitle: 'Draws & schedules',
-                    icon: Icons.calendar_month_outlined,
-                    color: Colors.orange,
-                    onTap: () => _showFixtureOptionsDialog(context),
-                  ),
-                  (
-                    title: 'Update Results',
-                    subtitle: 'Enter final scores',
-                    icon: Icons.scoreboard_outlined,
-                    color: AppColors.primaryGreen,
-                    onTap: () => _onSelectTab('matches'),
-                  ),
-                ];
-
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount:
-                        screenWidth > 900 ? 3 : (screenWidth > 550 ? 2 : 1),
-                    mainAxisExtent: 64,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: quickActions.length,
-                  itemBuilder: (context, index) {
-                    final item = quickActions[index];
-                    return QuickActionCard(
-                      title: item.title,
-                      subtitle: item.subtitle,
-                      icon: item.icon,
-                      color: item.color,
-                      onTap: item.onTap,
-                    );
-                  },
-                );
-              },
-            ),
+            // 2. Tournament Self-Service Management Panel (Matching Admin Panel Layout)
+            TournamentManagementPanel(events: data.upcomingEvents),
             const SizedBox(height: 28),
 
             // 3. Main Split View: Upcoming Events & Pending Actions
