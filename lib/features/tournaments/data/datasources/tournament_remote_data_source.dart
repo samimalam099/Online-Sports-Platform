@@ -192,7 +192,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       coverImage: (json['banner'] ?? 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800').toString(),
       prizePoolText: (json['prizePool'] ?? '₹50,000 Total Prize Pool').toString(),
       categoryAgeGroup: 'Open Category',
-      rulesSummary: 'Standard official rules apply.',
+      rulesSummary: (json['rules'] ?? json['rulesSummary'] ?? json['rulesAndRegulations'] ?? json['termsAndConditions'] ?? 'Standard official rules apply.').toString(),
       organizer: organizer,
       isOfficialVerified: true,
       announcements: const [],

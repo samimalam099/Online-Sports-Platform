@@ -247,7 +247,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
           Text(tourn.description, style: theme.textTheme.bodyMedium),
           AppSpacing.gapLg,
 
-          Text('Rules & Format', style: AppTypography.h2),
+          Text('Tournament Rules', style: AppTypography.h2),
           AppSpacing.gapSm,
           Container(
             width: double.infinity,
@@ -256,7 +256,12 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
               color: theme.cardTheme.color,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(tourn.rulesSummary, style: theme.textTheme.bodyMedium),
+            child: Text(
+              tourn.rulesSummary.isNotEmpty
+                  ? tourn.rulesSummary
+                  : 'Standard official tournament rules apply.',
+              style: theme.textTheme.bodyMedium,
+            ),
           ),
           AppSpacing.gapLg,
 
