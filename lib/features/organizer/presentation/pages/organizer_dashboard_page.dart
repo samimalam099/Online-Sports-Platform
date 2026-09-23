@@ -9,6 +9,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
+import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../widgets/activity_list.dart';
 import '../widgets/dashboard_skeleton_loader.dart';
