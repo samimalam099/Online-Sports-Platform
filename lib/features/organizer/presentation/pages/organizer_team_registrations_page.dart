@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../providers/organizer_dashboard_provider.dart';
 
 final organizerRegistrationsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
