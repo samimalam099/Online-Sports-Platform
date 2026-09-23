@@ -289,11 +289,35 @@ export class FixtureService {
     const teamB = dto.teamBName || 'Team B';
     const matchTitle = dto.title || `${teamA} vs ${teamB}`;
 
+    let organizerId = tournament.organizerId;
+    if (!organizerId) {
+      const firstOrg = await this.prisma.user.findFirst({ where: { role: Role.ORGANIZER } }) || await this.prisma.user.findFirst();
+      if (firstOrg) organizerId = firstOrg.id;
+    } else {
+      const userExists = await this.prisma.user.findUnique({ where: { id: organizerId } });
+      if (!userExists) {
+        const firstOrg = await this.prisma.user.findFirst({ where: { role: Role.ORGANIZER } }) || await this.prisma.user.findFirst();
+        if (firstOrg) organizerId = firstOrg.id;
+      }
+    }
+
+    let sportId = tournament.sportId;
+    if (!sportId) {
+      const firstSport = await this.prisma.sport.findFirst();
+      if (firstSport) sportId = firstSport.id;
+    } else {
+      const sportExists = await this.prisma.sport.findUnique({ where: { id: sportId } });
+      if (!sportExists) {
+        const firstSport = await this.prisma.sport.findFirst();
+        if (firstSport) sportId = firstSport.id;
+      }
+    }
+
     const createdMatch = await this.prisma.match.create({
       data: {
         tournamentId: tournament.id,
-        sportId: tournament.sportId,
-        organizerId: tournament.organizerId,
+        sportId: sportId || 'cricket',
+        organizerId: organizerId || 'system-organizer',
         title: matchTitle,
         description: dto.roundOrGroup ? `Round: ${dto.roundOrGroup}` : 'Custom Fixture',
         matchType: 'TOURNAMENT',

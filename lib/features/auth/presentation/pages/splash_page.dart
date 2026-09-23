@@ -31,13 +31,16 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       final controller = VideoPlayerController.asset('assets/videos/splash_intro.mp4');
       _controller = controller;
       await controller.initialize();
-      if (mounted) {
-        setState(() {
-          _isVideoInitialized = true;
-        });
-        controller.setVolume(0.0); // Voice muted as requested
-        controller.setLooping(true);
-        controller.play();
+      if (!mounted) return;
+      if (controller.value.isInitialized) {
+        await controller.setVolume(0.0); // Voice muted as requested
+        await controller.setLooping(true);
+        await controller.play();
+        if (mounted) {
+          setState(() {
+            _isVideoInitialized = true;
+          });
+        }
       }
     } catch (err) {
       debugPrint('Splash video initialization error handled: $err');
