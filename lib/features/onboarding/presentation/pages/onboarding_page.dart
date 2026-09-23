@@ -87,40 +87,44 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 },
                 itemBuilder: (context, index) {
                   final step = _steps[index];
-                  return Padding(
-                    padding: AppSpacing.insetAllLg,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(32),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withAlpha(30),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            step.icon,
-                            size: 80,
-                            color: AppColors.primary,
-                          ),
+                  return Center(
+                    child: SingleChildScrollView(
+                      child: Padding(
+                        padding: AppSpacing.insetAllLg,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(28),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withAlpha(30),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                step.icon,
+                                size: 72,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            AppSpacing.gapLg,
+                            Text(
+                              step.title,
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            AppSpacing.gapMd,
+                            Text(
+                              step.description,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: theme.textTheme.bodySmall?.color,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
-                        AppSpacing.gapXl,
-                        Text(
-                          step.title,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        AppSpacing.gapMd,
-                        Text(
-                          step.description,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.textTheme.bodySmall?.color,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 },
