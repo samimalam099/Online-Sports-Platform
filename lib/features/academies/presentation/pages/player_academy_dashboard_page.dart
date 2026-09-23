@@ -1,24 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../providers/booking_providers.dart';
 
 class PlayerAcademyDashboardPage extends ConsumerWidget {
   const PlayerAcademyDashboardPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final membershipsAsync = ref.watch(myMembershipsProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Player Academy Dashboard')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            color: Colors.blue.shade50,
-            child: const ListTile(
-              leading: Icon(Icons.star, color: Colors.amber, size: 36),
-              title: Text('Apex Sports Academy',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              subtitle: Text('Active Member • Badminton Morning Batch'),
+          membershipsAsync.when(
+            data: (memberships) {
+              if (memberships.isEmpty) {
+                return Card(
+                  elevation: 0,
+                  color: Colors.grey.shade100,
+                  child: const Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Column(
+                      children: [
+                        Icon(Icons.school_outlined, size: 36, color: Colors.grey),
+                        SizedBox(height: 8),
+                        Text('No Active Academy Membership', style: TextStyle(fontWeight: FontWeight.bold)),
+                        SizedBox(height: 4),
+                        Text('Enroll in an academy to view your active memberships and attendance.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final mem = memberships.first;
+              return Card(
+                color: Colors.blue.shade50,
+                child: ListTile(
+                  leading: const Icon(Icons.star, color: Colors.amber, size: 36),
+                  title: Text(mem.academyName,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                  subtitle: Text('Active Member • ${mem.sportName} (${mem.batchName})'),
+                ),
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Card(
+              color: Colors.red.shade50,
+              child: ListTile(
+                title: const Text('No Academy Membership Found'),
+                subtitle: Text('$err'),
+              ),
             ),
           ),
           const SizedBox(height: 16),

@@ -125,25 +125,7 @@ class AcademyManagementLocalDataSource {
         endTime: '07:30 AM'),
   ];
 
-  final List<AcademyMembership> _memberships = [
-    AcademyMembership(
-      id: 'mem_101',
-      membershipNumber: 'SP-884920',
-      userId: 'usr_101',
-      academyId: 'academy_101',
-      academyName: 'Apex Sports Academy',
-      sportId: 'badminton',
-      sportName: 'Badminton',
-      planId: 'plan_101_monthly',
-      planName: 'Monthly Regular Batch',
-      batchId: 'batch_101',
-      batchName: 'Morning Junior Badminton',
-      startDate: DateTime.now().subtract(const Duration(days: 15)),
-      endDate: DateTime.now().add(const Duration(days: 15)),
-      status: MembershipStatus.active,
-      createdAt: DateTime.now().subtract(const Duration(days: 15)),
-    ),
-  ];
+  final List<AcademyMembership> _memberships = [];
 
   final List<AcademyCoachRelationship> _coachRelationships = [
     AcademyCoachRelationship(
