@@ -315,30 +315,65 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       return rawList.whereType<Map>().map((f) {
         final matchMap = f['match'] is Map ? f['match'] as Map : f;
         final id = (matchMap['id'] ?? f['id'] ?? '').toString();
-        final roundNum = f['round'] as int? ?? 1;
+        final roundNum = f['roundNumber'] as int? ?? f['round'] as int? ?? 1;
+
+        String teamA = 'Team 1';
+        String teamB = 'Team 2';
+
+        if (f['matchTeams'] is List && (f['matchTeams'] as List).length >= 2) {
+          final mt1 = (f['matchTeams'] as List)[0];
+          final mt2 = (f['matchTeams'] as List)[1];
+          teamA = (mt1['team']?['name'] ?? mt1['teamName'] ?? 'Team A').toString();
+          teamB = (mt2['team']?['name'] ?? mt2['teamName'] ?? 'Team B').toString();
+        } else if (f['team1'] != null || f['team2'] != null) {
+          teamA = (f['team1']?['name'] ?? f['teamAName'] ?? 'Team A').toString();
+          teamB = (f['team2']?['name'] ?? f['teamBName'] ?? 'Team B').toString();
+        } else if (f['teamAName'] != null && f['teamBName'] != null) {
+          teamA = f['teamAName'].toString();
+          teamB = f['teamBName'].toString();
+        } else if (f['title'] != null && (f['title'] as String).contains(' vs ')) {
+          final titleStr = f['title'] as String;
+          final parts = titleStr.split(' vs ');
+          teamA = parts[0].replaceAll(RegExp(r'.*:\s*'), '').replaceAll(RegExp(r'.*-\s*'), '').trim();
+          teamB = parts[1].trim();
+        }
+
+        final venue = (f['venue'] ?? f['location'] ?? 'Tournament Arena').toString();
+        final schedAt = f['scheduledAt']?.toString() ?? f['scheduledDate']?.toString();
+        final dateStr = schedAt != null ? schedAt.split('T').first : '2026-09-24';
+        final timeStr = schedAt != null && schedAt.contains('T')
+            ? schedAt.split('T').last.substring(0, 5)
+            : '10:00 AM';
+
+        final statusStr = (f['status'] ?? 'UPCOMING').toString().toUpperCase();
+
         return SportsMatch(
           id: id,
           tournamentId: tournamentId,
-          tournamentName: 'Tournament Match',
-          sportId: 'cricket',
+          tournamentName: (f['title'] ?? '$teamA vs $teamB').toString(),
+          sportId: (f['sportId'] ?? 'cricket').toString(),
           sportName: 'Cricket',
           teamAId: (f['team1Id'] ?? 't1').toString(),
-          teamAName: (f['team1']?['name'] ?? 'Team 1').toString(),
+          teamAName: teamA,
           teamALogo: '🏏',
           teamBId: (f['team2Id'] ?? 't2').toString(),
-          teamBName: (f['team2']?['name'] ?? 'Team 2').toString(),
+          teamBName: teamB,
           teamBLogo: '⚡',
           venueId: 'v1',
-          venueName: 'Ground 1',
-          venueAddress: 'Stadium',
+          venueName: venue,
+          venueAddress: venue,
           latitude: 26.9124,
           longitude: 75.7873,
-          scheduledDate: '2026-09-14',
-          startTime: '10:00 AM',
+          scheduledDate: dateStr,
+          startTime: timeStr,
           endTime: '01:00 PM',
           matchType: MatchType.tournament,
           round: roundNum == 1 ? FixtureRound.round1 : FixtureRound.quarterFinal,
-          status: MatchStatus.scheduled,
+          status: statusStr == 'LIVE'
+              ? MatchStatus.live
+              : statusStr == 'COMPLETED' || statusStr == 'FINISHED'
+                  ? MatchStatus.completed
+                  : MatchStatus.scheduled,
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         );

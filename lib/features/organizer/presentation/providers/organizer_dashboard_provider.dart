@@ -35,6 +35,28 @@ final organizerDashboardDataProvider =
     events = [];
   }
 
+  // Fetch real matches / fixtures across all organizer events from backend
+  List<OrganizerMatchItem> allMatchesList = [];
+  try {
+    for (final evt in events) {
+      final fixtures = await remoteDs.getTournamentFixtures(evt.id);
+      for (final f in fixtures) {
+        allMatchesList.add(
+          OrganizerMatchItem(
+            id: f.id,
+            teamA: f.teamAName,
+            teamB: f.teamBName,
+            sport: evt.sport,
+            date: f.scheduledDate,
+            time: f.startTime,
+            venue: f.venueName.isNotEmpty ? f.venueName : evt.venue,
+            status: f.status.name.toUpperCase(),
+          ),
+        );
+      }
+    }
+  } catch (_) {}
+
   // Fetch real team registrations for organizer from backend API
   List<PendingActionItem> pendingActionsList = [];
   try {
@@ -107,13 +129,13 @@ final organizerDashboardDataProvider =
   return OrganizerDashboardData(
     totalEvents: totalEvts,
     activeEvents: activeEventsCount,
-    upcomingMatchesCount: 0,
-    registeredTeamsCount: pendingActionsList.length > 0 ? pendingActionsList.length : registeredTeamsSum,
+    upcomingMatchesCount: allMatchesList.length,
+    registeredTeamsCount: pendingActionsList.isNotEmpty ? pendingActionsList.length : registeredTeamsSum,
     registeredPlayersCount: totalRosterPlayers,
     completedMatchesCount: 0,
     pendingApprovalsCount: pendingCount,
     upcomingEvents: events,
-    upcomingMatches: const [],
+    upcomingMatches: allMatchesList,
     pendingActions: pendingActionsList,
     recentActivities: const [],
     notifications: const [],
