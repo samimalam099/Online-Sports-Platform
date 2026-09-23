@@ -5,12 +5,15 @@ import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
-import { Award, Calendar, Users } from 'lucide-react';
+import { Award, Calendar, Users, Eye, ChevronRight } from 'lucide-react';
+import { TournamentDetailModal } from './TournamentDetailModal';
 
 export const TournamentsListPage: React.FC = () => {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+  const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const fetchTournaments = async () => {
     setLoading(true);
@@ -31,6 +34,11 @@ export const TournamentsListPage: React.FC = () => {
   useEffect(() => {
     fetchTournaments();
   }, [meta.page]);
+
+  const handleOpenDetail = (t: Tournament) => {
+    setSelectedTournament(t);
+    setIsModalOpen(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -56,12 +64,19 @@ export const TournamentsListPage: React.FC = () => {
                   <th className="py-3 px-4">Format</th>
                   <th className="py-3 px-4">Max Teams</th>
                   <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {tournaments.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-800/40">
-                    <td className="py-3 px-4 font-semibold text-slate-100">{t.name}</td>
+                  <tr
+                    key={t.id}
+                    onClick={() => handleOpenDetail(t)}
+                    className="hover:bg-slate-800/40 cursor-pointer transition-colors"
+                  >
+                    <td className="py-3 px-4 font-semibold text-slate-100 flex items-center gap-2">
+                      <span>{t.name}</span>
+                    </td>
                     <td className="py-3 px-4 text-slate-400">{t.sport?.name || 'General'}</td>
                     <td className="py-3 px-4">
                       <Badge variant="info">{t.format}</Badge>
@@ -72,6 +87,18 @@ export const TournamentsListPage: React.FC = () => {
                         {t.status}
                       </Badge>
                     </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenDetail(t);
+                        }}
+                        className="px-3 py-1.5 bg-indigo-600/90 hover:bg-indigo-500 text-white font-semibold rounded-lg text-xs flex items-center gap-1.5 ml-auto transition-colors"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View Registrations & Fixtures</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -79,6 +106,13 @@ export const TournamentsListPage: React.FC = () => {
           </div>
         )}
       </Card>
+
+      <TournamentDetailModal
+        tournament={selectedTournament}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onRefresh={fetchTournaments}
+      />
     </div>
   );
 };
