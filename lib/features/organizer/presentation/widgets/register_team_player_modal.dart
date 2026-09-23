@@ -67,18 +67,17 @@ class _RegisterTeamPlayerModalState extends State<RegisterTeamPlayerModal>
     // Initialize player names, ages, phones, and role selections
     _playerNamesControllers = List.generate(
       _sportRequirement.playingCount,
-      (index) => TextEditingController(
-          text: index == 0 ? 'Captain' : 'Player ${index + 1}'),
+      (_) => TextEditingController(),
     );
 
     _playerAgesControllers = List.generate(
       _sportRequirement.playingCount,
-      (index) => TextEditingController(text: '${20 + (index % 6)}'),
+      (_) => TextEditingController(),
     );
 
     _playerPhonesControllers = List.generate(
       _sportRequirement.playingCount,
-      (index) => TextEditingController(text: '98765432${10 + index}'),
+      (_) => TextEditingController(),
     );
 
     _playerSelectedRoles = List.generate(

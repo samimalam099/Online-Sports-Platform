@@ -24,15 +24,8 @@ class LivePointsTableModal extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Sample Live Standings Data
-    final standings = [
-      (rank: 1, team: 'Jaipur Strikers XI', p: 5, w: 4, l: 1, t: 0, nrr: '+1.450', pts: 8, form: ['W', 'W', 'L', 'W', 'W']),
-      (rank: 2, team: 'Royal Jaipur Kings', p: 5, w: 3, l: 1, t: 1, nrr: '+0.820', pts: 7, form: ['W', 'L', 'W', 'W', 'D']),
-      (rank: 3, team: 'Pink City Warriors', p: 5, w: 3, l: 2, t: 0, nrr: '+0.310', pts: 6, form: ['L', 'W', 'W', 'L', 'W']),
-      (rank: 4, team: 'Desert Panthers FC', p: 5, w: 2, l: 3, t: 0, nrr: '-0.240', pts: 4, form: ['L', 'W', 'L', 'W', 'L']),
-      (rank: 5, team: 'Rambagh Titans', p: 5, w: 1, l: 4, t: 0, nrr: '-0.950', pts: 2, form: ['L', 'L', 'W', 'L', 'L']),
-      (rank: 6, team: 'Malviya Lions', p: 5, w: 1, l: 4, t: 0, nrr: '-1.320', pts: 2, form: ['W', 'L', 'L', 'L', 'L']),
-    ];
+    // Dynamic Live Standings Data
+    final List<({int rank, String team, int p, int w, int l, int t, String nrr, int pts, List<String> form})> standings = [];
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.80,
@@ -119,20 +112,36 @@ class LivePointsTableModal extends StatelessWidget {
 
           // Standings Table
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Table Header Legend
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withAlpha(20),
-                      borderRadius: BorderRadius.circular(10),
+            child: standings.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.leaderboard_outlined, size: 48, color: Colors.grey),
+                          SizedBox(height: 12),
+                          Text('No Points Table Data Available', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          SizedBox(height: 4),
+                          Text('Points table and team standings will update automatically as matches are played.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        ],
+                      ),
                     ),
-                    child: Row(
-                      children: const [
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Table Header Legend
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withAlpha(20),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: const [
                         SizedBox(width: 30, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                         Expanded(child: Text('TEAM', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                         SizedBox(width: 26, child: Text('P', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center)),

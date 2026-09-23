@@ -199,6 +199,23 @@ class StatDetailModal extends StatelessWidget {
         );
 
       case StatType.upcomingMatches:
+        if (data.upcomingMatches.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.calendar_today_outlined, size: 48, color: Colors.grey),
+                  SizedBox(height: 12),
+                  Text('No Upcoming Matches', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  SizedBox(height: 4),
+                  Text('Scheduled match fixtures will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+          );
+        }
         return ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: data.upcomingMatches.length,
@@ -220,28 +237,41 @@ class StatDetailModal extends StatelessWidget {
         );
 
       case StatType.registeredTeams:
-        final teams = [
-          (name: 'Jaipur Strikers XI', captain: 'Suresh Kumar', sport: 'Cricket', players: 15, status: 'Verified'),
-          (name: 'Pink City Warriors', captain: 'Amit Sharma', sport: 'Cricket', players: 18, status: 'Verified'),
-          (name: 'Desert Panthers FC', captain: 'Rahul Verma', sport: 'Football', players: 16, status: 'Verified'),
-          (name: 'Royal Jaipur Kings', captain: 'Vikram Singh', sport: 'Cricket', players: 15, status: 'Pending'),
-          (name: 'Rambagh Titans', captain: 'Rohit Meena', sport: 'Basketball', players: 12, status: 'Verified'),
-        ];
+        final actions = data.pendingActions;
+        if (actions.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
+                  SizedBox(height: 12),
+                  Text('No Registered Teams Yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  SizedBox(height: 4),
+                  Text('Registered teams and approved rosters will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+          );
+        }
 
         return ListView.builder(
           padding: const EdgeInsets.all(16),
-          itemCount: teams.length,
+          itemCount: actions.length,
           itemBuilder: (ctx, idx) {
-            final t = teams[idx];
+            final act = actions[idx];
+            final isApproved = act.isApproved;
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
                 leading: const Icon(Icons.groups_rounded, color: Colors.purple),
-                title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('Captain: ${t.captain} • ${t.sport} (${t.players} Players)'),
+                title: Text(act.teamName ?? act.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('Event: ${act.tournamentName ?? "Tournament"} • Captain: ${act.captainName ?? "Captain"}'),
                 trailing: Chip(
-                  label: Text(t.status, style: TextStyle(color: t.status == 'Verified' ? AppColors.primaryGreen : Colors.amber[900], fontSize: 10, fontWeight: FontWeight.bold)),
-                  backgroundColor: (t.status == 'Verified' ? AppColors.primaryGreen : Colors.amber).withAlpha(30),
+                  label: Text(isApproved ? 'Approved' : 'Pending',
+                      style: TextStyle(color: isApproved ? AppColors.primaryGreen : Colors.amber[900], fontSize: 10, fontWeight: FontWeight.bold)),
+                  backgroundColor: (isApproved ? AppColors.primaryGreen : Colors.amber).withAlpha(30),
                 ),
               ),
             );
@@ -249,25 +279,50 @@ class StatDetailModal extends StatelessWidget {
         );
 
       case StatType.registeredPlayers:
-        final players = [
-          (name: 'Suresh Kumar', role: 'Captain & All-Rounder', team: 'Jaipur Strikers XI', age: 24, phone: '9876543210'),
-          (name: 'Amit Sharma', role: 'Opening Batsman', team: 'Pink City Warriors', age: 22, phone: '9876543211'),
-          (name: 'Rahul Verma', role: 'Striker / Forward', team: 'Desert Panthers FC', age: 25, phone: '9876543212'),
-          (name: 'Vikram Singh', role: 'Fast Bowler', team: 'Royal Jaipur Kings', age: 23, phone: '9876543213'),
-          (name: 'Rohit Meena', role: 'Point Guard', team: 'Rambagh Titans', age: 21, phone: '9876543214'),
-        ];
+        final List<Map<String, dynamic>> allPlayers = [];
+        for (final act in data.pendingActions) {
+          if (act.rosterPlayers != null && act.rosterPlayers!.isNotEmpty) {
+            for (final p in act.rosterPlayers!) {
+              allPlayers.add({
+                'name': p['name'] ?? 'Player',
+                'role': p['role'] ?? 'Player',
+                'team': act.teamName ?? 'Registered Team',
+                'contact': p['contactNo'] ?? act.captainMobile ?? 'N/A',
+                'code': p['playerCode'] ?? '',
+              });
+            }
+          }
+        }
+
+        if (allPlayers.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.person_outline_rounded, size: 48, color: Colors.grey),
+                  SizedBox(height: 12),
+                  Text('No Active Registered Players', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  SizedBox(height: 4),
+                  Text('Active player roster details submitted by teams will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+          );
+        }
 
         return ListView.builder(
           padding: const EdgeInsets.all(16),
-          itemCount: players.length,
+          itemCount: allPlayers.length,
           itemBuilder: (ctx, idx) {
-            final p = players[idx];
+            final p = allPlayers[idx];
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
                 leading: const Icon(Icons.person_pin_outlined, color: Colors.teal),
-                title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('${p.role} • ${p.team}\nAge: ${p.age} • Mobile: ${p.phone}'),
+                title: Text(p['name'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('Role: ${p['role']} • Team: ${p['team']}\nContact: ${p['contact']} ${p['code'].isNotEmpty ? "• Code: ${p['code']}" : ""}'),
                 isThreeLine: true,
               ),
             );
@@ -275,36 +330,49 @@ class StatDetailModal extends StatelessWidget {
         );
 
       case StatType.completedMatches:
-        final matches = [
-          (match: 'Jaipur Strikers XI (168/4) vs Pink City Warriors (145/8)', winner: 'Jaipur Strikers XI won by 23 runs', date: 'Yesterday'),
-          (match: 'Desert Panthers FC (3) vs Rambagh Titans (1)', winner: 'Desert Panthers FC won by 3-1', date: '28 Aug'),
-          (match: 'Malviya Lions (112/10) vs Royal Jaipur Kings (114/2)', winner: 'Royal Kings won by 8 wickets', date: '27 Aug'),
-        ];
-
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: matches.length,
-          itemBuilder: (ctx, idx) {
-            final m = matches[idx];
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: ListTile(
-                leading: const Icon(Icons.check_circle_rounded, color: Colors.blue),
-                title: Text(m.match, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                subtitle: Text('Result: ${m.winner} • ${m.date}'),
-              ),
-            );
-          },
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.check_circle_outline_rounded, size: 48, color: Colors.grey),
+                SizedBox(height: 12),
+                Text('No Completed Matches Yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                SizedBox(height: 4),
+                Text('Completed match results and scores will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+          ),
         );
 
       case StatType.pendingApprovals:
-        return ListView(
+        final pendingActions = data.pendingActions.where((a) => !a.isApproved).toList();
+        if (pendingActions.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.pending_actions_rounded, size: 48, color: Colors.grey),
+                  SizedBox(height: 12),
+                  Text('No Pending Approvals', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  SizedBox(height: 4),
+                  Text('Pending team verification requests will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return ListView.builder(
           padding: const EdgeInsets.all(16),
-          children: [
-            _buildApprovalCard(context, 'Royal Jaipur Kings', 'Team Registration Entry for Cricket T20', 'Submitted 2 hours ago'),
-            _buildApprovalCard(context, 'Karan Malhotra (Player)', 'Individual Entry for Futsal 5v5', 'Submitted 5 hours ago'),
-            _buildApprovalCard(context, 'Pink City Spikers', 'Team Registration Entry for Volleyball', 'Submitted 1 day ago'),
-          ],
+          itemCount: pendingActions.length,
+          itemBuilder: (ctx, idx) {
+            final act = pendingActions[idx];
+            return _buildApprovalCard(context, act.teamName ?? act.title, act.subtitle, 'Pending');
+          },
         );
     }
   }

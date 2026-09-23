@@ -390,10 +390,18 @@ class _EventDetailsModalState extends State<EventDetailsModal>
           ],
         ),
         const SizedBox(height: 12),
-        _buildTeamCard('Jaipur Strikers XI', '15 Players Roster (Suresh Kumar, Amit Sharma...)', true),
-        _buildTeamCard('Pink City Warriors', '18 Players Roster (Vikram Singh, Rahul Verma...)', true),
-        _buildTeamCard('Royal Jaipur Kings', '15 Players Roster (Pending Squad Verification)', false),
-        _buildTeamCard('Desert Panthers FC', '16 Players Roster (Free Agent Solo Entry)', true),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 24.0),
+          child: Column(
+            children: [
+              Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
+              SizedBox(height: 12),
+              Text('No Registered Teams Yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              SizedBox(height: 4),
+              Text('Teams that register for this event will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -446,9 +454,18 @@ class _EventDetailsModalState extends State<EventDetailsModal>
           ],
         ),
         const SizedBox(height: 12),
-        _buildMatchItem('Jaipur Strikers XI vs Royal Kings', 'Tomorrow at 04:00 PM', 'Ground A'),
-        _buildMatchItem('Pink City Warriors vs Desert Panthers', '31 Aug at 06:30 PM', 'Turf 2'),
-        _buildMatchItem('Rambagh Titans vs Malviya Lions', '01 Sep at 02:00 PM', 'Ground B'),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 24.0),
+          child: Column(
+            children: [
+              Icon(Icons.sports_soccer_outlined, size: 48, color: Colors.grey),
+              SizedBox(height: 12),
+              Text('No Matches Scheduled Yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              SizedBox(height: 4),
+              Text('Auto-generated fixtures or custom match entries will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ],
+          ),
+        ),
       ],
     );
   }
