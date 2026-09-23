@@ -82,17 +82,23 @@ final organizerDashboardDataProvider =
     }
   } catch (_) {}
 
+  int totalRosterPlayers = 0;
+  for (final act in pendingActionsList) {
+    if (act.rosterPlayers != null && act.rosterPlayers!.isNotEmpty) {
+      totalRosterPlayers += act.rosterPlayers!.length;
+    }
+  }
+
   final totalEvts = events.length;
-  final registeredPlayersEst = registeredTeamsSum * 11;
   final pendingCount = pendingActionsList.where((a) => !a.isApproved).length;
 
   return OrganizerDashboardData(
     totalEvents: totalEvts,
-    activeEvents: activeEventsCount > 0 ? activeEventsCount : totalEvts,
-    upcomingMatchesCount: totalEvts * 4,
-    registeredTeamsCount: registeredTeamsSum,
-    registeredPlayersCount: registeredPlayersEst,
-    completedMatchesCount: totalEvts * 2,
+    activeEvents: activeEventsCount,
+    upcomingMatchesCount: 0,
+    registeredTeamsCount: pendingActionsList.length > 0 ? pendingActionsList.length : registeredTeamsSum,
+    registeredPlayersCount: totalRosterPlayers,
+    completedMatchesCount: 0,
     pendingApprovalsCount: pendingCount,
     upcomingEvents: events,
     upcomingMatches: const [],

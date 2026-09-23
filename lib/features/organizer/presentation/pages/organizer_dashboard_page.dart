@@ -52,27 +52,9 @@ class _OrganizerDashboardPageState
   bool _isSettingsInitialized = false;
 
   // Interactive Tab Data
-  final List<Map<String, dynamic>> _teamsList = [
-    {'id': 't1', 'name': 'Jaipur Strikers XI', 'details': 'Cricket • Captain: Suresh Kumar', 'isApproved': true},
-    {'id': 't2', 'name': 'Pink City Warriors', 'details': 'Football • Captain: Amit Verma', 'isApproved': false},
-    {'id': 't3', 'name': 'Royal Royals Club', 'details': 'Cricket • Captain: Vikram Singh', 'isApproved': true},
-    {'id': 't4', 'name': 'Desert Panthers FC', 'details': 'Football • Captain: Rahul Sharma', 'isApproved': false},
-  ];
-
-  final List<Map<String, dynamic>> _playersList = [
-    {'name': 'Suresh Kumar', 'role': 'All-Rounder', 'team': 'Jaipur Strikers XI', 'sport': 'Cricket', 'phone': '+91 98290 12345'},
-    {'name': 'Amit Verma', 'role': 'Forward Striker', 'team': 'Pink City Warriors', 'sport': 'Football', 'phone': '+91 98290 67890'},
-    {'name': 'Vikram Singh', 'role': 'Fast Bowler', 'team': 'Royal Royals Club', 'sport': 'Cricket', 'phone': '+91 94140 11223'},
-    {'name': 'Rahul Sharma', 'role': 'Midfielder', 'team': 'Desert Panthers FC', 'sport': 'Football', 'phone': '+91 98280 55443'},
-    {'name': 'Pooja Choudhary', 'role': 'Point Guard', 'team': 'Pink City Hoops', 'sport': 'Basketball', 'phone': '+91 94130 99887'},
-  ];
-
-  final List<Map<String, dynamic>> _rulesConfig = [
-    {'title': 'Rolling Substitutions', 'desc': 'Allow players to enter and exit unlimited times during match stoppages.', 'enabled': true},
-    {'title': 'DLS / Rain Rule', 'desc': 'Apply Duckworth-Lewis-Stern method for rain-affected cricket matches.', 'enabled': true},
-    {'title': 'Red Card Match Suspension', 'desc': 'Automatic 1 match suspension for players receiving red card.', 'enabled': true},
-    {'title': 'Overtime Extra Period', 'desc': 'Play 5-minute extra period in case of tied knockout matches.', 'enabled': true},
-  ];
+  final List<Map<String, dynamic>> _teamsList = [];
+  final List<Map<String, dynamic>> _playersList = [];
+  final List<Map<String, dynamic>> _rulesConfig = [];
 
   @override
   void initState() {
@@ -1276,6 +1258,8 @@ class _OrganizerDashboardPageState
   }
 
   Widget _buildTeamsView(BuildContext context, dynamic data, bool isDark) {
+    final pendingActions = (data.pendingActions as List<PendingActionItem>? ?? []);
+
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -1296,44 +1280,92 @@ class _OrganizerDashboardPageState
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView.builder(
-              itemCount: _teamsList.length,
-              itemBuilder: (ctx, index) {
-                final t = _teamsList[index];
-                final isApproved = t['isApproved'] as bool? ?? false;
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Colors.purple,
-                      child: Icon(Icons.groups_rounded, color: Colors.white, size: 20),
+            child: pendingActions.isEmpty && _teamsList.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No registered teams yet',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Teams that register for your events will appear here for verification and approval.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
-                    title: Text(t['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(t['details'] as String),
-                    trailing: isApproved
-                        ? const Chip(
-                            label: Text('Approved', style: TextStyle(color: Colors.white, fontSize: 11)),
-                            backgroundColor: AppColors.primaryGreen,
-                          )
-                        : ElevatedButton(
-                            style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange),
-                            onPressed: () {
-                              setState(() {
-                                _teamsList[index]['isApproved'] = true;
-                              });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Team "${t['name']}" approved successfully!'),
-                                  backgroundColor: AppColors.primaryGreen,
-                                ),
+                  )
+                : ListView(
+                    children: [
+                      ...pendingActions.map((pa) {
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              backgroundColor: Colors.purple,
+                              child: Icon(Icons.groups_rounded, color: Colors.white, size: 20),
+                            ),
+                            title: Text(pa.teamName ?? pa.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text('${pa.tournamentName ?? "Tournament"} • Captain: ${pa.captainName ?? "Specified"}'),
+                            trailing: pa.isApproved
+                                ? const Chip(
+                                    label: Text('Approved', style: TextStyle(color: Colors.white, fontSize: 11)),
+                                    backgroundColor: AppColors.primaryGreen,
+                                  )
+                                : ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange),
+                                    onPressed: () {
+                                      if (pa.tournamentId != null && pa.tournamentId!.isNotEmpty) {
+                                        _handleUpdateRegistration(pa.tournamentId!, pa.id, 'APPROVED');
+                                      }
+                                    },
+                                    child: const Text('Approve Team', style: TextStyle(color: Colors.white)),
+                                  ),
+                            onTap: () {
+                              RegistrationDetailsModal.show(
+                                context,
+                                item: pa,
+                                onApprove: () => _handleUpdateRegistration(pa.tournamentId ?? '', pa.id, 'APPROVED'),
+                                onReject: () => _handleUpdateRegistration(pa.tournamentId ?? '', pa.id, 'REJECTED'),
                               );
                             },
-                            child: const Text('Approve Team', style: TextStyle(color: Colors.white)),
                           ),
+                        );
+                      }),
+                      ..._teamsList.map((t) {
+                        final isApproved = t['isApproved'] as bool? ?? false;
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              backgroundColor: Colors.purple,
+                              child: Icon(Icons.groups_rounded, color: Colors.white, size: 20),
+                            ),
+                            title: Text(t['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text(t['details'] as String),
+                            trailing: isApproved
+                                ? const Chip(
+                                    label: Text('Approved', style: TextStyle(color: Colors.white, fontSize: 11)),
+                                    backgroundColor: AppColors.primaryGreen,
+                                  )
+                                : ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange),
+                                    onPressed: () {
+                                      setState(() {
+                                        t['isApproved'] = true;
+                                      });
+                                    },
+                                    child: const Text('Approve Team', style: TextStyle(color: Colors.white)),
+                                  ),
+                          ),
+                        );
+                      }),
+                    ],
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
@@ -1382,6 +1414,23 @@ class _OrganizerDashboardPageState
   }
 
   Widget _buildPlayersView(BuildContext context, dynamic data, bool isDark) {
+    final pendingActions = (data.pendingActions as List<PendingActionItem>? ?? []);
+    List<Map<String, dynamic>> allRosterPlayers = [];
+    for (final pa in pendingActions) {
+      if (pa.rosterPlayers != null) {
+        for (final p in pa.rosterPlayers!) {
+          allRosterPlayers.add({
+            'name': p['name']?.toString() ?? 'Player',
+            'role': p['role']?.toString() ?? 'Team Member',
+            'team': pa.teamName ?? 'Registered Squad',
+            'sport': pa.tournamentName ?? 'Tournament',
+            'phone': p['contactNo']?.toString() ?? pa.captainMobile ?? 'N/A',
+          });
+        }
+      }
+    }
+    allRosterPlayers.addAll(_playersList);
+
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -1389,48 +1438,67 @@ class _OrganizerDashboardPageState
         children: [
           Text('Registered Players Directory', style: AppTypography.h2),
           const SizedBox(height: 6),
-          Text('${data.registeredPlayersCount} verified players registered across all events.'),
+          Text('${allRosterPlayers.length} verified players registered across all events.'),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView.builder(
-              itemCount: _playersList.length,
-              itemBuilder: (ctx, index) {
-                final p = _playersList[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.primary.withAlpha(30),
-                      child: Text(
-                        (p['name'] as String)[0],
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
-                      ),
-                    ),
-                    title: Text(p['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('${p['role']} • ${p['team']} (${p['sport']})'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
+            child: allRosterPlayers.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Chip(
-                          avatar: Icon(Icons.verified_user_rounded, size: 14, color: Colors.white),
-                          label: Text('Verified', style: TextStyle(color: Colors.white, fontSize: 10)),
-                          backgroundColor: AppColors.primaryGreen,
+                        const Icon(Icons.person_search_outlined, size: 64, color: Colors.grey),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No registered players found',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          icon: const Icon(Icons.phone_outlined, size: 18),
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Contact: ${p['phone']}')),
-                            );
-                          },
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Verified players registered by team captains will be listed here.',
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
+                  )
+                : ListView.builder(
+                    itemCount: allRosterPlayers.length,
+                    itemBuilder: (ctx, index) {
+                      final p = allRosterPlayers[index];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: AppColors.primary.withAlpha(30),
+                            child: Text(
+                              (p['name'] as String)[0].toUpperCase(),
+                              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                            ),
+                          ),
+                          title: Text(p['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text('${p['role']} • ${p['team']} (${p['sport']})'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Chip(
+                                avatar: Icon(Icons.verified_user_rounded, size: 14, color: Colors.white),
+                                label: Text('Verified', style: TextStyle(color: Colors.white, fontSize: 10)),
+                                backgroundColor: AppColors.primaryGreen,
+                              ),
+                              const SizedBox(width: 8),
+                              IconButton(
+                                icon: const Icon(Icons.phone_outlined, size: 18),
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Contact: ${p['phone']}')),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
@@ -1438,6 +1506,8 @@ class _OrganizerDashboardPageState
   }
 
   Widget _buildMatchesView(BuildContext context, dynamic data, bool isDark) {
+    final matches = data.upcomingMatches as List? ?? [];
+
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -1459,16 +1529,41 @@ class _OrganizerDashboardPageState
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView.builder(
-              itemCount: data.upcomingMatches.length,
-              itemBuilder: (ctx, index) {
-                final m = data.upcomingMatches[index];
-                return MatchCard(
-                  match: m,
-                  onViewMatch: () => context.push(AppRoutes.liveScoring),
-                );
-              },
-            ),
+            child: matches.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.sports_soccer_outlined, size: 64, color: Colors.grey),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No match fixtures created yet',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Generate match fixtures automatically or add custom match schedules for your tournaments.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _showFixtureOptionsDialog(context),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Create Match Fixtures'),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: matches.length,
+                    itemBuilder: (ctx, index) {
+                      final m = matches[index];
+                      return MatchCard(
+                        match: m,
+                        onViewMatch: () => context.push(AppRoutes.liveScoring),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -1498,26 +1593,51 @@ class _OrganizerDashboardPageState
           const Text('Configure official playing conditions and rules for all active tournaments.'),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView.builder(
-              itemCount: _rulesConfig.length,
-              itemBuilder: (ctx, index) {
-                final r = _rulesConfig[index];
-                final enabled = r['enabled'] as bool? ?? true;
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: SwitchListTile(
-                    title: Text(r['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(r['desc'] as String),
-                    value: enabled,
-                    onChanged: (val) {
-                      setState(() {
-                        _rulesConfig[index]['enabled'] = val;
-                      });
+            child: _rulesConfig.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.gavel_outlined, size: 64, color: Colors.grey),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No custom rules added yet',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Tap "Add Rule" to configure custom playing conditions for your events.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _showAddRuleDialog(context),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Add Rule'),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: _rulesConfig.length,
+                    itemBuilder: (ctx, index) {
+                      final r = _rulesConfig[index];
+                      final enabled = r['enabled'] as bool? ?? true;
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: SwitchListTile(
+                          title: Text(r['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text(r['desc'] as String),
+                          value: enabled,
+                          onChanged: (val) {
+                            setState(() {
+                              _rulesConfig[index]['enabled'] = val;
+                            });
+                          },
+                        ),
+                      );
                     },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
