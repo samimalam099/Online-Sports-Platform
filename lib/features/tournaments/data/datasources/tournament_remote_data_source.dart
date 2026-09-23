@@ -465,13 +465,14 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   @override
   Future<List<TournamentRegistration>> getMyRegistrations({required String userId}) async {
     try {
-      final res = await _apiClient.get('/tournaments/organizer/team-registrations');
+      final res = await _apiClient.get('/tournaments/my-registrations');
       final rawList = _unwrapList(res);
       if (rawList.isNotEmpty) {
         final remoteRegs = rawList.whereType<Map>().map((r) {
           final id = (r['id'] ?? '').toString();
           final tName = (r['tournament']?['name'] ?? 'Tournament').toString();
           final teamName = (r['team']?['name'] ?? 'My Team').toString();
+          final statusStr = (r['status'] ?? 'PENDING').toString().toUpperCase();
           return TournamentRegistration(
             id: id,
             tournamentId: (r['tournamentId'] ?? '').toString(),
@@ -480,19 +481,21 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
             teamId: (r['teamId'] ?? '').toString(),
             teamName: teamName,
             registrationType: RegistrationType.team,
-            status: RegistrationStatus.approved,
+            status: statusStr == 'APPROVED'
+                ? RegistrationStatus.approved
+                : statusStr == 'REJECTED'
+                    ? RegistrationStatus.rejected
+                    : RegistrationStatus.pending,
             paymentId: 'pay_backend',
-            amountInPaise: (((r['amountPaid'] as num?)?.toDouble() ?? 0) * 100).toInt(),
+            amountInPaise: (((r['paymentAmount'] ?? r['amountPaid'] as num?)?.toDouble() ?? 0) * 100).toInt(),
             platformFeeInPaise: 0,
             taxInPaise: 0,
-            totalAmountInPaise: (((r['amountPaid'] as num?)?.toDouble() ?? 0) * 100).toInt(),
+            totalAmountInPaise: (((r['paymentAmount'] ?? r['amountPaid'] as num?)?.toDouble() ?? 0) * 100).toInt(),
             createdAt: DateTime.now(),
           );
         }).toList();
 
-        if (remoteRegs.isNotEmpty) {
-          return remoteRegs;
-        }
+        return remoteRegs;
       }
     } catch (_) {}
 

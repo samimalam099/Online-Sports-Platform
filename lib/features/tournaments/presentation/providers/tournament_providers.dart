@@ -17,6 +17,7 @@ import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_standing.dart';
 import '../../domain/entities/tournament_stats_and_leaderboard.dart';
 import '../../domain/repositories/tournament_repository.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
 final tournamentLocalDataSourceProvider =
     Provider<TournamentLocalDataSource>((ref) {
@@ -204,5 +205,7 @@ final tournamentRegistrationsProvider =
 final myRegistrationsProvider =
     FutureProvider<List<TournamentRegistration>>((ref) async {
   final repository = ref.watch(tournamentRepositoryProvider);
-  return repository.getMyRegistrations(userId: 'current_user_id');
+  final user = ref.watch(currentUserProvider);
+  final userId = user?.id ?? 'current_user_id';
+  return repository.getMyRegistrations(userId: userId);
 });

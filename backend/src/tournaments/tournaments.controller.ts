@@ -83,6 +83,16 @@ export class TournamentsController {
     return { data: regs };
   }
 
+  @Get('my-registrations')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'List team registrations for current logged-in user' })
+  async getMyRegistrations(@CurrentUser('id') currentUserId?: string) {
+    const userId = currentUserId || '';
+    const regs = await this.registrationService.getUserRegistrations(userId);
+    return { data: regs };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get tournament details by ID or slug' })
   async findOne(@Param('id') id: string) {

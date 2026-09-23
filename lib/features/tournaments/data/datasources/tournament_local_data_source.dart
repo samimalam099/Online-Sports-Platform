@@ -301,7 +301,10 @@ class TournamentLocalDataSource {
   }
 
   List<TournamentRegistration> getMyRegistrations(String userId) {
-    return _registrations;
+    if (userId.isEmpty || userId == 'current_user_id') {
+      return _registrations;
+    }
+    return _registrations.where((r) => r.userId == userId || r.userId == 'current_user_id').toList();
   }
 
   bool followTournament(String userId, String tournamentId) {

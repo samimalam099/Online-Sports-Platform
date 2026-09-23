@@ -299,6 +299,30 @@ export class TournamentRegistrationService {
     return regs;
   }
 
+  async getUserRegistrations(userId: string) {
+    if (!userId) {
+      return [];
+    }
+
+    return this.prisma.tournamentRegistration.findMany({
+      where: {
+        OR: [
+          { team: { organizerId: userId } },
+          { team: { members: { some: { player: { userId } } } } },
+        ],
+      },
+      include: {
+        tournament: { select: { id: true, name: true, entryFee: true, sportId: true } },
+        team: {
+          include: {
+            organizer: { select: { id: true, name: true, email: true, mobile: true } },
+          },
+        },
+      },
+      orderBy: { registeredAt: 'desc' },
+    });
+  }
+
   async getRegistrations(tournamentId: string) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
