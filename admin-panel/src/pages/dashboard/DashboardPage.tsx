@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/admin.service';
 import { MetricCard } from '../../components/charts/MetricCard';
 import { PieDistributionChart, BarActivityChart } from '../../components/charts/Charts';
@@ -8,6 +9,7 @@ import { Skeleton } from '../../components/common/Skeleton';
 import { Users, Building2, UserCheck, Trophy, Swords, Award, AlertCircle, RefreshCw } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<any>(null);
   const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -92,48 +94,56 @@ export const DashboardPage: React.FC = () => {
           value={overview.totalUsers || 0}
           subtitle={`${overview.activeUsers || 0} active accounts`}
           icon={<Users className="w-5 h-5" />}
+          onClick={() => navigate('/users')}
         />
         <MetricCard
           title="Total Players"
           value={overview.totalPlayers || 0}
           subtitle="Registered athletes"
           icon={<Users className="w-5 h-5" />}
+          onClick={() => navigate('/users?role=PLAYER')}
         />
         <MetricCard
           title="Academies"
           value={overview.totalAcademies || 0}
           subtitle={`${overview.pendingVerificationRequests || 0} pending verification`}
           icon={<Building2 className="w-5 h-5" />}
+          onClick={() => navigate('/academies')}
         />
         <MetricCard
           title="Certified Coaches"
           value={overview.totalCoaches || 0}
           subtitle="Registered coaches"
           icon={<UserCheck className="w-5 h-5" />}
+          onClick={() => navigate('/coaches')}
         />
         <MetricCard
           title="Catalog Sports"
           value={overview.totalSports || 0}
           subtitle="Active platform sports"
           icon={<Trophy className="w-5 h-5" />}
+          onClick={() => navigate('/sports')}
         />
         <MetricCard
           title="Total Matches"
           value={overview.totalMatches || 0}
           subtitle="Organized matches"
           icon={<Swords className="w-5 h-5" />}
+          onClick={() => navigate('/matches')}
         />
         <MetricCard
           title="Tournaments"
           value={overview.totalTournaments || 0}
           subtitle="Created tournaments"
           icon={<Award className="w-5 h-5" />}
+          onClick={() => navigate('/tournaments')}
         />
         <MetricCard
           title="Pending Moderation"
           value={overview.pendingVerificationRequests || 0}
           subtitle="Requires admin review"
           icon={<AlertCircle className="w-5 h-5" />}
+          onClick={() => navigate('/academies?verified=false')}
         />
       </div>
 
