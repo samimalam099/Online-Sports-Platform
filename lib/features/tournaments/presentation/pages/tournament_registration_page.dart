@@ -11,6 +11,8 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../providers/tournament_providers.dart';
+import '../../../organizer/presentation/providers/organizer_dashboard_provider.dart';
+import '../../../organizer/presentation/pages/organizer_team_registrations_page.dart';
 
 class SportRoleInfo {
   final String role;
@@ -1480,6 +1482,9 @@ class _TournamentRegistrationPageState
 
       ref.invalidate(myRegistrationsProvider);
       ref.invalidate(tournamentDetailsProvider(widget.tournamentId));
+      ref.invalidate(organizerDashboardDataProvider);
+      ref.invalidate(organizerRegistrationsProvider);
+      ref.invalidate(approvedTeamsProvider(widget.tournamentId));
 
       if (!mounted) return;
 

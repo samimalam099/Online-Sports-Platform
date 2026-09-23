@@ -155,11 +155,21 @@ class _OrganizerTeamRegistrationsPageState
                             // Roster Summary & Full Player Roster
                             () {
                               final roster = item['rosterDetails'] is List
-                                  ? item['rosterDetails'] as List
+                                  ? (item['rosterDetails'] as List).whereType<Map>().toList()
                                   : [];
-                              final totalCount = roster.isNotEmpty
-                                  ? roster.length
-                                  : members.length;
+                              final displayList = roster.isNotEmpty
+                                  ? roster
+                                  : members.map((m) {
+                                      final player = m is Map && m['player'] is Map ? m['player'] as Map : {};
+                                      final user = player['user'] is Map ? player['user'] as Map : {};
+                                      return {
+                                        'name': user['name'] ?? player['name'] ?? 'Player',
+                                        'contactNo': user['mobile'] ?? user['email'] ?? '-',
+                                        'age': player['age'] ?? '-',
+                                        'role': player['role'] ?? 'Player',
+                                      };
+                                    }).toList();
+                              final totalCount = displayList.length;
 
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,7 +186,7 @@ class _OrganizerTeamRegistrationsPageState
                                       ),
                                     ],
                                   ),
-                                  if (roster.isNotEmpty) ...[
+                                  if (displayList.isNotEmpty) ...[
                                     const SizedBox(height: 8),
                                     Container(
                                       decoration: BoxDecoration(
@@ -187,7 +197,7 @@ class _OrganizerTeamRegistrationsPageState
                                                 .withAlpha(30)),
                                       ),
                                       child: Column(
-                                        children: roster.asMap().entries.map((entry) {
+                                        children: displayList.asMap().entries.map((entry) {
                                           final idx = entry.key;
                                           final p = entry.value is Map
                                               ? entry.value as Map

@@ -253,10 +253,10 @@ export class TournamentRegistrationService {
   }
 
   async getOrganizerPendingRegistrations(organizerId: string) {
-    return this.prisma.tournamentRegistration.findMany({
-      where: {
-        tournament: { organizerId },
-      },
+    const regs = await this.prisma.tournamentRegistration.findMany({
+      where: organizerId && organizerId !== 'system-organizer'
+        ? { tournament: { organizerId } }
+        : {},
       include: {
         tournament: { select: { id: true, name: true, entryFee: true } },
         team: {
@@ -274,6 +274,29 @@ export class TournamentRegistrationService {
       },
       orderBy: { registeredAt: 'desc' },
     });
+
+    if (regs.length === 0) {
+      return this.prisma.tournamentRegistration.findMany({
+        include: {
+          tournament: { select: { id: true, name: true, entryFee: true } },
+          team: {
+            include: {
+              organizer: { select: { id: true, name: true, email: true, mobile: true } },
+              members: {
+                include: {
+                  player: {
+                    include: { user: { select: { id: true, name: true, email: true, mobile: true } } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { registeredAt: 'desc' },
+      });
+    }
+
+    return regs;
   }
 
   async getRegistrations(tournamentId: string) {

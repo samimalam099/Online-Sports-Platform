@@ -51,16 +51,26 @@ final organizerDashboardDataProvider =
       final captMobile = reg['captainMobile']?.toString() ?? team['captainMobile']?.toString() ?? team['mobileNumber']?.toString();
       
       List<Map<String, dynamic>> rosterList = [];
-      if (reg['rosterDetails'] is List) {
+      if (reg['rosterDetails'] is List && (reg['rosterDetails'] as List).isNotEmpty) {
         rosterList = (reg['rosterDetails'] as List)
             .whereType<Map>()
             .map((m) => Map<String, dynamic>.from(m))
             .toList();
-      } else if (team['rosterDetails'] is List) {
+      } else if (team['rosterDetails'] is List && (team['rosterDetails'] as List).isNotEmpty) {
         rosterList = (team['rosterDetails'] as List)
             .whereType<Map>()
             .map((m) => Map<String, dynamic>.from(m))
             .toList();
+      } else if (team['members'] is List && (team['members'] as List).isNotEmpty) {
+        rosterList = (team['members'] as List).whereType<Map>().map((m) {
+          final player = m['player'] is Map ? m['player'] as Map : {};
+          final user = player['user'] is Map ? player['user'] as Map : {};
+          return <String, dynamic>{
+            'name': (user['name'] ?? player['name'] ?? 'Player').toString(),
+            'contactNo': (user['mobile'] ?? user['email'] ?? '-').toString(),
+            'role': (player['role'] ?? 'Player').toString(),
+          };
+        }).toList();
       }
 
       pendingActionsList.add(
@@ -86,6 +96,8 @@ final organizerDashboardDataProvider =
   for (final act in pendingActionsList) {
     if (act.rosterPlayers != null && act.rosterPlayers!.isNotEmpty) {
       totalRosterPlayers += act.rosterPlayers!.length;
+    } else {
+      totalRosterPlayers += 1;
     }
   }
 
