@@ -54,6 +54,10 @@ abstract class TournamentRemoteDataSource {
     required String status,
     String? rejectionReason,
   });
+  Future<Map<String, dynamic>> updateTournamentStatus({
+    required String tournamentId,
+    required String status,
+  });
   Future<Map<String, dynamic>> generateFixtures(String tournamentId);
   Future<Map<String, dynamic>> createCustomFixture({
     required String tournamentId,
@@ -588,6 +592,23 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to update registration status: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateTournamentStatus({
+    required String tournamentId,
+    required String status,
+  }) async {
+    try {
+      final res = await _apiClient.patch(
+        '/tournaments/$tournamentId/status',
+        data: {'status': status},
+      );
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to update tournament status: $e');
     }
   }
 
