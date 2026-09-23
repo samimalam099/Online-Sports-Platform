@@ -80,6 +80,11 @@ class PendingActionItem {
   final String category;
   final String actionLabel;
   final bool isApproved;
+  final String? teamName;
+  final String? tournamentName;
+  final String? captainName;
+  final String? captainMobile;
+  final List<Map<String, dynamic>>? rosterPlayers;
 
   const PendingActionItem({
     required this.id,
@@ -89,6 +94,11 @@ class PendingActionItem {
     required this.category,
     required this.actionLabel,
     this.isApproved = false,
+    this.teamName,
+    this.tournamentName,
+    this.captainName,
+    this.captainMobile,
+    this.rosterPlayers,
   });
 }
 

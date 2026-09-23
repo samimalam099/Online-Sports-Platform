@@ -263,6 +263,66 @@ export class FixtureService {
     return matches;
   }
 
+  async createCustomFixture(
+    tournamentId: string,
+    dto: {
+      title?: string;
+      teamAName?: string;
+      teamBName?: string;
+      teamAId?: string;
+      teamBId?: string;
+      scheduledAt?: string;
+      venue?: string;
+      roundOrGroup?: string;
+    },
+  ) {
+    const tournament = await this.prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
+    }
+
+    const scheduledDate = dto.scheduledAt ? new Date(dto.scheduledAt) : new Date();
+    const teamA = dto.teamAName || 'Team A';
+    const teamB = dto.teamBName || 'Team B';
+    const matchTitle = dto.title || `${teamA} vs ${teamB}`;
+
+    const createdMatch = await this.prisma.match.create({
+      data: {
+        tournamentId: tournament.id,
+        sportId: tournament.sportId,
+        organizerId: tournament.organizerId,
+        title: matchTitle,
+        description: dto.roundOrGroup ? `Round: ${dto.roundOrGroup}` : 'Custom Fixture',
+        matchType: 'TOURNAMENT',
+        venue: dto.venue || tournament.location || 'Tournament Arena',
+        city: tournament.city,
+        state: tournament.state,
+        country: tournament.country || 'India',
+        scheduledAt: scheduledDate,
+        status: 'UPCOMING',
+      },
+    });
+
+    if (dto.teamAId) {
+      await this.prisma.matchTeam.create({
+        data: { matchId: createdMatch.id, teamId: dto.teamAId, status: 'ASSIGNED' },
+      }).catch(() => {});
+    }
+    if (dto.teamBId) {
+      await this.prisma.matchTeam.create({
+        data: { matchId: createdMatch.id, teamId: dto.teamBId, status: 'ASSIGNED' },
+      }).catch(() => {});
+    }
+
+    return {
+      message: 'Custom match fixture created successfully',
+      data: createdMatch,
+    };
+  }
+
   async getFixtures(tournamentId: string, round?: number, groupId?: string) {
     return this.prisma.match.findMany({
       where: {

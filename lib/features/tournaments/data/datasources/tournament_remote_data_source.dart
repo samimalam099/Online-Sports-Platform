@@ -55,6 +55,17 @@ abstract class TournamentRemoteDataSource {
     String? rejectionReason,
   });
   Future<Map<String, dynamic>> generateFixtures(String tournamentId);
+  Future<Map<String, dynamic>> createCustomFixture({
+    required String tournamentId,
+    required String teamAName,
+    required String teamBName,
+    String? title,
+    String? teamAId,
+    String? teamBId,
+    String? scheduledAt,
+    String? venue,
+    String? roundOrGroup,
+  });
   Future<Map<String, dynamic>> payEventFee(String registrationId);
   bool followTournament(String userId, String tournamentId);
   bool unfollowTournament(String userId, String tournamentId);
@@ -584,6 +595,39 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to generate fixtures: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> createCustomFixture({
+    required String tournamentId,
+    required String teamAName,
+    required String teamBName,
+    String? title,
+    String? teamAId,
+    String? teamBId,
+    String? scheduledAt,
+    String? venue,
+    String? roundOrGroup,
+  }) async {
+    try {
+      final res = await _apiClient.post(
+        '/tournaments/$tournamentId/custom-fixture',
+        data: {
+          'teamAName': teamAName,
+          'teamBName': teamBName,
+          if (title != null) 'title': title,
+          if (teamAId != null) 'teamAId': teamAId,
+          if (teamBId != null) 'teamBId': teamBId,
+          if (scheduledAt != null) 'scheduledAt': scheduledAt,
+          if (venue != null) 'venue': venue,
+          if (roundOrGroup != null) 'roundOrGroup': roundOrGroup,
+        },
+      );
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to create custom fixture: $e');
     }
   }
 

@@ -276,6 +276,27 @@ export class TournamentsController {
     };
   }
 
+  @Post(':id/custom-fixture')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Organizer Manual Custom Fixture Creation' })
+  async createCustomFixture(
+    @Param('id') tournamentId: string,
+    @Body()
+    dto: {
+      title?: string;
+      teamAName?: string;
+      teamBName?: string;
+      teamAId?: string;
+      teamBId?: string;
+      scheduledAt?: string;
+      venue?: string;
+      roundOrGroup?: string;
+    },
+  ) {
+    return this.fixtureService.createCustomFixture(tournamentId, dto);
+  }
+
   @Get(':id/fixtures')
   @ApiOperation({ summary: 'Get generated fixtures for tournament' })
   @ApiQuery({ name: 'round', required: false })

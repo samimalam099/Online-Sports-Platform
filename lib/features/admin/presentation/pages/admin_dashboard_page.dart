@@ -8,6 +8,10 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/rbac_models.dart';
 import '../providers/admin_providers.dart';
 import 'admin_ground_verification_page.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../../../organizer/domain/entities/organizer_dashboard_data.dart';
+import '../../../organizer/presentation/widgets/registration_details_modal.dart';
+import '../../../organizer/presentation/widgets/pending_action_card.dart';
 
 class AdminDashboardPage extends ConsumerWidget {
   const AdminDashboardPage({super.key});
@@ -257,6 +261,12 @@ class AdminDashboardPage extends ConsumerWidget {
                   label: const Text('Ground Verification Requests'),
                 ),
                 ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: Colors.white),
+                  onPressed: () => _showAdminRegistrationsModal(context, ref),
+                  icon: const Icon(Icons.app_registration_rounded),
+                  label: const Text('Tournaments & Registrations'),
+                ),
+                ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminReports),
                   icon: const Icon(Icons.report_problem_rounded),
                   label: const Text('Report Center'),
@@ -310,6 +320,206 @@ class AdminDashboardPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  void _showAdminRegistrationsModal(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.all(20),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.85,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withAlpha(100),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Row(
+                  children: [
+                    Icon(Icons.app_registration_rounded, color: AppColors.primary),
+                    SizedBox(width: 8),
+                    Text(
+                      'All Tournament Registrations',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Inspect player rosters, captain contact details, and approve/reject registrations.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 16),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+
+                Expanded(
+                  child: FutureBuilder<List<Map<String, dynamic>>>(
+                    future: ref.read(tournamentRemoteDataSourceProvider).getOrganizerPendingRegistrations(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return Center(child: Text('Error loading registrations: ${snapshot.error}'));
+                      }
+                      final registrations = snapshot.data ?? [];
+                      if (registrations.isEmpty) {
+                        return const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.inbox_rounded, size: 48, color: Colors.grey),
+                              SizedBox(height: 12),
+                              Text('No tournament registrations found across the platform.'),
+                            ],
+                          ),
+                        );
+                      }
+
+                      return ListView.builder(
+                        itemCount: registrations.length,
+                        itemBuilder: (ctx, index) {
+                          final reg = registrations[index];
+                          final team = reg['team'] is Map ? reg['team'] as Map : {};
+                          final tourn = reg['tournament'] is Map ? reg['tournament'] as Map : {};
+                          final teamName = (team['name'] ?? reg['teamName'] ?? 'Registered Team').toString();
+                          final tournTitle = (tourn['name'] ?? 'Tournament').toString();
+                          final status = (reg['status'] ?? 'PENDING').toString();
+                          final regId = (reg['id'] ?? '').toString();
+                          final tId = (reg['tournamentId'] ?? '').toString();
+                          final captName = reg['captainName']?.toString() ?? team['captainName']?.toString() ?? 'Captain';
+                          final captMobile = reg['captainMobile']?.toString() ?? team['captainMobile']?.toString() ?? team['mobileNumber']?.toString();
+
+                          List<Map<String, dynamic>> rosterList = [];
+                          if (reg['rosterDetails'] is List) {
+                            rosterList = (reg['rosterDetails'] as List)
+                                .whereType<Map>()
+                                .map((m) => Map<String, dynamic>.from(m))
+                                .toList();
+                          } else if (team['rosterDetails'] is List) {
+                            rosterList = (team['rosterDetails'] as List)
+                                .whereType<Map>()
+                                .map((m) => Map<String, dynamic>.from(m))
+                                .toList();
+                          }
+
+                          final item = PendingActionItem(
+                            id: regId,
+                            tournamentId: tId,
+                            title: 'Team Registration: $teamName',
+                            subtitle: 'Event: $tournTitle • Status: $status',
+                            category: 'Team Registration',
+                            actionLabel: status == 'APPROVED' ? 'Approved ✓' : 'Approve Team',
+                            isApproved: status == 'APPROVED',
+                            teamName: teamName,
+                            tournamentName: tournTitle,
+                            captainName: captName,
+                            captainMobile: captMobile,
+                            rosterPlayers: rosterList,
+                          );
+
+                          return PendingActionCard(
+                            title: item.title,
+                            subtitle: item.subtitle,
+                            category: item.category,
+                            actionLabel: item.actionLabel,
+                            isApproved: item.isApproved,
+                            onViewDetails: () {
+                              RegistrationDetailsModal.show(
+                                context,
+                                item: item,
+                                onApprove: () async {
+                                  try {
+                                    await ref.read(tournamentRemoteDataSourceProvider).updateRegistrationStatus(
+                                      tournamentId: tId,
+                                      registrationId: regId,
+                                      status: 'APPROVED',
+                                    );
+                                    if (!context.mounted) return;
+                                    Navigator.pop(ctx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Registration approved!'), backgroundColor: AppColors.primaryGreen),
+                                    );
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                                    );
+                                  }
+                                },
+                                onReject: () async {
+                                  try {
+                                    await ref.read(tournamentRemoteDataSourceProvider).updateRegistrationStatus(
+                                      tournamentId: tId,
+                                      registrationId: regId,
+                                      status: 'REJECTED',
+                                    );
+                                    if (!context.mounted) return;
+                                    Navigator.pop(ctx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Registration rejected!'), backgroundColor: Colors.red),
+                                    );
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                                    );
+                                  }
+                                },
+                              );
+                            },
+                            onAction: () async {
+                              if (tId.isNotEmpty) {
+                                await ref.read(tournamentRemoteDataSourceProvider).updateRegistrationStatus(
+                                  tournamentId: tId,
+                                  registrationId: regId,
+                                  status: 'APPROVED',
+                                );
+                                if (!context.mounted) return;
+                                Navigator.pop(ctx);
+                              }
+                            },
+                            onReject: () async {
+                              if (tId.isNotEmpty) {
+                                await ref.read(tournamentRemoteDataSourceProvider).updateRegistrationStatus(
+                                  tournamentId: tId,
+                                  registrationId: regId,
+                                  status: 'REJECTED',
+                                );
+                                if (!context.mounted) return;
+                                Navigator.pop(ctx);
+                              }
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

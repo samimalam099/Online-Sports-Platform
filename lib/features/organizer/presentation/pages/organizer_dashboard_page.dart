@@ -21,6 +21,7 @@ import '../widgets/pending_action_card.dart';
 import '../widgets/quick_action_card.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/stat_detail_modal.dart';
+import '../widgets/registration_details_modal.dart';
 
 class OrganizerDashboardPage extends ConsumerStatefulWidget {
   final String activeTab;
@@ -316,6 +317,302 @@ class _OrganizerDashboardPageState
                         )
                       : const Icon(Icons.bolt_rounded, size: 18),
                   label: Text(isGenerating ? 'Generating...' : 'Generate Fixtures'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showFixtureOptionsDialog(BuildContext context, [String? preselectedId]) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withAlpha(100),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Match Fixtures & Scheduling',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Choose how you want to schedule match fixtures for your tournament.',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 20),
+
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: AppColors.primaryGreen.withAlpha(80)),
+                ),
+                tileColor: AppColors.primaryGreen.withAlpha(15),
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.primaryGreen,
+                  child: Icon(Icons.bolt_rounded, color: Colors.white),
+                ),
+                title: const Text('Auto-Generate Draws & Fixtures', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Automatically pair approved teams into tournament draws'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showGenerateFixturesDialog(context, preselectedId);
+                },
+              ),
+              const SizedBox(height: 12),
+
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: AppColors.primary.withAlpha(80)),
+                ),
+                tileColor: AppColors.primary.withAlpha(15),
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.primary,
+                  child: Icon(Icons.edit_calendar_rounded, color: Colors.white),
+                ),
+                title: const Text('Add Custom Match Fixture (Manual)', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Manually select teams, date, venue & round/group'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _showCreateCustomFixtureModal(context, preselectedId);
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showCreateCustomFixtureModal(BuildContext context, [String? preselectedId]) {
+    final dashboardAsync = ref.read(organizerDashboardDataProvider);
+    final events = dashboardAsync.asData?.value.upcomingEvents ?? [];
+
+    if (events.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No active tournaments found.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    String selectedTournamentId = preselectedId ?? events.first.id;
+    final teamACtrl = TextEditingController();
+    final teamBCtrl = TextEditingController();
+    final venueCtrl = TextEditingController(text: events.first.venue);
+    final roundCtrl = TextEditingController(text: 'Group Stage - Match 1');
+    DateTime selectedDateTime = DateTime.now().add(const Duration(days: 1, hours: 4));
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Row(
+                children: [
+                  Icon(Icons.sports_soccer_rounded, color: AppColors.primary),
+                  SizedBox(width: 8),
+                  Text('Create Custom Fixture'),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      value: selectedTournamentId,
+                      decoration: const InputDecoration(
+                        labelText: 'Tournament *',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: events.map((e) {
+                        return DropdownMenuItem<String>(
+                          value: e.id,
+                          child: Text('${e.title} (${e.sport})'),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() {
+                            selectedTournamentId = val;
+                            final selectedEvt = events.firstWhere((e) => e.id == val);
+                            if (venueCtrl.text.isEmpty) {
+                              venueCtrl.text = selectedEvt.venue;
+                            }
+                          });
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: teamACtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Home Team Name (Team A) *',
+                        prefixIcon: Icon(Icons.shield_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: teamBCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Away Team Name (Team B) *',
+                        prefixIcon: Icon(Icons.shield_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: roundCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Round / Group (e.g. Semi-Final, Match 1)',
+                        prefixIcon: Icon(Icons.emoji_events_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: venueCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Venue / Stadium',
+                        prefixIcon: Icon(Icons.place_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () async {
+                        final pickedDate = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDateTime,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 365)),
+                        );
+                        if (pickedDate != null) {
+                          final pickedTime = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay.fromDateTime(selectedDateTime),
+                          );
+                          if (pickedTime != null) {
+                            setDialogState(() {
+                              selectedDateTime = DateTime(
+                                pickedDate.year,
+                                pickedDate.month,
+                                pickedDate.day,
+                                pickedTime.hour,
+                                pickedTime.minute,
+                              );
+                            });
+                          }
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Match Date & Time *',
+                          prefixIcon: Icon(Icons.calendar_today_rounded),
+                          border: OutlineInputBorder(),
+                        ),
+                        child: Text(
+                          '${selectedDateTime.day}/${selectedDateTime.month}/${selectedDateTime.year} ${TimeOfDay.fromDateTime(selectedDateTime).format(context)}',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (teamACtrl.text.trim().isEmpty || teamBCtrl.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Please enter both Team A and Team B names.'),
+                                backgroundColor: Colors.orange,
+                              ),
+                            );
+                            return;
+                          }
+                          setDialogState(() => isSaving = true);
+                          try {
+                            final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                            await remoteDs.createCustomFixture(
+                              tournamentId: selectedTournamentId,
+                              teamAName: teamACtrl.text.trim(),
+                              teamBName: teamBCtrl.text.trim(),
+                              scheduledAt: selectedDateTime.toIso8601String(),
+                              venue: venueCtrl.text.trim().isNotEmpty ? venueCtrl.text.trim() : null,
+                              roundOrGroup: roundCtrl.text.trim().isNotEmpty ? roundCtrl.text.trim() : null,
+                            );
+                            ref.invalidate(organizerDashboardDataProvider);
+                            ref.invalidate(tournamentFixturesProvider(selectedTournamentId));
+                            if (!mounted) return;
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Custom match fixture created successfully!'),
+                                backgroundColor: AppColors.primaryGreen,
+                              ),
+                            );
+                            _onSelectTab('matches');
+                          } catch (e) {
+                            setDialogState(() => isSaving = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to create custom fixture: $e'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        },
+                  icon: isSaving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.add_rounded, size: 18),
+                  label: Text(isSaving ? 'Creating...' : 'Create Fixture'),
                 ),
               ],
             );
@@ -694,14 +991,14 @@ class _OrganizerDashboardPageState
                     subtitle: 'Add fixture entry',
                     icon: Icons.sports_soccer_outlined,
                     color: Colors.blue,
-                    onTap: () => _showGenerateFixturesDialog(context),
+                    onTap: () => _showFixtureOptionsDialog(context),
                   ),
                   (
                     title: 'Manage Fixtures',
                     subtitle: 'Draws & schedules',
                     icon: Icons.calendar_month_outlined,
                     color: Colors.orange,
-                    onTap: () => _showGenerateFixturesDialog(context),
+                    onTap: () => _showFixtureOptionsDialog(context),
                   ),
                   (
                     title: 'Update Results',
@@ -807,6 +1104,26 @@ class _OrganizerDashboardPageState
                             category: pa.category,
                             actionLabel: pa.actionLabel,
                             isApproved: pa.isApproved,
+                            onViewDetails: () {
+                              RegistrationDetailsModal.show(
+                                context,
+                                item: pa,
+                                onApprove: () {
+                                  if (pa.tournamentId != null &&
+                                      pa.tournamentId!.isNotEmpty) {
+                                    _handleUpdateRegistration(
+                                        pa.tournamentId!, pa.id, 'APPROVED');
+                                  }
+                                },
+                                onReject: () {
+                                  if (pa.tournamentId != null &&
+                                      pa.tournamentId!.isNotEmpty) {
+                                    _handleUpdateRegistration(
+                                        pa.tournamentId!, pa.id, 'REJECTED');
+                                  }
+                                },
+                              );
+                            },
                             onAction: () {
                               if (pa.tournamentId != null &&
                                   pa.tournamentId!.isNotEmpty) {
@@ -847,6 +1164,26 @@ class _OrganizerDashboardPageState
                   category: pa.category,
                   actionLabel: pa.actionLabel,
                   isApproved: pa.isApproved,
+                  onViewDetails: () {
+                    RegistrationDetailsModal.show(
+                      context,
+                      item: pa,
+                      onApprove: () {
+                        if (pa.tournamentId != null &&
+                            pa.tournamentId!.isNotEmpty) {
+                          _handleUpdateRegistration(
+                              pa.tournamentId!, pa.id, 'APPROVED');
+                        }
+                      },
+                      onReject: () {
+                        if (pa.tournamentId != null &&
+                            pa.tournamentId!.isNotEmpty) {
+                          _handleUpdateRegistration(
+                              pa.tournamentId!, pa.id, 'REJECTED');
+                        }
+                      },
+                    );
+                  },
                   onAction: () {
                     if (pa.tournamentId != null && pa.tournamentId!.isNotEmpty) {
                       _handleUpdateRegistration(

@@ -131,6 +131,17 @@ class MockAuthRepository implements AuthRepository {
   Future<bool> isAuthenticated() async {
     return _isAuthenticated;
   }
+
+  @override
+  Future<Result<UserEntity>> updateSportProfile({
+    required String preferredSport,
+    required String primaryPosition,
+  }) async {
+    if (_currentUser == null) {
+      return Result.failure(const UIErrorFailure(message: 'No user session'));
+    }
+    return Result.success(_currentUser!);
+  }
 }
 
 void main() {

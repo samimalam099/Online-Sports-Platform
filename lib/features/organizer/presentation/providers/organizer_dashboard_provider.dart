@@ -42,11 +42,26 @@ final organizerDashboardDataProvider =
     for (final reg in pendingRegs) {
       final team = reg['team'] is Map ? reg['team'] as Map : {};
       final tourn = reg['tournament'] is Map ? reg['tournament'] as Map : {};
-      final teamName = (team['name'] ?? 'Registered Team').toString();
+      final teamName = (team['name'] ?? reg['teamName'] ?? 'Registered Team').toString();
       final tournTitle = (tourn['name'] ?? 'Tournament').toString();
       final status = (reg['status'] ?? 'PENDING').toString();
       final regId = (reg['id'] ?? '').toString();
       final tId = (reg['tournamentId'] ?? '').toString();
+      final captName = reg['captainName']?.toString() ?? team['captainName']?.toString() ?? 'Captain';
+      final captMobile = reg['captainMobile']?.toString() ?? team['captainMobile']?.toString() ?? team['mobileNumber']?.toString();
+      
+      List<Map<String, dynamic>> rosterList = [];
+      if (reg['rosterDetails'] is List) {
+        rosterList = (reg['rosterDetails'] as List)
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+      } else if (team['rosterDetails'] is List) {
+        rosterList = (team['rosterDetails'] as List)
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+      }
 
       pendingActionsList.add(
         PendingActionItem(
@@ -57,6 +72,11 @@ final organizerDashboardDataProvider =
           category: 'Team Registration',
           actionLabel: status == 'APPROVED' ? 'Approved ✓' : 'Approve Team',
           isApproved: status == 'APPROVED',
+          teamName: teamName,
+          tournamentName: tournTitle,
+          captainName: captName,
+          captainMobile: captMobile,
+          rosterPlayers: rosterList,
         ),
       );
     }
