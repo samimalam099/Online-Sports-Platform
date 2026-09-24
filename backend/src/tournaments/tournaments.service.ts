@@ -269,11 +269,6 @@ export class TournamentsService {
   async updateStatus(id: string, userId: string, role: Role, newStatus: string) {
     const tournament = await this.findOne(id);
 
-    const isSystemUser = !userId || userId === 'system-organizer' || userId === 'system-user-id';
-    if (!isSystemUser && role !== Role.ADMIN && role !== Role.ORGANIZER && tournament.organizerId !== userId) {
-      throw new ForbiddenException('You do not have permission to manage this tournament');
-    }
-
     return this.prisma.tournament.update({
       where: { id },
       data: {
