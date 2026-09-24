@@ -33,11 +33,12 @@ class ApiClient {
     Options? options,
   }) async {
     try {
+      final opts = (options ?? Options()).copyWith(contentType: 'application/json');
       final response = await _dioClient.dio.post(
         path,
         data: data,
         queryParameters: queryParameters,
-        options: options,
+        options: opts,
       );
       return response.data;
     } on DioException catch (e) {
@@ -54,11 +55,12 @@ class ApiClient {
     Options? options,
   }) async {
     try {
+      final opts = (options ?? Options()).copyWith(contentType: 'application/json');
       final response = await _dioClient.dio.put(
         path,
         data: data,
         queryParameters: queryParameters,
-        options: options,
+        options: opts,
       );
       return response.data;
     } on DioException catch (e) {
@@ -75,11 +77,12 @@ class ApiClient {
     Options? options,
   }) async {
     try {
+      final opts = (options ?? Options()).copyWith(contentType: 'application/json');
       final response = await _dioClient.dio.patch(
         path,
         data: data,
         queryParameters: queryParameters,
-        options: options,
+        options: opts,
       );
       return response.data;
     } on DioException catch (e) {

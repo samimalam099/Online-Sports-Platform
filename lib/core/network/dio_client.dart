@@ -16,7 +16,6 @@ class DioClient {
             receiveTimeout:
                 Duration(milliseconds: EnvConfig.instance.receiveTimeoutMs),
             headers: {
-              'Content-Type': 'application/json',
               'Accept': 'application/json',
             },
           ),
