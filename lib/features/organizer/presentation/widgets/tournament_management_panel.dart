@@ -420,10 +420,12 @@ class _TournamentManagementPanelState
                                   color: AppColors.primaryGreen,
                                 ),
                                 items: const [
-                                  DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
+                                  DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
+                                   DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
                                   DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
                                   DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
                                   DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
+                                   DropdownMenuItem(value: 'DRAFT', child: Text('DRAFT')),
                                 ],
                                 onChanged: _isUpdatingStatus
                                     ? null
@@ -476,10 +478,12 @@ class _TournamentManagementPanelState
 
   String _normalizeStatus(String status) {
     final s = status.toUpperCase();
+    if (s.contains('UPCOMING')) return 'UPCOMING';
     if (s.contains('OPEN') || s.contains('REGISTRATION')) return 'REGISTRATION_OPEN';
     if (s.contains('ONGOING') || s.contains('LIVE')) return 'ONGOING';
     if (s.contains('COMPLETED') || s.contains('FINISHED')) return 'COMPLETED';
     if (s.contains('CANCEL')) return 'CANCELLED';
+    if (s.contains('DRAFT')) return 'DRAFT';
     return 'REGISTRATION_OPEN';
   }
 
