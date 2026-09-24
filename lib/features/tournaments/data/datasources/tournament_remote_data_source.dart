@@ -91,6 +91,7 @@ abstract class TournamentRemoteDataSource {
     required String matchId,
     required String eventId,
   });
+  Future<List<Map<String, dynamic>>> getMatchEvents(String matchId);
 }
 
 class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
@@ -802,6 +803,17 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to undo scoring event: $e');
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getMatchEvents(String matchId) async {
+    try {
+      final res = await _apiClient.get('/matches/$matchId/events');
+      final list = _unwrapList(res);
+      return list.map((m) => Map<String, dynamic>.from(m)).toList();
+    } catch (e) {
+      return [];
     }
   }
 }
