@@ -1,3 +1,5 @@
+import { ScoringService, CreateScoringEventDto } from './scoring.service';
+import { OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
   Controller,
   Get,
@@ -25,7 +27,7 @@ import { Role } from '@prisma/client';
 @ApiTags('Matches')
 @Controller('matches')
 export class MatchesController {
-  constructor(private readonly matchesService: MatchesService) {}
+  constructor(private readonly matchesService: MatchesService, private readonly scoringService: ScoringService) {}
 
   @Get()
   @ApiOperation({ summary: 'List matches with search and filtering' })
@@ -268,5 +270,63 @@ export class MatchesController {
       message: 'Match score and result updated successfully',
       data: match,
     };
+  }
+
+  @Get(':matchId/live-score')
+  @ApiOperation({ summary: 'Get current live score and scorecard for match' })
+  async getLiveScore(@Param('matchId') matchId: string) {
+    const data = await this.scoringService.getLiveScorecard(matchId);
+    return { data };
+  }
+
+  @Get(':matchId/scorecard')
+  @ApiOperation({ summary: 'Get complete match scorecard' })
+  async getScorecard(@Param('matchId') matchId: string) {
+    const data = await this.scoringService.getLiveScorecard(matchId);
+    return { data };
+  }
+
+  @Get(':matchId/events')
+  @ApiOperation({ summary: 'Get ball-by-ball / event history for match' })
+  async getMatchEvents(@Param('matchId') matchId: string) {
+    const data = await this.scoringService.getMatchEvents(matchId);
+    return { data };
+  }
+
+  @Post(':matchId/events')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Create new live scoring event (ORGANIZER, SCORER & ADMIN)' })
+  async createScoringEvent(
+    @Param('matchId') matchId: string,
+    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('role') currentRole: Role | undefined,
+    @Body() dto: CreateScoringEventDto,
+  ) {
+    const userId = currentUserId || 'system-organizer';
+    const role = currentRole || Role.ORGANIZER;
+    return this.scoringService.createScoringEvent(matchId, userId, role, dto);
+  }
+
+  @Post(':matchId/events/:eventId/undo')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Undo / reverse a scoring event' })
+  async undoScoringEvent(
+    @Param('matchId') matchId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('role') currentRole: Role | undefined,
+  ) {
+    const userId = currentUserId || 'system-organizer';
+    const role = currentRole || Role.ORGANIZER;
+    return this.scoringService.undoScoringEvent(matchId, eventId, userId, role);
+  }
+
+  @Get(':matchId/statistics')
+  @ApiOperation({ summary: 'Get match statistics' })
+  async getMatchStatistics(@Param('matchId') matchId: string) {
+    const data = await this.scoringService.getLiveScorecard(matchId);
+    return { data: data.playerStats };
   }
 }

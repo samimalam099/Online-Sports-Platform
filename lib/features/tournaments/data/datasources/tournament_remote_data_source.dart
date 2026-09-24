@@ -76,6 +76,21 @@ abstract class TournamentRemoteDataSource {
   bool unfollowTournament(String userId, String tournamentId);
   bool isTournamentFollowed(String userId, String tournamentId);
   List<String> getFollowedTournamentIds(String userId);
+  Future<Map<String, dynamic>> getLiveScorecard(String matchId);
+  Future<Map<String, dynamic>> postMatchEvent({
+    required String matchId,
+    required String eventType,
+    int eventValue = 0,
+    String? teamId,
+    String? playerId,
+    String? period,
+    Map<String, dynamic>? metadata,
+    String? clientEventId,
+  });
+  Future<Map<String, dynamic>> undoMatchEvent({
+    required String matchId,
+    required String eventId,
+  });
 }
 
 class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
@@ -733,5 +748,60 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   @override
   List<String> getFollowedTournamentIds(String userId) {
     return _followed.toList();
+  }
+  @override
+  Future<Map<String, dynamic>> getLiveScorecard(String matchId) async {
+    try {
+      final res = await _apiClient.get('/matches/\/scorecard');
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to fetch match scorecard: ');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> postMatchEvent({
+    required String matchId,
+    required String eventType,
+    int eventValue = 0,
+    String? teamId,
+    String? playerId,
+    String? period,
+    Map<String, dynamic>? metadata,
+    String? clientEventId,
+  }) async {
+    try {
+      final res = await _apiClient.post(
+        '/matches//events',
+        data: {
+          'eventType': eventType,
+          'eventValue': eventValue,
+          if (teamId != null) 'teamId': teamId,
+          if (playerId != null) 'playerId': playerId,
+          if (period != null) 'period': period,
+          if (metadata != null) 'metadata': metadata,
+          if (clientEventId != null) 'clientEventId': clientEventId,
+        },
+      );
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to post scoring event: ');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> undoMatchEvent({
+    required String matchId,
+    required String eventId,
+  }) async {
+    try {
+      final res = await _apiClient.post('/matches//events//undo');
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to undo scoring event: ');
+    }
   }
 }

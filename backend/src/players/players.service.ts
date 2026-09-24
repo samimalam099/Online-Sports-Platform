@@ -238,4 +238,44 @@ export class PlayersService {
       include: { sport: true },
     });
   }
+
+  async getPlayerMatchStatistics(playerIdOrUserId: string) {
+    const profile = await this.getPlayerProfile(playerIdOrUserId);
+    return (this.prisma as any).playerMatchStatistic.findMany({
+      where: { playerId: profile.id },
+      include: { match: true, team: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getPlayerCareerStatistics(playerIdOrUserId: string) {
+    const profile = await this.getPlayerProfile(playerIdOrUserId);
+    const careerStats = await this.prisma.playerStatistic.findMany({
+      where: { playerId: profile.id },
+      include: { sport: true },
+    });
+    const matchStats = await (this.prisma as any).playerMatchStatistic.findMany({
+      where: { playerId: profile.id },
+    });
+
+    let totalRuns = 0;
+    let totalWickets = 0;
+    let totalGoals = 0;
+    for (const ms of matchStats) {
+      totalRuns += ms.runs;
+      totalWickets += ms.wickets;
+      totalGoals += ms.goals;
+    }
+
+    return {
+      playerId: profile.id,
+      playerCode: profile.playerCode,
+      name: profile.user?.name,
+      totalMatches: matchStats.length,
+      totalRuns,
+      totalWickets,
+      totalGoals,
+      careerStats,
+    };
+  }
 }

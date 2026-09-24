@@ -49,4 +49,18 @@ export class PlayersController {
     const stats = await this.playersService.getPlayerStatistics(id);
     return { data: stats };
   }
+
+  @Get(':id/match-statistics')
+  @ApiOperation({ summary: 'Get player match-by-match statistics' })
+  async getMatchStatistics(@Param('id') id: string) {
+    const stats = await this.playersService.getPlayerMatchStatistics(id);
+    return { data: stats };
+  }
+
+  @Get(':id/career-statistics')
+  @ApiOperation({ summary: 'Get player aggregated career statistics' })
+  async getCareerStatistics(@Param('id') id: string) {
+    const stats = await this.playersService.getPlayerCareerStatistics(id);
+    return { data: stats };
+  }
 }
