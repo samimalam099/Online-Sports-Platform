@@ -752,11 +752,11 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   @override
   Future<Map<String, dynamic>> getLiveScorecard(String matchId) async {
     try {
-      final res = await _apiClient.get('/matches/\/scorecard');
+      final res = await _apiClient.get('/matches/$matchId/scorecard');
       return _unwrapObject(res) ?? {};
     } catch (e) {
       if (e is AppException) rethrow;
-      throw ServerError(message: 'Failed to fetch match scorecard: ');
+      throw ServerError(message: 'Failed to fetch match scorecard: $e');
     }
   }
 
@@ -773,7 +773,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   }) async {
     try {
       final res = await _apiClient.post(
-        '/matches//events',
+        '/matches/$matchId/events',
         data: {
           'eventType': eventType,
           'eventValue': eventValue,
@@ -787,7 +787,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       return _unwrapObject(res) ?? {};
     } catch (e) {
       if (e is AppException) rethrow;
-      throw ServerError(message: 'Failed to post scoring event: ');
+      throw ServerError(message: 'Failed to post scoring event: $e');
     }
   }
 
@@ -797,11 +797,11 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     required String eventId,
   }) async {
     try {
-      final res = await _apiClient.post('/matches//events//undo');
+      final res = await _apiClient.post('/matches/$matchId/events/$eventId/undo');
       return _unwrapObject(res) ?? {};
     } catch (e) {
       if (e is AppException) rethrow;
-      throw ServerError(message: 'Failed to undo scoring event: ');
+      throw ServerError(message: 'Failed to undo scoring event: $e');
     }
   }
 }
