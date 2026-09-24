@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../matches/domain/entities/sports_match.dart';
-import '../../../tournaments/domain/entities/tournament_standing.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../providers/organizer_dashboard_provider.dart';
@@ -341,116 +339,211 @@ class _TournamentManagementPanelState
                     ),
                   ),
                 ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withAlpha(20),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.emoji_events_rounded, color: AppColors.primary, size: 22),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isCompact = constraints.maxWidth < 450;
+                    return isCompact
+                        ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  const Text(
-                                    'Event: ',
-                                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                                  ),
-                                  DropdownButton<String>(
-                                    value: _selectedTournamentId,
-                                    isDense: true,
-                                    underline: const SizedBox(),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: isDark ? Colors.white : Colors.black87,
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withAlpha(20),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
-                                    items: widget.events.map((e) {
-                                      return DropdownMenuItem<String>(
-                                        value: e.id,
-                                        child: Text(e.title),
-                                      );
-                                    }).toList(),
-                                    onChanged: (val) {
-                                      if (val != null) {
-                                        final evt = widget.events.firstWhere((e) => e.id == val);
-                                        setState(() {
-                                          _selectedTournamentId = val;
-                                          _currentStatus = evt.status;
-                                        });
-                                      }
-                                    },
+                                    child: const Icon(Icons.emoji_events_rounded, color: AppColors.primary, size: 20),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('Selected Event:', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                        DropdownButton<String>(
+                                          value: _selectedTournamentId,
+                                          isDense: true,
+                                          isExpanded: true,
+                                          underline: const SizedBox(),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                            color: isDark ? Colors.white : Colors.black87,
+                                          ),
+                                          items: widget.events.map((e) {
+                                            return DropdownMenuItem<String>(
+                                              value: e.id,
+                                              child: Text(e.title, overflow: TextOverflow.ellipsis),
+                                            );
+                                          }).toList(),
+                                          onChanged: (val) {
+                                            if (val != null) {
+                                              final evt = widget.events.firstWhere((e) => e.id == val);
+                                              setState(() {
+                                                _selectedTournamentId = val;
+                                                _currentStatus = evt.status;
+                                              });
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
-                              Text(
-                                '${selectedEvt.sport} • ${selectedEvt.format} • ${selectedEvt.venue}',
-                                style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '${selectedEvt.sport} • ${selectedEvt.format}',
+                                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryGreen.withAlpha(20),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: AppColors.primaryGreen.withAlpha(50)),
+                                    ),
+                                    child: DropdownButton<String>(
+                                      value: _normalizeStatus(_currentStatus),
+                                      underline: const SizedBox(),
+                                      isDense: true,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primaryGreen,
+                                      ),
+                                      items: const [
+                                        DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
+                                        DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
+                                        DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
+                                        DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
+                                        DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
+                                        DropdownMenuItem(value: 'DRAFT', child: Text('DRAFT')),
+                                      ],
+                                      onChanged: _isUpdatingStatus
+                                          ? null
+                                          : (val) {
+                                              if (val != null) _changeStatus(val);
+                                            },
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            const Text('Live Status', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                            const SizedBox(height: 2),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryGreen.withAlpha(20),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.primaryGreen.withAlpha(50)),
-                              ),
-                              child: DropdownButton<String>(
-                                value: _normalizeStatus(_currentStatus),
-                                underline: const SizedBox(),
-                                isDense: true,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primaryGreen,
+                          )
+                        : Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withAlpha(20),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                items: const [
-                                  DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
-                                   DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
-                                  DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
-                                  DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
-                                  DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
-                                   DropdownMenuItem(value: 'DRAFT', child: Text('DRAFT')),
-                                ],
-                                onChanged: _isUpdatingStatus
-                                    ? null
-                                    : (val) {
-                                        if (val != null) _changeStatus(val);
-                                      },
+                                child: const Icon(Icons.emoji_events_rounded, color: AppColors.primary, size: 22),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Text('Event: ', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                        DropdownButton<String>(
+                                          value: _selectedTournamentId,
+                                          isDense: true,
+                                          underline: const SizedBox(),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                            color: isDark ? Colors.white : Colors.black87,
+                                          ),
+                                          items: widget.events.map((e) {
+                                            return DropdownMenuItem<String>(
+                                              value: e.id,
+                                              child: Text(e.title),
+                                            );
+                                          }).toList(),
+                                          onChanged: (val) {
+                                            if (val != null) {
+                                              final evt = widget.events.firstWhere((e) => e.id == val);
+                                              setState(() {
+                                                _selectedTournamentId = val;
+                                                _currentStatus = evt.status;
+                                              });
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                    Text(
+                                      '${selectedEvt.sport} • ${selectedEvt.format} • ${selectedEvt.venue}',
+                                      style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  const Text('Live Status', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                  const SizedBox(height: 2),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryGreen.withAlpha(20),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: AppColors.primaryGreen.withAlpha(50)),
+                                    ),
+                                    child: DropdownButton<String>(
+                                      value: _normalizeStatus(_currentStatus),
+                                      underline: const SizedBox(),
+                                      isDense: true,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primaryGreen,
+                                      ),
+                                      items: const [
+                                        DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
+                                        DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
+                                        DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
+                                        DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
+                                        DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
+                                        DropdownMenuItem(value: 'DRAFT', child: Text('DRAFT')),
+                                      ],
+                                      onChanged: _isUpdatingStatus
+                                          ? null
+                                          : (val) {
+                                              if (val != null) _changeStatus(val);
+                                            },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          );
+                  },
                 ),
               ),
 
-              // Tab Bar
+              // Tab Bar (Scrollable to prevent text clipping)
               TabBar(
                 controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
                 labelColor: AppColors.primary,
                 unselectedLabelColor: Colors.grey,
                 indicatorColor: AppColors.primary,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 16),
                 tabs: [
-                  Tab(text: 'Team Approvals ($regCount)'),
-                  Tab(text: 'Fixtures & Matches ($fixtureCount)'),
+                  Tab(text: 'Teams ($regCount)'),
+                  Tab(text: 'Fixtures ($fixtureCount)'),
                   const Tab(text: 'Points Table'),
                 ],
               ),
@@ -505,13 +598,27 @@ class _TournamentManagementPanelState
           if (name.isEmpty || name.toLowerCase() == 'team' || name.toLowerCase() == 'registered team') continue;
 
           final status = (reg['status'] ?? 'PENDING').toString().toUpperCase();
-          final captName = (reg['captainName'] ?? team['captainName'] ?? 'Team Captain').toString();
-          final captMobile = (reg['captainMobile'] ?? team['captainMobile'] ?? 'N/A').toString();
 
           List<Map<String, dynamic>> roster = [];
           if (reg['rosterDetails'] is List) {
             roster = (reg['rosterDetails'] as List).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
           }
+
+          String captName = (reg['captainName'] ?? team['captainName'] ?? '').toString();
+          String captMobile = (reg['captainMobile'] ?? team['captainMobile'] ?? '').toString();
+
+          if (roster.isNotEmpty) {
+            final firstPlayer = roster.first;
+            if (captName.isEmpty || captName == 'Team Captain') {
+              captName = (firstPlayer['name'] ?? firstPlayer['playerName'] ?? 'Team Captain').toString();
+            }
+            if (captMobile.isEmpty || captMobile == 'N/A') {
+              captMobile = (firstPlayer['phone'] ?? firstPlayer['contactNo'] ?? firstPlayer['mobile'] ?? 'N/A').toString();
+            }
+          }
+
+          if (captName.isEmpty) captName = 'Team Captain';
+          if (captMobile.isEmpty) captMobile = 'N/A';
 
           addedNames.add(name.toLowerCase());
           cards.add(_buildTeamManagementCard(
@@ -531,13 +638,12 @@ class _TournamentManagementPanelState
           if (name.isEmpty || name.toLowerCase() == 'team' || name.toLowerCase() == 'registered team' || addedNames.contains(name.toLowerCase())) {
             continue;
           }
-          final captName = (appTeam['captainName'] ?? 'Team Captain').toString();
           cards.add(_buildTeamManagementCard(
             regId: '',
             name: name,
             status: 'APPROVED',
-            captainName: captName,
-            captainMobile: 'N/A',
+            captainName: (appTeam['captainName'] ?? 'Team Captain').toString(),
+            captainMobile: (appTeam['captainMobile'] ?? 'N/A').toString(),
             roster: const [],
             isDark: isDark,
           ));
@@ -585,7 +691,7 @@ class _TournamentManagementPanelState
     final isRejected = status == 'REJECTED';
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -596,67 +702,73 @@ class _TournamentManagementPanelState
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withAlpha(20),
-                            borderRadius: BorderRadius.circular(8),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(20),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.shield_outlined, color: AppColors.primary, size: 18),
                           ),
-                          child: const Icon(Icons.shield_outlined, color: AppColors.primary, size: 18),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              name,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    Chip(
-                      label: Text(
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isApproved
+                            ? AppColors.primaryGreen
+                            : isRejected
+                                ? Colors.red
+                                : Colors.amber[700],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
                         status,
-                        style: TextStyle(
-                          fontSize: 9,
+                        style: const TextStyle(
+                          fontSize: 9.5,
                           fontWeight: FontWeight.bold,
-                          color: isApproved
-                              ? Colors.white
-                              : isRejected
-                                  ? Colors.white
-                                  : Colors.black87,
+                          color: Colors.white,
                         ),
                       ),
-                      backgroundColor: isApproved
-                          ? AppColors.primaryGreen
-                          : isRejected
-                              ? Colors.red
-                              : Colors.amber[700],
-                      padding: EdgeInsets.zero,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   'Captain: $captainName  •  📞 $captainMobile  •  Roster: ${roster.isEmpty ? "4" : roster.length} Players',
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  style: const TextStyle(fontSize: 11.5, color: Colors.grey),
                 ),
-                const SizedBox(height: 10),
-                Row(
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
@@ -671,42 +783,39 @@ class _TournamentManagementPanelState
                       },
                       icon: Icon(
                         isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                        size: 14,
+                        size: 16,
                       ),
                       label: Text(
                         isExpanded ? 'Hide Roster' : 'View Roster',
-                        style: const TextStyle(fontSize: 10),
+                        style: const TextStyle(fontSize: 11),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     if (!isApproved && regId.isNotEmpty)
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primaryGreen,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         onPressed: () => _updateRegStatus(regId, 'APPROVED'),
-                        icon: const Icon(Icons.check_circle_outline, size: 12),
-                        label: const Text('Approve', style: TextStyle(fontSize: 10)),
+                        icon: const Icon(Icons.check_circle_outline, size: 14),
+                        label: const Text('Approve', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
-                    if (regId.isNotEmpty) ...[
-                      const SizedBox(width: 6),
+                    if (regId.isNotEmpty)
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         onPressed: () => _updateRegStatus(regId, 'REJECTED'),
-                        icon: const Icon(Icons.cancel_outlined, size: 12),
-                        label: const Text('Reject', style: TextStyle(fontSize: 10)),
+                        icon: const Icon(Icons.cancel_outlined, size: 14),
+                        label: const Text('Reject', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
-                    ],
                   ],
                 ),
               ],
