@@ -6,8 +6,33 @@ import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 
+import { execSync } from 'child_process';
+
+function ensurePortAvailable(port: number, logger: Logger) {
+  if (process.platform === 'win32') {
+    try {
+      const output = execSync(`netstat -ano | findstr :${port}`).toString();
+      const lines = output.trim().split('\r\n').filter(Boolean);
+      for (const line of lines) {
+        const parts = line.trim().split(/\s+/);
+        const pid = parts[parts.length - 1];
+        if (pid && parseInt(pid, 10) !== process.pid && parseInt(pid, 10) > 0) {
+          logger.warn(`Port ${port} is currently occupied by PID ${pid}. Auto-releasing port...`);
+          try {
+            execSync(`taskkill /F /PID ${pid}`);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {
+      // Port is already free
+    }
+  }
+}
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
+  ensurePortAvailable(3000, logger);
+
   const app = await NestFactory.create(AppModule);
 
   const configService = app.get(ConfigService);
