@@ -269,6 +269,7 @@ model Team {
   sport                   Sport                    @relation(fields: [sportId], references: [id], onDelete: Cascade)
   groupTeams              TournamentGroupTeam[]
   tournamentRegistrations TournamentRegistration[]
+  standingAdjustments     StandingAdjustment[]
 
   @@index([sportId])
   @@index([organizerId])
@@ -413,6 +414,7 @@ model Tournament {
   matches           Match[]
   groups            TournamentGroup[]
   registrations     TournamentRegistration[]
+  standingAdjustments StandingAdjustment[]
   organizer         User                     @relation(fields: [organizerId], references: [id], onDelete: Cascade)
   sport             Sport                    @relation(fields: [sportId], references: [id], onDelete: Cascade)
 
@@ -472,6 +474,29 @@ model TournamentGroupTeam {
   @@index([groupId])
   @@index([teamId])
   @@map("tournament_group_teams")
+}
+
+model StandingAdjustment {
+  id                    String     @id @default(uuid())
+  tournamentId          String
+  teamId                String
+  pointsAdjustment      Int        @default(0)
+  playedAdjustment      Int        @default(0)
+  wonAdjustment         Int        @default(0)
+  drawnAdjustment       Int        @default(0)
+  lostAdjustment        Int        @default(0)
+  scoreForAdjustment    Float      @default(0)
+  scoreAgainstAdjustment Float     @default(0)
+  reason                String?    @db.Text
+  createdBy             String?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  tournament            Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  team                  Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([tournamentId])
+  @@index([teamId])
+  @@map("standing_adjustments")
 }
 
 model Academy {

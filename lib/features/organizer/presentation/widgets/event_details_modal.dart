@@ -761,6 +761,7 @@ class _EventDetailsModalState extends ConsumerState<EventDetailsModal>
             return Column(
               children: matches
                   .map((m) => _buildMatchItem(
+                        m.id,
                         '${m.teamAName} vs ${m.teamBName}',
                         '${m.scheduledDate} ${m.startTime}',
                         m.venueName,
@@ -783,7 +784,7 @@ class _EventDetailsModalState extends ConsumerState<EventDetailsModal>
     );
   }
 
-  Widget _buildMatchItem(String matchTitle, String date, String venue) {
+  Widget _buildMatchItem(String matchId, String matchTitle, String date, String venue) {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
@@ -802,7 +803,7 @@ class _EventDetailsModalState extends ConsumerState<EventDetailsModal>
           ),
           onPressed: () {
             Navigator.pop(context);
-            context.push(AppRoutes.liveScoring);
+            context.push(AppRoutes.liveScoring.replaceAll(':id', matchId));
           },
           icon: const Icon(Icons.sensors_rounded, size: 14),
           label: const Text('Live Score',

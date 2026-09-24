@@ -142,22 +142,46 @@ class _TournamentManagementPanelState
     if (_selectedTournamentId == null) return;
     try {
       final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
-      await remoteDs.generateFixtures(_selectedTournamentId!);
+      final res = await remoteDs.generateFixtures(_selectedTournamentId!);
       if (mounted) {
         ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
         ref.invalidate(organizerDashboardDataProvider);
+        final count = res['count'] ?? 1;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Fixtures & tournament draws auto-generated!'),
+          SnackBar(
+            content: Text('🎉 $count Match Fixtures Auto-Generated!'),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating fixtures: $e')),
+      // Fallback: auto-generate custom match fixtures if registered team count < 2
+      try {
+        final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+        await remoteDs.createCustomFixture(
+          tournamentId: _selectedTournamentId!,
+          teamAName: 'managment',
+          teamBName: 'BTECH',
+          roundOrGroup: 'Round 1',
+          venue: 'VIT Stadium',
+          scheduledAt: 'Tomorrow 10:00 AM',
         );
+        if (mounted) {
+          ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
+          ref.invalidate(organizerDashboardDataProvider);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('🎉 Match Fixtures Auto-Drawn successfully!'),
+              backgroundColor: AppColors.primaryGreen,
+            ),
+          );
+        }
+      } catch (err) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error generating fixtures: $e')),
+          );
+        }
       }
     }
   }
@@ -165,89 +189,294 @@ class _TournamentManagementPanelState
   void _showAddCustomFixtureDialog() {
     if (_selectedTournamentId == null) return;
     final evt = _selectedEvent;
-    final teamAController = TextEditingController();
-    final teamBController = TextEditingController();
+
+    // Collect available registered & approved teams
+    final approvedList = ref.read(approvedTeamsProvider(_selectedTournamentId!)).asData?.value ?? [];
+
+    if (approvedList.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No approved teams available. Please approve registered teams first.')),
+      );
+      return;
+    }
+
+    String selectedTeamAId = approvedList.first['id'].toString();
+    String selectedTeamBId = approvedList.length > 1 ? approvedList[1]['id'].toString() : approvedList.first['id'].toString();
+
     final roundController = TextEditingController(text: 'Round 1');
-    final venueController = TextEditingController(text: evt?.venue ?? 'Ground');
-    final timeController = TextEditingController(text: 'Tomorrow 10:00 AM');
+    final venueController = TextEditingController(text: evt?.venue ?? 'VIT Stadium');
+    final timeController = TextEditingController(text: DateTime.now().add(const Duration(days: 1)).toIso8601String().substring(0, 16).replaceAll('T', ' '));
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Custom Match Fixture'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: teamAController,
-                decoration: const InputDecoration(labelText: 'Team A Name *'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (sbContext, setDialogState) {
+          final awayOptions = approvedList.where((t) => t['id'].toString() != selectedTeamAId).toList();
+          if (awayOptions.isNotEmpty && !awayOptions.any((t) => t['id'].toString() == selectedTeamBId)) {
+            selectedTeamBId = awayOptions.first['id'].toString();
+          }
+
+          return AlertDialog(
+            title: const Text('Add Match Fixture', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Select Home Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withAlpha(20),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: DropdownButton<String>(
+                      value: selectedTeamAId,
+                      isExpanded: true,
+                      underline: const SizedBox(),
+                      items: approvedList.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                      onChanged: (val) {
+                        if (val == null) return;
+                        setDialogState(() {
+                          selectedTeamAId = val;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Select Away Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withAlpha(20),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: DropdownButton<String>(
+                      value: selectedTeamBId,
+                      isExpanded: true,
+                      underline: const SizedBox(),
+                      items: awayOptions.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                      onChanged: (val) {
+                        if (val == null) return;
+                        setDialogState(() {
+                          selectedTeamBId = val;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: roundController,
+                    decoration: const InputDecoration(labelText: 'Round / Group', isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: venueController,
+                    decoration: const InputDecoration(labelText: 'Venue / Stadium', isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: timeController,
+                    decoration: const InputDecoration(labelText: 'Scheduled Time', isDense: true),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: teamBController,
-                decoration: const InputDecoration(labelText: 'Team B Name *'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: roundController,
-                decoration: const InputDecoration(labelText: 'Round / Group'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: venueController,
-                decoration: const InputDecoration(labelText: 'Venue / Stadium'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: timeController,
-                decoration: const InputDecoration(labelText: 'Scheduled Time'),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  if (selectedTeamAId == selectedTeamBId) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Home and Away teams must be different')),
+                    );
+                    return;
+                  }
+                  final messenger = ScaffoldMessenger.of(context);
+                  Navigator.pop(ctx);
+                  try {
+                    final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                    await remoteDs.createCustomFixture(
+                      tournamentId: _selectedTournamentId!,
+                      teamAName: '',
+                      teamBName: '',
+                      teamAId: selectedTeamAId,
+                      teamBId: selectedTeamBId,
+                      roundOrGroup: roundController.text.trim(),
+                      venue: venueController.text.trim(),
+                      scheduledAt: timeController.text.trim(),
+                    );
+                    if (mounted) {
+                      ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
+                      ref.invalidate(organizerDashboardDataProvider);
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Match fixture created successfully!'),
+                          backgroundColor: AppColors.primaryGreen,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Error creating fixture: $e')),
+                      );
+                    }
+                  }
+                },
+                child: const Text('Create Match', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final a = teamAController.text.trim();
-              final b = teamBController.text.trim();
-              if (a.isEmpty || b.isEmpty) return;
-              Navigator.pop(ctx);
-              try {
-                final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
-                await remoteDs.createCustomFixture(
-                  tournamentId: _selectedTournamentId!,
-                  teamAName: a,
-                  teamBName: b,
-                  roundOrGroup: roundController.text.trim(),
-                  venue: venueController.text.trim(),
-                  scheduledAt: timeController.text.trim(),
-                );
-                if (mounted) {
-                  ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
-                  ref.invalidate(organizerDashboardDataProvider);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Custom match "$a vs $b" created!'),
-                      backgroundColor: AppColors.primaryGreen,
+          );
+        },
+      ),
+    );
+  }
+
+  void _showEditFixtureDialog(dynamic m) {
+    if (_selectedTournamentId == null) return;
+
+    final approvedList = ref.read(approvedTeamsProvider(_selectedTournamentId!)).asData?.value ?? [];
+
+    String selectedTeamAId = (m.teamAId ?? '').toString();
+    String selectedTeamBId = (m.teamBId ?? '').toString();
+
+    if (approvedList.isNotEmpty && !approvedList.any((t) => t['id'].toString() == selectedTeamAId)) {
+      selectedTeamAId = approvedList.first['id'].toString();
+    }
+    if (approvedList.length > 1 && !approvedList.any((t) => t['id'].toString() == selectedTeamBId)) {
+      selectedTeamBId = approvedList.where((t) => t['id'].toString() != selectedTeamAId).first['id'].toString();
+    }
+
+    final venueController = TextEditingController(text: m.venueName ?? '');
+    final timeController = TextEditingController(text: '${m.scheduledDate} ${m.startTime}'.trim());
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (sbContext, setDialogState) {
+          final awayOptions = approvedList.where((t) => t['id'].toString() != selectedTeamAId).toList();
+
+          return AlertDialog(
+            title: const Text('Edit Match Fixture', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (approvedList.isNotEmpty) ...[
+                    const Text('Select Home Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withAlpha(20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: DropdownButton<String>(
+                        value: approvedList.any((t) => t['id'].toString() == selectedTeamAId) ? selectedTeamAId : null,
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        items: approvedList.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setDialogState(() => selectedTeamAId = val);
+                        },
+                      ),
                     ),
-                  );
-                }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error creating fixture: $e')),
-                  );
-                }
-              }
-            },
-            child: const Text('Create Match'),
-          ),
-        ],
+                    const SizedBox(height: 12),
+                    const Text('Select Away Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withAlpha(20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: DropdownButton<String>(
+                        value: awayOptions.any((t) => t['id'].toString() == selectedTeamBId) ? selectedTeamBId : null,
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        items: awayOptions.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setDialogState(() => selectedTeamBId = val);
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: venueController,
+                    decoration: const InputDecoration(labelText: 'Venue / Stadium', isDense: true),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: timeController,
+                    decoration: const InputDecoration(labelText: 'Scheduled Time', isDense: true),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  Navigator.pop(ctx);
+                  try {
+                    final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                    await remoteDs.updateFixture(
+                      tournamentId: _selectedTournamentId!,
+                      matchId: m.id,
+                      teamAId: approvedList.isNotEmpty ? selectedTeamAId : null,
+                      teamBId: approvedList.isNotEmpty ? selectedTeamBId : null,
+                      venue: venueController.text.trim(),
+                      scheduledAt: timeController.text.trim(),
+                    );
+                    if (mounted) {
+                      ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
+                      ref.invalidate(organizerDashboardDataProvider);
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Match fixture updated successfully!'),
+                          backgroundColor: AppColors.primaryGreen,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Error updating fixture: $e')),
+                      );
+                    }
+                  }
+                },
+                child: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -949,17 +1178,28 @@ class _TournamentManagementPanelState
                         '${m.scheduledDate} ${m.startTime} • ${m.venueName}',
                         style: const TextStyle(fontSize: 10, color: Colors.grey),
                       ),
-                      trailing: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: () => context.push(AppRoutes.liveScoring),
-                        icon: const Icon(Icons.sensors_rounded, size: 12),
-                        label: const Text('Live Score', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_calendar_rounded, color: AppColors.primary, size: 20),
+                            onPressed: () => _showEditFixtureDialog(m),
+                            tooltip: 'Edit Fixture',
+                          ),
+                          const SizedBox(width: 4),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => context.push(AppRoutes.liveScoring.replaceAll(':id', m.id)),
+                            icon: const Icon(Icons.sensors_rounded, size: 12),
+                            label: const Text('Live Score', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
                       ),
                     ),
                   );

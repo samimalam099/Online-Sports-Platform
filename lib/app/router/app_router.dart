@@ -635,7 +635,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.liveScoring,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'match_101';
+          var id = state.pathParameters['id'];
+          if (id == null || id == ':id' || id.isEmpty) {
+            id = 'da81ae1b-9850-482e-9f31-c4052d2a6079';
+          }
           return LiveMatchScoringPage(matchId: id);
         },
       ),

@@ -296,16 +296,43 @@ export class TournamentsController {
     @Body()
     dto: {
       title?: string;
-      teamAName?: string;
-      teamBName?: string;
       teamAId?: string;
       teamBId?: string;
+      teamAName?: string;
+      teamBName?: string;
       scheduledAt?: string;
       venue?: string;
       roundOrGroup?: string;
+      matchNumber?: number;
+      tournamentGroupId?: string;
     },
   ) {
-    return this.fixtureService.createCustomFixture(tournamentId, dto);
+    if (!dto.teamAId || !dto.teamBId) {
+      // Fallback lookup by team names if IDs not provided
+      const approved = await this.fixtureService.getApprovedTeams(tournamentId);
+      if (dto.teamAName && !dto.teamAId) {
+        const foundA = approved.find((t) => t.name.toLowerCase() === dto.teamAName!.toLowerCase());
+        if (foundA) dto.teamAId = foundA.id;
+      }
+      if (dto.teamBName && !dto.teamBId) {
+        const foundB = approved.find((t) => t.name.toLowerCase() === dto.teamBName!.toLowerCase());
+        if (foundB) dto.teamBId = foundB.id;
+      }
+    }
+    return this.fixtureService.createCustomFixture(tournamentId, dto as any);
+  }
+
+  @Patch(':id/fixtures/:matchId')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Update fixture details (date, venue, teams, round, status)' })
+  async updateFixture(
+    @Param('id') tournamentId: string,
+    @Param('matchId') matchId: string,
+    @Body() dto: any,
+  ) {
+    const updated = await this.fixtureService.updateFixture(tournamentId, matchId, dto);
+    return { success: true, data: updated };
   }
 
   @Get(':id/fixtures')
@@ -341,5 +368,33 @@ export class TournamentsController {
   ) {
     const standings = await this.standingsService.getStandings(tournamentId, groupId);
     return { data: standings };
+  }
+
+  @Get(':id/standings-adjustments')
+  @ApiOperation({ summary: 'Get manual point-table adjustments' })
+  async getStandingAdjustments(@Param('id') tournamentId: string) {
+    const adjustments = await this.standingsService.getStandingAdjustments(tournamentId);
+    return { data: adjustments };
+  }
+
+  @Post(':id/standings-adjustments')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Create a manual point-table adjustment (ORGANIZER & ADMIN)' })
+  async createStandingAdjustment(
+    @Param('id') tournamentId: string,
+    @Body() dto: any,
+  ) {
+    const result = await this.standingsService.createStandingAdjustment(tournamentId, dto);
+    return { success: true, data: result };
+  }
+
+  @Delete(':id/standings-adjustments/:adjustmentId')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Delete a manual point-table adjustment' })
+  async deleteStandingAdjustment(@Param('adjustmentId') adjustmentId: string) {
+    await this.standingsService.deleteStandingAdjustment(adjustmentId);
+    return { success: true, message: 'Adjustment deleted' };
   }
 }

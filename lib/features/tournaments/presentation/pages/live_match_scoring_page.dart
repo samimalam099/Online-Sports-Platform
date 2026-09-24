@@ -87,8 +87,14 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
           _lastEventId = _recentEvents.first['id']?.toString();
         }
 
+        final activeState = scorecard['activeState'] is Map
+            ? scorecard['activeState'] as Map<String, dynamic>
+            : scorecard['activePlayerState'] is Map
+                ? scorecard['activePlayerState'] as Map<String, dynamic>
+                : null;
+
         // Auto-assign active batters/bowlers from roster if not set
-        _initializeActivePlayers();
+        _initializeActivePlayers(activeState);
 
         _isLoading = false;
       });
@@ -99,49 +105,114 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     }
   }
 
-  void _initializeActivePlayers() {
+  void _initializeActivePlayers([Map<String, dynamic>? activeState]) {
     if (_registeredPlayers.isEmpty) return;
 
     final battingTeamPlayers = _registeredPlayers.where((p) => p['teamId'] == _homeTeamId || _homeTeamId.isEmpty).toList();
     final bowlingTeamPlayers = _registeredPlayers.where((p) => p['teamId'] == _awayTeamId || _awayTeamId.isEmpty).toList();
 
-    _striker ??= battingTeamPlayers.isNotEmpty
-        ? {
-            'id': battingTeamPlayers.first['id'],
-            'name': battingTeamPlayers.first['name'] ?? 'Striker',
-            'code': 'PX-IND-${battingTeamPlayers.first['id'].toString().substring(0, 4).toUpperCase()}',
+    if (activeState != null) {
+      final sId = activeState['strikerId']?.toString();
+      final nsId = activeState['nonStrikerId']?.toString();
+      final bId = activeState['bowlerId']?.toString();
+
+      if (sId != null && sId.isNotEmpty) {
+        final found = _registeredPlayers.firstWhere((p) => p['id']?.toString() == sId, orElse: () => {});
+        if (found.isNotEmpty) {
+          final pId = found['id'].toString();
+          final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
+          _striker = {
+            'id': found['id'],
+            'name': found['name'] ?? 'Striker',
+            'code': 'PX-IND-$shortCode',
             'runs': 0,
             'balls': 0,
             'fours': 0,
             'sixes': 0,
             'sr': 0.0,
-          }
-        : null;
+          };
+        }
+      }
 
-    _nonStriker ??= battingTeamPlayers.length > 1
-        ? {
-            'id': battingTeamPlayers[1]['id'],
-            'name': battingTeamPlayers[1]['name'] ?? 'Non-Striker',
-            'code': 'PX-IND-${battingTeamPlayers[1]['id'].toString().substring(0, 4).toUpperCase()}',
+      if (nsId != null && nsId.isNotEmpty) {
+        final found = _registeredPlayers.firstWhere((p) => p['id']?.toString() == nsId, orElse: () => {});
+        if (found.isNotEmpty) {
+          final pId = found['id'].toString();
+          final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
+          _nonStriker = {
+            'id': found['id'],
+            'name': found['name'] ?? 'Non-Striker',
+            'code': 'PX-IND-$shortCode',
             'runs': 0,
             'balls': 0,
             'fours': 0,
             'sixes': 0,
             'sr': 0.0,
-          }
-        : null;
+          };
+        }
+      }
 
-    _bowler ??= bowlingTeamPlayers.isNotEmpty
-        ? {
-            'id': bowlingTeamPlayers.first['id'],
-            'name': bowlingTeamPlayers.first['name'] ?? 'Bowler',
-            'code': 'PX-IND-${bowlingTeamPlayers.first['id'].toString().substring(0, 4).toUpperCase()}',
+      if (bId != null && bId.isNotEmpty) {
+        final found = _registeredPlayers.firstWhere((p) => p['id']?.toString() == bId, orElse: () => {});
+        if (found.isNotEmpty) {
+          final pId = found['id'].toString();
+          final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
+          _bowler = {
+            'id': found['id'],
+            'name': found['name'] ?? 'Bowler',
+            'code': 'PX-IND-$shortCode',
             'overs': '0.0',
             'runs': 0,
             'wickets': 0,
             'economy': 0.0,
-          }
-        : null;
+          };
+        }
+      }
+    }
+
+    if (_striker == null && battingTeamPlayers.isNotEmpty) {
+      final pId = battingTeamPlayers.first['id'].toString();
+      final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
+      _striker = {
+        'id': battingTeamPlayers.first['id'],
+        'name': battingTeamPlayers.first['name'] ?? 'Striker',
+        'code': 'PX-IND-$shortCode',
+        'runs': 0,
+        'balls': 0,
+        'fours': 0,
+        'sixes': 0,
+        'sr': 0.0,
+      };
+    }
+
+    if (_nonStriker == null && battingTeamPlayers.length > 1) {
+      final pId = battingTeamPlayers[1]['id'].toString();
+      final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
+      _nonStriker = {
+        'id': battingTeamPlayers[1]['id'],
+        'name': battingTeamPlayers[1]['name'] ?? 'Non-Striker',
+        'code': 'PX-IND-$shortCode',
+        'runs': 0,
+        'balls': 0,
+        'fours': 0,
+        'sixes': 0,
+        'sr': 0.0,
+      };
+    }
+
+    if (_bowler == null && bowlingTeamPlayers.isNotEmpty) {
+      final pId = bowlingTeamPlayers.first['id'].toString();
+      final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
+      _bowler = {
+        'id': bowlingTeamPlayers.first['id'],
+        'name': bowlingTeamPlayers.first['name'] ?? 'Bowler',
+        'code': 'PX-IND-$shortCode',
+        'overs': '0.0',
+        'runs': 0,
+        'wickets': 0,
+        'economy': 0.0,
+      };
+    }
   }
 
   Future<void> _sendScoringEvent({
@@ -289,10 +360,11 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       ),
       builder: (ctx) {
         final battingTeamPlayers = _registeredPlayers.where((p) => p['teamId'] == _homeTeamId || _homeTeamId.isEmpty).toList();
+        final displayList = battingTeamPlayers.isNotEmpty ? battingTeamPlayers : _registeredPlayers;
 
         return Container(
           padding: const EdgeInsets.all(16),
-          height: MediaQuery.of(context).size.height * 0.6,
+          height: MediaQuery.of(context).size.height * 0.65,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -309,45 +381,77 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                   ),
                 ],
               ),
+              Text(
+                'Showing registered squad for ${_homeTeamName.isNotEmpty ? _homeTeamName : "Batting Team"}',
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
               const Divider(),
               Expanded(
-                child: battingTeamPlayers.isEmpty
+                child: displayList.isEmpty
                     ? const Center(child: Text('No registered batters found for this team'))
                     : ListView.builder(
-                        itemCount: battingTeamPlayers.length,
+                        itemCount: displayList.length,
                         itemBuilder: (context, index) {
-                          final p = battingTeamPlayers[index];
+                          final p = displayList[index];
                           final pId = p['id'].toString();
-                          final pName = p['name']?.toString() ?? 'Player';
-                          final pCode = 'PX-IND-${pId.substring(0, 4).toUpperCase()}';
+                          final pName = p['name']?.toString() ?? 'Player ${index + 1}';
+                          final pRole = p['role']?.toString() ?? 'Batter';
+                          final pCode = p['code']?.toString() ?? 'PX-IND-${pId.substring(0, 4).toUpperCase()}';
+                          final isCurrentStriker = _striker?['id'] == pId;
+                          final isCurrentNonStriker = _nonStriker?['id'] == pId;
 
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: AppColors.primary.withAlpha(30),
-                              child: Text(pName.substring(0, 1).toUpperCase()),
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            color: isCurrentStriker || isCurrentNonStriker ? AppColors.primary.withAlpha(15) : null,
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: AppColors.primary.withAlpha(30),
+                                child: Text(pName.substring(0, 1).toUpperCase()),
+                              ),
+                              title: Row(
+                                children: [
+                                  Expanded(child: Text(pName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade50,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: Colors.blue.shade200),
+                                    ),
+                                    child: Text(
+                                      pRole.toUpperCase(),
+                                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.blue.shade900),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              subtitle: Text('ID: $pCode • ${p['teamName'] ?? "Squad"}'),
+                              trailing: isCurrentStriker
+                                  ? const Chip(label: Text('⭐ Striker', style: TextStyle(fontSize: 9, color: Colors.white)), backgroundColor: AppColors.primary)
+                                  : isCurrentNonStriker
+                                      ? const Chip(label: Text('Non-Striker', style: TextStyle(fontSize: 9)))
+                                      : const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary),
+                              onTap: () {
+                                setState(() {
+                                  final selected = {
+                                    'id': pId,
+                                    'name': pName,
+                                    'code': pCode,
+                                    'runs': 0,
+                                    'balls': 0,
+                                    'fours': 0,
+                                    'sixes': 0,
+                                    'sr': 0.0,
+                                  };
+                                  if (isStriker) {
+                                    _striker = selected;
+                                  } else {
+                                    _nonStriker = selected;
+                                  }
+                                });
+                                Navigator.pop(ctx);
+                              },
                             ),
-                            title: Text(pName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text('ID: $pCode • ${p['role'] ?? "Batter"}'),
-                            onTap: () {
-                              setState(() {
-                                final selected = {
-                                  'id': pId,
-                                  'name': pName,
-                                  'code': pCode,
-                                  'runs': 0,
-                                  'balls': 0,
-                                  'fours': 0,
-                                  'sixes': 0,
-                                  'sr': 0.0,
-                                };
-                                if (isStriker) {
-                                  _striker = selected;
-                                } else {
-                                  _nonStriker = selected;
-                                }
-                              });
-                              Navigator.pop(ctx);
-                            },
                           );
                         },
                       ),
@@ -368,10 +472,11 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       ),
       builder: (ctx) {
         final bowlingTeamPlayers = _registeredPlayers.where((p) => p['teamId'] == _awayTeamId || _awayTeamId.isEmpty).toList();
+        final displayList = bowlingTeamPlayers.isNotEmpty ? bowlingTeamPlayers : _registeredPlayers;
 
         return Container(
           padding: const EdgeInsets.all(16),
-          height: MediaQuery.of(context).size.height * 0.6,
+          height: MediaQuery.of(context).size.height * 0.65,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -385,39 +490,68 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                   ),
                 ],
               ),
+              Text(
+                'Showing registered squad for ${_awayTeamName.isNotEmpty ? _awayTeamName : "Bowling Team"}',
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
               const Divider(),
               Expanded(
-                child: bowlingTeamPlayers.isEmpty
+                child: displayList.isEmpty
                     ? const Center(child: Text('No registered bowlers found for bowling team'))
                     : ListView.builder(
-                        itemCount: bowlingTeamPlayers.length,
+                        itemCount: displayList.length,
                         itemBuilder: (context, index) {
-                          final p = bowlingTeamPlayers[index];
+                          final p = displayList[index];
                           final pId = p['id'].toString();
-                          final pName = p['name']?.toString() ?? 'Bowler';
-                          final pCode = 'PX-IND-${pId.substring(0, 4).toUpperCase()}';
+                          final pName = p['name']?.toString() ?? 'Bowler ${index + 1}';
+                          final pRole = p['role']?.toString() ?? 'Bowler';
+                          final pCode = p['code']?.toString() ?? 'PX-IND-${pId.substring(0, 4).toUpperCase()}';
+                          final isCurrentBowler = _bowler?['id'] == pId;
 
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Colors.orange.withAlpha(30),
-                              child: Text(pName.substring(0, 1).toUpperCase(), style: const TextStyle(color: Colors.orange)),
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            color: isCurrentBowler ? Colors.orange.withAlpha(15) : null,
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.orange.withAlpha(30),
+                                child: Text(pName.substring(0, 1).toUpperCase(), style: const TextStyle(color: Colors.orange)),
+                              ),
+                              title: Row(
+                                children: [
+                                  Expanded(child: Text(pName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange.shade50,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: Colors.orange.shade200),
+                                    ),
+                                    child: Text(
+                                      pRole.toUpperCase(),
+                                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.orange.shade900),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              subtitle: Text('ID: $pCode • ${p['teamName'] ?? "Squad"}'),
+                              trailing: isCurrentBowler
+                                  ? const Chip(label: Text('⚾ Bowler', style: TextStyle(fontSize: 9, color: Colors.white)), backgroundColor: Colors.orange)
+                                  : const Icon(Icons.add_circle_outline_rounded, color: Colors.orange),
+                              onTap: () {
+                                setState(() {
+                                  _bowler = {
+                                    'id': pId,
+                                    'name': pName,
+                                    'code': pCode,
+                                    'overs': '0.0',
+                                    'runs': 0,
+                                    'wickets': 0,
+                                    'economy': 0.0,
+                                  };
+                                });
+                                Navigator.pop(ctx);
+                              },
                             ),
-                            title: Text(pName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text('ID: $pCode • ${p['role'] ?? "Bowler"}'),
-                            onTap: () {
-                              setState(() {
-                                _bowler = {
-                                  'id': pId,
-                                  'name': pName,
-                                  'code': pCode,
-                                  'overs': '0.0',
-                                  'runs': 0,
-                                  'wickets': 0,
-                                  'economy': 0.0,
-                                };
-                              });
-                              Navigator.pop(ctx);
-                            },
                           );
                         },
                       ),
@@ -993,18 +1127,30 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   }
 
   Widget _buildPublishButton() {
-    return SizedBox(
+    return Container(
       width: double.infinity,
-      child: ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryGreen,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        onPressed: _isSaving ? null : _loadScorecard,
-        icon: const Icon(Icons.check_circle_rounded),
-        label: const Text('✓ Publish Score Update', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryGreen.withAlpha(20),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primaryGreen),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.bolt_rounded, color: AppColors.primaryGreen, size: 20),
+          const SizedBox(width: 8),
+          const Text(
+            '⚡ Live Backend Auto-Sync Active',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+          ),
+          const Spacer(),
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, size: 18, color: AppColors.primaryGreen),
+            onPressed: _isSaving ? null : _loadScorecard,
+            tooltip: 'Sync Now',
+          ),
+        ],
       ),
     );
   }

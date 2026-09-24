@@ -28,6 +28,8 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
   // Custom Fixture Modal Form State
   const [showAddFixture, setShowAddFixture] = useState(false);
+  const [teamAId, setTeamAId] = useState('');
+  const [teamBId, setTeamBId] = useState('');
   const [teamAName, setTeamAName] = useState('');
   const [teamBName, setTeamBName] = useState('');
   const [venue, setVenue] = useState('');
@@ -35,19 +37,32 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
   const [scheduledAt, setScheduledAt] = useState('');
   const [submittingFixture, setSubmittingFixture] = useState(false);
 
+  // Standing Adjustment Form State
+  const [showAdjustmentForm, setShowAdjustmentForm] = useState(false);
+  const [adjTeamId, setAdjTeamId] = useState('');
+  const [adjPoints, setAdjPoints] = useState(0);
+  const [adjReason, setAdjReason] = useState('');
+  const [submittingAdj, setSubmittingAdj] = useState(false);
+  const [adjustments, setAdjustments] = useState<any[]>([]);
+
   const loadData = async () => {
     if (!tournament) return;
     setLoading(true);
     try {
-      if (activeTab === 'registrations') {
-        const res = await tournamentsService.getTournamentRegistrations(tournament.id);
-        setRegistrations(Array.isArray(res) ? res : res?.data || []);
-      } else if (activeTab === 'fixtures') {
+      if (registrations.length === 0 || activeTab === 'registrations') {
+        const regRes = await tournamentsService.getTournamentRegistrations(tournament.id);
+        setRegistrations(Array.isArray(regRes) ? regRes : regRes?.data || []);
+      }
+      if (activeTab === 'fixtures') {
         const res = await tournamentsService.getTournamentFixtures(tournament.id);
         setFixtures(Array.isArray(res) ? res : res?.data || []);
       } else if (activeTab === 'standings') {
         const res = await tournamentsService.getTournamentStandings(tournament.id);
         setStandings(Array.isArray(res) ? res : res?.data || []);
+        try {
+          const adjRes = await tournamentsService.getStandingAdjustments(tournament.id);
+          setAdjustments(Array.isArray(adjRes) ? adjRes : adjRes?.data || []);
+        } catch (_) {}
       }
     } catch (err) {
       console.error('Failed to load tournament detail tab:', err);
@@ -63,6 +78,17 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
   }, [isOpen, tournament, activeTab]);
 
   if (!tournament) return null;
+
+  const availableTeams = registrations
+    .map((r) => ({
+      id: r.teamId || r.team?.id,
+      name: r.team?.name || r.teamName || 'Registered Team',
+      status: r.status,
+    }))
+    .filter((t) => Boolean(t.id));
+
+  const approvedTeams = availableTeams.filter((t) => t.status === 'APPROVED');
+  const teamsForDropdown = approvedTeams.length > 0 ? approvedTeams : availableTeams;
 
   const handleUpdateRegStatus = async (regId: string, newStatus: 'APPROVED' | 'REJECTED') => {
     try {
@@ -100,29 +126,63 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
   const handleCreateCustomFixture = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teamAName.trim() || !teamBName.trim()) {
-      alert('Please enter both Team A and Team B names.');
+    if (!teamAId || !teamBId) {
+      alert('Please select both Team A and Team B from registered teams.');
+      return;
+    }
+    if (teamAId === teamBId) {
+      alert('Team A and Team B cannot be the same team.');
       return;
     }
     setSubmittingFixture(true);
     try {
       await tournamentsService.createCustomFixture(tournament.id, {
-        teamAName: teamAName.trim(),
-        teamBName: teamBName.trim(),
+        teamAId,
+        teamBId,
+        teamAName: teamAName || undefined,
+        teamBName: teamBName || undefined,
         venue: venue.trim() || tournament.location || undefined,
         roundOrGroup: roundOrGroup.trim() || undefined,
         scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : new Date().toISOString(),
       });
       alert('Custom match fixture created successfully!');
       setShowAddFixture(false);
+      setTeamAId('');
+      setTeamBId('');
       setTeamAName('');
       setTeamBName('');
       setActiveTab('fixtures');
       loadData();
-    } catch (err) {
-      alert('Failed to create fixture: ' + err);
+    } catch (err: any) {
+      alert('Failed to create fixture: ' + (err.response?.data?.message || err.message || err));
     } finally {
       setSubmittingFixture(false);
+    }
+  };
+
+  const handleCreateStandingAdjustment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjTeamId) {
+      alert('Please select a team.');
+      return;
+    }
+    setSubmittingAdj(true);
+    try {
+      await tournamentsService.addStandingAdjustment(tournament.id, {
+        teamId: adjTeamId,
+        pointsAdjustment: Number(adjPoints),
+        reason: adjReason.trim() || 'Manual Admin Points Adjustment',
+      });
+      alert('Standing adjustment applied successfully!');
+      setShowAdjustmentForm(false);
+      setAdjTeamId('');
+      setAdjPoints(0);
+      setAdjReason('');
+      loadData();
+    } catch (err: any) {
+      alert('Failed to apply standing adjustment: ' + (err.response?.data?.message || err.message || err));
+    } finally {
+      setSubmittingAdj(false);
     }
   };
 
@@ -334,25 +394,45 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] text-slate-400">Team A (Home)</label>
-                    <input
-                      type="text"
+                    <select
                       required
-                      placeholder="e.g. Jaipur Strikers"
-                      value={teamAName}
-                      onChange={(e) => setTeamAName(e.target.value)}
+                      value={teamAId}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        setTeamAId(id);
+                        const match = teamsForDropdown.find((t) => t.id === id);
+                        if (match) setTeamAName(match.name);
+                      }}
                       className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
-                    />
+                    >
+                      <option value="">Select Home Team</option>
+                      {teamsForDropdown.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.status || 'APPROVED'})
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <label className="text-[11px] text-slate-400">Team B (Away)</label>
-                    <input
-                      type="text"
+                    <select
                       required
-                      placeholder="e.g. Pink City Warriors"
-                      value={teamBName}
-                      onChange={(e) => setTeamBName(e.target.value)}
+                      value={teamBId}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        setTeamBId(id);
+                        const match = teamsForDropdown.find((t) => t.id === id);
+                        if (match) setTeamBName(match.name);
+                      }}
                       className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
-                    />
+                    >
+                      <option value="">Select Away Team</option>
+                      {teamsForDropdown.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.status || 'APPROVED'})
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <label className="text-[11px] text-slate-400">Round / Group</label>
@@ -441,6 +521,80 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
         {/* Tab 3: Match Scores & Standings */}
         {activeTab === 'standings' && (
           <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-400 font-medium">Points Table & Manual Adjustments</span>
+              <button
+                onClick={() => setShowAdjustmentForm(!showAdjustmentForm)}
+                className="px-3 py-1.5 text-xs bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-lg flex items-center gap-1 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Adjust Points / Penalty</span>
+              </button>
+            </div>
+
+            {/* Standing Adjustment Form */}
+            {showAdjustmentForm && (
+              <form onSubmit={handleCreateStandingAdjustment} className="bg-slate-950 p-4 rounded-xl border border-amber-900/60 space-y-3">
+                <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">Apply Manual Standing Adjustment</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] text-slate-400">Select Team</label>
+                    <select
+                      required
+                      value={adjTeamId}
+                      onChange={(e) => setAdjTeamId(e.target.value)}
+                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                    >
+                      <option value="">Select Team</option>
+                      {standings.map((st) => (
+                        <option key={st.teamId || st.team?.id || st.id} value={st.teamId || st.team?.id || st.id}>
+                          {st.teamName || st.team?.name || 'Squad'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400">Points (+/- Adjustment)</label>
+                    <input
+                      type="number"
+                      required
+                      placeholder="e.g. -2 for penalty, +1 for bonus"
+                      value={adjPoints}
+                      onChange={(e) => setAdjPoints(Number(e.target.value))}
+                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400">Reason / Notes</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Slow Over Rate penalty"
+                      value={adjReason}
+                      onChange={(e) => setAdjReason(e.target.value)}
+                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdjustmentForm(false)}
+                    className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingAdj}
+                    className="px-4 py-1.5 text-xs bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-lg"
+                  >
+                    {submittingAdj ? 'Saving...' : 'Apply Adjustment'}
+                  </button>
+                </div>
+              </form>
+            )}
+
             {loading ? (
               <div className="p-8 text-center text-xs text-slate-400">Loading tournament standings...</div>
             ) : standings.length === 0 ? (
@@ -450,33 +604,55 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                 <p className="text-slate-500 mt-1">Standings and points table will update automatically as matches complete.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px]">
-                    <tr>
-                      <th className="py-2.5 px-3">#</th>
-                      <th className="py-2.5 px-3">Team Name</th>
-                      <th className="py-2.5 px-3">P</th>
-                      <th className="py-2.5 px-3">W</th>
-                      <th className="py-2.5 px-3">L</th>
-                      <th className="py-2.5 px-3">D/T</th>
-                      <th className="py-2.5 px-3 font-bold text-indigo-400">PTS</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/60">
-                    {standings.map((st, idx) => (
-                      <tr key={st.id || idx} className="hover:bg-slate-800/40">
-                        <td className="py-2.5 px-3 font-bold text-slate-400">{st.rank || idx + 1}</td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-100">{st.teamName || st.team?.name || 'Squad'}</td>
-                        <td className="py-2.5 px-3 text-slate-300">{st.played || 0}</td>
-                        <td className="py-2.5 px-3 text-emerald-400 font-semibold">{st.won || 0}</td>
-                        <td className="py-2.5 px-3 text-red-400">{st.lost || 0}</td>
-                        <td className="py-2.5 px-3 text-slate-400">{st.drawn || st.tied || 0}</td>
-                        <td className="py-2.5 px-3 font-extrabold text-indigo-300">{st.points || 0}</td>
+              <div className="space-y-4">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs text-slate-300">
+                    <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px]">
+                      <tr>
+                        <th className="py-2.5 px-3">#</th>
+                        <th className="py-2.5 px-3">Team Name</th>
+                        <th className="py-2.5 px-3">P</th>
+                        <th className="py-2.5 px-3">W</th>
+                        <th className="py-2.5 px-3">L</th>
+                        <th className="py-2.5 px-3">D/T</th>
+                        <th className="py-2.5 px-3 font-bold text-indigo-400">PTS</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {standings.map((st, idx) => (
+                        <tr key={st.id || idx} className="hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3 font-bold text-slate-400">{st.rank || idx + 1}</td>
+                          <td className="py-2.5 px-3 font-semibold text-slate-100">{st.teamName || st.team?.name || 'Squad'}</td>
+                          <td className="py-2.5 px-3 text-slate-300">{st.played || 0}</td>
+                          <td className="py-2.5 px-3 text-emerald-400 font-semibold">{st.won || 0}</td>
+                          <td className="py-2.5 px-3 text-red-400">{st.lost || 0}</td>
+                          <td className="py-2.5 px-3 text-slate-400">{st.drawn || st.tied || 0}</td>
+                          <td className="py-2.5 px-3 font-extrabold text-indigo-300">{st.points || 0}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Standing Adjustments Audit Log */}
+                {adjustments.length > 0 && (
+                  <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Applied Standing Adjustments ({adjustments.length})</p>
+                    <div className="space-y-1.5">
+                      {adjustments.map((adj) => (
+                        <div key={adj.id} className="p-2 bg-slate-900 rounded-lg text-[11px] flex items-center justify-between text-slate-300 border border-slate-800">
+                          <div>
+                            <span className="font-semibold text-slate-200">{adj.team?.name || 'Team'}</span>
+                            <span className="text-slate-400 ml-2">• Reason: {adj.reason || 'Admin adjustment'}</span>
+                          </div>
+                          <span className={`font-bold ${adj.pointsAdjustment >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                            {adj.pointsAdjustment >= 0 ? `+${adj.pointsAdjustment}` : adj.pointsAdjustment} PTS
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

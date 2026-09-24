@@ -951,7 +951,7 @@ class _OrganizerDashboardPageState
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: statCrossAxisCount,
-              childAspectRatio: 1.35,
+              childAspectRatio: screenWidth < 600 ? 1.55 : 1.35,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               children: [
@@ -1064,7 +1064,7 @@ class _OrganizerDashboardPageState
                       ...data.upcomingMatches.map((m) {
                         return MatchCard(
                           match: m,
-                          onViewMatch: () => context.push(AppRoutes.liveScoring),
+                          onViewMatch: () => context.push(AppRoutes.liveScoring.replaceAll(':id', m.id)),
                         );
                       }).toList(),
                     ],
@@ -1576,7 +1576,7 @@ class _OrganizerDashboardPageState
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen),
-                onPressed: () => context.push(AppRoutes.liveScoring),
+                onPressed: () => context.push(AppRoutes.liveScoring.replaceAll(':id', matches.isNotEmpty ? matches.first.id : 'match_101')),
                 icon: const Icon(Icons.score_rounded, color: Colors.white),
                 label: const Text('Live Scorekeeper', style: TextStyle(color: Colors.white)),
               ),
@@ -1615,7 +1615,7 @@ class _OrganizerDashboardPageState
                       final m = matches[index];
                       return MatchCard(
                         match: m,
-                        onViewMatch: () => context.push(AppRoutes.liveScoring),
+                        onViewMatch: () => context.push(AppRoutes.liveScoring.replaceAll(':id', m.id)),
                       );
                     },
                   ),

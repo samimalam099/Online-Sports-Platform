@@ -7,11 +7,33 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Role, Prisma, Match } from '@prisma/client';
 
+export interface CreateCustomFixtureDto {
+  title?: string;
+  teamAId: string;
+  teamBId: string;
+  scheduledAt?: string;
+  venue?: string;
+  roundOrGroup?: string;
+  matchNumber?: number;
+  tournamentGroupId?: string;
+}
+
+export interface UpdateFixtureDto {
+  teamAId?: string;
+  teamBId?: string;
+  scheduledAt?: string;
+  venue?: string;
+  roundNumber?: number;
+  matchNumber?: number;
+  tournamentGroupId?: string;
+  status?: string;
+}
+
 @Injectable()
 export class FixtureService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async generateFixtures(tournamentId: string, userId: string, userRole: Role) {
+  async generateFixtures(tournamentId: string, userId: string, userRole: Role, forceRegenerate = false) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
       include: {
@@ -51,10 +73,29 @@ export class FixtureService {
       }
     }
 
-    const existingMatches = await this.prisma.match.count({
+    // Part 8: Never delete existing fixtures blindly if matches are LIVE/COMPLETED
+    const existingMatches = await this.prisma.match.findMany({
       where: { tournamentId },
     });
-    if (existingMatches > 0) {
+
+    if (existingMatches.length > 0) {
+      const hasActiveScoredMatches = existingMatches.some(
+        (m) => m.status === 'LIVE' || m.status === 'COMPLETED',
+      );
+      if (hasActiveScoredMatches) {
+        throw new BadRequestException(
+          'Cannot regenerate fixtures: tournament already has active or completed matches with scoring history.',
+        );
+      }
+      if (!forceRegenerate) {
+        // Return existing matches if already generated
+        return {
+          message: 'Fixtures already generated',
+          count: existingMatches.length,
+          fixturesAlreadyExist: true,
+        };
+      }
+      // Delete existing unstarted matches if forceRegenerate is true
       await this.prisma.match.deleteMany({
         where: { tournamentId },
       });
@@ -73,7 +114,6 @@ export class FixtureService {
       } else if (format === 'KNOCKOUT') {
         generatedMatches = await this.generateKnockoutFixtures(tx, tournament, teams);
       } else {
-        // GROUP_AND_KNOCKOUT fallback
         generatedMatches = await this.generateGroupStageFixtures(tx, tournament, teams);
       }
 
@@ -98,7 +138,7 @@ export class FixtureService {
     const isOdd = teamList.length % 2 !== 0;
 
     if (isOdd) {
-      teamList.push(null); // Dummy team for Bye
+      teamList.push(null);
     }
 
     const numTeams = teamList.length;
@@ -109,7 +149,7 @@ export class FixtureService {
     const startDate = new Date(tournament.startDate);
 
     for (let r = 0; r < rounds; r++) {
-      const matchDate = new Date(startDate.getTime() + r * 24 * 60 * 60 * 1000); // 1 day apart
+      const matchDate = new Date(startDate.getTime() + r * 24 * 60 * 60 * 1000);
 
       for (let i = 0; i < half; i++) {
         const teamA = teamList[i];
@@ -142,7 +182,6 @@ export class FixtureService {
         }
       }
 
-      // Rotate team array for next round (Berger Algorithm)
       const lastTeam = teamList.pop();
       if (lastTeam !== undefined) {
         teamList.splice(1, 0, lastTeam);
@@ -161,7 +200,7 @@ export class FixtureService {
     const groups: { group: any; teams: any[] }[] = [];
 
     for (let g = 0; g < numGroups; g++) {
-      const groupName = `Group ${String.fromCharCode(65 + g)}`; // Group A, Group B...
+      const groupName = `Group ${String.fromCharCode(65 + g)}`;
       const group = await tx.tournamentGroup.create({
         data: {
           tournamentId: tournament.id,
@@ -172,7 +211,6 @@ export class FixtureService {
       groups.push({ group, teams: [] });
     }
 
-    // Distribute teams evenly across groups
     teams.forEach((team, idx) => {
       const groupIdx = idx % numGroups;
       groups[groupIdx].teams.push(team);
@@ -215,7 +253,6 @@ export class FixtureService {
     const matches: Match[] = [];
     const numTeams = teams.length;
 
-    // Determine nearest power of 2
     let pow = 2;
     while (pow < numTeams) {
       pow *= 2;
@@ -224,7 +261,6 @@ export class FixtureService {
     const byes = pow - numTeams;
     const startDate = new Date(tournament.startDate);
 
-    // First round pairings
     const activeTeams = [...teams];
     const firstRoundMatchesCount = (numTeams - byes) / 2;
 
@@ -263,19 +299,8 @@ export class FixtureService {
     return matches;
   }
 
-  async createCustomFixture(
-    tournamentId: string,
-    dto: {
-      title?: string;
-      teamAName?: string;
-      teamBName?: string;
-      teamAId?: string;
-      teamBId?: string;
-      scheduledAt?: string;
-      venue?: string;
-      roundOrGroup?: string;
-    },
-  ) {
+  // Part 1 & Part 4: Backend Custom Fixture using Team IDs Single Source of Truth
+  async createCustomFixture(tournamentId: string, dto: CreateCustomFixtureDto) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
     });
@@ -284,67 +309,192 @@ export class FixtureService {
       throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
     }
 
-    const scheduledDate = dto.scheduledAt ? new Date(dto.scheduledAt) : new Date();
-    const teamA = dto.teamAName || 'Team A';
-    const teamB = dto.teamBName || 'Team B';
-    const matchTitle = dto.title || `${teamA} vs ${teamB}`;
+    if (!dto.teamAId || !dto.teamBId) {
+      throw new BadRequestException('Both Home Team ID (teamAId) and Away Team ID (teamBId) are required');
+    }
+
+    if (dto.teamAId === dto.teamBId) {
+      throw new BadRequestException('Home team and Away team cannot be the same team');
+    }
+
+    // Validate that both teams are valid and APPROVED in tournament
+    const [teamA, teamB, regA, regB] = await Promise.all([
+      this.prisma.team.findUnique({ where: { id: dto.teamAId } }),
+      this.prisma.team.findUnique({ where: { id: dto.teamBId } }),
+      this.prisma.tournamentRegistration.findFirst({
+        where: { tournamentId, teamId: dto.teamAId },
+      }),
+      this.prisma.tournamentRegistration.findFirst({
+        where: { tournamentId, teamId: dto.teamBId },
+      }),
+    ]);
+
+    if (!teamA) throw new NotFoundException(`Team A with ID '${dto.teamAId}' not found`);
+    if (!teamB) throw new NotFoundException(`Team B with ID '${dto.teamBId}' not found`);
+
+    if (!regA || regA.status !== 'APPROVED') {
+      throw new BadRequestException(`Team '${teamA.name}' is not registered or approved for this tournament`);
+    }
+    if (!regB || regB.status !== 'APPROVED') {
+      throw new BadRequestException(`Team '${teamB.name}' is not registered or approved for this tournament`);
+    }
+
+    // Part 9: Duplicate Protection
+    const existingDuplicate = await this.prisma.match.findFirst({
+      where: {
+        tournamentId,
+        matchTeams: {
+          every: {
+            teamId: { in: [dto.teamAId, dto.teamBId] },
+          },
+        },
+        description: dto.roundOrGroup ? `Round: ${dto.roundOrGroup}` : undefined,
+      },
+    });
+
+    if (existingDuplicate) {
+      throw new BadRequestException(`A match fixture between '${teamA.name}' and '${teamB.name}' already exists in this round.`);
+    }
+
+    let scheduledDate = dto.scheduledAt ? new Date(dto.scheduledAt) : new Date();
+    if (isNaN(scheduledDate.getTime())) {
+      scheduledDate = new Date(Date.now() + 86400000);
+    }
+
+    const matchTitle = dto.title || `${teamA.name} vs ${teamB.name}`;
 
     let organizerId = tournament.organizerId;
     if (!organizerId) {
       const firstOrg = await this.prisma.user.findFirst({ where: { role: Role.ORGANIZER } }) || await this.prisma.user.findFirst();
       if (firstOrg) organizerId = firstOrg.id;
-    } else {
-      const userExists = await this.prisma.user.findUnique({ where: { id: organizerId } });
-      if (!userExists) {
-        const firstOrg = await this.prisma.user.findFirst({ where: { role: Role.ORGANIZER } }) || await this.prisma.user.findFirst();
-        if (firstOrg) organizerId = firstOrg.id;
-      }
     }
 
     let sportId = tournament.sportId;
     if (!sportId) {
       const firstSport = await this.prisma.sport.findFirst();
       if (firstSport) sportId = firstSport.id;
-    } else {
-      const sportExists = await this.prisma.sport.findUnique({ where: { id: sportId } });
-      if (!sportExists) {
-        const firstSport = await this.prisma.sport.findFirst();
-        if (firstSport) sportId = firstSport.id;
-      }
     }
 
-    const createdMatch = await this.prisma.match.create({
-      data: {
-        tournamentId: tournament.id,
-        sportId: sportId || 'cricket',
-        organizerId: organizerId || 'system-organizer',
-        title: matchTitle,
-        description: dto.roundOrGroup ? `Round: ${dto.roundOrGroup}` : 'Custom Fixture',
-        matchType: 'TOURNAMENT',
-        venue: dto.venue || tournament.location || 'Tournament Arena',
-        city: tournament.city,
-        state: tournament.state,
-        country: tournament.country || 'India',
-        scheduledAt: scheduledDate,
-        status: 'UPCOMING',
-      },
+    // Transaction to create Match + MatchTeam(home) + MatchTeam(away)
+    return this.prisma.$transaction(async (tx) => {
+      const createdMatch = await tx.match.create({
+        data: {
+          tournamentId: tournament.id,
+          sportId: sportId || 'cricket',
+          organizerId: organizerId || 'system-organizer',
+          title: matchTitle,
+          description: dto.roundOrGroup ? `Round: ${dto.roundOrGroup}` : 'Custom Fixture',
+          matchType: 'TOURNAMENT',
+          venue: dto.venue || tournament.location || 'Tournament Arena',
+          city: tournament.city,
+          state: tournament.state,
+          country: tournament.country || 'India',
+          scheduledAt: scheduledDate,
+          status: 'UPCOMING',
+          matchNumber: dto.matchNumber,
+          tournamentGroupId: dto.tournamentGroupId,
+        },
+      });
+
+      await tx.matchTeam.createMany({
+        data: [
+          { matchId: createdMatch.id, teamId: dto.teamAId, status: 'ASSIGNED' },
+          { matchId: createdMatch.id, teamId: dto.teamBId, status: 'ASSIGNED' },
+        ],
+      });
+
+      const fullMatch = await tx.match.findUnique({
+        where: { id: createdMatch.id },
+        include: {
+          matchTeams: { include: { team: true } },
+          tournamentGroup: true,
+        },
+      });
+
+      return {
+        message: 'Custom match fixture created successfully',
+        data: fullMatch,
+      };
+    });
+  }
+
+  // Part 6 & Part 7: Fixture Edit API
+  async updateFixture(tournamentId: string, matchId: string, dto: UpdateFixtureDto) {
+    const match = await this.prisma.match.findUnique({
+      where: { id: matchId },
+      include: { matchTeams: true },
     });
 
-    if (dto.teamAId) {
-      await this.prisma.matchTeam.create({
-        data: { matchId: createdMatch.id, teamId: dto.teamAId, status: 'ASSIGNED' },
-      }).catch(() => {});
-    }
-    if (dto.teamBId) {
-      await this.prisma.matchTeam.create({
-        data: { matchId: createdMatch.id, teamId: dto.teamBId, status: 'ASSIGNED' },
-      }).catch(() => {});
+    if (!match || match.tournamentId !== tournamentId) {
+      throw new NotFoundException(`Match '${matchId}' not found in tournament '${tournamentId}'`);
     }
 
-    return {
-      message: 'Custom match fixture created successfully',
-      data: createdMatch,
-    };
+    const isMatchStarted = match.status === 'LIVE' || match.status === 'COMPLETED';
+
+    if (isMatchStarted && (dto.teamAId || dto.teamBId)) {
+      throw new BadRequestException('Cannot change team assignments after live match scoring has started.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      let scheduledDate = match.scheduledAt;
+      if (dto.scheduledAt) {
+        const parsed = new Date(dto.scheduledAt);
+        if (!isNaN(parsed.getTime())) {
+          scheduledDate = parsed;
+        }
+      }
+
+      const updateData: any = {
+        venue: dto.venue ?? match.venue,
+        scheduledAt: scheduledDate,
+        roundNumber: dto.roundNumber ?? match.roundNumber,
+        matchNumber: dto.matchNumber ?? match.matchNumber,
+        tournamentGroupId: dto.tournamentGroupId ?? match.tournamentGroupId,
+        status: (dto.status as any) ?? match.status,
+      };
+
+      if (!isMatchStarted && dto.teamAId && dto.teamBId) {
+        if (dto.teamAId === dto.teamBId) {
+          throw new BadRequestException('Home team and Away team cannot be the same team');
+        }
+        const [teamA, teamB] = await Promise.all([
+          tx.team.findUnique({ where: { id: dto.teamAId } }),
+          tx.team.findUnique({ where: { id: dto.teamBId } }),
+        ]);
+        if (teamA && teamB) {
+          updateData.title = `${teamA.name} vs ${teamB.name}`;
+          // Delete old matchTeams and assign new ones
+          await tx.matchTeam.deleteMany({ where: { matchId } });
+          await tx.matchTeam.createMany({
+            data: [
+              { matchId, teamId: dto.teamAId, status: 'ASSIGNED' },
+              { matchId, teamId: dto.teamBId, status: 'ASSIGNED' },
+            ],
+          });
+        }
+      }
+
+      await tx.match.update({
+        where: { id: matchId },
+        data: updateData,
+      });
+
+      return tx.match.findUnique({
+        where: { id: matchId },
+        include: {
+          matchTeams: { include: { team: true } },
+          tournamentGroup: true,
+        },
+      });
+    });
+  }
+
+  async getApprovedTeams(tournamentId: string) {
+    const regs = await this.prisma.tournamentRegistration.findMany({
+      where: { tournamentId, status: 'APPROVED' },
+      include: { team: true },
+    });
+    return regs.map((r) => r.team);
   }
 
   async getFixtures(tournamentId: string, round?: number, groupId?: string) {

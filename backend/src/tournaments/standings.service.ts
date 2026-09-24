@@ -13,7 +13,23 @@ export interface StandingRow {
   scoreFor: number;
   scoreAgainst: number;
   difference: number;
+  nrr?: number;
   rank: number;
+  adjustmentPoints?: number;
+  adjustmentReason?: string;
+}
+
+export interface CreateStandingAdjustmentDto {
+  teamId: string;
+  pointsAdjustment?: number;
+  playedAdjustment?: number;
+  wonAdjustment?: number;
+  drawnAdjustment?: number;
+  lostAdjustment?: number;
+  scoreForAdjustment?: number;
+  scoreAgainstAdjustment?: number;
+  reason?: string;
+  createdBy?: string;
 }
 
 @Injectable()
@@ -23,13 +39,16 @@ export class StandingsService {
   async getStandings(tournamentId: string, groupId?: string): Promise<StandingRow[]> {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
+      include: { sport: true },
     });
 
     if (!tournament) {
       throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
     }
 
-    // Fetch approved teams for this tournament/group
+    const sportSlug = (tournament.sport?.slug || tournament.sport?.name || 'cricket').toLowerCase();
+    const isCricket = sportSlug.includes('cricket');
+
     let teams: any[] = [];
     if (groupId) {
       const groupTeams = await this.prisma.tournamentGroupTeam.findMany({
@@ -45,7 +64,6 @@ export class StandingsService {
       teams = approvedRegs.map((r) => r.team);
     }
 
-    // Map to accumulate standings
     const standingsMap = new Map<string, StandingRow>();
 
     teams.forEach((t) => {
@@ -61,11 +79,12 @@ export class StandingsService {
         scoreFor: 0,
         scoreAgainst: 0,
         difference: 0,
+        nrr: 0,
         rank: 1,
+        adjustmentPoints: 0,
       });
     });
 
-    // Fetch completed matches
     const matches = await this.prisma.match.findMany({
       where: {
         tournamentId,
@@ -100,11 +119,11 @@ export class StandingsService {
 
           if (s1 > s2) {
             row1.won += 1;
-            row1.points += 3;
+            row1.points += isCricket ? 2 : 3;
             row2.lost += 1;
           } else if (s2 > s1) {
             row2.won += 1;
-            row2.points += 3;
+            row2.points += isCricket ? 2 : 3;
             row1.lost += 1;
           } else {
             row1.drawn += 1;
@@ -119,18 +138,78 @@ export class StandingsService {
       }
     });
 
-    // Sort standings
+    // Part 11: Apply Manual Adjustments from StandingAdjustment table
+    const adjustments = await this.prisma.standingAdjustment.findMany({
+      where: { tournamentId },
+      include: { team: true },
+    });
+
+    adjustments.forEach((adj) => {
+      const row = standingsMap.get(adj.teamId);
+      if (row) {
+        row.played += adj.playedAdjustment || 0;
+        row.won += adj.wonAdjustment || 0;
+        row.drawn += adj.drawnAdjustment || 0;
+        row.lost += adj.lostAdjustment || 0;
+        row.points += adj.pointsAdjustment || 0;
+        row.scoreFor += adj.scoreForAdjustment || 0;
+        row.scoreAgainst += adj.scoreAgainstAdjustment || 0;
+        row.difference = row.scoreFor - row.scoreAgainst;
+        row.adjustmentPoints = (row.adjustmentPoints || 0) + (adj.pointsAdjustment || 0);
+        if (adj.reason) {
+          row.adjustmentReason = adj.reason;
+        }
+      }
+    });
+
     const sorted = Array.from(standingsMap.values()).sort((a, b) => {
       if (b.points !== a.points) return b.points - a.points;
       if (b.difference !== a.difference) return b.difference - a.difference;
       return b.scoreFor - a.scoreFor;
     });
 
-    // Assign rank
     sorted.forEach((row, idx) => {
       row.rank = idx + 1;
     });
 
     return sorted;
+  }
+
+  async createStandingAdjustment(tournamentId: string, dto: CreateStandingAdjustmentDto) {
+    const tournament = await this.prisma.tournament.findUnique({ where: { id: tournamentId } });
+    if (!tournament) throw new NotFoundException(`Tournament '${tournamentId}' not found`);
+
+    const team = await this.prisma.team.findUnique({ where: { id: dto.teamId } });
+    if (!team) throw new NotFoundException(`Team '${dto.teamId}' not found`);
+
+    return this.prisma.standingAdjustment.create({
+      data: {
+        tournamentId,
+        teamId: dto.teamId,
+        pointsAdjustment: dto.pointsAdjustment || 0,
+        playedAdjustment: dto.playedAdjustment || 0,
+        wonAdjustment: dto.wonAdjustment || 0,
+        drawnAdjustment: dto.drawnAdjustment || 0,
+        lostAdjustment: dto.lostAdjustment || 0,
+        scoreForAdjustment: dto.scoreForAdjustment || 0,
+        scoreAgainstAdjustment: dto.scoreAgainstAdjustment || 0,
+        reason: dto.reason || 'Manual organizer/admin correction',
+        createdBy: dto.createdBy || 'ORGANIZER',
+      },
+    });
+  }
+
+  async getStandingAdjustments(tournamentId: string) {
+    return this.prisma.standingAdjustment.findMany({
+      where: { tournamentId },
+      include: { team: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async deleteStandingAdjustment(adjustmentId: string) {
+    return this.prisma.standingAdjustment.delete({
+      where: { id: adjustmentId },
+    });
   }
 }
