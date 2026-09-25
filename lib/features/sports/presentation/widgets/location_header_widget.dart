@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../providers/location_provider.dart';
+import 'package:sports_platform/features/sports/presentation/widgets/location_selector_sheet.dart';
 
 class LocationHeaderWidget extends ConsumerWidget {
   const LocationHeaderWidget({super.key});
@@ -27,14 +28,7 @@ class LocationHeaderWidget extends ConsumerWidget {
         // Location selector pill
         Expanded(
           child: InkWell(
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                      'GPS & Google Maps location selector available in Phase 4.'),
-                ),
-              );
-            },
+            onTap: () => LocationSelectorSheet.show(context),
             borderRadius: BorderRadius.circular(20),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),

@@ -323,6 +323,16 @@ export class MatchesController {
     return this.scoringService.undoScoringEvent(matchId, eventId, userId, role);
   }
 
+  @Post(':matchId/active-players')
+  @ApiOperation({ summary: 'Update active striker, non-striker, or bowler' })
+  async updateActivePlayers(
+    @Param('matchId') matchId: string,
+    @Body() body: { strikerId?: string; nonStrikerId?: string; bowlerId?: string; innings?: string },
+  ) {
+    const data = await this.scoringService.updateActivePlayers(matchId, body);
+    return { data };
+  }
+
   @Get(':matchId/statistics')
   @ApiOperation({ summary: 'Get match statistics' })
   async getMatchStatistics(@Param('matchId') matchId: string) {

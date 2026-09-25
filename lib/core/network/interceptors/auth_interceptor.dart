@@ -28,18 +28,31 @@ class AuthInterceptor extends Interceptor {
       final refreshToken = await _secureStorage.read(AppConstants.refreshTokenKey);
       if (refreshToken != null && refreshToken.isNotEmpty) {
         try {
+          var base = err.requestOptions.baseUrl;
+          if (!base.endsWith('/')) {
+            base = '$base/';
+          }
           final refreshDio = Dio(BaseOptions(
-            baseUrl: err.requestOptions.baseUrl,
+            baseUrl: base,
             headers: {'Content-Type': 'application/json'},
           ));
 
           final response = await refreshDio.post(
-            '/auth/refresh',
+            'auth/refresh',
             data: {'refreshToken': refreshToken},
           );
 
           if (response.statusCode == 200 && response.data != null) {
-            final data = response.data['data'] ?? response.data;
+            Map<String, dynamic> unwrap(dynamic res) {
+              if (res is! Map) return {};
+              var cur = Map<String, dynamic>.from(res);
+              while (cur.containsKey('data') && cur['data'] is Map) {
+                cur = Map<String, dynamic>.from(cur['data'] as Map);
+              }
+              return cur;
+            }
+
+            final data = unwrap(response.data);
             final newAccessToken = data['accessToken'] as String?;
             final newRefreshToken = data['refreshToken'] as String?;
 

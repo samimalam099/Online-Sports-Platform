@@ -23,8 +23,11 @@ abstract class DistanceCalculator {
     return earthRadiusKm * c;
   }
 
-  /// Formats distance in km to human-readable string (e.g. "850 m" or "1.4 km").
+  /// Formats distance in km to human-readable string (e.g. "< 100 m", "850 m" or "1.4 km").
   static String formatDistance(double distanceInKm) {
+    if (distanceInKm < 0.1) {
+      return '< 100 m';
+    }
     if (distanceInKm < 1.0) {
       final meters = (distanceInKm * 1000).round();
       return '$meters m';

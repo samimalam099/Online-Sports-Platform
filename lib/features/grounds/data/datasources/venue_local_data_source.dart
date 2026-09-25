@@ -245,7 +245,81 @@ class VenueLocalDataSource {
   }
 
   Future<List<VenueSlot>> getVenueSlots(String venueId, DateTime date) async {
-    return _slots.where((s) => s.venueId == venueId).toList();
+    final dateKey = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final existing = _slots.where((s) {
+      final sDate = s.date;
+      final sKey = '${sDate.year}-${sDate.month.toString().padLeft(2, '0')}-${sDate.day.toString().padLeft(2, '0')}';
+      return s.venueId == venueId && sKey == dateKey;
+    }).toList();
+
+    if (existing.isNotEmpty) {
+      return existing;
+    }
+
+    // Auto-generate realistic schedule for the requested date (06:00 to 23:00)
+    final hours = [
+      ('06:00 AM', '07:00 AM', 450.0, SlotStatus.available, null, null),
+      ('07:00 AM', '08:00 AM', 450.0, SlotStatus.booked, 'Rohan Verma', '+91 98111 22334'),
+      ('08:00 AM', '09:00 AM', 450.0, SlotStatus.available, null, null),
+      ('09:00 AM', '10:00 AM', 450.0, SlotStatus.available, null, null),
+      ('10:00 AM', '11:00 AM', 400.0, SlotStatus.available, null, null),
+      ('11:00 AM', '12:00 PM', 400.0, SlotStatus.available, null, null),
+      ('12:00 PM', '01:00 PM', 350.0, SlotStatus.blocked, 'Field Maintenance', null),
+      ('04:00 PM', '05:00 PM', 500.0, SlotStatus.available, null, null),
+      ('05:00 PM', '06:00 PM', 550.0, SlotStatus.blocked, 'Walk-in: Coach Karan', '+91 99222 33445'),
+      ('06:00 PM', '07:00 PM', 650.0, SlotStatus.booked, 'Jaipur Strikers Club', '+91 97777 88888'),
+      ('07:00 PM', '08:00 PM', 700.0, SlotStatus.available, null, null),
+      ('08:00 PM', '09:00 PM', 700.0, SlotStatus.available, null, null),
+      ('09:00 PM', '10:00 PM', 600.0, SlotStatus.available, null, null),
+      ('10:00 PM', '11:00 PM', 500.0, SlotStatus.available, null, null),
+    ];
+
+    for (int i = 0; i < hours.length; i++) {
+      final h = hours[i];
+      _slots.add(
+        VenueSlot(
+          id: '${venueId}_${dateKey}_$i',
+          venueId: venueId,
+          date: date,
+          startTime: h.$1,
+          endTime: h.$2,
+          price: h.$3,
+          status: h.$4,
+          bookedByName: h.$5,
+          bookedByPhone: h.$6,
+        ),
+      );
+    }
+
+    return _slots.where((s) {
+      final sDate = s.date;
+      final sKey = '${sDate.year}-${sDate.month.toString().padLeft(2, '0')}-${sDate.day.toString().padLeft(2, '0')}';
+      return s.venueId == venueId && sKey == dateKey;
+    }).toList();
+  }
+
+  Future<VenueSlot> updateSlotStatus({
+    required String slotId,
+    required SlotStatus status,
+    String? bookedByName,
+    String? bookedByPhone,
+    String? notes,
+    bool? isCheckedIn,
+  }) async {
+    final idx = _slots.indexWhere((s) => s.id == slotId);
+    if (idx == -1) {
+      throw Exception('Slot $slotId not found');
+    }
+    final current = _slots[idx];
+    final updated = current.copyWith(
+      status: status,
+      bookedByName: bookedByName,
+      bookedByPhone: bookedByPhone,
+      notes: notes,
+      isCheckedIn: isCheckedIn ?? current.isCheckedIn,
+    );
+    _slots[idx] = updated;
+    return updated;
   }
 
   Future<BookingHold> createBookingHold({

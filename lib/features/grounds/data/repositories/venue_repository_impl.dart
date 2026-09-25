@@ -63,7 +63,7 @@ class VenueRepositoryImpl implements VenueRepository {
         list = list.where((v) => v.city.toLowerCase() == targetCity).toList();
       }
 
-      // 3. Sport Filter (Supports Multi-Choice)
+      // 3. Sport & Ground Type Filter (Supports Multi-Choice)
       if (filter.selectedSportIds.isNotEmpty) {
         final targetSports = filter.selectedSportIds
             .where((s) => s != 'all')
@@ -71,12 +71,37 @@ class VenueRepositoryImpl implements VenueRepository {
             .toList();
         if (targetSports.isNotEmpty) {
           list = list.where((v) {
-            return v.sports.any((s) {
-              final sportLower = s.toLowerCase();
-              return targetSports.any((ts) =>
-                  sportLower == ts ||
-                  sportLower.contains(ts) ||
-                  ts.contains(sportLower));
+            final facilityLower = v.facilityType.toLowerCase();
+            final nameLower = v.name.toLowerCase();
+            return targetSports.any((ts) {
+              if (ts == 'kabaddi') {
+                return facilityLower.contains('kabaddi') ||
+                    nameLower.contains('kabaddi') ||
+                    v.sports.any((s) => s.toLowerCase().contains('kabaddi'));
+              }
+              if (ts == 'tennis-cricket') {
+                return facilityLower.contains('tennis cricket') ||
+                    nameLower.contains('tennis cricket');
+              }
+              if (ts == 'leather-pitch' || ts == 'leather-cricket') {
+                return facilityLower.contains('leather') ||
+                    nameLower.contains('leather') ||
+                    facilityLower.contains('stadium');
+              }
+              if (ts == 'box-cricket') {
+                return facilityLower.contains('box') ||
+                    nameLower.contains('box');
+              }
+              if (ts == 'tennis') {
+                return (facilityLower.contains('tennis') && !facilityLower.contains('tennis cricket')) ||
+                    (nameLower.contains('tennis') && !nameLower.contains('tennis cricket')) ||
+                    v.sports.any((s) => s.toLowerCase() == 'tennis');
+              }
+              final matchesSport = v.sports.any((s) {
+                final sLower = s.toLowerCase();
+                return sLower == ts || sLower.contains(ts) || ts.contains(sLower);
+              });
+              return matchesSport || facilityLower.contains(ts) || nameLower.contains(ts);
             });
           }).toList();
         }
@@ -84,9 +109,32 @@ class VenueRepositoryImpl implements VenueRepository {
           filter.sportId!.isNotEmpty &&
           filter.sportId != 'all') {
         final targetSport = filter.sportId!.toLowerCase();
-        list = list
-            .where((v) => v.sports.any((s) => s.toLowerCase() == targetSport))
-            .toList();
+        list = list.where((v) {
+          final facilityLower = v.facilityType.toLowerCase();
+          final nameLower = v.name.toLowerCase();
+          if (targetSport == 'kabaddi') {
+            return facilityLower.contains('kabaddi') ||
+                nameLower.contains('kabaddi') ||
+                v.sports.any((s) => s.toLowerCase().contains('kabaddi'));
+          }
+          if (targetSport == 'tennis-cricket') {
+            return facilityLower.contains('tennis cricket') ||
+                nameLower.contains('tennis cricket');
+          }
+          if (targetSport == 'leather-pitch' || targetSport == 'leather-cricket') {
+            return facilityLower.contains('leather') || nameLower.contains('leather');
+          }
+          if (targetSport == 'box-cricket') {
+            return facilityLower.contains('box') || nameLower.contains('box');
+          }
+          if (targetSport == 'tennis') {
+            return (facilityLower.contains('tennis') && !facilityLower.contains('tennis cricket')) ||
+                (nameLower.contains('tennis') && !nameLower.contains('tennis cricket')) ||
+                v.sports.any((s) => s.toLowerCase() == 'tennis');
+          }
+          return v.sports.any((s) => s.toLowerCase() == targetSport) ||
+              facilityLower.contains(targetSport);
+        }).toList();
       }
 
       // 4. Indoor / Outdoor Filter
@@ -135,7 +183,12 @@ class VenueRepositoryImpl implements VenueRepository {
       }
 
       // 10. Distance Filter
-      if (userLat != null && userLng != null) {
+      // Only apply distance constraint when user is not actively searching by text and radius is finite (< 100km)
+      if (userLat != null &&
+          userLng != null &&
+          filter.searchQuery.trim().isEmpty &&
+          filter.maxDistanceKm < 100 &&
+          !filter.maxDistanceKm.isInfinite) {
         list = list.where((v) {
           final dist = DistanceCalculator.calculateDistanceInKm(
             userLat,

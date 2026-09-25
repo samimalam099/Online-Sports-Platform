@@ -13,6 +13,7 @@ import '../../domain/entities/ground_enums.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/ground_card.dart';
 import '../widgets/ground_filter_sheet.dart';
+import 'package:sports_platform/features/sports/presentation/widgets/location_selector_sheet.dart';
 
 class GroundsPage extends ConsumerStatefulWidget {
   const GroundsPage({super.key});
@@ -26,21 +27,15 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
 
   final List<({String id, String label, String icon})> _gamesCategories =
       const [
-    (id: 'all', label: 'All Grounds Game', icon: '🏆'),
-    (id: 'cricket', label: 'Cricket (All)', icon: '🏏'),
-    (id: 'tennis-cricket', label: 'Tennis Cricket', icon: '🎾'),
-    (id: 'leather-cricket', label: 'Leather Cricket', icon: '🔴'),
-    (id: 'football', label: 'Football', icon: '⚽'),
-    (id: 'badminton', label: 'Badminton', icon: '🏸'),
-    (id: 'tennis', label: 'Tennis', icon: '🎾'),
-    (id: 'basketball', label: 'Basketball', icon: '🏀'),
-    (id: 'volleyball', label: 'Volleyball', icon: '🏐'),
-    (id: 'pickleball', label: 'Pickleball', icon: '🏓'),
-    (id: 'table-tennis', label: 'Table Tennis', icon: '🏓'),
-    (id: 'hockey', label: 'Hockey', icon: '🏑'),
-    (id: 'squash', label: 'Squash', icon: '🧱'),
-    (id: 'swimming', label: 'Swimming', icon: '🏊'),
-    (id: 'athletics', label: 'Athletics', icon: '🏃'),
+    (id: 'all', label: 'All Grounds', icon: '🏆'),
+    (id: 'box-cricket', label: 'Box Cricket Turf', icon: '🥅'),
+    (id: 'leather-cricket', label: 'Leather Cricket Ground', icon: '🏏'),
+    (id: 'tennis-cricket', label: 'Tennis Cricket Ground', icon: '🎾'),
+    (id: 'kabaddi', label: 'Kabaddi Ground', icon: '🤼'),
+    (id: 'tennis', label: 'Tennis Court', icon: '🎾'),
+    (id: 'football', label: 'Football Turf', icon: '⚽'),
+    (id: 'badminton', label: 'Badminton Court', icon: '🏸'),
+    (id: 'basketball', label: 'Basketball Court', icon: '🏀'),
   ];
 
   @override
@@ -88,19 +83,55 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
             }
           },
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Find Grounds & Courts',
-                style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
-            Text(locationText,
-                style: AppTypography.caption
-                    .copyWith(color: AppColors.textSecondary)),
-          ],
+        title: InkWell(
+          onTap: () => LocationSelectorSheet.show(context),
+          borderRadius: BorderRadius.circular(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Find Grounds & Courts',
+                  style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      locationText,
+                      style: AppTypography.caption
+                          .copyWith(color: AppColors.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.arrow_drop_down_rounded,
+                      size: 18, color: AppColors.primary),
+                ],
+              ),
+            ],
+          ),
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+            child: ElevatedButton.icon(
+              onPressed: () => context.push(AppRoutes.groundAdd),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Add Ground',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
+                elevation: 0,
+              ),
+            ),
+          ),
           IconButton(
-            icon: const Icon(Icons.bookmark_border),
+            icon: const Icon(Icons.bookmark_border_rounded),
             onPressed: () => context.push(AppRoutes.myGroundBookings),
             tooltip: 'My Bookings',
           ),
@@ -416,8 +447,8 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                           ref.invalidate(venuesListProvider);
                         },
                         child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md),
+                          padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.md, 4, AppSpacing.md, 90),
                           itemCount: venues.length,
                           itemBuilder: (context, index) {
                             final venue = venues[index];

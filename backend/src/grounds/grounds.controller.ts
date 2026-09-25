@@ -9,8 +9,16 @@ import {
   Param,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { extname, join } from 'path';
+import * as fs from 'fs';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const multer = require('multer');
 import { GroundsService } from './grounds.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
 import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
@@ -85,6 +93,17 @@ export class GroundsController {
     const bookings = await this.groundsService.getUserBookings(currentUserId);
     return {
       data: bookings,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('my')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current ground owner registered grounds' })
+  async getMyGrounds(@CurrentUser('id') userId: string) {
+    const grounds = await this.groundsService.findMyGrounds(userId);
+    return {
+      data: grounds,
     };
   }
 
@@ -168,20 +187,8 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.GROUND_OWNER, Role.ADMIN)
-  @Get('my')
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get current ground owner registered grounds' })
-  async getMyGrounds(@CurrentUser('id') userId: string) {
-    const grounds = await this.groundsService.findMyGrounds(userId);
-    return {
-      data: grounds,
-    };
-  }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.GROUND_OWNER, Role.ADMIN)
+  @UseGuards(JwtAuthGuard)
   @Patch(':id/submit-verification')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Resubmit a rejected ground for admin verification' })
@@ -196,11 +203,56 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.ORGANIZER, Role.GROUND_OWNER)
+  @UseGuards(JwtAuthGuard)
+  @Post('upload')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Upload ground photo (JPG, PNG, WebP)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: multer.diskStorage({
+        destination: (_req: any, _file: any, cb: any) => {
+          const uploadDir = join(process.cwd(), 'uploads', 'grounds');
+          if (!fs.existsSync(uploadDir)) {
+            fs.mkdirSync(uploadDir, { recursive: true });
+          }
+          cb(null, uploadDir);
+        },
+        filename: (_req: any, file: any, cb: any) => {
+          const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+          const ext = extname(file.originalname) || '.jpg';
+          cb(null, `ground-${uniqueSuffix}${ext}`);
+        },
+      }),
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  uploadPhoto(@UploadedFile() file: any) {
+    if (!file) {
+      throw new BadRequestException('No photo file provided');
+    }
+    return {
+      url: `/uploads/grounds/${file.filename}`,
+      filename: file.filename,
+      message: 'Photo uploaded successfully',
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post()
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a new ground (ADMIN, ORGANIZER & GROUND_OWNER)' })
+  @ApiOperation({ summary: 'Create a new ground (Admin, Organizer, Ground Owner, or Player)' })
   async create(
     @CurrentUser('id') userId: string,
     @CurrentUser('role') role: Role,
@@ -213,11 +265,10 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.ORGANIZER, Role.GROUND_OWNER)
+  @UseGuards(JwtAuthGuard)
   @Put(':id')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Update ground details (ADMIN, ORGANIZER & GROUND_OWNER)' })
+  @ApiOperation({ summary: 'Update ground details' })
   async update(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,

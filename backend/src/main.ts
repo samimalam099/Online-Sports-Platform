@@ -7,6 +7,9 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 
 import { execSync } from 'child_process';
+import { join } from 'path';
+import * as fs from 'fs';
+import * as express from 'express';
 
 function ensurePortAvailable(port: number, logger: Logger) {
   if (process.platform === 'win32') {
@@ -17,14 +20,11 @@ function ensurePortAvailable(port: number, logger: Logger) {
         const parts = line.trim().split(/\s+/);
         const pid = parts[parts.length - 1];
         if (pid && parseInt(pid, 10) !== process.pid && parseInt(pid, 10) > 0) {
-          logger.warn(`Port ${port} is currently occupied by PID ${pid}. Auto-releasing port...`);
-          try {
-            execSync(`taskkill /F /PID ${pid}`);
-          } catch (_) {}
+          logger.warn(`Port ${port} listener detected on PID ${pid}.`);
         }
       }
     } catch (_) {
-      // Port is already free
+      // Port is available
     }
   }
 }
@@ -55,6 +55,13 @@ async function bootstrap() {
     credentials: true,
     optionsSuccessStatus: 200,
   });
+
+  // Serve static uploaded files
+  const uploadPath = join(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadPath)) {
+    fs.mkdirSync(uploadPath, { recursive: true });
+  }
+  app.use('/uploads', express.static(uploadPath));
 
   // Set global API prefix
   app.setGlobalPrefix('api/v1');

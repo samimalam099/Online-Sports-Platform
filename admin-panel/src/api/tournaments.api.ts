@@ -72,6 +72,11 @@ export const tournamentsApi = {
     return res.data.data || res.data;
   },
 
+  async deleteFixture(id: string, matchId: string) {
+    const res = await api.delete(`/tournaments/${id}/fixtures/${matchId}`);
+    return res.data.data || res.data;
+  },
+
   async getStandingAdjustments(id: string) {
     const res = await api.get(`/tournaments/${id}/standings-adjustments`);
     return res.data.data || res.data;

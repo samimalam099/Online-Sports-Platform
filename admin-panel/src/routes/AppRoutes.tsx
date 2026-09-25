@@ -20,6 +20,7 @@ import { ReportsPage } from '../pages/reports/ReportsPage';
 import { AuditLogsPage } from '../pages/audit/AuditLogsPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
 import { DiscoveredPlacesPage } from '../pages/places/DiscoveredPlacesPage';
+import { GroundsListPage } from '../pages/grounds/GroundsListPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -42,6 +43,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="sports" element={<SportsListPage />} />
         <Route path="academies" element={<AcademiesListPage />} />
         <Route path="coaches" element={<CoachesListPage />} />
+        <Route path="grounds" element={<GroundsListPage />} />
         <Route path="matches" element={<MatchesListPage />} />
         <Route path="tournaments" element={<TournamentsListPage />} />
         <Route path="achievements" element={<AchievementsListPage />} />

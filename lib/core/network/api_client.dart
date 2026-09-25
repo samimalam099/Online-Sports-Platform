@@ -48,6 +48,27 @@ class ApiClient {
     }
   }
 
+  Future<dynamic> upload(
+    String path, {
+    required FormData formData,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    try {
+      final response = await _dioClient.dio.post(
+        path,
+        data: formData,
+        queryParameters: queryParameters,
+        options: options,
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    } catch (e) {
+      throw UnknownError(message: e.toString());
+    }
+  }
+
   Future<dynamic> put(
     String path, {
     dynamic data,

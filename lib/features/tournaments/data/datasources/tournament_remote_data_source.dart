@@ -59,6 +59,18 @@ abstract class TournamentRemoteDataSource {
     required String status,
   });
   Future<Map<String, dynamic>> generateFixtures(String tournamentId);
+  Future<Map<String, dynamic>> createStandingAdjustment({
+    required String tournamentId,
+    required String teamId,
+    int? pointsAdjustment,
+    int? playedAdjustment,
+    int? wonAdjustment,
+    int? drawnAdjustment,
+    int? lostAdjustment,
+    int? scoreForAdjustment,
+    int? scoreAgainstAdjustment,
+    String? reason,
+  });
   Future<Map<String, dynamic>> createCustomFixture({
     required String tournamentId,
     required String teamAName,
@@ -72,6 +84,10 @@ abstract class TournamentRemoteDataSource {
   });
   Future<Map<String, dynamic>> payEventFee(String registrationId);
   Future<bool> deleteTournament(String tournamentId);
+  Future<bool> deleteFixture({
+    required String tournamentId,
+    required String matchId,
+  });
   bool followTournament(String userId, String tournamentId);
   bool unfollowTournament(String userId, String tournamentId);
   bool isTournamentFollowed(String userId, String tournamentId);
@@ -90,6 +106,13 @@ abstract class TournamentRemoteDataSource {
   Future<Map<String, dynamic>> undoMatchEvent({
     required String matchId,
     required String eventId,
+  });
+  Future<Map<String, dynamic>> updateActivePlayers({
+    required String matchId,
+    String? strikerId,
+    String? nonStrikerId,
+    String? bowlerId,
+    String? innings,
   });
   Future<List<Map<String, dynamic>>> getMatchEvents(String matchId);
   Future<Map<String, dynamic>> updateFixture({
@@ -345,28 +368,41 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
 
         String teamA = 'Team 1';
         String teamB = 'Team 2';
+        String teamAId = '';
+        String teamBId = '';
 
         if (f['matchTeams'] is List && (f['matchTeams'] as List).length >= 2) {
           final mt1 = (f['matchTeams'] as List)[0];
           final mt2 = (f['matchTeams'] as List)[1];
           teamA = (mt1['team']?['name'] ?? mt1['teamName'] ?? 'Team A').toString();
           teamB = (mt2['team']?['name'] ?? mt2['teamName'] ?? 'Team B').toString();
+          teamAId = (mt1['team']?['id'] ?? mt1['teamId'] ?? mt1['id'] ?? '').toString();
+          teamBId = (mt2['team']?['id'] ?? mt2['teamId'] ?? mt2['id'] ?? '').toString();
         } else if (f['team1'] != null || f['team2'] != null) {
           teamA = (f['team1']?['name'] ?? f['teamAName'] ?? 'Team A').toString();
           teamB = (f['team2']?['name'] ?? f['teamBName'] ?? 'Team B').toString();
+          teamAId = (f['team1']?['id'] ?? f['team1Id'] ?? f['teamAId'] ?? '').toString();
+          teamBId = (f['team2']?['id'] ?? f['team2Id'] ?? f['teamBId'] ?? '').toString();
         } else if (f['teamAName'] != null && f['teamBName'] != null) {
           teamA = f['teamAName'].toString();
           teamB = f['teamBName'].toString();
+          teamAId = (f['teamAId'] ?? f['team1Id'] ?? '').toString();
+          teamBId = (f['teamBId'] ?? f['team2Id'] ?? '').toString();
         } else if (f['title'] != null && (f['title'] as String).contains(' vs ')) {
           final titleStr = f['title'] as String;
           final parts = titleStr.split(' vs ');
           teamA = parts[0].replaceAll(RegExp(r'.*:\s*'), '').replaceAll(RegExp(r'.*-\s*'), '').trim();
           teamB = parts[1].trim();
+          teamAId = (f['teamAId'] ?? f['team1Id'] ?? '').toString();
+          teamBId = (f['teamBId'] ?? f['team2Id'] ?? '').toString();
         }
+
+        if (teamAId.isEmpty && f['teamAId'] != null) teamAId = f['teamAId'].toString();
+        if (teamBId.isEmpty && f['teamBId'] != null) teamBId = f['teamBId'].toString();
 
         final venue = (f['venue'] ?? f['location'] ?? 'Tournament Arena').toString();
         final schedAt = f['scheduledAt']?.toString() ?? f['scheduledDate']?.toString();
-        final dateStr = schedAt != null ? schedAt.split('T').first : '2026-09-24';
+        final dateStr = schedAt != null && schedAt.contains('T') ? schedAt.split('T').first : (schedAt ?? '2026-09-24');
         final timeStr = schedAt != null && schedAt.contains('T')
             ? schedAt.split('T').last.substring(0, 5)
             : '10:00 AM';
@@ -379,10 +415,10 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
           tournamentName: (f['title'] ?? '$teamA vs $teamB').toString(),
           sportId: (f['sportId'] ?? 'cricket').toString(),
           sportName: 'Cricket',
-          teamAId: (f['team1Id'] ?? 't1').toString(),
+          teamAId: teamAId.isNotEmpty ? teamAId : (f['team1Id'] ?? 't1').toString(),
           teamAName: teamA,
           teamALogo: '🏏',
-          teamBId: (f['team2Id'] ?? 't2').toString(),
+          teamBId: teamBId.isNotEmpty ? teamBId : (f['team2Id'] ?? 't2').toString(),
           teamBName: teamB,
           teamBLogo: '⚡',
           venueId: 'v1',
@@ -420,15 +456,15 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
           id: (s['id'] ?? 'stand_${s['teamId']}').toString(),
           tournamentId: tournamentId,
           teamId: (s['teamId'] ?? team['id'] ?? '').toString(),
-          teamName: (team['name'] ?? 'Team').toString(),
-          teamLogo: '🏆',
+          teamName: (s['teamName'] ?? team['name'] ?? 'Team').toString(),
+          teamLogo: (s['logo'] ?? team['logo'] ?? '🏆').toString(),
           played: (s['played'] as num?)?.toInt() ?? 0,
           won: (s['won'] as num?)?.toInt() ?? 0,
           lost: (s['lost'] as num?)?.toInt() ?? 0,
           drawn: (s['drawn'] as num?)?.toInt() ?? 0,
           points: (s['points'] as num?)?.toInt() ?? 0,
-          scoreDifference: (s['scoreDifference'] as num?)?.toInt() ?? 0,
-          netRunRate: (s['netRunRate'] as num?)?.toDouble() ?? 0.0,
+          scoreDifference: (s['difference'] ?? s['scoreDifference'] as num?)?.toInt() ?? 0,
+          netRunRate: (s['nrr'] ?? s['netRunRate'] as num?)?.toDouble() ?? 0.0,
         );
       }).toList();
     } catch (e) {
@@ -617,7 +653,24 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     try {
       final res = await _apiClient.get('/tournaments/$tournamentId/approved-teams');
       final rawList = _unwrapList(res);
-      return rawList.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+      return rawList.whereType<Map>().map((m) {
+        final map = Map<String, dynamic>.from(m);
+        final teamMap = map['team'] is Map ? Map<String, dynamic>.from(map['team'] as Map) : null;
+        final actualTeamId = (teamMap?['id'] ?? map['teamId'] ?? map['id'] ?? '').toString();
+        final actualTeamName = (teamMap?['name'] ?? map['name'] ?? map['teamName'] ?? 'Team $actualTeamId').toString();
+        return {
+          ...map,
+          'id': actualTeamId,
+          'teamId': actualTeamId,
+          'registrationId': (map['id'] ?? '').toString(),
+          'name': actualTeamName,
+          'teamName': actualTeamName,
+          'team': teamMap ?? {
+            'id': actualTeamId,
+            'name': actualTeamName,
+          },
+        };
+      }).toList();
     } catch (e) {
       return [];
     }
@@ -718,6 +771,41 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   }
 
   @override
+  Future<Map<String, dynamic>> createStandingAdjustment({
+    required String tournamentId,
+    required String teamId,
+    int? pointsAdjustment,
+    int? playedAdjustment,
+    int? wonAdjustment,
+    int? drawnAdjustment,
+    int? lostAdjustment,
+    int? scoreForAdjustment,
+    int? scoreAgainstAdjustment,
+    String? reason,
+  }) async {
+    try {
+      final res = await _apiClient.post(
+        '/tournaments/$tournamentId/standings-adjustments',
+        data: {
+          'teamId': teamId,
+          if (pointsAdjustment != null) 'pointsAdjustment': pointsAdjustment,
+          if (playedAdjustment != null) 'playedAdjustment': playedAdjustment,
+          if (wonAdjustment != null) 'wonAdjustment': wonAdjustment,
+          if (drawnAdjustment != null) 'drawnAdjustment': drawnAdjustment,
+          if (lostAdjustment != null) 'lostAdjustment': lostAdjustment,
+          if (scoreForAdjustment != null) 'scoreForAdjustment': scoreForAdjustment,
+          if (scoreAgainstAdjustment != null) 'scoreAgainstAdjustment': scoreAgainstAdjustment,
+          if (reason != null && reason.isNotEmpty) 'reason': reason,
+        },
+      );
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to save standings adjustment: $e');
+    }
+  }
+
+  @override
   Future<Map<String, dynamic>> payEventFee(String registrationId) async {
     try {
       final res = await _apiClient.post('/wallet/pay-event-fee/$registrationId');
@@ -736,6 +824,20 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to delete tournament: $e');
+    }
+  }
+
+  @override
+  Future<bool> deleteFixture({
+    required String tournamentId,
+    required String matchId,
+  }) async {
+    try {
+      await _apiClient.delete('/tournaments/$tournamentId/fixtures/$matchId');
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to delete fixture: $e');
     }
   }
 
@@ -813,6 +915,31 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to undo scoring event: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateActivePlayers({
+    required String matchId,
+    String? strikerId,
+    String? nonStrikerId,
+    String? bowlerId,
+    String? innings,
+  }) async {
+    try {
+      final res = await _apiClient.post(
+        '/matches/$matchId/active-players',
+        data: {
+          if (strikerId != null) 'strikerId': strikerId,
+          if (nonStrikerId != null) 'nonStrikerId': nonStrikerId,
+          if (bowlerId != null) 'bowlerId': bowlerId,
+          if (innings != null) 'innings': innings,
+        },
+      );
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to update active players: $e');
     }
   }
 

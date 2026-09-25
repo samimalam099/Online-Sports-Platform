@@ -335,6 +335,18 @@ export class TournamentsController {
     return { success: true, data: updated };
   }
 
+  @Delete(':id/fixtures/:matchId')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Delete a match fixture (ORGANIZER & ADMIN)' })
+  async deleteFixture(
+    @Param('id') tournamentId: string,
+    @Param('matchId') matchId: string,
+  ) {
+    const result = await this.fixtureService.deleteFixture(tournamentId, matchId);
+    return { success: true, data: result };
+  }
+
   @Get(':id/fixtures')
   @ApiOperation({ summary: 'Get generated fixtures for tournament' })
   @ApiQuery({ name: 'round', required: false })

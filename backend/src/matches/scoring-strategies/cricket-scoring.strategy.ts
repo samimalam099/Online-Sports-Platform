@@ -32,7 +32,7 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
 
       let runs = 0;
       let isExtra = type === 'EXTRA' || extraType !== '';
-      let isLegalBall = true;
+      let isLegalBall = false;
       let isWicket = type === 'WICKET';
 
       if (extraType === 'WIDE') {
@@ -44,16 +44,12 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
       } else if (extraType === 'BYE' || extraType === 'LEG_BYE') {
         runs = val > 0 ? val : 1;
         isLegalBall = true;
-      } else if (type === 'RUN' || type === 'FOUR' || type === 'SIX') {
+      } else if (type === 'RUN' || type === 'FOUR' || type === 'SIX' || type === 'DOT') {
         runs = val;
         isLegalBall = true;
       } else if (isWicket) {
         runs = val;
-        if (extraType === 'WIDE' || extraType === 'NO_BALL') {
-          isLegalBall = false;
-        } else {
-          isLegalBall = true;
-        }
+        isLegalBall = extraType !== 'WIDE' && extraType !== 'NO_BALL';
       }
 
       if (isAwayInnings) {

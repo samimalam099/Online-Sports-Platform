@@ -117,7 +117,7 @@ export class GroundsService {
         city: data.city || 'Mumbai',
         state: data.state || 'Maharashtra',
         country: data.country || 'India',
-        address: data.address || '',
+        address: data.address ? data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim() : '',
         latitude: data.latitude ?? null,
         longitude: data.longitude ?? null,
         groundType: (data.groundType?.toUpperCase() as any) || 'OUTDOOR',
@@ -166,6 +166,7 @@ export class GroundsService {
       where: { id },
       data: {
         ...data,
+        ...(data.address !== undefined ? { address: data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim() } : {}),
         ...(data.groundType ? { groundType: data.groundType.toUpperCase() } : {}),
       },
     });

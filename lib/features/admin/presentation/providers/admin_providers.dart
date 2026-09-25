@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/admin_local_data_source.dart';
+import '../../data/datasources/admin_remote_data_source.dart';
 import '../../data/repositories/admin_analytics_repository_impl.dart';
 import '../../data/repositories/admin_repository_impl.dart';
 import '../../data/repositories/audit_repository_impl.dart';
@@ -21,7 +23,8 @@ import '../../domain/services/authorization_service.dart';
 
 // Infrastructure & Service Providers
 final adminLocalDataSourceProvider = Provider<AdminLocalDataSource>((ref) {
-  return AdminLocalDataSource();
+  final apiClient = ref.watch(apiClientProvider);
+  return AdminRemoteDataSourceImpl(apiClient);
 });
 
 final authorizationServiceProvider = Provider<AuthorizationService>((ref) {

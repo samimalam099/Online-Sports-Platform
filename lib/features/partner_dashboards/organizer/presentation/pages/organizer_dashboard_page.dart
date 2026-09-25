@@ -133,6 +133,16 @@ class OrganizerDashboardPage extends ConsumerWidget {
                   icon: const Icon(Icons.groups_rounded),
                   label: const Text('View Team Registrations & Player Details'),
                 ),
+                AppSpacing.gapSm,
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => context.push(AppRoutes.groundAdd),
+                  icon: const Icon(Icons.add_location_alt_rounded),
+                  label: const Text('Register Ground / Turf Venue'),
+                ),
               ],
             ),
           ],

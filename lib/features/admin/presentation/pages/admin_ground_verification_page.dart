@@ -406,7 +406,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        '${venue.address}, ${venue.city} (GPS: ${venue.latitude.toStringAsFixed(4)}, ${venue.longitude.toStringAsFixed(4)})',
+                        '${venue.formattedAddress} (GPS: ${venue.latitude.toStringAsFixed(4)}, ${venue.longitude.toStringAsFixed(4)})',
                         style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
                       ),
                     ),

@@ -55,6 +55,8 @@ abstract class AppRoutes {
   static const String groundBookConfirmation = '/ground/:id/book/confirmation';
   static const String myGroundBookings = '/ground-bookings';
   static const String groundBookingDetail = '/ground-booking/:id';
+  static const String groundAdd = '/grounds/add';
+  static const String groundEdit = '/grounds/:id/edit';
 
   // Coaches & Bookings
   static const String coaches = '/coaches';

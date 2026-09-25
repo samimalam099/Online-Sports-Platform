@@ -9,6 +9,8 @@ import '../../coach/domain/entities/coach_session_note.dart';
 import '../../organizer/domain/entities/tournament_fixture.dart';
 import '../../organizer/domain/entities/tournament_team.dart';
 import '../../organizer/domain/services/tournament_format_engine.dart';
+import '../../../tournaments/data/datasources/tournament_remote_data_source.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
 
 // Infrastructure Providers
 final partnerLocalDataSourceProvider = Provider<PartnerLocalDataSource>((ref) {
@@ -90,6 +92,18 @@ class AcademyAttendanceNotifier
       batchId: record.batchId,
     );
   }
+
+  Future<void> markBulkAttendance({
+    required String academyId,
+    required String batchId,
+    required List<AttendanceRecord> records,
+  }) async {
+    await _ds.markBulkAttendance(records);
+    await loadAttendance(
+      academyId: academyId,
+      batchId: batchId,
+    );
+  }
 }
 
 final academyAttendanceProvider = StateNotifierProvider<
@@ -157,8 +171,9 @@ class OrganizerFixturesNotifier
   final PartnerLocalDataSource _ds;
   final TournamentFormatEngine _engine;
   final String _tournamentId;
+  final TournamentRemoteDataSource? _remoteDs;
 
-  OrganizerFixturesNotifier(this._ds, this._engine, this._tournamentId)
+  OrganizerFixturesNotifier(this._ds, this._engine, this._tournamentId, [this._remoteDs])
       : super(const AsyncValue.loading()) {
     loadFixtures();
   }
@@ -174,6 +189,11 @@ class OrganizerFixturesNotifier
   }
 
   Future<void> generateRoundRobinFixtures(List<TournamentTeam> teams) async {
+    if (_remoteDs != null) {
+      try {
+        await _remoteDs.generateFixtures(_tournamentId);
+      } catch (_) {}
+    }
     final generated = _engine.generateRoundRobinFixtures(
       tournamentId: _tournamentId,
       teams: teams,
@@ -189,5 +209,6 @@ final organizerFixturesProvider = StateNotifierProvider.family<
     String>((ref, tournamentId) {
   final ds = ref.watch(partnerLocalDataSourceProvider);
   final engine = ref.watch(tournamentFormatEngineProvider);
-  return OrganizerFixturesNotifier(ds, engine, tournamentId);
+  final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
+  return OrganizerFixturesNotifier(ds, engine, tournamentId, remoteDs);
 });

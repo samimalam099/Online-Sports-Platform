@@ -138,11 +138,108 @@ class GroundDetailPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.xs),
 
-                      // Facility Type & Environment
-                      Text(
-                        '${venue.facilityType} • ${venue.indoorOutdoor.displayName}',
-                        style: AppTypography.bodySmall
-                            .copyWith(color: AppColors.textSecondary),
+                      const SizedBox(height: 8),
+                      // Ground Type & Environment Badges Row
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(25),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.primary.withAlpha(60)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(venue.groundTypeIcon, style: const TextStyle(fontSize: 14)),
+                                const SizedBox(width: 5),
+                                Text(
+                                  venue.groundTypeDisplayName,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: venue.isIndoor
+                                  ? Colors.purple.withAlpha(20)
+                                  : Colors.teal.withAlpha(20),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: venue.isIndoor
+                                    ? Colors.purple.withAlpha(60)
+                                    : Colors.teal.withAlpha(60),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  venue.isIndoor
+                                      ? Icons.roofing_rounded
+                                      : Icons.wb_sunny_outlined,
+                                  size: 14,
+                                  color: venue.isIndoor
+                                      ? Colors.purple
+                                      : Colors.teal,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  venue.environmentName,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: venue.isIndoor
+                                        ? Colors.purple
+                                        : Colors.teal,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      // Booking Hours Banner
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.lightBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.access_time_filled_rounded, size: 16, color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Ground Booking Hours:',
+                              style: AppTypography.bodySmall.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                venue.bookingHoursText,
+                                style: AppTypography.bodySmall.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
 
@@ -206,7 +303,7 @@ class GroundDetailPage extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '${venue.address}, ${venue.city}, ${venue.state}',
+                              venue.formattedAddress,
                               style: AppTypography.bodySmall,
                             ),
                           ),

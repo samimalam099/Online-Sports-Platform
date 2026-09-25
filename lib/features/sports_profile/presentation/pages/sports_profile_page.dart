@@ -695,6 +695,84 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                 ),
                 */
 
+                // Register / Add Ground Card for Players & Ground Owners
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.primary.withAlpha(80), width: 1.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(40),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.stadium_rounded,
+                          color: AppColors.primaryGreen,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Own a Turf or Ground?',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'List your venue, get verified by Admin, and accept online bookings.',
+                              style: TextStyle(
+                                color: Colors.white.withAlpha(180),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryGreen,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        onPressed: () => context.push(AppRoutes.groundAdd),
+                        child: const Text(
+                          'Add Ground',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
                 // Live User Activity, Bookings & Tournament Registrations Section
                 const _MyActivityBookingsSection(),
                 const SizedBox(height: 32),
@@ -764,6 +842,17 @@ class __MyActivityBookingsSectionState
                       onTap: () {
                         Navigator.of(ctx).pop();
                         context.push(AppRoutes.grounds);
+                      },
+                    ),
+                    ListTile(
+                      leading: const CircleAvatar(
+                          backgroundColor: Color(0xFF10B981), child: Icon(Icons.add_location_alt_rounded, color: Colors.white)),
+                      title: const Text('Register / Add New Ground or Turf', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('List your venue, get Admin verified & take bookings'),
+                      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        context.push(AppRoutes.groundAdd);
                       },
                     ),
                     ListTile(

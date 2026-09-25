@@ -252,6 +252,7 @@ class _TournamentRegistrationPageState
         ref.read(tournamentDetailsProvider(widget.tournamentId)).asData?.value;
     final availableRoles = getSportRoles(
         tourn?.sportId ?? '', tourn?.sportName ?? 'Cricket');
+    final Map<String, SportRoleInfo> selectedRolesByUserId = {};
 
     showModalBottomSheet(
       context: context,
@@ -498,7 +499,11 @@ class _TournamentRegistrationPageState
                                     final isAlreadyAdded = _rosterPlayers.any(
                                         (rp) => rp['userId'].toString() == userId);
 
-                                    SportRoleInfo selectedRole = availableRoles.first;
+                                    final selectedRole = selectedRolesByUserId[userId] ??
+                                        availableRoles.firstWhere(
+                                          (r) => r.role.toLowerCase() == (p['primaryPosition'] ?? p['role'] ?? '').toString().toLowerCase(),
+                                          orElse: () => availableRoles.first,
+                                        );
 
                                     return Card(
                                       margin: const EdgeInsets.only(bottom: 12),
@@ -686,7 +691,7 @@ class _TournamentRegistrationPageState
                                                     onChanged: (val) {
                                                       if (val != null) {
                                                         setModalState(() =>
-                                                            selectedRole = val);
+                                                            selectedRolesByUserId[userId] = val);
                                                       }
                                                     },
                                                   ),
@@ -958,7 +963,9 @@ class _TournamentRegistrationPageState
                     children: [
                       const Icon(Icons.shield_rounded, color: AppColors.primary),
                       const SizedBox(width: 8),
-                      Text('1. Team Information', style: AppTypography.h2),
+                      Expanded(
+                        child: Text('1. Team Information', style: AppTypography.h2),
+                      ),
                     ],
                   ),
                   AppSpacing.gapSm,
@@ -1281,31 +1288,55 @@ class _TournamentRegistrationPageState
                                                   color: AppColors.primary),
                                             ),
                                           ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.primary,
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(matchedRole.icon,
+                                          PopupMenuButton<SportRoleInfo>(
+                                            tooltip: 'Change Player Category/Role',
+                                            initialValue: matchedRole,
+                                            onSelected: (newRole) {
+                                              setState(() {
+                                                p['role'] = newRole.role;
+                                                p['icon'] = newRole.icon;
+                                              });
+                                            },
+                                            itemBuilder: (ctx) => availableRoles.map((r) => PopupMenuItem(
+                                              value: r,
+                                              child: Row(
+                                                children: [
+                                                  Text(r.icon, style: const TextStyle(fontSize: 14)),
+                                                  const SizedBox(width: 8),
+                                                  Text(r.role, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                                  const SizedBox(width: 4),
+                                                  Text('(${r.description})', style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                                                ],
+                                              ),
+                                            )).toList(),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                  horizontal: 8, vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primary,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(matchedRole.icon,
+                                                      style: const TextStyle(
+                                                          fontSize: 11)),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    roleName,
                                                     style: const TextStyle(
-                                                        fontSize: 11)),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  roleName,
-                                                  style: const TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight:
-                                                        FontWeight.bold,
-                                                    color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.white,
+                                                    ),
                                                   ),
-                                                ),
-                                              ],
+                                                  const SizedBox(width: 2),
+                                                  const Icon(Icons.arrow_drop_down, color: Colors.white, size: 14),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                           if (p['contactNo'] != null &&
@@ -1346,7 +1377,9 @@ class _TournamentRegistrationPageState
                     children: [
                       const Icon(Icons.gavel_rounded, color: AppColors.primary),
                       const SizedBox(width: 8),
-                      Text('3. Tournament Rules & Regulations', style: AppTypography.h2),
+                      Expanded(
+                        child: Text('3. Tournament Rules & Regulations', style: AppTypography.h2),
+                      ),
                     ],
                   ),
                   AppSpacing.gapSm,

@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import '../../../../app/config/env_config.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../academies/domain/entities/operating_hours.dart';
@@ -12,6 +14,7 @@ import '../../domain/entities/venue_equipment.dart';
 import '../../domain/entities/venue_review.dart';
 
 abstract class GroundRemoteDataSource {
+  Future<String> uploadPhoto(String filePath);
   Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? search});
   Future<SportsVenue?> getVenueById(String id);
   Future<List<SportsVenue>> fetchMyGrounds();
@@ -94,7 +97,6 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
 
   SportsVenue _mapJsonToVenue(Map<String, dynamic> json) {
     final groundType = (json['groundType'] ?? 'OUTDOOR').toString().toUpperCase();
-    final isIndoor = groundType == 'INDOOR';
 
     List<String> facilities = [];
     if (json['facilities'] is List) {
@@ -108,7 +110,14 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
 
     List<String> images = [];
     if (json['images'] is List) {
-      images = (json['images'] as List).map((e) => e.toString()).toList();
+      final serverBase = EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '');
+      images = (json['images'] as List).map((e) {
+        final str = e.toString();
+        if (str.startsWith('/uploads')) {
+          return '$serverBase$str';
+        }
+        return str;
+      }).toList();
     }
     final cover = images.isNotEmpty
         ? images.first
@@ -129,11 +138,44 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     final createdAtStr = json['createdAt']?.toString();
     final updatedAtStr = json['updatedAt']?.toString();
 
+    String facilityType;
+    if (groundType.contains('KABADDI')) {
+      facilityType = 'Kabaddi Ground';
+    } else if (groundType.contains('TENNIS_CRICKET')) {
+      facilityType = 'Tennis Cricket Ground';
+    } else if (groundType.contains('LEATHER') || groundType == 'CRICKET_GROUND' || groundType == 'STADIUM') {
+      facilityType = 'Leather Cricket Ground';
+    } else if (groundType.contains('BOX')) {
+      facilityType = 'Box Cricket Turf';
+    } else if (groundType.contains('TENNIS')) {
+      facilityType = 'Tennis Court';
+    } else if (groundType.contains('FOOTBALL') || groundType.contains('FUTSAL')) {
+      facilityType = 'Football Turf';
+    } else if (groundType.contains('BADMINTON')) {
+      facilityType = 'Badminton Court';
+    } else if (groundType == 'INDOOR') {
+      facilityType = 'Indoor Arena';
+    } else {
+      facilityType = 'Sports Turf';
+    }
+
+    final hasIndoor = facilities.any((f) => f.toLowerCase() == 'indoor') || groundType == 'INDOOR' || groundType == 'BADMINTON_COURT';
+    final hasOutdoor = facilities.any((f) => f.toLowerCase() == 'outdoor') || groundType.contains('LEATHER') || groundType.contains('STADIUM');
+    
+    IndoorOutdoorType environmentType;
+    if (hasIndoor && hasOutdoor) {
+      environmentType = IndoorOutdoorType.both;
+    } else if (hasIndoor) {
+      environmentType = IndoorOutdoorType.indoor;
+    } else {
+      environmentType = IndoorOutdoorType.outdoor;
+    }
+
     return SportsVenue(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
       description: (json['description'] ?? 'Modern sports ground facility.').toString(),
-      facilityType: isIndoor ? 'Indoor Arena' : 'Sports Turf',
+      facilityType: facilityType,
       isVerified: isVerifiedBool,
       verificationStatus: status,
       ownerId: json['ownerId']?.toString(),
@@ -167,7 +209,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       startingPriceInPaise: startingPriceInPaise,
       weekendPriceInPaise: weekendPrice != null ? (weekendPrice * 100).toInt() : null,
       peakHourPriceInPaise: peakHourPrice != null ? (peakHourPrice * 100).toInt() : null,
-      indoorOutdoor: isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
+      indoorOutdoor: environmentType,
       createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr) ?? DateTime.now() : DateTime.now(),
       updatedAt: updatedAtStr != null ? DateTime.tryParse(updatedAtStr) ?? DateTime.now() : DateTime.now(),
     );
@@ -729,6 +771,22 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final obj = _unwrapObject(res);
       if (obj == null) throw const UnknownError(message: 'Failed to restore ground');
       return _mapJsonToVenue(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<String> uploadPhoto(String filePath) async {
+    try {
+      final fileName = filePath.split(RegExp(r'[\\/]')).last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+      });
+      final res = await _apiClient.upload('/grounds/upload', formData: formData);
+      final obj = _unwrapObject(res);
+      return obj?['url']?.toString() ?? '';
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());

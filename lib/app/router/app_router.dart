@@ -60,7 +60,6 @@ import '../../features/partner_dashboards/coach/presentation/pages/coach_availab
 import '../../features/partner_dashboards/coach/presentation/pages/coach_dashboard_page.dart';
 import '../../features/partner_dashboards/coach/presentation/pages/coach_earnings_page.dart';
 import '../../features/organizer/presentation/pages/organizer_signup_page.dart';
-import '../../features/organizer/presentation/pages/organizer_login_page.dart';
 import '../../features/organizer/presentation/pages/organizer_forgot_password_page.dart';
 import '../../features/organizer/presentation/pages/organizer_dashboard_page.dart';
 import '../../features/organizer/presentation/pages/organizer_team_registrations_page.dart';
@@ -119,6 +118,9 @@ import '../../features/grounds/presentation/pages/ground_booking_summary_page.da
 import '../../features/grounds/presentation/pages/ground_detail_page.dart';
 import '../../features/grounds/presentation/pages/grounds_page.dart';
 import '../../features/grounds/presentation/pages/my_ground_bookings_page.dart';
+import '../../features/grounds/presentation/pages/add_edit_ground_page.dart';
+import '../../features/grounds/domain/entities/sports_venue.dart';
+import '../../features/auth/presentation/pages/dashboards/ground_owner_dashboard_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/marketplace/presentation/pages/cart_page.dart';
 import '../../features/marketplace/presentation/pages/marketplace_page.dart';
@@ -255,9 +257,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               case UserRole.captain:
                 return AppRoutes.home;
               case UserRole.coach:
-                return AppRoutes.home;
+                return AppRoutes.coachDashboard;
               case UserRole.academyOwner:
-                return AppRoutes.academyOwnerDashboard;
+                return AppRoutes.academyDashboard;
               case UserRole.groundOwner:
                 return AppRoutes.groundOwnerDashboard;
               case UserRole.organizer:
@@ -1090,6 +1092,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.venueOwnerDashboard,
         builder: (context, state) => const VenueOwnerDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.groundOwnerDashboard,
+        builder: (context, state) => const GroundOwnerDashboardPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.groundAdd,
+        builder: (context, state) => const AddEditGroundPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.groundEdit,
+        builder: (context, state) =>
+            AddEditGroundPage(initialVenue: state.extra as SportsVenue?),
       ),
       GoRoute(
         path: AppRoutes.playerTournamentDashboard,

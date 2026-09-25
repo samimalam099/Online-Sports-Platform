@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../matches/domain/entities/match_enums.dart';
+import '../../../tournaments/domain/entities/tournament_standing.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../providers/organizer_dashboard_provider.dart';
@@ -236,7 +238,11 @@ class _TournamentManagementPanelState
                       value: selectedTeamAId,
                       isExpanded: true,
                       underline: const SizedBox(),
-                      items: approvedList.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                      items: approvedList.map((t) {
+                        final name = (t['name'] ?? (t['team'] is Map ? (t['team'] as Map)['name'] : null) ?? t['teamName'] ?? '').toString();
+                        final displayName = (name.isEmpty || name == 'null') ? 'Team ${t['id']}' : name;
+                        return DropdownMenuItem(value: t['id'].toString(), child: Text(displayName, style: const TextStyle(fontSize: 13)));
+                      }).toList(),
                       onChanged: (val) {
                         if (val == null) return;
                         setDialogState(() {
@@ -259,7 +265,11 @@ class _TournamentManagementPanelState
                       value: selectedTeamBId,
                       isExpanded: true,
                       underline: const SizedBox(),
-                      items: awayOptions.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                      items: awayOptions.map((t) {
+                        final name = (t['name'] ?? (t['team'] is Map ? (t['team'] as Map)['name'] : null) ?? t['teamName'] ?? '').toString();
+                        final displayName = (name.isEmpty || name == 'null') ? 'Team ${t['id']}' : name;
+                        return DropdownMenuItem(value: t['id'].toString(), child: Text(displayName, style: const TextStyle(fontSize: 13)));
+                      }).toList(),
                       onChanged: (val) {
                         if (val == null) return;
                         setDialogState(() {
@@ -389,7 +399,11 @@ class _TournamentManagementPanelState
                         value: approvedList.any((t) => t['id'].toString() == selectedTeamAId) ? selectedTeamAId : null,
                         isExpanded: true,
                         underline: const SizedBox(),
-                        items: approvedList.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                        items: approvedList.map((t) {
+                          final name = (t['name'] ?? (t['team'] is Map ? (t['team'] as Map)['name'] : null) ?? t['teamName'] ?? '').toString();
+                          final displayName = (name.isEmpty || name == 'null') ? 'Team ${t['id']}' : name;
+                          return DropdownMenuItem(value: t['id'].toString(), child: Text(displayName, style: const TextStyle(fontSize: 13)));
+                        }).toList(),
                         onChanged: (val) {
                           if (val == null) return;
                           setDialogState(() => selectedTeamAId = val);
@@ -410,7 +424,11 @@ class _TournamentManagementPanelState
                         value: awayOptions.any((t) => t['id'].toString() == selectedTeamBId) ? selectedTeamBId : null,
                         isExpanded: true,
                         underline: const SizedBox(),
-                        items: awayOptions.map((t) => DropdownMenuItem(value: t['id'].toString(), child: Text(t['name'].toString(), style: const TextStyle(fontSize: 13)))).toList(),
+                        items: awayOptions.map((t) {
+                          final name = (t['name'] ?? (t['team'] is Map ? (t['team'] as Map)['name'] : null) ?? t['teamName'] ?? '').toString();
+                          final displayName = (name.isEmpty || name == 'null') ? 'Team ${t['id']}' : name;
+                          return DropdownMenuItem(value: t['id'].toString(), child: Text(displayName, style: const TextStyle(fontSize: 13)));
+                        }).toList(),
                         onChanged: (val) {
                           if (val == null) return;
                           setDialogState(() => selectedTeamBId = val);
@@ -477,6 +495,66 @@ class _TournamentManagementPanelState
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _confirmDeleteFixture(dynamic m) {
+    if (_selectedTournamentId == null) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Delete Match Fixture', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to delete this fixture (${m.teamAName} vs ${m.teamBName})? This action cannot be undone.',
+          style: const TextStyle(fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              Navigator.pop(ctx);
+              try {
+                final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                await remoteDs.deleteFixture(
+                  tournamentId: _selectedTournamentId!,
+                  matchId: m.id,
+                );
+                if (mounted) {
+                  ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
+                  ref.invalidate(organizerDashboardDataProvider);
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Match fixture deleted successfully!'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Failed to delete fixture: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }
@@ -1161,46 +1239,254 @@ class _TournamentManagementPanelState
               }
 
               return ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 itemCount: matches.length,
                 itemBuilder: (ctx, index) {
                   final m = matches[index];
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.sports_soccer_rounded, color: Colors.blue),
-                      title: Text(
-                        '${m.teamAName} vs ${m.teamBName}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  final isLive = m.status == MatchStatus.live;
+                  final isCompleted = m.status == MatchStatus.completed;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkSurface : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isLive
+                            ? Colors.red.withAlpha(128)
+                            : (isDark ? Colors.white.withAlpha(20) : const Color(0xFFE2E8F0)),
+                        width: isLive ? 1.5 : 1,
                       ),
-                      subtitle: Text(
-                        '${m.scheduledDate} ${m.startTime} • ${m.venueName}',
-                        style: const TextStyle(fontSize: 10, color: Colors.grey),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_calendar_rounded, color: AppColors.primary, size: 20),
-                            onPressed: () => _showEditFixtureDialog(m),
-                            tooltip: 'Edit Fixture',
-                          ),
-                          const SizedBox(width: 4),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.red,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(10),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header Row: Match badge, status, and actions (edit, delete)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withAlpha(25),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    'MATCH ${index + 1}',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: isLive
+                                        ? Colors.red.withAlpha(30)
+                                        : (isCompleted ? Colors.green.withAlpha(30) : Colors.grey.withAlpha(30)),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    isLive
+                                        ? '🔴 LIVE'
+                                        : (isCompleted ? 'COMPLETED' : 'SCHEDULED'),
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: isLive
+                                          ? Colors.red
+                                          : (isCompleted ? Colors.green : Colors.grey[700]),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            onPressed: () => context.push(AppRoutes.liveScoring.replaceAll(':id', m.id)),
-                            icon: const Icon(Icons.sensors_rounded, size: 12),
-                            label: const Text('Live Score', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit_calendar_rounded, color: AppColors.primary, size: 18),
+                                  onPressed: () => _showEditFixtureDialog(m),
+                                  tooltip: 'Edit Fixture',
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                                ),
+                                const SizedBox(width: 2),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
+                                  onPressed: () => _confirmDeleteFixture(m),
+                                  tooltip: 'Delete Fixture',
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        // Middle Versus Section: Team A <---> VS <---> Team B
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white.withAlpha(8) : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                        ],
-                      ),
+                          child: Row(
+                            children: [
+                              // Team A
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 14,
+                                      backgroundColor: Colors.blue.withAlpha(35),
+                                      child: Text(
+                                        m.teamAName.isNotEmpty ? m.teamAName[0].toUpperCase() : 'A',
+                                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue, fontSize: 12),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        m.teamAName,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // VS Badge
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber.withAlpha(45),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'VS',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 10,
+                                      color: Colors.amber,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Team B
+                              Expanded(
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        m.teamBName,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                                        textAlign: TextAlign.end,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    CircleAvatar(
+                                      radius: 14,
+                                      backgroundColor: Colors.deepOrange.withAlpha(35),
+                                      child: Text(
+                                        m.teamBName.isNotEmpty ? m.teamBName[0].toUpperCase() : 'B',
+                                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange, fontSize: 12),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        // Footer Row: Match Time / Venue info & Live Score button
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          '${m.scheduledDate} • ${m.startTime}',
+                                          style: const TextStyle(fontSize: 10.5, color: Colors.grey, fontWeight: FontWeight.w500),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (m.venueName.isNotEmpty && m.venueName != 'null') ...[
+                                    const SizedBox(height: 2),
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.location_on_outlined, size: 12, color: Colors.grey),
+                                        const SizedBox(width: 5),
+                                        Flexible(
+                                          child: Text(
+                                            m.venueName,
+                                            style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isLive ? Colors.red : AppColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              onPressed: () => context.push(AppRoutes.liveScoring.replaceAll(':id', m.id)),
+                              icon: Icon(
+                                isLive ? Icons.sensors_rounded : Icons.sports_score_rounded,
+                                size: 13,
+                              ),
+                              label: Text(
+                                isLive ? 'Live Score' : 'Score Match',
+                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -1214,78 +1500,331 @@ class _TournamentManagementPanelState
     );
   }
 
+  void _showEditPointsDialog(String tournamentId, {TournamentStanding? targetStanding, String? preselectedTeamId}) {
+    final approvedList = ref.read(approvedTeamsProvider(tournamentId)).asData?.value ?? [];
+    final currentStandings = ref.read(tournamentStandingsProvider(tournamentId)).asData?.value ?? [];
+
+    String selectedTeamId = targetStanding?.teamId ?? preselectedTeamId ?? '';
+    if (selectedTeamId.isEmpty && approvedList.isNotEmpty) {
+      selectedTeamId = approvedList.first['id'].toString();
+    } else if (selectedTeamId.isEmpty && currentStandings.isNotEmpty) {
+      selectedTeamId = currentStandings.first.teamId;
+    }
+
+    TournamentStanding? teamStanding = targetStanding ??
+        (currentStandings.any((s) => s.teamId == selectedTeamId)
+            ? currentStandings.firstWhere((s) => s.teamId == selectedTeamId)
+            : null);
+
+    final playedCtrl = TextEditingController(text: (teamStanding?.played ?? 0).toString());
+    final wonCtrl = TextEditingController(text: (teamStanding?.won ?? 0).toString());
+    final lostCtrl = TextEditingController(text: (teamStanding?.lost ?? 0).toString());
+    final drawnCtrl = TextEditingController(text: (teamStanding?.drawn ?? 0).toString());
+    final pointsCtrl = TextEditingController(text: (teamStanding?.points ?? 0).toString());
+    final reasonCtrl = TextEditingController(text: 'Organizer points adjustment');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (sbContext, setDialogState) {
+          return AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.edit_note_rounded, color: AppColors.primary),
+                SizedBox(width: 8),
+                Text('Edit Points Table', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Select Team:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withAlpha(20),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: DropdownButton<String>(
+                      value: selectedTeamId.isNotEmpty ? selectedTeamId : null,
+                      isExpanded: true,
+                      underline: const SizedBox(),
+                      items: approvedList.isNotEmpty
+                          ? approvedList.map((t) {
+                              final name = (t['name'] ?? (t['team'] is Map ? (t['team'] as Map)['name'] : null) ?? t['teamName'] ?? '').toString();
+                              final displayName = (name.isEmpty || name == 'null') ? 'Team ${t['id']}' : name;
+                              return DropdownMenuItem(value: t['id'].toString(), child: Text(displayName, style: const TextStyle(fontSize: 13)));
+                            }).toList()
+                          : currentStandings.map((s) => DropdownMenuItem(value: s.teamId, child: Text(s.teamName, style: const TextStyle(fontSize: 13)))).toList(),
+                      onChanged: (val) {
+                        if (val == null) return;
+                        setDialogState(() {
+                          selectedTeamId = val;
+                          teamStanding = currentStandings.any((s) => s.teamId == selectedTeamId)
+                              ? currentStandings.firstWhere((s) => s.teamId == selectedTeamId)
+                              : null;
+                          playedCtrl.text = (teamStanding?.played ?? 0).toString();
+                          wonCtrl.text = (teamStanding?.won ?? 0).toString();
+                          lostCtrl.text = (teamStanding?.lost ?? 0).toString();
+                          drawnCtrl.text = (teamStanding?.drawn ?? 0).toString();
+                          pointsCtrl.text = (teamStanding?.points ?? 0).toString();
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Team Match & Points Statistics:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: playedCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Played (P)', isDense: true, border: OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: wonCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Won (W)', isDense: true, border: OutlineInputBorder()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: lostCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Lost (L)', isDense: true, border: OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: drawnCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Drawn (D)', isDense: true, border: OutlineInputBorder()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: pointsCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Points (PTS)', isDense: true, border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: reasonCtrl,
+                    decoration: const InputDecoration(labelText: 'Reason / Note', isDense: true, border: OutlineInputBorder()),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  if (selectedTeamId.isEmpty) return;
+                  final messenger = ScaffoldMessenger.of(context);
+                  Navigator.pop(ctx);
+                  try {
+                    final newPlayed = int.tryParse(playedCtrl.text.trim()) ?? (teamStanding?.played ?? 0);
+                    final newWon = int.tryParse(wonCtrl.text.trim()) ?? (teamStanding?.won ?? 0);
+                    final newLost = int.tryParse(lostCtrl.text.trim()) ?? (teamStanding?.lost ?? 0);
+                    final newDrawn = int.tryParse(drawnCtrl.text.trim()) ?? (teamStanding?.drawn ?? 0);
+                    final newPoints = int.tryParse(pointsCtrl.text.trim()) ?? (teamStanding?.points ?? 0);
+
+                    final currentP = teamStanding?.played ?? 0;
+                    final currentW = teamStanding?.won ?? 0;
+                    final currentL = teamStanding?.lost ?? 0;
+                    final currentD = teamStanding?.drawn ?? 0;
+                    final currentPts = teamStanding?.points ?? 0;
+
+                    final playedAdj = newPlayed - currentP;
+                    final wonAdj = newWon - currentW;
+                    final lostAdj = newLost - currentL;
+                    final drawnAdj = newDrawn - currentD;
+                    final pointsAdj = newPoints - currentPts;
+
+                    final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                    await remoteDs.createStandingAdjustment(
+                      tournamentId: tournamentId,
+                      teamId: selectedTeamId,
+                      pointsAdjustment: pointsAdj,
+                      playedAdjustment: playedAdj,
+                      wonAdjustment: wonAdj,
+                      lostAdjustment: lostAdj,
+                      drawnAdjustment: drawnAdj,
+                      reason: reasonCtrl.text.trim(),
+                    );
+
+                    if (mounted) {
+                      ref.invalidate(tournamentStandingsProvider(tournamentId));
+                      ref.invalidate(pointsTableProvider(tournamentId));
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Points table updated successfully!'),
+                          backgroundColor: AppColors.primaryGreen,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Failed to update points table: $e'), backgroundColor: Colors.red),
+                      );
+                    }
+                  }
+                },
+                child: const Text('Save Standings', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildStandingsTab(String tournamentId, bool isDark) {
     final standingsAsync = ref.watch(tournamentStandingsProvider(tournamentId));
 
-    return standingsAsync.when(
-      data: (standings) {
-        if (standings.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.leaderboard_outlined, size: 48, color: Colors.grey),
-                  const SizedBox(height: 12),
-                  const Text('No Standings Data Yet', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  const Text('Points table and standings will generate automatically as matches finish.', style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
-                ],
-              ),
-            ),
-          );
-        }
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Table(
-            border: TableBorder.all(
-              color: isDark ? Colors.white.withAlpha(15) : const Color(0xFFE2E8F0),
-              width: 1,
-            ),
-            columnWidths: const {
-              0: FixedColumnWidth(35),
-              1: FlexColumnWidth(2),
-              2: FixedColumnWidth(30),
-              3: FixedColumnWidth(30),
-              4: FixedColumnWidth(30),
-              5: FixedColumnWidth(35),
-            },
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              TableRow(
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withAlpha(isDark ? 30 : 15),
+              const Text('Tournament Standings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.edit_note_rounded, size: 16),
+                label: const Text('Edit Points Table', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                children: const [
-                  Padding(padding: EdgeInsets.all(6), child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                  Padding(padding: EdgeInsets.all(6), child: Text('Team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                  Padding(padding: EdgeInsets.all(6), child: Text('P', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                  Padding(padding: EdgeInsets.all(6), child: Text('W', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                  Padding(padding: EdgeInsets.all(6), child: Text('L', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                  Padding(padding: EdgeInsets.all(6), child: Text('PTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                ],
+                onPressed: () => _showEditPointsDialog(tournamentId),
               ),
-              ...standings.asMap().entries.map((entry) {
-                final idx = entry.key + 1;
-                final s = entry.value;
-                return TableRow(
-                  children: [
-                    Padding(padding: const EdgeInsets.all(6), child: Text('$idx', style: const TextStyle(fontSize: 10))),
-                    Padding(padding: const EdgeInsets.all(6), child: Text(s.teamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                    Padding(padding: const EdgeInsets.all(6), child: Text('${s.played}', style: const TextStyle(fontSize: 10))),
-                    Padding(padding: const EdgeInsets.all(6), child: Text('${s.won}', style: const TextStyle(fontSize: 10))),
-                    Padding(padding: const EdgeInsets.all(6), child: Text('${s.lost}', style: const TextStyle(fontSize: 10))),
-                    Padding(padding: const EdgeInsets.all(6), child: Text('${s.points}', style: const TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 10))),
-                  ],
-                );
-              }),
             ],
           ),
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Failed to load standings: $err', style: const TextStyle(color: Colors.red))),
+        ),
+        Expanded(
+          child: standingsAsync.when(
+            data: (standings) {
+              if (standings.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.leaderboard_outlined, size: 48, color: Colors.grey),
+                        const SizedBox(height: 12),
+                        const Text('No Standings Data Yet', style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 4),
+                        const Text('Points table and standings will generate automatically as matches finish, or you can edit/initialize them manually.', style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => _showEditPointsDialog(tournamentId),
+                          icon: const Icon(Icons.add_chart_rounded, size: 16),
+                          label: const Text('Initialize Points Table'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Table(
+                  border: TableBorder.all(
+                    color: isDark ? Colors.white.withAlpha(15) : const Color(0xFFE2E8F0),
+                    width: 1,
+                  ),
+                  columnWidths: const {
+                    0: FixedColumnWidth(28),
+                    1: FlexColumnWidth(2),
+                    2: FixedColumnWidth(26),
+                    3: FixedColumnWidth(26),
+                    4: FixedColumnWidth(26),
+                    5: FixedColumnWidth(32),
+                    6: FixedColumnWidth(34),
+                  },
+                  children: [
+                    TableRow(
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(isDark ? 30 : 15),
+                      ),
+                      children: const [
+                        Padding(padding: EdgeInsets.all(6), child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text('Team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text('P', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text('W', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text('L', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text('PTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text('Edit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                      ],
+                    ),
+                    ...standings.asMap().entries.map((entry) {
+                      final idx = entry.key + 1;
+                      final s = entry.value;
+                      return TableRow(
+                        children: [
+                          Padding(padding: const EdgeInsets.all(6), child: Text('$idx', style: const TextStyle(fontSize: 10))),
+                          Padding(padding: const EdgeInsets.all(6), child: Text(s.teamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                          Padding(padding: const EdgeInsets.all(6), child: Text('${s.played}', style: const TextStyle(fontSize: 10))),
+                          Padding(padding: const EdgeInsets.all(6), child: Text('${s.won}', style: const TextStyle(fontSize: 10))),
+                          Padding(padding: const EdgeInsets.all(6), child: Text('${s.lost}', style: const TextStyle(fontSize: 10))),
+                          Padding(padding: const EdgeInsets.all(6), child: Text('${s.points}', style: const TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 10))),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.primary),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              tooltip: 'Edit ${s.teamName} Points',
+                              onPressed: () => _showEditPointsDialog(tournamentId, targetStanding: s),
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
+                  ],
+                ),
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('Failed to load standings: $err', style: const TextStyle(color: Colors.red))),
+          ),
+        ),
+      ],
     );
   }
 }

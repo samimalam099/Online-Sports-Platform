@@ -7,12 +7,21 @@ export class DefaultSportsScoringStrategy implements ISportScoringStrategy {
 
     for (const evt of events) {
       if (evt.isReversed) continue;
-      const val = evt.eventValue || 1;
+      const type = (evt.eventType || '').toUpperCase();
+      const val = evt.eventValue !== undefined ? evt.eventValue : 1;
       const meta = evt.metadata || {};
-      const isAway = meta.teamType === 'AWAY';
+      const isAway = meta.teamType === 'AWAY' || meta.isAway === true;
 
-      if (isAway) awayScore += val;
-      else homeScore += val;
+      if (type === 'DEDUCT' || type === 'MINUS') {
+        if (isAway) awayScore = Math.max(0, awayScore - val);
+        else homeScore = Math.max(0, homeScore - val);
+      } else if (type === 'OWN_GOAL') {
+        if (isAway) homeScore += val;
+        else awayScore += val;
+      } else if (type !== 'FOUL' && type !== 'CARD' && type !== 'TIMEOUT' && type !== 'WARNING') {
+        if (isAway) awayScore += val;
+        else homeScore += val;
+      }
     }
 
     return {
@@ -23,7 +32,8 @@ export class DefaultSportsScoringStrategy implements ISportScoringStrategy {
       homeOversText: '0.0',
       awayOversText: '0.0',
       periodText: 'Match Active',
-      statusText: homeScore === awayScore ? 'Tie' : homeScore > awayScore ? 'Home leading' : 'Away leading',
+      statusText: homeScore === awayScore ? 'Tied' : homeScore > awayScore ? 'Home team leading' : 'Away team leading',
     };
   }
 }
+

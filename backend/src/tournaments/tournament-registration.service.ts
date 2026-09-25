@@ -98,6 +98,7 @@ export class TournamentRegistrationService {
   ) {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
+      include: { sport: true },
     });
 
     if (!tournament) {
@@ -163,6 +164,24 @@ export class TournamentRegistrationService {
         playerProf = await this.prisma.playerProfile.create({
           data: { userId },
         });
+      }
+
+      // Update player profile primaryPosition and preferredSport from rosterDetails
+      if (Array.isArray(dto.rosterDetails)) {
+        const item = dto.rosterDetails.find(
+          (r: any) => (r.userId === userId || r.id === userId),
+        );
+        if (item?.role) {
+          try {
+            await this.prisma.playerProfile.update({
+              where: { id: playerProf.id },
+              data: {
+                primaryPosition: item.role,
+                preferredSport: tournament.sport?.name || tournament.sportId,
+              },
+            });
+          } catch (_) {}
+        }
       }
 
       await this.prisma.teamMember.upsert({

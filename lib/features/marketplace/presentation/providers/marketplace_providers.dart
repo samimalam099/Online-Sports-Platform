@@ -45,7 +45,8 @@ import '../../domain/services/shipping_service.dart';
 // Infrastructure Providers
 final marketplaceLocalDataSourceProvider =
     Provider<MarketplaceLocalDataSource>((ref) {
-  return MarketplaceLocalDataSource();
+  final apiClient = ref.watch(apiClientProvider);
+  return MarketplaceRemoteDataSourceImpl(apiClient);
 });
 
 final marketplaceRemoteDataSourceProvider =

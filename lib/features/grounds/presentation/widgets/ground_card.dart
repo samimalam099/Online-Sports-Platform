@@ -167,75 +167,145 @@ class GroundCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  // Sports Chips
+                  const SizedBox(height: 6),
+                  // Ground Type & Environment Badges Row
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
-                    children: venue.sports.map((sport) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      // Ground Type Badge (Leather Pitch Ground, Box Cricket Turf, Tennis Court)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.1),
+                          color: AppColors.primary.withAlpha(25),
                           borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppColors.primary.withAlpha(60)),
                         ),
-                        child: Text(
-                          sport.toUpperCase(),
-                          style: AppTypography.caption.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(venue.groundTypeIcon, style: const TextStyle(fontSize: 12)),
+                            const SizedBox(width: 4),
+                            Text(
+                              venue.groundTypeDisplayName,
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Environment Badge (Indoor / Outdoor)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: venue.isIndoor
+                              ? Colors.purple.withAlpha(20)
+                              : Colors.teal.withAlpha(20),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: venue.isIndoor
+                                ? Colors.purple.withAlpha(60)
+                                : Colors.teal.withAlpha(60),
                           ),
                         ),
-                      );
-                    }).toList(),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              venue.isIndoor
+                                  ? Icons.roofing_rounded
+                                  : Icons.wb_sunny_outlined,
+                              size: 11,
+                              color: venue.isIndoor
+                                  ? Colors.purple
+                                  : Colors.teal,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              venue.environmentName,
+                              style: AppTypography.caption.copyWith(
+                                color: venue.isIndoor
+                                    ? Colors.purple
+                                    : Colors.teal,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  // Distance & Operating Hours
+                  const SizedBox(height: 8),
+                  // Location Address & Distance in km
                   Row(
                     children: [
-                      if (distanceText != null) ...[
-                        const Icon(Icons.location_on,
-                            size: 14, color: AppColors.primary),
-                        const SizedBox(width: 2),
-                        Text(
-                          distanceText!,
+                      const Icon(Icons.location_on,
+                          size: 15, color: AppColors.primary),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          [
+                            venue.shortLocation,
+                            if (distanceText != null && distanceText!.isNotEmpty)
+                              distanceText!,
+                          ].join(' • '),
                           style: AppTypography.caption.copyWith(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(width: 12),
-                      ],
-                      const Icon(Icons.access_time,
-                          size: 14, color: AppColors.textSecondary),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${venue.operatingHours.openingTime} – ${venue.operatingHours.closingTime}',
-                        style: AppTypography.caption
-                            .copyWith(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  // Facilities Pills (Top 3)
-                  Wrap(
-                    spacing: 8,
-                    children: venue.facilities.take(3).map((f) {
-                      return Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.check_circle_outline,
-                              size: 12, color: AppColors.success),
-                          const SizedBox(width: 2),
-                          Text(
-                            f,
-                            style: AppTypography.caption
-                                .copyWith(color: AppColors.textSecondary),
-                          ),
-                        ],
-                      );
-                    }).toList(),
+                  const SizedBox(height: 6),
+                  // Ground Booking Hours
+                  Row(
+                    children: [
+                      const Icon(Icons.access_time_rounded,
+                          size: 14, color: AppColors.textSecondary),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Booking: ${venue.bookingHoursText}',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
+                  if (venue.facilities.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    // Facilities Pills (Top 3)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: venue.facilities
+                          .where((f) => f.toLowerCase() != 'outdoor' && f.toLowerCase() != 'indoor')
+                          .take(3)
+                          .map((f) {
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.check_circle_outline,
+                                size: 12, color: AppColors.success),
+                            const SizedBox(width: 3),
+                            Text(
+                              f,
+                              style: AppTypography.caption
+                                  .copyWith(color: AppColors.textSecondary, fontSize: 11),
+                            ),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ],
                   const Divider(height: AppSpacing.md),
                   // Price & Action Button
                   Row(
@@ -258,16 +328,18 @@ class GroundCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      ElevatedButton(
+                      ElevatedButton.icon(
                         onPressed: onTap,
+                        icon: const Icon(Icons.calendar_month_outlined, size: 15),
+                        label: const Text('Book Ground'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text('View Details'),
                       ),
                     ],
                   ),

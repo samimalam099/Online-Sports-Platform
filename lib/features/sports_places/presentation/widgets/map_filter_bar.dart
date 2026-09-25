@@ -7,21 +7,32 @@ import '../providers/sports_place_providers.dart';
 class RadiusSelectorChip extends ConsumerWidget {
   const RadiusSelectorChip({super.key});
 
-  static const List<double> _radii = [1.0, 5.0, 10.0, 25.0, 50.0];
+  static const List<({double value, String label})> _radiusOptions = [
+    (value: 5.0, label: '5 km radius'),
+    (value: 10.0, label: '10 km radius'),
+    (value: 25.0, label: '25 km radius'),
+    (value: 50.0, label: '50 km radius'),
+    (value: 100.0, label: '100 km radius'),
+    (value: double.infinity, label: 'All Grounds (Any Distance)'),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedRadius = ref.watch(selectedRadiusProvider);
+
+    final displayLabel = selectedRadius.isInfinite || selectedRadius >= 1000
+        ? 'All'
+        : '${selectedRadius.toInt()} km';
 
     return PopupMenuButton<double>(
       initialValue: selectedRadius,
       onSelected: (radius) {
         ref.read(selectedRadiusProvider.notifier).state = radius;
       },
-      itemBuilder: (ctx) => _radii.map((r) {
-        final isSelected = r == selectedRadius;
+      itemBuilder: (ctx) => _radiusOptions.map((opt) {
+        final isSelected = opt.value == selectedRadius;
         return PopupMenuItem<double>(
-          value: r,
+          value: opt.value,
           child: Row(
             children: [
               Icon(
@@ -33,7 +44,7 @@ class RadiusSelectorChip extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '${r.toInt()} km radius',
+                opt.label,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -46,7 +57,7 @@ class RadiusSelectorChip extends ConsumerWidget {
       }).toList(),
       child: Container(
         height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: AppColors.primary.withAlpha(18),
           borderRadius: BorderRadius.circular(12),
@@ -56,9 +67,9 @@ class RadiusSelectorChip extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.near_me_rounded, size: 15, color: AppColors.primary),
-            const SizedBox(width: 5),
+            const SizedBox(width: 4),
             Text(
-              '${selectedRadius.toInt()} km',
+              displayLabel,
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,

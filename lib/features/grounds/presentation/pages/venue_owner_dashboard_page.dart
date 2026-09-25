@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/navigation_utils.dart';
+import '../../domain/entities/venue_slot.dart';
 import '../providers/venue_management_providers.dart';
 
 class VenueOwnerDashboardPage extends ConsumerWidget {
@@ -14,145 +18,649 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
     const venueId = 'venue_101';
 
     final profileAsync = ref.watch(venueOwnerProfileProvider(ownerId));
-    final analyticsAsync = ref.watch(venueAnalyticsMetricsProvider(venueId));
-    final slotsAsync = ref.watch(venueSlotsProvider(venueId));
+    final selectedDate = ref.watch(venueSelectedDateProvider);
+    final slotsAsync = ref.watch(venueSlotsControllerProvider(venueId));
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ground Owner Dashboard'),
+        leading:
+            const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
+        title: const Text('Ground Owner & Turf Hub'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.swap_horiz_rounded),
+            tooltip: 'Switch Workspace',
+            onPressed: () => context.push(AppRoutes.workspaceSelection),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
-        padding: AppSpacing.insetAllLg,
+        padding: AppSpacing.insetAllMd,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Venue / Owner Summary Card
             profileAsync.when(
-              data: (profile) {
-                return Card(
-                  color: AppColors.primary,
-                  child: Padding(
-                    padding: AppSpacing.insetAllLg,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              data: (profile) => Card(
+                elevation: 1,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+                child: Padding(
+                  padding: AppSpacing.insetAllMd,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(25),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.stadium_rounded,
+                            color: AppColors.primary, size: 28),
+                      ),
+                      AppSpacing.gapMd,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              profile.businessName,
-                              style: AppTypography.heading3
-                                  .copyWith(color: Colors.white),
-                            ),
-                            const Chip(
-                              label: Text('VERIFIED OWNER'),
-                              backgroundColor: Colors.white,
-                              labelStyle: TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold),
-                            ),
+                            Text(profile.businessName, style: AppTypography.h3),
+                            const SizedBox(height: 2),
+                            Text('Contact: ${profile.contact}',
+                                style: AppTypography.caption),
                           ],
                         ),
-                        AppSpacing.gapXs,
-                        Text('Contact: ${profile.contact}',
-                            style: AppTypography.caption
-                                .copyWith(color: Colors.white70)),
-                      ],
-                    ),
-                  ),
-                );
-              },
-              loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading owner profile: $err'),
-            ),
-            AppSpacing.gapLg,
-            Text('Venue Performance & Analytics',
-                style: AppTypography.heading3),
-            AppSpacing.gapSm,
-            analyticsAsync.when(
-              data: (analytics) {
-                return Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Card(
-                            child: Padding(
-                              padding: AppSpacing.insetAllMd,
-                              child: Column(
-                                children: [
-                                  Text(
-                                      '${(analytics.occupancyRate * 100).toInt()}%',
-                                      style: AppTypography.heading2),
-                                  Text('Occupancy Rate',
-                                      style: AppTypography.caption),
-                                ],
-                              ),
-                            ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withAlpha(20),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.green.withAlpha(60)),
+                        ),
+                        child: const Text(
+                          'VERIFIED',
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 10,
                           ),
                         ),
-                        AppSpacing.gapSm,
-                        Expanded(
-                          child: Card(
-                            child: Padding(
-                              padding: AppSpacing.insetAllMd,
-                              child: Column(
-                                children: [
-                                  Text('₹${analytics.grossRevenue.toInt()}',
-                                      style: AppTypography.heading2),
-                                  Text('Gross Revenue',
-                                      style: AppTypography.caption),
-                                ],
-                              ),
-                            ),
-                          ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              loading: () => const LinearProgressIndicator(),
+              error: (err, _) => Text('Error loading owner profile: $err'),
+            ),
+            AppSpacing.gapMd,
+
+            // Date Selector Bar
+            _buildDateSelector(context, ref, selectedDate),
+            AppSpacing.gapMd,
+
+            // Slots State & KPIs
+            slotsAsync.when(
+              data: (slots) {
+                final total = slots.length;
+                final available = slots
+                    .where((s) => s.status == SlotStatus.available)
+                    .length;
+                final bookedOnline =
+                    slots.where((s) => s.status == SlotStatus.booked).length;
+                final blockedOrWalkIn =
+                    slots.where((s) => s.status == SlotStatus.blocked).length;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Fast Operations Metrics
+                    Row(
+                      children: [
+                        _buildMetricChip(
+                            label: 'Available',
+                            count: '$available',
+                            color: Colors.green),
+                        const SizedBox(width: 8),
+                        _buildMetricChip(
+                            label: 'Online Paid',
+                            count: '$bookedOnline',
+                            color: Colors.blue),
+                        const SizedBox(width: 8),
+                        _buildMetricChip(
+                            label: 'Walk-in / Blocked',
+                            count: '$blockedOrWalkIn',
+                            color: Colors.orange),
+                        const SizedBox(width: 8),
+                        _buildMetricChip(
+                            label: 'Total', count: '$total', color: Colors.grey),
+                      ],
+                    ),
+                    AppSpacing.gapLg,
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Daily Slot Matrix', style: AppTypography.h3),
+                        Text(
+                          'Tap slot to block or book walk-in',
+                          style: AppTypography.caption,
                         ),
                       ],
                     ),
                     AppSpacing.gapSm,
-                    Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.analytics_rounded,
-                            color: AppColors.primary),
-                        title: Text('Popular Hours: ${analytics.popularHours}'),
-                        subtitle:
-                            Text('Top Sports: ${analytics.popularSports}'),
+
+                    // Slot Items List
+                    if (slots.isEmpty)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24.0),
+                          child: Text('No slots scheduled for this date.'),
+                        ),
+                      )
+                    else
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: slots.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final slot = slots[index];
+                          return _buildSlotTile(context, ref, slot, venueId);
+                        },
                       ),
-                    ),
                   ],
                 );
               },
-              loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading analytics: $err'),
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32.0),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (err, _) => Center(child: Text('Error loading slots: $err')),
             ),
-            AppSpacing.gapLg,
-            Text('Slot Management & Maintenance Blocking',
-                style: AppTypography.heading3),
-            AppSpacing.gapSm,
-            slotsAsync.when(
-              data: (slots) {
-                return Column(
-                  children: slots.map((s) {
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.access_time_filled_rounded,
-                            color: AppColors.primary),
-                        title: Text('${s.startTime} - ${s.endTime}'),
-                        subtitle: Text('Price: ₹${s.price.toInt()}'),
-                        trailing: Chip(
-                          label: Text(s.status.name.toUpperCase()),
-                          backgroundColor: Colors.green.withAlpha(30),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                );
-              },
-              loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading slots: $err'),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(AppRoutes.groundAdd),
+        icon: const Icon(Icons.add_business_rounded),
+        label: const Text('Add Ground / Turf'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+      ),
+    );
+  }
+
+  Widget _buildDateSelector(
+      BuildContext context, WidgetRef ref, DateTime selectedDate) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final dayAfter = today.add(const Duration(days: 2));
+
+    bool isSameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _buildDateChip(
+            label: 'Today',
+            isSelected: isSameDay(selectedDate, today),
+            onTap: () =>
+                ref.read(venueSelectedDateProvider.notifier).state = today,
+          ),
+          const SizedBox(width: 8),
+          _buildDateChip(
+            label: 'Tomorrow',
+            isSelected: isSameDay(selectedDate, tomorrow),
+            onTap: () =>
+                ref.read(venueSelectedDateProvider.notifier).state = tomorrow,
+          ),
+          const SizedBox(width: 8),
+          _buildDateChip(
+            label: 'Day After',
+            isSelected: isSameDay(selectedDate, dayAfter),
+            onTap: () =>
+                ref.read(venueSelectedDateProvider.notifier).state = dayAfter,
+          ),
+          const SizedBox(width: 8),
+          ActionChip(
+            avatar: const Icon(Icons.calendar_month_rounded, size: 16),
+            label: Text(
+              '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+              style: const TextStyle(fontSize: 12),
+            ),
+            onPressed: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: selectedDate,
+                firstDate: today.subtract(const Duration(days: 7)),
+                lastDate: today.add(const Duration(days: 60)),
+              );
+              if (picked != null) {
+                ref.read(venueSelectedDateProvider.notifier).state = picked;
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (_) => onTap(),
+      selectedColor: AppColors.primary.withAlpha(40),
+      labelStyle: TextStyle(
+        color: isSelected ? AppColors.primary : Colors.grey.shade400,
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+      ),
+    );
+  }
+
+  Widget _buildMetricChip({
+    required String label,
+    required String count,
+    required Color color,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          color: color.withAlpha(20),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withAlpha(50)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              count,
+              style: TextStyle(
+                  color: color, fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(color: color, fontSize: 10),
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildSlotTile(
+    BuildContext context,
+    WidgetRef ref,
+    VenueSlot slot,
+    String venueId,
+  ) {
+    Color statusColor;
+    String statusText;
+    IconData statusIcon;
+
+    switch (slot.status) {
+      case SlotStatus.available:
+        statusColor = Colors.green;
+        statusText = 'AVAILABLE';
+        statusIcon = Icons.check_circle_outline_rounded;
+        break;
+      case SlotStatus.booked:
+        statusColor = Colors.blue;
+        statusText = slot.isCheckedIn ? 'CHECKED IN' : 'ONLINE BOOKED';
+        statusIcon = slot.isCheckedIn
+            ? Icons.verified_user_rounded
+            : Icons.receipt_long_rounded;
+        break;
+      case SlotStatus.blocked:
+        statusColor =
+            slot.bookedByName != null ? Colors.purple : Colors.orange;
+        statusText =
+            slot.bookedByName != null ? 'OFFLINE WALK-IN' : 'BLOCKED';
+        statusIcon = slot.bookedByName != null
+            ? Icons.person_pin_rounded
+            : Icons.block_rounded;
+        break;
+      case SlotStatus.held:
+        statusColor = Colors.amber;
+        statusText = 'IN CHECKOUT';
+        statusIcon = Icons.hourglass_top_rounded;
+        break;
+      case SlotStatus.expired:
+        statusColor = Colors.grey;
+        statusText = 'EXPIRED';
+        statusIcon = Icons.history_rounded;
+        break;
+    }
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: statusColor.withAlpha(60)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _showSlotActionModal(context, ref, slot, venueId),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: statusColor.withAlpha(20),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(statusIcon, color: statusColor, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${slot.startTime} - ${slot.endTime}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    if (slot.bookedByName != null)
+                      Text(
+                        '👤 ${slot.bookedByName} ${slot.bookedByPhone != null ? "(${slot.bookedByPhone})" : ""}',
+                        style: AppTypography.caption
+                            .copyWith(color: statusColor),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    else if (slot.notes != null)
+                      Text(
+                        'ℹ️ ${slot.notes}',
+                        style: AppTypography.caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    else
+                      Text(
+                        'Rate: ₹${slot.price.toInt()} / hr',
+                        style: AppTypography.caption,
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withAlpha(25),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  statusText,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded,
+                  size: 18, color: Colors.grey),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSlotActionModal(
+    BuildContext context,
+    WidgetRef ref,
+    VenueSlot slot,
+    String venueId,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${slot.startTime} - ${slot.endTime}',
+                    style: AppTypography.h2,
+                  ),
+                  Text(
+                    '₹${slot.price.toInt()}',
+                    style: AppTypography.h3.copyWith(color: AppColors.primary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Status: ${slot.status.name.toUpperCase()}',
+                style: AppTypography.caption,
+              ),
+              const Divider(height: 24),
+
+              // Actions depending on current slot status
+              if (slot.status == SlotStatus.available) ...[
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Colors.purple,
+                    child: Icon(Icons.person_add_rounded, color: Colors.white),
+                  ),
+                  title: const Text('Book Offline Walk-in (Phone/Cash)'),
+                  subtitle: const Text(
+                      'Record a phone or counter customer and lock slot'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showWalkInBookingDialog(context, ref, slot, venueId);
+                  },
+                ),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Colors.orange,
+                    child: Icon(Icons.block_rounded, color: Colors.white),
+                  ),
+                  title: const Text('Block Slot (Maintenance / Rain)'),
+                  subtitle:
+                      const Text('Temporarily hide slot from online players'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await ref
+                        .read(venueSlotsControllerProvider(venueId).notifier)
+                        .toggleBlockSlot(slot.id,
+                            reason: 'Maintenance & field care');
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Slot blocked from online bookings.'),
+                          backgroundColor: Colors.orange,
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ] else if (slot.status == SlotStatus.blocked) ...[
+                if (slot.bookedByName != null) ...[
+                  ListTile(
+                    leading: const Icon(Icons.person_rounded, color: Colors.purple),
+                    title: Text('Customer: ${slot.bookedByName}'),
+                    subtitle: Text('Phone: ${slot.bookedByPhone ?? "N/A"}'),
+                  ),
+                ],
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Colors.green,
+                    child: Icon(Icons.check_circle_outline_rounded,
+                        color: Colors.white),
+                  ),
+                  title: const Text('Release Slot (Make Available Online)'),
+                  subtitle: const Text('Allow online players to book this slot'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await ref
+                        .read(venueSlotsControllerProvider(venueId).notifier)
+                        .toggleBlockSlot(slot.id);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Slot is now available for booking!'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ] else if (slot.status == SlotStatus.booked) ...[
+                ListTile(
+                  leading: const Icon(Icons.account_circle_rounded,
+                      color: Colors.blue),
+                  title: Text('Player: ${slot.bookedByName ?? "Online Player"}'),
+                  subtitle: Text(
+                      'Phone: ${slot.bookedByPhone ?? "+91 98XXX XXXXX"} • Paid Online'),
+                ),
+                if (!slot.isCheckedIn)
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Colors.blue,
+                      child: Icon(Icons.how_to_reg_rounded, color: Colors.white),
+                    ),
+                    title: const Text('Mark Player Checked-in'),
+                    subtitle:
+                        const Text('Verify arrival at turf reception'),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await ref
+                          .read(venueSlotsControllerProvider(venueId).notifier)
+                          .checkInPlayer(slot.id);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Player checked in successfully!'),
+                            backgroundColor: Colors.blue,
+                          ),
+                        );
+                      }
+                    },
+                  )
+                else
+                  const ListTile(
+                    leading: Icon(Icons.verified_rounded, color: Colors.green),
+                    title: Text('Player has Checked In'),
+                    subtitle: Text('Arrival verified at counter'),
+                  ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showWalkInBookingDialog(
+    BuildContext context,
+    WidgetRef ref,
+    VenueSlot slot,
+    String venueId,
+  ) {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (dlgCtx) {
+        return AlertDialog(
+          title: Text('Walk-in Booking (${slot.startTime})'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Customer / Team Name',
+                  prefixIcon: Icon(Icons.person),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Phone Number',
+                  prefixIcon: Icon(Icons.phone),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dlgCtx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final name = nameCtrl.text.trim();
+                final phone = phoneCtrl.text.trim();
+                if (name.isEmpty) return;
+
+                Navigator.pop(dlgCtx);
+                await ref
+                    .read(venueSlotsControllerProvider(venueId).notifier)
+                    .bookWalkInSlot(
+                      slotId: slot.id,
+                      customerName: name,
+                      customerPhone: phone.isEmpty ? null : phone,
+                    );
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          'Slot booked for $name! Blocked from online booking.'),
+                      backgroundColor: Colors.purple,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Confirm Cash/UPI'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
+

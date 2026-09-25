@@ -113,6 +113,7 @@ export class ScoringService {
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
       include: {
+        sport: true,
         matchTeams: { include: { team: true } },
       },
     });
@@ -125,6 +126,12 @@ export class ScoringService {
     const strikerId = meta.strikerId || dto.playerId;
     const nonStrikerId = meta.nonStrikerId || dto.secondaryPlayerId;
     const bowlerId = meta.bowlerId;
+
+    // Detect if scoring event is for away team
+    const awayTeam = match.matchTeams[1];
+    const isAway = meta.teamType === 'AWAY' || meta.isAway === true || (dto.teamId && awayTeam && (dto.teamId === awayTeam.teamId || dto.teamId === awayTeam.id));
+    meta.teamType = isAway ? 'AWAY' : 'HOME';
+    meta.isAway = isAway;
 
     // Part 18: Validate Player & Team assignments
     if (strikerId) {
@@ -140,10 +147,32 @@ export class ScoringService {
 
     // Part 19: Save Active Player State in snapshot store
     const currentState = this.activePlayerStateStore.get(matchId) || {};
+    let nextStrikerId = strikerId || currentState.strikerId;
+    let nextNonStrikerId = nonStrikerId || currentState.nonStrikerId;
+    let nextBowlerId = bowlerId || currentState.bowlerId;
+
+    const evUpper = dto.eventType.toUpperCase();
+    if (evUpper === 'WICKET') {
+      const isStriker = meta.isStriker !== false;
+      if (isStriker) {
+        nextStrikerId = undefined;
+      } else {
+        nextNonStrikerId = undefined;
+      }
+    } else if (evUpper === 'BATTER_CHANGE') {
+      if (meta.isStriker !== false) {
+        nextStrikerId = meta.newBatterId || meta.strikerId || dto.playerId;
+      } else {
+        nextNonStrikerId = meta.newBatterId || meta.nonStrikerId || dto.playerId;
+      }
+    } else if (evUpper === 'BOWLER_CHANGE') {
+      nextBowlerId = meta.newBowlerId || bowlerId || dto.playerId;
+    }
+
     this.activePlayerStateStore.set(matchId, {
-      strikerId: strikerId || currentState.strikerId,
-      nonStrikerId: nonStrikerId || currentState.nonStrikerId,
-      bowlerId: bowlerId || currentState.bowlerId,
+      strikerId: nextStrikerId,
+      nonStrikerId: nextNonStrikerId,
+      bowlerId: nextBowlerId,
       innings: dto.period || currentState.innings || 'INNINGS_1',
     });
 
@@ -154,10 +183,17 @@ export class ScoringService {
       return this.getLiveScorecard(matchId);
     }
 
+    let gameType = dto.gameType || match.sport?.name || match.sportId || 'CRICKET';
+    if (gameType.includes('-') && gameType.length > 20) {
+      const foundSport = await this.prisma.sport.findUnique({ where: { id: gameType } }).catch(() => null);
+      if (foundSport) gameType = foundSport.name;
+      else gameType = 'CRICKET';
+    }
+
     const newEvent = {
       id: `evt_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
       matchId,
-      gameType: dto.gameType || match.sportId || 'CRICKET',
+      gameType,
       teamId: dto.teamId,
       playerId: strikerId || dto.playerId,
       secondaryPlayerId: nonStrikerId || dto.secondaryPlayerId,
@@ -167,9 +203,9 @@ export class ScoringService {
       sequenceNumber: events.length + 1,
       metadata: {
         ...meta,
-        strikerId: strikerId || currentState.strikerId,
-        nonStrikerId: nonStrikerId || currentState.nonStrikerId,
-        bowlerId: bowlerId || currentState.bowlerId,
+        strikerId: nextStrikerId,
+        nonStrikerId: nextNonStrikerId,
+        bowlerId: nextBowlerId,
       },
       clientEventId: dto.clientEventId,
       isReversed: false,
@@ -179,7 +215,6 @@ export class ScoringService {
     events.push(newEvent);
     this.matchEventsStore.set(matchId, events);
 
-    const gameType = dto.gameType || match.sportId || 'CRICKET';
     const strategy = this.getStrategy(gameType);
     const scoreResult = strategy.calculateScore(events.filter((e) => !e.isReversed));
 
@@ -190,12 +225,15 @@ export class ScoringService {
     }).catch(() => null);
 
     const homeTeam = match.matchTeams[0];
-    const awayTeam = match.matchTeams[1];
+    const isCricket = gameType.toUpperCase().includes('CRICKET');
+
     if (homeTeam) {
       await this.prisma.matchTeam.update({
         where: { id: homeTeam.id },
         data: {
-          score: `${scoreResult.homeScore}/${scoreResult.homeWickets} (${scoreResult.homeOversText})`,
+          score: isCricket
+            ? `${scoreResult.homeScore}/${scoreResult.homeWickets} (${scoreResult.homeOversText})`
+            : `${scoreResult.homeScore}`,
         },
       }).catch(() => null);
     }
@@ -203,7 +241,9 @@ export class ScoringService {
       await this.prisma.matchTeam.update({
         where: { id: awayTeam.id },
         data: {
-          score: `${scoreResult.awayScore}/${scoreResult.awayWickets} (${scoreResult.awayOversText})`,
+          score: isCricket
+            ? `${scoreResult.awayScore}/${scoreResult.awayWickets} (${scoreResult.awayOversText})`
+            : `${scoreResult.awayScore}`,
         },
       }).catch(() => null);
     }
@@ -268,20 +308,36 @@ export class ScoringService {
     const activeEvents = events.filter((e) => !e.isReversed);
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
-      include: { matchTeams: true },
+      include: { sport: true, matchTeams: true },
     });
 
-    const strategy = this.getStrategy(match?.sportId || 'CRICKET');
+    let sportName = match?.sport?.name || match?.sportId || 'CRICKET';
+    if (sportName.includes('-') && sportName.length > 20) {
+      const foundSport = await this.prisma.sport.findUnique({ where: { id: sportName } }).catch(() => null);
+      if (foundSport) sportName = foundSport.name;
+      else sportName = 'CRICKET';
+    }
+
+    const strategy = this.getStrategy(sportName);
     const scoreResult = strategy.calculateScore(activeEvents);
+    const isCricket = sportName.toUpperCase().includes('CRICKET');
 
     if (match && match.matchTeams.length >= 2) {
       await this.prisma.matchTeam.update({
         where: { id: match.matchTeams[0].id },
-        data: { score: `${scoreResult.homeScore}/${scoreResult.homeWickets} (${scoreResult.homeOversText})` },
+        data: {
+          score: isCricket
+            ? `${scoreResult.homeScore}/${scoreResult.homeWickets} (${scoreResult.homeOversText})`
+            : `${scoreResult.homeScore}`,
+        },
       }).catch(() => null);
       await this.prisma.matchTeam.update({
         where: { id: match.matchTeams[1].id },
-        data: { score: `${scoreResult.awayScore}/${scoreResult.awayWickets} (${scoreResult.awayOversText})` },
+        data: {
+          score: isCricket
+            ? `${scoreResult.awayScore}/${scoreResult.awayWickets} (${scoreResult.awayOversText})`
+            : `${scoreResult.awayScore}`,
+        },
       }).catch(() => null);
     }
 
@@ -303,6 +359,14 @@ export class ScoringService {
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
       include: {
+        sport: true,
+        tournament: {
+          include: {
+            registrations: {
+              include: { team: true },
+            },
+          },
+        },
         matchTeams: {
           include: {
             team: {
@@ -330,104 +394,264 @@ export class ScoringService {
       throw new NotFoundException(`Match with ID '${matchId}' not found`);
     }
 
+    let sportName = match.sport?.name || match.sportId || 'Cricket';
+    if (sportName.includes('-') && sportName.length > 20) {
+      const foundSport = await this.prisma.sport.findUnique({ where: { id: sportName } }).catch(() => null);
+      if (foundSport) sportName = foundSport.name;
+      else sportName = 'Cricket';
+    }
+
     const events = (this.matchEventsStore.get(matchId) || []).filter((e) => !e.isReversed);
-    const strategy = this.getStrategy(match.sportId || 'CRICKET');
+    const strategy = this.getStrategy(sportName);
     const scoreResult = strategy.calculateScore(events);
 
-    // Build registered player list
-    let playersList: any[] = [];
-    if (match.matchPlayers && match.matchPlayers.length > 0) {
-      playersList = match.matchPlayers.map((mp) => ({
-        id: mp.player.id,
-        userId: mp.player.userId,
-        name: mp.player.user.name,
-        role: mp.role || 'PLAYER',
-        teamId: mp.teamId,
-        code: `PX-IND-${mp.player.id.substring(0, 4).toUpperCase()}`,
-      }));
-    } else {
-      for (const mt of match.matchTeams) {
-        if (mt.team && mt.team.members && mt.team.members.length > 0) {
-          for (const mem of mt.team.members) {
-            playersList.push({
-              id: mem.player.id,
-              userId: mem.player.userId,
-              name: mem.player.user.name,
-              role: (mem.player as any).primaryPosition || 'PLAYER',
-              teamId: mt.team.id,
-              code: `PX-IND-${mem.player.id.substring(0, 4).toUpperCase()}`,
-            });
+    // Build comprehensive registered player list across matchPlayers, team.members, and tournament registrations
+    const playersMap = new Map<string, any>();
+
+    // 1. From matchPlayers
+    for (const mp of match.matchPlayers || []) {
+      if (mp.player?.id) {
+        playersMap.set(mp.player.id, {
+          id: mp.player.id,
+          userId: mp.player.userId,
+          name: mp.player.user?.name || 'Player',
+          role: mp.role || (mp.player as any).primaryPosition || 'PLAYER',
+          teamId: mp.teamId,
+          code: `PX-IND-${mp.player.id.substring(0, 4).toUpperCase()}`,
+        });
+      }
+    }
+
+    // 2. From team members in matchTeams
+    for (const mt of match.matchTeams || []) {
+      for (const mem of mt.team?.members || []) {
+        if (mem.player?.id && !playersMap.has(mem.player.id)) {
+          playersMap.set(mem.player.id, {
+            id: mem.player.id,
+            userId: mem.player.userId,
+            name: mem.player.user?.name || 'Player',
+            role: (mem.player as any).primaryPosition || 'PLAYER',
+            teamId: mt.team.id,
+            code: `PX-IND-${mem.player.id.substring(0, 4).toUpperCase()}`,
+          });
+        }
+      }
+    }
+
+    // 3. From tournament registrations rosterDetails
+    if (match.tournament && match.tournament.registrations) {
+      for (const reg of match.tournament.registrations) {
+        const teamInMatch = match.matchTeams.find((mt) => mt.teamId === reg.teamId);
+        if (teamInMatch && Array.isArray(reg.rosterDetails)) {
+          for (const rPlayer of (reg.rosterDetails as any[])) {
+            const pName = rPlayer?.name;
+            const exists = Array.from(playersMap.values()).some(
+              (p) => p.name.toLowerCase() === (pName || '').toLowerCase() && p.teamId === reg.teamId,
+            );
+            if (!exists && pName) {
+              const idToUse = rPlayer.userId || `p_${reg.teamId}_${pName.replace(/\s+/g, '_')}`;
+              playersMap.set(idToUse, {
+                id: idToUse,
+                userId: rPlayer.userId || idToUse,
+                name: pName,
+                role: rPlayer.role || 'PLAYER',
+                teamId: reg.teamId,
+                code: rPlayer.playerCode || `PX-IND-${idToUse.substring(0, 4).toUpperCase()}`,
+              });
+            }
           }
         }
       }
     }
 
-    // Part 21: Compute live batter & bowler statistics from events
+    const playersList = Array.from(playersMap.values());
+
+    // Part 21 & Part 22: Compute live statistics for every sport
     const playerStatsMap = new Map<string, any>();
     playersList.forEach((p) => {
       playerStatsMap.set(p.id, {
         ...p,
+        // Cricket Stats
         runs: 0,
         balls: 0,
         fours: 0,
         sixes: 0,
         strikeRate: 0,
+        isOut: false,
+        dismissalText: 'not out',
         overs: '0.0',
         bowlerLegalBalls: 0,
         runsConceded: 0,
         wicketsTaken: 0,
         economy: 0,
+
+        // Football Stats
+        goals: 0,
+        assists: 0,
+        yellowCards: 0,
+        redCards: 0,
+        ownGoals: 0,
+
+        // Basketball Stats
+        points: 0,
+        threePointers: 0,
+        freeThrows: 0,
+        fouls: 0,
+
+        // Kabaddi Stats
+        touchPoints: 0,
+        bonusPoints: 0,
+        tacklePoints: 0,
+        superRaids: 0,
+
+        // General Stats
+        score: 0,
       });
     });
+
+    // Helper to find player by ID, userId, or name
+    const getPlayer = (idOrName?: string) => {
+      if (!idOrName) return null;
+      if (playerStatsMap.has(idOrName)) return playerStatsMap.get(idOrName);
+      const lower = idOrName.toLowerCase().trim();
+      for (const p of playerStatsMap.values()) {
+        if (p.id === idOrName || p.userId === idOrName || p.name?.toLowerCase().trim() === lower) {
+          return p;
+        }
+      }
+      return null;
+    };
 
     for (const evt of events) {
       const type = (evt.eventType || '').toUpperCase();
       const val = evt.eventValue || 0;
       const meta = evt.metadata || {};
-      const strikerId = meta.strikerId || evt.playerId;
-      const bowlerId = meta.bowlerId;
+      const striker = getPlayer(meta.strikerId || evt.playerId);
+      const bowler = getPlayer(meta.bowlerId);
+      const extraType = (meta.extraType || '').toUpperCase();
 
-      if (strikerId && playerStatsMap.has(strikerId)) {
-        const p = playerStatsMap.get(strikerId);
+      // 1. Cricket Batsman Stats
+      if (striker) {
         if (type === 'RUN' || type === 'SCORE') {
-          p.runs += val;
-          p.balls += 1;
+          striker.runs += val;
+          striker.balls += 1;
+          striker.score += val;
+          striker.points += val;
         } else if (type === 'FOUR') {
-          p.runs += 4;
-          p.fours += 1;
-          p.balls += 1;
+          striker.runs += 4;
+          striker.fours += 1;
+          striker.balls += 1;
+          striker.score += 4;
+          striker.points += 4;
         } else if (type === 'SIX') {
-          p.runs += 6;
-          p.sixes += 1;
-          p.balls += 1;
-        } else if (type === 'DOT' || type === 'FOUL') {
-          p.balls += 1;
-        } else if (type === 'WICKET') {
-          p.balls += 1;
+          striker.runs += 6;
+          striker.sixes += 1;
+          striker.balls += 1;
+          striker.score += 6;
+          striker.points += 6;
+        } else if (type === 'DOT') {
+          striker.balls += 1;
         }
-        p.strikeRate = p.balls > 0 ? parseFloat(((p.runs / p.balls) * 100).toFixed(1)) : 0;
+        striker.strikeRate = striker.balls > 0 ? parseFloat(((striker.runs / striker.balls) * 100).toFixed(1)) : 0;
       }
 
-      if (bowlerId && playerStatsMap.has(bowlerId)) {
-        const b = playerStatsMap.get(bowlerId);
-        const extraType = (meta.extraType || '').toUpperCase();
+      // 2. Cricket Wickets & Dismissal Attribution
+      if (type === 'WICKET') {
+        const nonStriker = getPlayer(meta.nonStrikerId || evt.secondaryPlayerId);
+        const dismissedBatter = getPlayer(meta.dismissedBatterId) ||
+          getPlayer(meta.dismissedBatter) ||
+          (meta.isStriker === false ? nonStriker : striker);
+
+        if (dismissedBatter) {
+          dismissedBatter.isOut = true;
+          dismissedBatter.balls += 1;
+          const wType = meta.wicketType || 'Out';
+          const fielder = meta.fielder;
+          const bowlerName = bowler?.name || meta.bowler;
+          if (wType === 'Bowled') {
+            dismissedBatter.dismissalText = bowlerName ? `b ${bowlerName}` : 'bowled';
+          } else if (wType === 'Caught') {
+            dismissedBatter.dismissalText = fielder && bowlerName ? `c ${fielder} b ${bowlerName}` : bowlerName ? `c & b ${bowlerName}` : 'caught';
+          } else if (wType === 'Run Out') {
+            dismissedBatter.dismissalText = fielder ? `run out (${fielder})` : 'run out';
+          } else if (wType === 'LBW') {
+            dismissedBatter.dismissalText = bowlerName ? `lbw b ${bowlerName}` : 'lbw';
+          } else if (wType === 'Stumped') {
+            dismissedBatter.dismissalText = fielder && bowlerName ? `st ${fielder} b ${bowlerName}` : 'stumped';
+          } else {
+            dismissedBatter.dismissalText = wType;
+          }
+        }
+        if (bowler && meta.wicketType !== 'Run Out') {
+          bowler.wicketsTaken += 1;
+        }
+      }
+
+      // 3. Cricket Bowler Stats
+      if (bowler) {
         const isLegal = extraType !== 'WIDE' && extraType !== 'NO_BALL';
-
         if (isLegal) {
-          b.bowlerLegalBalls += 1;
+          bowler.bowlerLegalBalls += 1;
         }
-
         if (type === 'RUN' || type === 'FOUR' || type === 'SIX') {
-          b.runsConceded += val;
+          bowler.runsConceded += val;
         } else if (extraType === 'WIDE' || extraType === 'NO_BALL') {
-          b.runsConceded += 1 + val;
-        } else if (type === 'WICKET') {
-          b.wicketsTaken += 1;
+          bowler.runsConceded += 1 + val;
+        }
+        const oversFloat = Math.floor(bowler.bowlerLegalBalls / 6) + (bowler.bowlerLegalBalls % 6) / 6;
+        bowler.overs = `${Math.floor(bowler.bowlerLegalBalls / 6)}.${bowler.bowlerLegalBalls % 6}`;
+        bowler.economy = oversFloat > 0 ? parseFloat((bowler.runsConceded / oversFloat).toFixed(2)) : 0;
+      }
+
+      // 4. Football / Basketball / Kabaddi / Multi-Sport Player Event Attribution
+      const activePlayer = getPlayer(evt.playerId || meta.playerId);
+      if (activePlayer) {
+        // Football
+        if (type === 'GOAL' || type === 'PENALTY') {
+          activePlayer.goals += 1;
+          activePlayer.points += 1;
+          activePlayer.score += 1;
+        } else if (type === 'OWN_GOAL') {
+          activePlayer.ownGoals += 1;
+        } else if (type === 'YELLOW_CARD') {
+          activePlayer.yellowCards += 1;
+        } else if (type === 'RED_CARD') {
+          activePlayer.redCards += 1;
         }
 
-        const oversFloat = Math.floor(b.bowlerLegalBalls / 6) + (b.bowlerLegalBalls % 6) / 6;
-        b.overs = `${Math.floor(b.bowlerLegalBalls / 6)}.${b.bowlerLegalBalls % 6}`;
-        b.economy = oversFloat > 0 ? parseFloat((b.runsConceded / oversFloat).toFixed(2)) : 0;
+        // Basketball
+        if (type === 'POINT_1' || type === 'FREE_THROW') {
+          activePlayer.points += 1;
+          activePlayer.freeThrows += 1;
+          activePlayer.score += 1;
+        } else if (type === 'POINT_2' || type === 'FIELD_GOAL') {
+          activePlayer.points += 2;
+          activePlayer.score += 2;
+        } else if (type === 'POINT_3' || type === 'THREE_POINTER') {
+          activePlayer.points += 3;
+          activePlayer.threePointers += 1;
+          activePlayer.score += 3;
+        } else if (type === 'FOUL') {
+          activePlayer.fouls += 1;
+        }
+
+        // Kabaddi
+        if (type === 'TOUCH' || type === 'RAID') {
+          activePlayer.touchPoints += val || 1;
+          activePlayer.points += val || 1;
+        } else if (type === 'BONUS') {
+          activePlayer.bonusPoints += 1;
+          activePlayer.points += 1;
+        } else if (type === 'TACKLE') {
+          activePlayer.tacklePoints += val || 1;
+          activePlayer.points += val || 1;
+        } else if (type === 'SUPER_RAID') {
+          activePlayer.touchPoints += 3;
+          activePlayer.points += 3;
+        } else if (type === 'SUPER_TACKLE') {
+          activePlayer.tacklePoints += 2;
+          activePlayer.points += 2;
+        }
       }
     }
 
@@ -436,13 +660,14 @@ export class ScoringService {
     return {
       matchId: match.id,
       title: match.title,
-      status: match.status,
       sportId: match.sportId,
+      sportName,
+      sport: match.sport || { id: match.sportId, name: sportName },
       teams: match.matchTeams.map((mt: any) => ({
         id: mt.team ? mt.team.id : mt.teamId,
         name: mt.team ? mt.team.name : 'Team',
         logo: mt.team ? mt.team.logo : null,
-        score: mt.score || '0/0 (0.0 ov)',
+        score: mt.score || '0',
       })),
       score: {
         homeScore: scoreResult.homeScore,
@@ -459,6 +684,29 @@ export class ScoringService {
       playerStats: Array.from(playerStatsMap.values()),
       recentEvents: events.slice(-15).reverse(),
     };
+  }
+
+  async updateActivePlayers(
+    matchId: string,
+    body: { strikerId?: string; nonStrikerId?: string; bowlerId?: string; innings?: string },
+  ) {
+    const currentState = this.activePlayerStateStore.get(matchId) || {};
+    const updated: ActivePlayerState = {
+      strikerId: body.strikerId !== undefined ? body.strikerId : currentState.strikerId,
+      nonStrikerId: body.nonStrikerId !== undefined ? body.nonStrikerId : currentState.nonStrikerId,
+      bowlerId: body.bowlerId !== undefined ? body.bowlerId : currentState.bowlerId,
+      innings: body.innings || currentState.innings || 'INNINGS_1',
+    };
+    this.activePlayerStateStore.set(matchId, updated);
+    const scorecard = await this.getLiveScorecard(matchId);
+    this.scoringGateway.broadcastMatchScoreUpdated(matchId, {
+      success: true,
+      matchId,
+      score: scorecard.score,
+      activeState: updated,
+      timestamp: new Date().toISOString(),
+    });
+    return { success: true, activeState: updated, scorecard };
   }
 
   async getMatchEvents(matchId: string) {

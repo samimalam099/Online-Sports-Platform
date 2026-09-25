@@ -72,10 +72,73 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                     Text(venue.name,
                         style: AppTypography.h2
                             .copyWith(fontWeight: FontWeight.bold)),
-                    Text(
-                      '${venue.facilityType} • ${venue.city}',
-                      style: AppTypography.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        // Ground Type Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withAlpha(25),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.primary.withAlpha(60)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(venue.groundTypeIcon, style: const TextStyle(fontSize: 12)),
+                              const SizedBox(width: 4),
+                              Text(
+                                venue.groundTypeDisplayName,
+                                style: AppTypography.caption.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Indoor / Outdoor
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: venue.isIndoor
+                                ? Colors.purple.withAlpha(20)
+                                : Colors.teal.withAlpha(20),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: venue.isIndoor
+                                  ? Colors.purple.withAlpha(60)
+                                  : Colors.teal.withAlpha(60),
+                            ),
+                          ),
+                          child: Text(
+                            venue.environmentName,
+                            style: AppTypography.caption.copyWith(
+                              color: venue.isIndoor
+                                  ? Colors.purple
+                                  : Colors.teal,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textSecondary),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Ground Booking Hours: ${venue.bookingHoursText}',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                     const Divider(height: AppSpacing.lg),
 

@@ -23,6 +23,11 @@ class TournamentFixturesPage extends ConsumerWidget {
         title: const Text('Tournament Fixtures & Schedule'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.leaderboard_rounded),
+            tooltip: 'Points Table & Standings',
+            onPressed: () => context.push('/tournaments/$tournamentId/standings'),
+          ),
+          IconButton(
             icon: const Icon(Icons.groups_rounded),
             tooltip: 'View Registered Teams & Players',
             onPressed: () => context.push('/tournament/$tournamentId/teams'),

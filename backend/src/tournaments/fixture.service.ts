@@ -489,6 +489,22 @@ export class FixtureService {
     });
   }
 
+  async deleteFixture(tournamentId: string, matchId: string) {
+    const match = await this.prisma.match.findUnique({
+      where: { id: matchId },
+    });
+
+    if (!match || match.tournamentId !== tournamentId) {
+      throw new NotFoundException(`Match '${matchId}' not found in tournament '${tournamentId}'`);
+    }
+
+    await this.prisma.match.delete({
+      where: { id: matchId },
+    });
+
+    return { success: true, message: 'Match fixture deleted successfully' };
+  }
+
   async getApprovedTeams(tournamentId: string) {
     const regs = await this.prisma.tournamentRegistration.findMany({
       where: { tournamentId, status: 'APPROVED' },
@@ -498,7 +514,7 @@ export class FixtureService {
   }
 
   async getFixtures(tournamentId: string, round?: number, groupId?: string) {
-    return this.prisma.match.findMany({
+    const matches = await this.prisma.match.findMany({
       where: {
         tournamentId,
         ...(round ? { roundNumber: round } : {}),
@@ -509,6 +525,22 @@ export class FixtureService {
         tournamentGroup: true,
       },
       orderBy: [{ roundNumber: 'asc' }, { scheduledAt: 'asc' }],
+    });
+
+    return matches.map((m) => {
+      const teamA = m.matchTeams?.[0]?.team;
+      const teamB = m.matchTeams?.[1]?.team;
+      return {
+        ...m,
+        teamAName: teamA?.name || undefined,
+        teamBName: teamB?.name || undefined,
+        teamAId: teamA?.id || undefined,
+        teamBId: teamB?.id || undefined,
+        homeTeam: teamA || undefined,
+        awayTeam: teamB || undefined,
+        homeScore: m.matchTeams?.[0]?.score ?? undefined,
+        awayScore: m.matchTeams?.[1]?.score ?? undefined,
+      };
     });
   }
 }

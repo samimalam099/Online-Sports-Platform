@@ -71,4 +71,134 @@ class SportsVenue {
   });
 
   bool get isAvailable => verificationStatus == 'VERIFIED' && isVerified;
+
+  /// Short display location suitable for listing cards: e.g. "Tonk Road, Jaipur" or "Jaipur (303012)"
+  String get shortLocation {
+    final cleanAddr = address.replaceAll(RegExp(r'^[\s,]+|[\s,]+$'), '').trim();
+    final cleanCity = city.replaceAll(RegExp(r'^[\s,]+|[\s,]+$'), '').trim();
+
+    if (cleanAddr.isNotEmpty) {
+      final isOnlyPincode = RegExp(r'^\d{5,6}$').hasMatch(cleanAddr);
+      if (isOnlyPincode) {
+        return cleanCity.isNotEmpty ? '$cleanCity ($cleanAddr)' : cleanAddr;
+      }
+      if (cleanCity.isNotEmpty && !cleanAddr.toLowerCase().contains(cleanCity.toLowerCase())) {
+        return '$cleanAddr, $cleanCity';
+      }
+      return cleanAddr;
+    }
+
+    if (cleanCity.isNotEmpty) {
+      return cleanCity;
+    }
+
+    final cleanState = state.replaceAll(RegExp(r'^[\s,]+|[\s,]+$'), '').trim();
+    return cleanState.isNotEmpty ? cleanState : 'Location unavailable';
+  }
+
+  /// Full clean address for detail views
+  String get formattedAddress {
+    final cleanAddr = address.replaceAll(RegExp(r'^[\s,]+|[\s,]+$'), '').trim();
+    final cleanCity = city.replaceAll(RegExp(r'^[\s,]+|[\s,]+$'), '').trim();
+    final cleanState = state.replaceAll(RegExp(r'^[\s,]+|[\s,]+$'), '').trim();
+
+    if (cleanAddr.isNotEmpty) {
+      final isOnlyPincode = RegExp(r'^\d{5,6}$').hasMatch(cleanAddr);
+      if (isOnlyPincode) {
+        if (cleanCity.isNotEmpty) {
+          return cleanState.isNotEmpty && !cleanCity.toLowerCase().contains(cleanState.toLowerCase())
+              ? '$cleanCity ($cleanAddr), $cleanState'
+              : '$cleanCity ($cleanAddr)';
+        }
+        return cleanAddr;
+      }
+
+      final parts = <String>[cleanAddr];
+      if (cleanCity.isNotEmpty && !cleanAddr.toLowerCase().contains(cleanCity.toLowerCase())) {
+        parts.add(cleanCity);
+      }
+      if (cleanState.isNotEmpty && !parts.join(', ').toLowerCase().contains(cleanState.toLowerCase())) {
+        parts.add(cleanState);
+      }
+      return parts.join(', ');
+    }
+
+    if (cleanCity.isNotEmpty) {
+      if (cleanState.isNotEmpty && !cleanCity.toLowerCase().contains(cleanState.toLowerCase())) {
+        return '$cleanCity, $cleanState';
+      }
+      return cleanCity;
+    }
+
+    if (cleanState.isNotEmpty) {
+      return cleanState;
+    }
+
+    return 'Location unavailable';
+  }
+
+  /// Friendly display name for ground category: Leather Cricket Ground, Tennis Cricket Ground, Kabaddi Ground, Box Cricket Turf, etc.
+  String get groundTypeDisplayName {
+    final type = facilityType.toUpperCase();
+    final nameLower = name.toLowerCase();
+    if (type.contains('KABADDI') || nameLower.contains('kabaddi') || sports.any((s) => s.toLowerCase() == 'kabaddi')) {
+      return 'Kabaddi Ground';
+    }
+    if (type.contains('TENNIS_CRICKET') || nameLower.contains('tennis cricket')) {
+      return 'Tennis Cricket Ground';
+    }
+    if (type.contains('LEATHER') || nameLower.contains('leather') || type == 'STADIUM' || type == 'CRICKET_GROUND') {
+      return 'Leather Cricket Ground';
+    }
+    if (type.contains('BOX') || nameLower.contains('box')) {
+      return 'Box Cricket Turf';
+    }
+    if (type.contains('TENNIS') || nameLower.contains('tennis') || sports.any((s) => s.toLowerCase() == 'tennis')) {
+      return 'Tennis Court';
+    }
+    if (type.contains('FOOTBALL') || type.contains('FUTSAL') || sports.any((s) => s.toLowerCase() == 'football')) {
+      return 'Football Turf';
+    }
+    if (type.contains('BADMINTON') || sports.any((s) => s.toLowerCase() == 'badminton')) {
+      return 'Badminton Court';
+    }
+    if (type.contains('BASKETBALL') || sports.any((s) => s.toLowerCase() == 'basketball')) {
+      return 'Basketball Court';
+    }
+    if (type.contains('VOLLEYBALL') || sports.any((s) => s.toLowerCase() == 'volleyball')) {
+      return 'Volleyball Court';
+    }
+    if (type.contains('SWIMMING') || sports.any((s) => s.toLowerCase() == 'swimming')) {
+      return 'Swimming Pool';
+    }
+    return facilityType.isNotEmpty ? facilityType : 'Sports Ground';
+  }
+
+  /// Icon emoji for the ground type
+  String get groundTypeIcon {
+    final display = groundTypeDisplayName;
+    if (display == 'Kabaddi Ground') return '🤼';
+    if (display == 'Tennis Cricket Ground') return '🎾';
+    if (display == 'Leather Cricket Ground') return '🏏';
+    if (display == 'Box Cricket Turf') return '🥅';
+    if (display == 'Tennis Court') return '🎾';
+    if (display == 'Football Turf') return '⚽';
+    if (display == 'Badminton Court') return '🏸';
+    if (display == 'Basketball Court') return '🏀';
+    if (display == 'Volleyball Court') return '🏐';
+    if (display == 'Swimming Pool') return '🏊';
+    return '🏟️';
+  }
+
+  /// Clean booking hours text
+  String get bookingHoursText {
+    final open = operatingHours.openingTime.trim();
+    final close = operatingHours.closingTime.trim();
+    if (open.isEmpty && close.isEmpty) return 'Open 24 Hours';
+    return '$open – $close';
+  }
+
+  bool get isIndoor => indoorOutdoor == IndoorOutdoorType.indoor;
+  bool get isOutdoor => indoorOutdoor == IndoorOutdoorType.outdoor;
+  String get environmentName => indoorOutdoor.displayName;
 }

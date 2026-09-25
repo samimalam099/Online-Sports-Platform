@@ -32,13 +32,57 @@ class WorkspaceSelectionPage extends ConsumerWidget {
             _buildWorkspaceTile(
               context: context,
               ref: ref,
-              title: 'PlayXera Sports Portal',
+              title: 'Player App',
               subtitle:
                   'Discover events, book grounds, manage academies, and view tournaments',
               icon: Icons.sports_soccer_rounded,
               color: Colors.blue,
               role: 'player',
               route: AppRoutes.home,
+            ),
+            _buildWorkspaceTile(
+              context: context,
+              ref: ref,
+              title: 'Ground Owner & Turf Hub',
+              subtitle:
+                  'Register venues, manage slots, view bookings, and request verification',
+              icon: Icons.stadium_rounded,
+              color: Colors.green,
+              role: 'groundOwner',
+              route: AppRoutes.groundOwnerDashboard,
+            ),
+            _buildWorkspaceTile(
+              context: context,
+              ref: ref,
+              title: 'Academy Owner / Manager',
+              subtitle:
+                  'Manage academy batches, track student attendance, and monitor memberships',
+              icon: Icons.school_rounded,
+              color: Colors.purple,
+              role: 'academyOwner',
+              route: AppRoutes.academyDashboard,
+            ),
+            _buildWorkspaceTile(
+              context: context,
+              ref: ref,
+              title: 'Coach Workspace',
+              subtitle:
+                  'Manage coaching availability, trainee sessions, and track earnings',
+              icon: Icons.sports_rounded,
+              color: Colors.deepOrange,
+              role: 'coach',
+              route: AppRoutes.coachDashboard,
+            ),
+            _buildWorkspaceTile(
+              context: context,
+              ref: ref,
+              title: 'Tournament Organizer',
+              subtitle:
+                  'Create tournaments, configure fixtures, live score, and manage teams',
+              icon: Icons.emoji_events_rounded,
+              color: Colors.amber.shade800,
+              role: 'organizer',
+              route: AppRoutes.organizerDashboard,
             ),
           ],
         ),

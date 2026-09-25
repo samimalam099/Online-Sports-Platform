@@ -64,11 +64,86 @@ final venueFacilitiesProvider =
   return dataSource.getVenueFacilities(venueId);
 });
 
+final venueSelectedDateProvider = StateProvider<DateTime>((ref) => DateTime.now());
+
+class VenueSlotsController extends StateNotifier<AsyncValue<List<VenueSlot>>> {
+  final VenueLocalDataSource _dataSource;
+  final String _venueId;
+  final DateTime _date;
+
+  VenueSlotsController(this._dataSource, this._venueId, this._date)
+      : super(const AsyncValue.loading()) {
+    loadSlots();
+  }
+
+  Future<void> loadSlots() async {
+    try {
+      state = const AsyncValue.loading();
+      final slots = await _dataSource.getVenueSlots(_venueId, _date);
+      state = AsyncValue.data(slots);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> toggleBlockSlot(String slotId, {String? reason}) async {
+    final slots = state.value ?? [];
+    final current = slots.firstWhere((s) => s.id == slotId);
+    final targetStatus = current.status == SlotStatus.blocked
+        ? SlotStatus.available
+        : SlotStatus.blocked;
+    await _dataSource.updateSlotStatus(
+      slotId: slotId,
+      status: targetStatus,
+      notes: targetStatus == SlotStatus.blocked
+          ? (reason ?? 'Blocked for maintenance')
+          : null,
+      bookedByName:
+          targetStatus == SlotStatus.available ? null : current.bookedByName,
+      bookedByPhone:
+          targetStatus == SlotStatus.available ? null : current.bookedByPhone,
+    );
+    await loadSlots();
+  }
+
+  Future<void> bookWalkInSlot({
+    required String slotId,
+    required String customerName,
+    String? customerPhone,
+    String? notes,
+  }) async {
+    await _dataSource.updateSlotStatus(
+      slotId: slotId,
+      status: SlotStatus.blocked,
+      bookedByName: customerName,
+      bookedByPhone: customerPhone,
+      notes: notes ?? 'Walk-In Cash Booking',
+    );
+    await loadSlots();
+  }
+
+  Future<void> checkInPlayer(String slotId) async {
+    await _dataSource.updateSlotStatus(
+      slotId: slotId,
+      status: SlotStatus.booked,
+      isCheckedIn: true,
+    );
+    await loadSlots();
+  }
+}
+
+final venueSlotsControllerProvider = StateNotifierProvider.family<
+    VenueSlotsController, AsyncValue<List<VenueSlot>>, String>((ref, venueId) {
+  final ds = ref.watch(venueDataSourceProvider);
+  final date = ref.watch(venueSelectedDateProvider);
+  return VenueSlotsController(ds, venueId, date);
+});
+
 final venueSlotsProvider =
     FutureProvider.family<List<VenueSlot>, String>((ref, venueId) async {
+  final date = ref.watch(venueSelectedDateProvider);
   final dataSource = ref.watch(venueDataSourceProvider);
-  return dataSource.getVenueSlots(
-      venueId, DateTime.now().add(const Duration(days: 1)));
+  return dataSource.getVenueSlots(venueId, date);
 });
 
 final venueReviewsListProvider =

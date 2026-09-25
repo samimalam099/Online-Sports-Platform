@@ -16,6 +16,7 @@ import {
   Settings,
   ShieldAlert,
   MapPin,
+  Landmark,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -46,6 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       items: [
         { label: 'Academies', path: '/academies', icon: Building2 },
         { label: 'Coaches', path: '/coaches', icon: UserCheck },
+        { label: 'Grounds & Turfs', path: '/grounds', icon: Landmark },
         { label: 'Google Places Discovery', path: '/discovered-places', icon: MapPin },
       ],
     },

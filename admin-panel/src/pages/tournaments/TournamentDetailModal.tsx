@@ -3,7 +3,7 @@ import { tournamentsService } from '../../services/tournaments.service';
 import { Tournament } from '../../types/tournament';
 import { Modal } from '../../components/common/Modal';
 import { Badge } from '../../components/common/Badge';
-import { Users, Calendar, Trophy, Swords, MapPin, CheckCircle, XCircle, Clock, Plus, Zap, Shield, Phone, ChevronDown, ChevronUp } from 'lucide-react';
+import { Users, Calendar, Trophy, Swords, MapPin, CheckCircle, XCircle, Clock, Plus, Zap, Shield, Phone, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 
 interface TournamentDetailModalProps {
   tournament: Tournament | null;
@@ -121,6 +121,21 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
       loadData();
     } catch (err) {
       alert('Failed to generate fixtures: ' + err);
+    }
+  };
+
+  const handleDeleteFixture = async (matchId: string) => {
+    if (!tournament) return;
+    if (!confirm('Are you sure you want to delete this match fixture? This action cannot be undone.')) {
+      return;
+    }
+    try {
+      await tournamentsService.deleteFixture(tournament.id, matchId);
+      alert('Match fixture deleted successfully!');
+      loadData();
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      alert('Failed to delete fixture: ' + (err.response?.data?.message || err.message || err));
     }
   };
 
@@ -483,17 +498,57 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
               </div>
             ) : (
               fixtures.map((m) => {
-                const teamA = m.homeTeam?.name || m.teams?.[0]?.team?.name || m.teamAName || 'Team A';
-                const teamB = m.awayTeam?.name || m.teams?.[1]?.team?.name || m.teamBName || 'Team B';
-                const scoreA = m.homeScore ?? m.teams?.[0]?.score ?? '-';
-                const scoreB = m.awayScore ?? m.teams?.[1]?.score ?? '-';
+                const getTeamName = (index: 0 | 1, fallback: string) => {
+                  const mt = m.matchTeams?.[index];
+                  if (mt?.team?.name) return mt.team.name;
+                  if (mt?.name) return mt.name;
+
+                  const teamId = mt?.teamId || (index === 0 ? m.teamAId : m.teamBId);
+                  if (teamId) {
+                    const reg = registrations.find(
+                      (r) => (r.teamId || r.team?.id) === teamId
+                    );
+                    if (reg?.team?.name) return reg.team.name;
+                    if (reg?.teamName) return reg.teamName;
+                  }
+
+                  if (index === 0 && (m.teamAName || m.homeTeam?.name)) {
+                    return m.teamAName || m.homeTeam?.name;
+                  }
+                  if (index === 1 && (m.teamBName || m.awayTeam?.name)) {
+                    return m.teamBName || m.awayTeam?.name;
+                  }
+                  if (m.teams?.[index]?.team?.name) return m.teams[index].team.name;
+                  if (m.teams?.[index]?.name) return m.teams[index].name;
+
+                  if (m.title && typeof m.title === 'string' && m.title.includes(' vs ')) {
+                    const parts = m.title.split(' vs ');
+                    if (parts.length === 2) {
+                      if (index === 0) {
+                        const left = parts[0];
+                        const colonIdx = left.lastIndexOf(': ');
+                        return (colonIdx !== -1 ? left.substring(colonIdx + 2) : left).trim();
+                      } else {
+                        return parts[1].trim();
+                      }
+                    }
+                  }
+
+                  return fallback;
+                };
+
+                const teamA = getTeamName(0, 'Team A');
+                const teamB = getTeamName(1, 'Team B');
+                const scoreA = m.matchTeams?.[0]?.score ?? m.homeScore ?? m.teams?.[0]?.score ?? '-';
+                const scoreB = m.matchTeams?.[1]?.score ?? m.awayScore ?? m.teams?.[1]?.score ?? '-';
+                const roundText = m.roundOrGroup || (m.roundNumber ? `Round ${m.roundNumber}` : (m.description || 'Fixture Match'));
                 const isLive = m.status === 'LIVE';
 
                 return (
                   <div key={m.id} className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between gap-3 text-xs">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-indigo-400">{m.roundOrGroup || 'Fixture Match'}</span>
+                        <span className="font-semibold text-indigo-400">{roundText}</span>
                         <Badge variant={isLive ? 'danger' : m.status === 'COMPLETED' ? 'success' : 'neutral'}>
                           {m.status || 'UPCOMING'}
                         </Badge>
@@ -507,9 +562,20 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                       </p>
                     </div>
 
-                    <div className="text-right shrink-0 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
-                      <p className="text-[10px] text-slate-500 font-semibold uppercase">Score</p>
-                      <p className="font-extrabold text-slate-100 text-sm">{scoreA} - {scoreB}</p>
+                    <div className="flex items-center gap-2">
+                      <div className="text-right shrink-0 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
+                        <p className="text-[10px] text-slate-500 font-semibold uppercase">Score</p>
+                        <p className="font-extrabold text-slate-100 text-sm">{scoreA} - {scoreB}</p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteFixture(m.id)}
+                        className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-950/50 rounded-lg transition-colors border border-transparent hover:border-red-900/50"
+                        title="Delete Match Fixture"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 );

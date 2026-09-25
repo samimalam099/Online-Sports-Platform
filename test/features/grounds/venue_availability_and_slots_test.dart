@@ -22,5 +22,40 @@ void main() {
       expect(facilities.length, equals(3));
       expect(facilities.first.name, equals('Floodlights'));
     });
+
+    test('updateSlotStatus toggles slot to blocked and back to available', () async {
+      final slots = await dataSource.getVenueSlots('venue_101', DateTime.now());
+      final slotId = slots.first.id;
+
+      final blocked = await dataSource.updateSlotStatus(
+        slotId: slotId,
+        status: SlotStatus.blocked,
+        notes: 'Turf maintenance',
+      );
+      expect(blocked.status, equals(SlotStatus.blocked));
+      expect(blocked.notes, equals('Turf maintenance'));
+
+      final released = await dataSource.updateSlotStatus(
+        slotId: slotId,
+        status: SlotStatus.available,
+      );
+      expect(released.status, equals(SlotStatus.available));
+    });
+
+    test('updateSlotStatus records offline walk-in booking details', () async {
+      final slots = await dataSource.getVenueSlots('venue_101', DateTime.now());
+      final slotId = slots.last.id;
+
+      final booked = await dataSource.updateSlotStatus(
+        slotId: slotId,
+        status: SlotStatus.blocked,
+        bookedByName: 'Vikas Singh',
+        bookedByPhone: '+91 98888 77777',
+        notes: 'Walk-In Cash Booking',
+      );
+      expect(booked.status, equals(SlotStatus.blocked));
+      expect(booked.bookedByName, equals('Vikas Singh'));
+      expect(booked.bookedByPhone, equals('+91 98888 77777'));
+    });
   });
 }

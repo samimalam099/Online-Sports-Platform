@@ -65,7 +65,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
         }
 
         return DefaultTabController(
-          length: 4,
+          length: 5,
           child: Scaffold(
             body: NestedScrollView(
               headerSliverBuilder: (context, innerBoxIsScrolled) {
@@ -123,6 +123,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                         Tab(text: 'Overview'),
                         Tab(text: 'Teams'),
                         Tab(text: 'Fixtures & Scores'),
+                        Tab(text: 'Points Table'),
                         Tab(text: 'My Team & Wallet'),
                       ],
                     ),
@@ -140,7 +141,10 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                   // Tab 3: Fixtures & Scores
                   _buildFixturesTab(context, theme),
 
-                  // Tab 4: My Team Registration & Wallet Payment
+                  // Tab 4: Points Table & Standings
+                  _buildStandingsTab(context, theme),
+
+                  // Tab 5: My Team Registration & Wallet Payment
                   _buildMyTeamTab(context, theme, tourn),
                 ],
               ),
@@ -394,9 +398,39 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
 
         return ListView.builder(
           padding: AppSpacing.insetAllMd,
-          itemCount: matches.length,
+          itemCount: matches.length + 1,
           itemBuilder: (context, index) {
-            final m = matches[index];
+            if (index == 0) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha(20),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.primary.withAlpha(60)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.leaderboard_rounded, color: AppColors.primary),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Points Table & Standings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text('Check team rankings, points, and score records', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => DefaultTabController.of(context).animateTo(3),
+                      child: const Text('View Table →', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final m = matches[index - 1];
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
@@ -414,6 +448,168 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => Center(child: Text('Error: $err')),
+    );
+  }
+
+  Widget _buildStandingsTab(BuildContext context, ThemeData theme) {
+    final standingsAsync =
+        ref.watch(tournamentStandingsProvider(widget.tournamentId));
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(tournamentStandingsProvider(widget.tournamentId));
+        ref.invalidate(pointsTableProvider(widget.tournamentId));
+      },
+      child: standingsAsync.when(
+        data: (standings) {
+          if (standings.isEmpty) {
+            return Center(
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Padding(
+                  padding: AppSpacing.insetAllLg,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.leaderboard_outlined,
+                          size: 56, color: Colors.grey),
+                      AppSpacing.gapMd,
+                      Text('No Standings Available', style: AppTypography.h3),
+                      AppSpacing.gapSm,
+                      const Text(
+                        'Points table will update as matches are scored and organizer updates standings.',
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+
+          final isDark = theme.brightness == Brightness.dark;
+
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: AppSpacing.insetAllMd,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Tournament Standings', style: AppTypography.h3),
+                    TextButton.icon(
+                      onPressed: () {
+                        ref.invalidate(tournamentStandingsProvider(widget.tournamentId));
+                        ref.invalidate(pointsTableProvider(widget.tournamentId));
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text('Refresh', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+                AppSpacing.gapSm,
+                Table(
+                  border: TableBorder.all(
+                    color: isDark ? Colors.white.withAlpha(20) : const Color(0xFFE2E8F0),
+                    width: 1,
+                  ),
+                  columnWidths: const {
+                    0: FixedColumnWidth(30),
+                    1: FlexColumnWidth(2.5),
+                    2: FixedColumnWidth(28),
+                    3: FixedColumnWidth(28),
+                    4: FixedColumnWidth(28),
+                    5: FixedColumnWidth(36),
+                    6: FixedColumnWidth(38),
+                  },
+                  children: [
+                    TableRow(
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(isDark ? 40 : 20),
+                      ),
+                      children: const [
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('#', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4), child: Text('Team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('P', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('W', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('L', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('NRR', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('PTS', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.primaryGreen))),
+                      ],
+                    ),
+                    ...standings.asMap().entries.map((entry) {
+                      final rank = entry.key + 1;
+                      final s = entry.value;
+                      final nrrStr = s.netRunRate != null && s.netRunRate != 0.0
+                          ? s.netRunRate!.toStringAsFixed(2)
+                          : (s.scoreDifference != 0 ? (s.scoreDifference > 0 ? '+${s.scoreDifference}' : '${s.scoreDifference}') : '-');
+                      return TableRow(
+                        decoration: BoxDecoration(
+                          color: rank == 1 ? AppColors.primary.withAlpha(isDark ? 20 : 8) : null,
+                        ),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+                            child: Text(
+                              '$rank',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: rank <= 3 ? FontWeight.bold : FontWeight.normal,
+                                color: rank == 1 ? Colors.amber.shade700 : null,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                            child: Row(
+                              children: [
+                                Text(s.teamLogo, style: const TextStyle(fontSize: 12)),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    s.teamName,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontWeight: rank <= 3 ? FontWeight.bold : FontWeight.w500,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${s.played}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11))),
+                          Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${s.won}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.green))),
+                          Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${s.lost}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.red))),
+                          Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text(nrrStr, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10))),
+                          Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), child: Text('${s.points}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primaryGreen))),
+                        ],
+                      );
+                    }),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, _) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Error loading standings: $err'),
+              TextButton(
+                onPressed: () => ref.invalidate(tournamentStandingsProvider(widget.tournamentId)),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

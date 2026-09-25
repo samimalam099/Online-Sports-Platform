@@ -61,6 +61,24 @@ class PartnerLocalDataSource {
         joinedAt: now.subtract(const Duration(days: 60)),
       ),
       AcademyMembership(
+        id: 'mem_3',
+        academyId: 'acad_1',
+        playerId: 'usr_player_3',
+        playerName: 'Kabir Sen',
+        batchId: 'batch_1',
+        status: MembershipStatus.active,
+        joinedAt: now.subtract(const Duration(days: 45)),
+      ),
+      AcademyMembership(
+        id: 'mem_4',
+        academyId: 'acad_1',
+        playerId: 'usr_player_4',
+        playerName: 'Aarav Patel',
+        batchId: 'batch_1',
+        status: MembershipStatus.active,
+        joinedAt: now.subtract(const Duration(days: 20)),
+      ),
+      AcademyMembership(
         id: 'mem_2',
         academyId: 'acad_1',
         playerId: 'usr_player_2',
@@ -68,6 +86,15 @@ class PartnerLocalDataSource {
         batchId: 'batch_2',
         status: MembershipStatus.active,
         joinedAt: now.subtract(const Duration(days: 30)),
+      ),
+      AcademyMembership(
+        id: 'mem_5',
+        academyId: 'acad_1',
+        playerId: 'usr_player_5',
+        playerName: 'Meera Iyer',
+        batchId: 'batch_2',
+        status: MembershipStatus.active,
+        joinedAt: now.subtract(const Duration(days: 15)),
       ),
     ]);
 
@@ -189,8 +216,23 @@ class PartnerLocalDataSource {
   }
 
   Future<AttendanceRecord> markAttendance(AttendanceRecord record) async {
-    _attendanceRecords.add(record);
+    final idx = _attendanceRecords.indexWhere((a) =>
+        a.academyId == record.academyId &&
+        a.batchId == record.batchId &&
+        a.playerId == record.playerId &&
+        a.sessionId == record.sessionId);
+    if (idx >= 0) {
+      _attendanceRecords[idx] = record;
+    } else {
+      _attendanceRecords.add(record);
+    }
     return record;
+  }
+
+  Future<void> markBulkAttendance(List<AttendanceRecord> records) async {
+    for (final r in records) {
+      await markAttendance(r);
+    }
   }
 
   // --- COACH METHODS ---
