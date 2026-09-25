@@ -113,23 +113,6 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
           ),
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
-            child: ElevatedButton.icon(
-              onPressed: () => context.push(AppRoutes.groundAdd),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Add Ground',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20)),
-                elevation: 0,
-              ),
-            ),
-          ),
           IconButton(
             icon: const Icon(Icons.bookmark_border_rounded),
             onPressed: () => context.push(AppRoutes.myGroundBookings),

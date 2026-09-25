@@ -70,6 +70,7 @@ import '../../features/grounds/presentation/pages/venue_owner_dashboard_page.dar
 import '../../features/tournaments/presentation/pages/organizer_tournament_dashboard_page.dart';
 import '../../features/tournaments/presentation/pages/player_tournament_dashboard_page.dart';
 import '../../features/partner_dashboards/presentation/pages/workspace_selection_page.dart';
+import '../../features/partner_dashboards/presentation/pages/ground_and_academies_dashboard_page.dart';
 import '../../features/player_performance/presentation/pages/player_goals_page.dart';
 import '../../features/player_performance/presentation/pages/player_performance_dashboard_page.dart';
 import '../../features/player_performance/presentation/pages/player_performance_report_page.dart';
@@ -506,7 +507,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/grounds/:id/book',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return GroundBookPage(groundId: id);
+        },
+      ),
+      GoRoute(
         path: AppRoutes.groundBookSummary,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return GroundBookingSummaryPage(groundId: id);
+        },
+      ),
+      GoRoute(
+        path: '/grounds/:id/book/summary',
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? 'unknown';
           return GroundBookingSummaryPage(groundId: id);
@@ -938,7 +953,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.academyDashboard,
-        builder: (context, state) => const AcademyDashboardPage(),
+        builder: (context, state) => const GroundAndAcademiesDashboardPage(),
       ),
       GoRoute(
         path: AppRoutes.academyPlayers,
@@ -983,6 +998,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.organizerDashboard,
         builder: (context, state) => const OrganizerDashboardPage(activeTab: 'dashboard'),
+      ),
+      GoRoute(
+        path: AppRoutes.organizerGroundsAcademies,
+        builder: (context, state) => const OrganizerDashboardPage(activeTab: 'grounds_academies'),
       ),
       GoRoute(
         path: AppRoutes.organizerEvents,
@@ -1091,11 +1110,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.venueOwnerDashboard,
-        builder: (context, state) => const VenueOwnerDashboardPage(),
+        builder: (context, state) => const GroundAndAcademiesDashboardPage(),
       ),
       GoRoute(
         path: AppRoutes.groundOwnerDashboard,
-        builder: (context, state) => const GroundOwnerDashboardPage(),
+        builder: (context, state) => const GroundAndAcademiesDashboardPage(),
       ),
       GoRoute(
         path: AppRoutes.groundAdd,

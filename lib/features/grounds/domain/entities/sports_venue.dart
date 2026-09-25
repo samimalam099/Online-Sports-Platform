@@ -201,4 +201,24 @@ class SportsVenue {
   bool get isIndoor => indoorOutdoor == IndoorOutdoorType.indoor;
   bool get isOutdoor => indoorOutdoor == IndoorOutdoorType.outdoor;
   String get environmentName => indoorOutdoor.displayName;
+
+  /// Ground Area & Dimensions display text
+  String get groundAreaText {
+    final desc = description;
+    final match = RegExp(r'(\d+[\d,]*\s*(?:sq\.?\s*ft|sqft|square\s*feet|sq\.?\s*m|meters|ft\s*x\s*\d+\s*ft))', caseSensitive: false).firstMatch(desc);
+    if (match != null) {
+      return match.group(1)!;
+    }
+
+    final display = groundTypeDisplayName;
+    if (display.contains('Leather Cricket')) return '140,000 sq. ft. (65m boundary radius)';
+    if (display.contains('Tennis Cricket')) return '45,000 sq. ft. (40m boundary radius)';
+    if (display.contains('Box Cricket')) return '6,400 sq. ft. (80ft x 80ft cage)';
+    if (display.contains('Football')) return '54,000 sq. ft. (100m x 50m full turf)';
+    if (display.contains('Tennis Court')) return '7,200 sq. ft. (120ft x 60ft regulation)';
+    if (display.contains('Badminton')) return '1,800 sq. ft. (44ft x 20ft indoor court)';
+    if (display.contains('Basketball')) return '4,700 sq. ft. (94ft x 50ft FIBA court)';
+    if (display.contains('Kabaddi')) return '1,400 sq. ft. (13m x 10m mat)';
+    return '12,500 sq. ft. Total Playing Area';
+  }
 }

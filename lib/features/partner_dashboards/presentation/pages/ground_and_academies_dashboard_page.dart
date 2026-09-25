@@ -1,0 +1,1071 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/navigation_utils.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../academies/data/models/academy_model.dart';
+import '../../../grounds/domain/entities/sports_venue.dart';
+import '../../../grounds/presentation/providers/ground_providers.dart';
+import '../providers/business_owner_providers.dart';
+
+class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
+  const GroundAndAcademiesDashboardPage({super.key});
+
+  @override
+  ConsumerState<GroundAndAcademiesDashboardPage> createState() =>
+      _GroundAndAcademiesDashboardPageState();
+}
+
+class _GroundAndAcademiesDashboardPageState
+    extends ConsumerState<GroundAndAcademiesDashboardPage>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _refreshAll() {
+    ref.read(myGroundsNotifierProvider.notifier).refresh();
+    ref.read(myAcademiesNotifierProvider.notifier).refresh();
+  }
+
+  Future<void> _handleLogout() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to log out of Ground & Academies Hub?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Logout', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && mounted) {
+      await ref.read(authNotifierProvider.notifier).signOut();
+      if (mounted) {
+        context.go(AppRoutes.login);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groundsAsync = ref.watch(myGroundsNotifierProvider);
+    final academiesAsync = ref.watch(myAcademiesNotifierProvider);
+
+    return PopScope(
+      canPop: true,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: AppBackButton(
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              }
+            },
+          ),
+          title: const Text('Ground & Academies'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+              tooltip: 'Log Out',
+              onPressed: _handleLogout,
+            ),
+          ],
+          bottom: TabBar(
+            controller: _tabController,
+            tabs: const [
+              Tab(text: 'Grounds', icon: Icon(Icons.stadium_outlined, size: 20)),
+              Tab(text: 'Academies', icon: Icon(Icons.school_outlined, size: 20)),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildGroundsTab(groundsAsync),
+            _buildAcademiesTab(academiesAsync),
+          ],
+        ),
+      ),
+    );
+  }
+  // ---------------------------------------------------------------------------
+  // TAB 1: GROUNDS
+  // ---------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // TAB 1: GROUNDS
+  // ---------------------------------------------------------------------------
+  Widget _buildGroundsTab(AsyncValue<List<SportsVenue>> groundsAsync) {
+    return groundsAsync.when(
+      data: (grounds) {
+        return SingleChildScrollView(
+          padding: AppSpacing.insetAllMd,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('My Sports Grounds (${grounds.length})',
+                            style: AppTypography.h3),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Manage your turfs, courts, boundaries & hourly slots',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => context.push(AppRoutes.groundAdd),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Add Ground'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              AppSpacing.gapMd,
+              if (grounds.isEmpty)
+                Card(
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(28.0),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withAlpha(20),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.stadium_rounded,
+                              size: 48, color: AppColors.primary),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'No Sports Grounds Registered Yet',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Register your turf, court, or stadium to enable online bookings and slot management.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 13, color: Colors.grey.shade600),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: () => context.push(AppRoutes.groundAdd),
+                          icon: const Icon(Icons.add_business_rounded),
+                          label: const Text('Register Your First Ground'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: grounds.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 14),
+                  itemBuilder: (context, index) {
+                    final venue = grounds[index];
+                    return _buildGroundCard(venue);
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40.0),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (err, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Text('Error loading grounds: $err'),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroundCard(SportsVenue venue) {
+    final status = venue.verificationStatus;
+    Color statusColor = Colors.amber.shade900;
+    String statusText = status.isNotEmpty ? status : 'PENDING';
+
+    if (status == 'VERIFIED' || venue.isVerified) {
+      statusColor = Colors.green.shade700;
+      statusText = 'VERIFIED';
+    } else if (status == 'REJECTED') {
+      statusColor = Colors.red.shade700;
+    } else if (status == 'SUSPENDED') {
+      statusColor = Colors.deepOrange.shade700;
+    }
+
+    final priceRupees = (venue.startingPriceInPaise / 100).toStringAsFixed(0);
+
+    return Card(
+      elevation: 2,
+      shadowColor: Colors.black.withAlpha(20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppColors.primary.withAlpha(30)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Row: Thumbnail + Info + Status Badge
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    venue.coverImage,
+                    width: 76,
+                    height: 76,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 76,
+                      height: 76,
+                      color: AppColors.primary.withAlpha(25),
+                      child: const Icon(Icons.stadium_rounded,
+                          color: AppColors.primary, size: 36),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              venue.name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusColor.withAlpha(20),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                  color: statusColor.withAlpha(80)),
+                            ),
+                            child: Text(
+                              statusText,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      // Ground Type Category Tag
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '${venue.groundTypeIcon} ${venue.groundTypeDisplayName}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.blue.shade900,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(Icons.location_on_outlined,
+                              size: 14, color: Colors.grey),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              venue.shortLocation,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // Middle Badges: Area & Rate
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Ground Area Badge
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.aspect_ratio_rounded,
+                            size: 16, color: Colors.amber),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Playing Area',
+                                style: TextStyle(
+                                    fontSize: 10, color: Colors.grey),
+                              ),
+                              Text(
+                                venue.groundAreaText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.amber.shade900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Hourly Rate
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text(
+                        'Hourly Rate',
+                        style: TextStyle(fontSize: 10, color: Colors.grey),
+                      ),
+                      Text(
+                        '₹$priceRupees / hr',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            // Bottom Actions Bar
+            Row(
+              children: [
+                if (status == 'REJECTED') ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(groundRemoteDataSourceProvider)
+                              .submitForVerification(venue.id);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Resubmitted for verification')),
+                            );
+                          }
+                          ref
+                              .read(myGroundsNotifierProvider.notifier)
+                              .refresh();
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed: $e')),
+                            );
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.upload_file_rounded, size: 16),
+                      label: const Text('Resubmit'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.orange,
+                        side: const BorderSide(color: Colors.orange),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        context.push('/grounds/${venue.id}/edit', extra: venue),
+                    icon: const Icon(Icons.edit_rounded, size: 16),
+                    label: const Text('Edit Ground'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => context.push('/ground/${venue.id}/book'),
+                    icon: const Icon(Icons.calendar_month_rounded, size: 16),
+                    label: const Text('Slots / Bookings'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // TAB 2: ACADEMIES
+  // ---------------------------------------------------------------------------
+  Widget _buildAcademiesTab(AsyncValue<List<AcademyModel>> academiesAsync) {
+    return academiesAsync.when(
+      data: (academies) {
+        return SingleChildScrollView(
+          padding: AppSpacing.insetAllMd,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('My Sports Academies (${academies.length})',
+                            style: AppTypography.h3),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Manage coaching programs, student rosters & training batches',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => _showAddAcademyDialog(context),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Register Academy'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.purple,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              AppSpacing.gapMd,
+              if (academies.isEmpty)
+                Card(
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(28.0),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.purple.withAlpha(20),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.school_rounded,
+                              size: 48, color: Colors.purple),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'No Sports Academies Registered Yet',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Register your academy to manage student admissions, training batches, and coaching packages.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 13, color: Colors.grey.shade600),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: () => _showAddAcademyDialog(context),
+                          icon: const Icon(Icons.domain_add_rounded),
+                          label: const Text('Register Your First Academy'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.purple,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: academies.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 14),
+                  itemBuilder: (context, index) {
+                    final academy = academies[index];
+                    return _buildAcademyCard(academy);
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40.0),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (err, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Text('Error loading academies: $err'),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAcademyCard(AcademyModel academy) {
+    final isVerified = academy.isVerified;
+    final statusColor = isVerified ? Colors.green.shade700 : Colors.amber.shade900;
+    final statusText = isVerified ? 'VERIFIED' : 'PENDING';
+
+    return Card(
+      elevation: 2,
+      shadowColor: Colors.purple.withAlpha(20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Colors.purple.withAlpha(30)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    academy.coverImage,
+                    width: 76,
+                    height: 76,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 76,
+                      height: 76,
+                      color: Colors.purple.shade50,
+                      child: const Icon(Icons.school_rounded,
+                          color: Colors.purple, size: 36),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              academy.name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusColor.withAlpha(20),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                  color: statusColor.withAlpha(80)),
+                            ),
+                            child: Text(
+                              statusText,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.location_on_outlined,
+                              size: 14, color: Colors.grey),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              '${academy.city}, ${academy.state}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.phone_outlined,
+                              size: 14, color: Colors.grey),
+                          const SizedBox(width: 2),
+                          Text(
+                            academy.contactPhone.isNotEmpty
+                                ? academy.contactPhone
+                                : 'Contact N/A',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (academy.sports.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: academy.sports.map((sport) {
+                  return Chip(
+                    label: Text(sport,
+                        style: const TextStyle(
+                            fontSize: 11, fontWeight: FontWeight.w600)),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: Colors.purple.withAlpha(15),
+                    side: BorderSide(color: Colors.purple.withAlpha(40)),
+                  );
+                }).toList(),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.push('/academies/${academy.id}/batches'),
+                    icon: const Icon(Icons.class_rounded, size: 16),
+                    label: const Text('Batches'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.purple,
+                      side: const BorderSide(color: Colors.purple),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => context.push(AppRoutes.academyPlayers),
+                    icon: const Icon(Icons.people_rounded, size: 16),
+                    label: const Text('Roster'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.purple,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // ADD ACADEMY DIALOG (With Multi-Sport Chips & Cover Picture Selection)
+  // ---------------------------------------------------------------------------
+  void _showAddAcademyDialog(BuildContext context) {
+    final nameCtrl = TextEditingController();
+    final cityCtrl = TextEditingController();
+    final addressCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final coverImageCtrl = TextEditingController();
+
+    final allSports = [
+      'Cricket',
+      'Football',
+      'Badminton',
+      'Tennis',
+      'Basketball',
+      'Volleyball',
+      'Swimming',
+      'Kabaddi',
+      'Table Tennis',
+      'Squash',
+      'Hockey',
+      'Chess',
+      'Athletics',
+      'Martial Arts',
+      'Boxing',
+    ];
+
+    final Set<String> selectedSports = {'Cricket'};
+
+    final presetCoverImages = [
+      ('Cricket Academy', 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=800&q=80'),
+      ('Football Turf', 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80'),
+      ('Badminton Arena', 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80'),
+      ('Tennis Court', 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80'),
+      ('Multi-Sport Arena', 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80'),
+    ];
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (stCtx, setDlgState) {
+          return AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.domain_add_rounded, color: Colors.purple),
+                SizedBox(width: 8),
+                Expanded(child: Text('Register New Academy')),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Academy Name *',
+                      hintText: 'e.g. Apex Sports Academy',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: cityCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'City *',
+                      hintText: 'e.g. Mumbai',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: addressCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Address',
+                      hintText: 'e.g. Sector 15, Sports Complex',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone Number',
+                      hintText: '+91 9876543210',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      hintText: 'Brief about coaching & facilities',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Cover Photo / Picture URL',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: coverImageCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Cover Photo URL (optional)',
+                      hintText: 'https://example.com/cover.jpg',
+                      prefixIcon: Icon(Icons.image_outlined, color: Colors.purple),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Or Select Preset Image:',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: presetCoverImages.map((preset) {
+                        final isSelected = coverImageCtrl.text == preset.$2;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(preset.$1, style: const TextStyle(fontSize: 11)),
+                            selected: isSelected,
+                            selectedColor: Colors.purple.withAlpha(40),
+                            onSelected: (selected) {
+                              setDlgState(() {
+                                coverImageCtrl.text = selected ? preset.$2 : '';
+                              });
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Select Supported Sports *',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: allSports.map((sport) {
+                      final isSelected = selectedSports.contains(sport);
+                      return FilterChip(
+                        label: Text(sport, style: const TextStyle(fontSize: 11)),
+                        selected: isSelected,
+                        selectedColor: Colors.purple.withAlpha(30),
+                        checkmarkColor: Colors.purple,
+                        onSelected: (selected) {
+                          setDlgState(() {
+                            if (selected) {
+                              selectedSports.add(sport);
+                            } else {
+                              if (selectedSports.length > 1) {
+                                selectedSports.remove(sport);
+                              }
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (nameCtrl.text.trim().isEmpty || cityCtrl.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please fill Name and City')),
+                    );
+                    return;
+                  }
+
+                  final data = {
+                    'academyName': nameCtrl.text.trim(),
+                    'city': cityCtrl.text.trim(),
+                    if (addressCtrl.text.trim().isNotEmpty)
+                      'address': addressCtrl.text.trim(),
+                    if (phoneCtrl.text.trim().isNotEmpty)
+                      'phone': phoneCtrl.text.trim(),
+                    if (descCtrl.text.trim().isNotEmpty)
+                      'description': descCtrl.text.trim(),
+                    if (coverImageCtrl.text.trim().isNotEmpty)
+                      'coverImage': coverImageCtrl.text.trim(),
+                    'sports': selectedSports.toList(),
+                    'verificationStatus': 'PENDING',
+                    'isVerified': false,
+                  };
+
+                  Navigator.pop(dialogCtx);
+
+                  try {
+                    await ref
+                        .read(myAcademiesNotifierProvider.notifier)
+                        .createAcademy(data);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('🎉 Academy registered! Submitted for Admin Verification (PENDING 🟡)'),
+                          backgroundColor: Colors.purple,
+                          duration: Duration(seconds: 4),
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Failed to register academy: $e')),
+                      );
+                    }
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.purple,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Register Academy'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+

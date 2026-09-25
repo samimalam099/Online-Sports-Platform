@@ -45,7 +45,7 @@ export class AcademiesService {
       throw new BadRequestException(`Academy slug '${slug}' is already taken`);
     }
 
-    return this.prisma.academy.create({
+    const academy = await this.prisma.academy.create({
       data: {
         ownerId,
         academyName: dto.academyName,
@@ -60,16 +60,60 @@ export class AcademiesService {
         postalCode: dto.postalCode || null,
         latitude: dto.latitude || null,
         longitude: dto.longitude || null,
-        logoUrl: dto.logoUrl || null,
-        images: dto.images ? dto.images : undefined,
+        logoUrl: dto.coverImage || dto.logoUrl || null,
+        images: dto.images ? dto.images : (dto.coverImage ? [dto.coverImage] : undefined),
         facilities: dto.facilities ? dto.facilities : undefined,
         openingTime: dto.openingTime || null,
         closingTime: dto.closingTime || null,
         requiresApproval: dto.requiresApproval !== undefined ? dto.requiresApproval : true,
+        verificationStatus: dto.verificationStatus || 'PENDING',
+        isVerified: dto.isVerified !== undefined ? dto.isVerified : false,
       },
       include: {
         owner: { select: { id: true, name: true, email: true, role: true } },
       },
+    });
+
+    if (dto.sports && Array.isArray(dto.sports) && dto.sports.length > 0) {
+      for (const sportName of dto.sports) {
+        try {
+          const sport = await this.prisma.sport.findFirst({
+            where: {
+              OR: [
+                { name: { contains: sportName } },
+                { id: sportName },
+              ],
+            },
+          });
+          if (sport) {
+            await this.prisma.academySport.create({
+              data: { academyId: academy.id, sportId: sport.id },
+            }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+    }
+
+    return academy;
+  }
+
+  async findMyAcademies(ownerId: string) {
+    return this.prisma.academy.findMany({
+      where: { ownerId },
+      include: {
+        owner: { select: { id: true, name: true, email: true, role: true } },
+        academySports: { include: { sport: true } },
+        coaches: {
+          include: { coach: { include: { user: { select: { name: true, email: true } } } } },
+        },
+        sessions: {
+          include: { sport: true, coach: { include: { user: { select: { name: true } } } } },
+        },
+        memberships: {
+          include: { player: { include: { user: { select: { name: true, email: true } } } }, sport: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -87,15 +131,19 @@ export class AcademiesService {
     if (filter.city) where.city = { contains: filter.city };
     if (filter.state) where.state = { contains: filter.state };
 
-    if (filter.verified) {
+    if (filter.verified && String(filter.verified).toUpperCase() !== 'ALL') {
       const v = String(filter.verified).toUpperCase();
       if (v === 'TRUE' || v === 'VERIFIED' || v === 'APPROVED') {
         where.verificationStatus = 'VERIFIED';
-      } else if (v === 'PENDING') {
+      } else if (v === 'PENDING' || v === 'FALSE') {
         where.verificationStatus = 'PENDING';
       } else if (v === 'REJECTED') {
         where.verificationStatus = 'REJECTED';
       }
+    } else if ((filter as any).includeUnverified === 'true' || (filter as any).includeUnverified === true) {
+      // Include all verification statuses for admin panel
+    } else {
+      where.verificationStatus = 'VERIFIED';
     }
 
     if (filter.search) {
@@ -230,6 +278,8 @@ export class AcademiesService {
         ...(dto.openingTime !== undefined ? { openingTime: dto.openingTime } : {}),
         ...(dto.closingTime !== undefined ? { closingTime: dto.closingTime } : {}),
         ...(dto.requiresApproval !== undefined ? { requiresApproval: dto.requiresApproval } : {}),
+        ...(dto.verificationStatus !== undefined ? { verificationStatus: dto.verificationStatus } : {}),
+        ...(dto.isVerified !== undefined ? { isVerified: dto.isVerified } : {}),
       },
     });
   }
@@ -402,11 +452,14 @@ export class AcademiesService {
 
   async updateVerificationStatus(id: string, status: 'APPROVED' | 'VERIFIED' | 'REJECTED') {
     const academy = await this.findOne(id);
-    const targetStatus = status === 'APPROVED' ? 'VERIFIED' : status;
+    const targetStatus = (status === 'APPROVED' || status === 'VERIFIED') ? 'VERIFIED' : 'REJECTED';
 
     return this.prisma.academy.update({
       where: { id: academy.id },
-      data: { verificationStatus: targetStatus as any },
+      data: {
+        verificationStatus: targetStatus as any,
+        isVerified: targetStatus === 'VERIFIED',
+      },
     });
   }
 }

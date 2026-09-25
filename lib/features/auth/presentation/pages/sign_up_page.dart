@@ -404,8 +404,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   Row(
                     children: [
                       _buildRoleChip('PLAYER', 'Player', Icons.sports_score_rounded, brandNavy, isDark),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       _buildRoleChip('ORGANIZER', 'Organizer', Icons.event_available_rounded, brandNavy, isDark),
+                      const SizedBox(width: 6),
+                      _buildRoleChip('GROUND_OWNER', 'Ground & Academy', Icons.business_center_rounded, brandNavy, isDark),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -693,8 +695,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               const SizedBox(height: 4),
               Text(
                 label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: selected ? Colors.white : (isDark ? Colors.white70 : brandNavy),
                 ),

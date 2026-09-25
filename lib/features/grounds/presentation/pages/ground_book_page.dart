@@ -124,6 +124,29 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                             ),
                           ),
                         ),
+                        // Ground Area / Dimensions Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade900.withAlpha(25),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.amber.shade800.withAlpha(80)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.aspect_ratio_rounded, size: 13, color: Colors.amber),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Area: ${venue.groundAreaText}',
+                                style: AppTypography.caption.copyWith(
+                                  color: Colors.amber.shade900,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 6),

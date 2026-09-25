@@ -43,24 +43,13 @@ class WorkspaceSelectionPage extends ConsumerWidget {
             _buildWorkspaceTile(
               context: context,
               ref: ref,
-              title: 'Ground Owner & Turf Hub',
+              title: 'Ground & Academies Owner Hub',
               subtitle:
-                  'Register venues, manage slots, view bookings, and request verification',
-              icon: Icons.stadium_rounded,
-              color: Colors.green,
-              role: 'groundOwner',
-              route: AppRoutes.groundOwnerDashboard,
-            ),
-            _buildWorkspaceTile(
-              context: context,
-              ref: ref,
-              title: 'Academy Owner / Manager',
-              subtitle:
-                  'Manage academy batches, track student attendance, and monitor memberships',
-              icon: Icons.school_rounded,
+                  'Manage sports grounds, turfs, academies, training batches, and memberships',
+              icon: Icons.business_center_rounded,
               color: Colors.purple,
-              role: 'academyOwner',
-              route: AppRoutes.academyDashboard,
+              role: 'businessOwner',
+              route: AppRoutes.groundOwnerDashboard,
             ),
             _buildWorkspaceTile(
               context: context,

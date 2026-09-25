@@ -24,6 +24,7 @@ import '../widgets/stat_card.dart';
 import '../widgets/stat_detail_modal.dart';
 import '../widgets/registration_details_modal.dart';
 import '../widgets/tournament_management_panel.dart';
+import '../../../partner_dashboards/presentation/pages/ground_and_academies_dashboard_page.dart';
 
 class OrganizerDashboardPage extends ConsumerStatefulWidget {
   final String activeTab;
@@ -101,6 +102,9 @@ class _OrganizerDashboardPageState
     switch (tabKey) {
       case 'dashboard':
         context.go(AppRoutes.organizerDashboard);
+        break;
+      case 'grounds_academies':
+        context.go(AppRoutes.organizerGroundsAcademies);
         break;
       case 'events':
         context.go(AppRoutes.organizerEvents);
@@ -679,6 +683,8 @@ class _OrganizerDashboardPageState
 
   String _getPageTitle() {
     switch (_currentTab) {
+      case 'grounds_academies':
+        return 'Ground & Academies Hub';
       case 'events':
         return 'My Events & Tournaments';
       case 'teams':
@@ -840,6 +846,8 @@ class _OrganizerDashboardPageState
     bool isDark,
   ) {
     switch (_currentTab) {
+      case 'grounds_academies':
+        return const GroundAndAcademiesDashboardPage();
       case 'events':
         return _buildEventsView(context, data, isDark);
       case 'teams':
@@ -920,21 +928,42 @@ class _OrganizerDashboardPageState
                           style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                         const SizedBox(height: 14),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 18, vertical: 12),
-                          ),
-                          onPressed: () =>
-                              context.push(AppRoutes.organizerEventsCreate),
-                          icon: const Icon(Icons.add_circle_outline_rounded,
-                              size: 18),
-                          label: const Text(
-                            'Create New Event',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 10,
+                          children: [
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryGreen,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 18, vertical: 12),
+                              ),
+                              onPressed: () =>
+                                  context.push(AppRoutes.organizerEventsCreate),
+                              icon: const Icon(Icons.add_circle_outline_rounded,
+                                  size: 18),
+                              label: const Text(
+                                'Create New Event',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.purple,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 18, vertical: 12),
+                              ),
+                              onPressed: () => _onSelectTab('grounds_academies'),
+                              icon: const Icon(Icons.business_center_rounded,
+                                  size: 18),
+                              label: const Text(
+                                'Ground & Academies Hub',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/sport_positions.dart';
@@ -192,7 +194,12 @@ class PlayerProfilePage extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout_rounded),
-            onPressed: () => ref.read(authNotifierProvider.notifier).signOut(),
+            onPressed: () async {
+              await ref.read(authNotifierProvider.notifier).signOut();
+              if (context.mounted) {
+                context.go(AppRoutes.login);
+              }
+            },
           ),
         ],
       ),
@@ -329,8 +336,12 @@ class PlayerProfilePage extends ConsumerWidget {
               variant: AppButtonVariant.outlined,
               prefixIcon:
                   const Icon(Icons.logout_rounded, color: AppColors.error),
-              onPressed: () =>
-                  ref.read(authNotifierProvider.notifier).signOut(),
+              onPressed: () async {
+                await ref.read(authNotifierProvider.notifier).signOut();
+                if (context.mounted) {
+                  context.go(AppRoutes.login);
+                }
+              },
             ),
           ],
         ),

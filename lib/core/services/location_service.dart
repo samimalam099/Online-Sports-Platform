@@ -57,10 +57,8 @@ class AppLocationServiceImpl implements LocationService {
           (permission == LocationPermission.whileInUse ||
               permission == LocationPermission.always)) {
         final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 5),
-          ),
+          desiredAccuracy: LocationAccuracy.medium,
+          timeLimit: const Duration(seconds: 5),
         );
 
         final lat = position.latitude;

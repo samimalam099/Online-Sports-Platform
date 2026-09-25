@@ -119,6 +119,18 @@ class _GroundBookingSummaryPageState
                                         .copyWith(fontWeight: FontWeight.w600)),
                               ],
                             ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(Icons.aspect_ratio_rounded,
+                                    size: 16, color: AppColors.textSecondary),
+                                const SizedBox(width: 6),
+                                Text(
+                                    'Playing Area: ${venue.groundAreaText}',
+                                    style: AppTypography.bodySmall
+                                        .copyWith(fontWeight: FontWeight.w600)),
+                              ],
+                            ),
                           ],
                         ),
                       ),

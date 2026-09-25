@@ -13,7 +13,10 @@ export class AdminAcademiesController {
 
   @Get()
   async getAcademies(@Query() filter: any) {
-    const res = await this.academiesService.findAll(filter);
+    const res = await this.academiesService.findAll({
+      ...filter,
+      includeUnverified: filter?.verified ? filter.verified : 'true',
+    });
     return { data: res };
   }
 

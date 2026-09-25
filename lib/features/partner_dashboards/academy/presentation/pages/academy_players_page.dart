@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../app/theme/app_colors.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
+import '../../domain/entities/academy_membership.dart';
 import '../../../presentation/providers/partner_providers.dart';
 
 class AcademyPlayersPage extends ConsumerWidget {
@@ -15,7 +16,14 @@ class AcademyPlayersPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academy Players Roster'),
+        title: const Text('Academy Players & Roster'),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showAddMemberDialog(context, ref, academyId),
+        icon: const Icon(Icons.person_add_rounded),
+        label: const Text('Add to Roster'),
+        backgroundColor: Colors.purple,
+        foregroundColor: Colors.white,
       ),
       body: membershipsAsync.when(
         data: (memberships) {
@@ -28,12 +36,21 @@ class AcademyPlayersPage extends ConsumerWidget {
             itemCount: memberships.length,
             itemBuilder: (context, index) {
               final m = memberships[index];
+              final initial = m.playerName.isNotEmpty
+                  ? m.playerName.substring(0, 1).toUpperCase()
+                  : 'P';
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: Colors.grey.shade200),
+                ),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: AppColors.primary.withAlpha(20),
-                    child: Text(m.playerName.substring(0, 1).toUpperCase()),
+                    backgroundColor: Colors.purple.withAlpha(30),
+                    child: Text(initial,
+                        style: const TextStyle(
+                            color: Colors.purple, fontWeight: FontWeight.bold)),
                   ),
                   title: Text(m.playerName, style: AppTypography.h3),
                   subtitle: Text(
@@ -53,6 +70,98 @@ class AcademyPlayersPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error loading players: $err')),
       ),
+    );
+  }
+
+  void _showAddMemberDialog(
+      BuildContext context, WidgetRef ref, String academyId) {
+    final nameCtrl = TextEditingController();
+    String memberType = 'Full Membership';
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (stCtx, setDlgState) {
+            return AlertDialog(
+              title: const Row(
+                children: [
+                  Icon(Icons.person_add_rounded, color: Colors.purple),
+                  SizedBox(width: 8),
+                  Text('Add Player / Coach to Roster'),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name *',
+                      hintText: 'e.g. Rahul Sharma',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Membership Type / Role',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 6),
+                  DropdownButton<String>(
+                    value: memberType,
+                    isExpanded: true,
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'Full Membership', child: Text('Full Membership')),
+                      DropdownMenuItem(
+                          value: 'Coach Roster', child: Text('Coach / Trainer')),
+                      DropdownMenuItem(
+                          value: 'Trialist', child: Text('Trial / Guest Player')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDlgState(() => memberType = val);
+                      }
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogCtx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (nameCtrl.text.trim().isEmpty) return;
+
+                    final newMember = AcademyMembership(
+                      id: 'mem_${DateTime.now().millisecondsSinceEpoch}',
+                      academyId: academyId,
+                      playerId: 'usr_${DateTime.now().millisecondsSinceEpoch}',
+                      playerName: nameCtrl.text.trim(),
+                      batchId: 'batch_1',
+                      membershipType: memberType,
+                      status: MembershipStatus.active,
+                      joinedAt: DateTime.now(),
+                    );
+
+                    final ds = ref.read(partnerLocalDataSourceProvider);
+                    await ds.addAcademyMembership(newMember);
+                    ref.invalidate(academyMembershipsProvider(academyId));
+
+                    if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.purple,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Add Member'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }

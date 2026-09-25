@@ -4,6 +4,8 @@ import '../models/academy_model.dart';
 
 abstract class AcademyRemoteDataSource {
   Future<List<AcademyModel>> getAllAcademies({String? search, String? city, String? sportId});
+  Future<List<AcademyModel>> fetchMyAcademies();
+  Future<AcademyModel> createAcademy(Map<String, dynamic> data);
   Future<AcademyModel?> getAcademyById(String id);
   Future<Map<String, dynamic>> joinAcademy({
     required String academyId,
@@ -37,6 +39,34 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       current = Map<String, dynamic>.from(current['data'] as Map);
     }
     return current;
+  }
+
+  @override
+  Future<List<AcademyModel>> fetchMyAcademies() async {
+    try {
+      final res = await _apiClient.get('/academies/my');
+      final rawList = _unwrapList(res);
+      return rawList
+          .whereType<Map>()
+          .map((item) => AcademyModel.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<AcademyModel> createAcademy(Map<String, dynamic> data) async {
+    try {
+      final res = await _apiClient.post('/academies', data: data);
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to create academy');
+      return AcademyModel.fromJson(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 
   @override

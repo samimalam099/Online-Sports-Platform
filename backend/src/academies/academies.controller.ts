@@ -44,6 +44,17 @@ export class AcademiesController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Get('my')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current owner registered academies' })
+  async getMyAcademies(@CurrentUser('id') userId: string) {
+    const academies = await this.academiesService.findMyAcademies(userId);
+    return {
+      data: academies,
+    };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get academy details by ID or slug' })
   async findOne(@Param('id') id: string) {
@@ -53,9 +64,8 @@ export class AcademiesController {
 
   @Post()
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Create new academy (ORGANIZER & ADMIN)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Create new academy' })
   async create(
     @CurrentUser('id') userId: string,
     @Body() dto: CreateAcademyDto,
@@ -69,9 +79,8 @@ export class AcademiesController {
 
   @Patch(':id')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Update academy details (ORGANIZER & ADMIN)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Update academy details' })
   async update(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
@@ -88,8 +97,8 @@ export class AcademiesController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Deactivate academy (ORGANIZER & ADMIN)' })
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
+  @ApiOperation({ summary: 'Deactivate academy (ORGANIZER, GROUND_OWNER & ADMIN)' })
   async remove(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
@@ -106,8 +115,8 @@ export class AcademiesController {
   @Post(':id/sports')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
-  @ApiOperation({ summary: 'Add supported sport to academy (ORGANIZER & ADMIN)' })
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
+  @ApiOperation({ summary: 'Add supported sport to academy (ORGANIZER, GROUND_OWNER & ADMIN)' })
   async addSport(
     @Param('id') academyId: string,
     @CurrentUser('id') userId: string,
@@ -129,7 +138,7 @@ export class AcademiesController {
   @Delete(':id/sports/:sportId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'Remove supported sport from academy (ORGANIZER & ADMIN)' })
   async removeSport(
     @Param('id') academyId: string,
@@ -153,7 +162,7 @@ export class AcademiesController {
   @Post(':id/coaches/:coachId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'Add coach to academy (ORGANIZER & ADMIN)' })
   async addCoach(
     @Param('id') academyId: string,
@@ -178,7 +187,7 @@ export class AcademiesController {
   @Delete(':id/coaches/:coachId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'Remove coach from academy (ORGANIZER & ADMIN)' })
   async removeCoach(
     @Param('id') academyId: string,
@@ -261,7 +270,7 @@ export class AcademiesController {
   @Get(':id/members')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'List academy memberships (ORGANIZER & ADMIN)' })
   async getMemberships(
     @Param('id') academyId: string,
@@ -283,7 +292,7 @@ export class AcademiesController {
   @Patch(':id/members/:membershipId/status')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'Approve or reject academy membership (ORGANIZER & ADMIN)' })
   async updateMembershipStatus(
     @Param('id') academyId: string,
@@ -316,7 +325,7 @@ export class AcademiesController {
   @Post(':id/sessions')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'Create academy training session/batch (ORGANIZER & ADMIN)' })
   async createSession(
     @Param('id') academyId: string,
@@ -339,7 +348,7 @@ export class AcademiesController {
   @Patch(':id/sessions/:sessionId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'Update academy training session (ORGANIZER & ADMIN)' })
   async updateSession(
     @Param('id') academyId: string,
@@ -364,7 +373,7 @@ export class AcademiesController {
   @Delete(':id/sessions/:sessionId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
   @ApiOperation({ summary: 'Deactivate academy session (ORGANIZER & ADMIN)' })
   async removeSession(
     @Param('id') academyId: string,

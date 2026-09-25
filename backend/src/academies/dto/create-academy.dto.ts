@@ -91,4 +91,25 @@ export class CreateAcademyDto {
   @IsOptional()
   @IsBoolean()
   requiresApproval?: boolean;
+
+  @ApiPropertyOptional({ example: ['Cricket', 'Football'], description: 'Supported sports list' })
+  @IsOptional()
+  @IsArray()
+  sports?: string[];
+
+  @ApiPropertyOptional({ example: 'https://example.com/cover.jpg', description: 'Cover image URL' })
+  @IsOptional()
+  @IsString()
+  coverImage?: string;
+
+  @ApiPropertyOptional({ example: 'PENDING', description: 'Verification status' })
+  @IsOptional()
+  @IsString()
+  verificationStatus?: any;
+
+  @ApiPropertyOptional({ example: false, description: 'Is verified' })
+  @IsOptional()
+  @IsBoolean()
+  isVerified?: boolean;
 }
+

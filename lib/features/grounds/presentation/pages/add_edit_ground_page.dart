@@ -16,6 +16,7 @@ import '../../../auth/presentation/providers/auth_state.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../domain/entities/sports_venue.dart';
 import '../providers/ground_providers.dart';
+import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
 
 class AddEditGroundPage extends ConsumerStatefulWidget {
   final SportsVenue? initialVenue;
@@ -463,7 +464,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           );
         }
       } else {
-        await remoteDS.registerGround(payload);
+        await ref.read(myGroundsNotifierProvider.notifier).registerGround(payload);
         ref.invalidate(venuesListProvider);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -707,7 +708,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           const Text('Select Game / Ground Type *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            initialValue: _groundType,
+            value: _groundType,
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.sports_soccer_rounded),
               border: OutlineInputBorder(),
@@ -879,7 +880,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       key: ValueKey('state_$_selectedState'),
-                      initialValue: _selectedState,
+                      value: _selectedState,
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 12),
@@ -907,7 +908,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       key: ValueKey('city_${_selectedState}_$_selectedCity'),
-                      initialValue: _availableDistricts.contains(_selectedCity) ? _selectedCity : (_availableDistricts.isNotEmpty ? _availableDistricts.first : null),
+                      value: _availableDistricts.contains(_selectedCity) ? _selectedCity : (_availableDistricts.isNotEmpty ? _availableDistricts.first : null),
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 12),
@@ -1112,7 +1113,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                     style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                   value: _customPricingEnabled,
-                  activeThumbColor: AppColors.primary,
+                  activeColor: AppColors.primary,
                   onChanged: (val) {
                     setState(() {
                       _customPricingEnabled = val;

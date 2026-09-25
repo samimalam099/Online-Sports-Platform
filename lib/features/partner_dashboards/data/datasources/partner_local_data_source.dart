@@ -189,6 +189,12 @@ class PartnerLocalDataSource {
     return _memberships.where((m) => m.academyId == academyId).toList();
   }
 
+  Future<AcademyMembership> addAcademyMembership(
+      AcademyMembership membership) async {
+    _memberships.add(membership);
+    return membership;
+  }
+
   Future<AcademyMembership> approveMembership(String membershipId) async {
     final idx = _memberships.indexWhere((m) => m.id == membershipId);
     if (idx < 0) throw Exception('Membership not found');

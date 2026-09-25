@@ -68,8 +68,8 @@ class AcademyRepositoryImpl implements AcademyRepository {
           model.longitude,
         );
 
-        // Distance radius filter (only filter if model has non-zero coordinates)
-        if (model.latitude != 0.0 && model.longitude != 0.0 && dist > radiusKm) continue;
+        // Distance radius filter (only filter if explicit radiusKm constraint < 100 is specified)
+        if (radiusKm < 100 && model.latitude != 0.0 && model.longitude != 0.0 && dist > radiusKm) continue;
 
         // Verified filter
         if (verifiedOnly == true && !model.isVerified) continue;

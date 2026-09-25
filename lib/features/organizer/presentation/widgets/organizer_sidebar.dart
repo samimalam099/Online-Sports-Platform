@@ -16,6 +16,7 @@ class OrganizerSidebar extends StatelessWidget {
 
   static const List<({String key, String label, IconData icon})> sidebarItems = [
     (key: 'dashboard', label: 'Dashboard', icon: Icons.grid_view_rounded),
+    (key: 'grounds_academies', label: 'Ground & Academies', icon: Icons.business_center_rounded),
     (key: 'events', label: 'My Events', icon: Icons.emoji_events_rounded),
     (key: 'create_event', label: 'Create Event', icon: Icons.add_circle_outline_rounded),
     (key: 'teams', label: 'Teams', icon: Icons.groups_rounded),
