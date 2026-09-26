@@ -1262,6 +1262,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: AppRoutes.academyJoinDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'academy_101';
+          final planId = state.uri.queryParameters['planId'];
+          return JoinAcademyPage(academyId: id, initialPlanId: planId);
+        },
+      ),
+      GoRoute(
         path: AppRoutes.membershipSuccess,
         builder: (context, state) {
           final id = state.uri.queryParameters['id'];

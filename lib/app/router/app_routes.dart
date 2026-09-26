@@ -180,7 +180,7 @@ abstract class AppRoutes {
 
   // Local Matches & Tournament Management System
   static const String playerTournamentDashboard = '/player/tournaments';
-  static const String organizerTournamentDashboard = '/organizer/dashboard';
+  static const String organizerTournamentDashboard = '/organizer/tournament-dashboard';
 
   // AI Sports Intelligence System
   static const String aiVoice = '/ai/voice';
