@@ -252,7 +252,7 @@ class AcademyManagementLocalDataSource {
   }
 
   Future<List<AcademyMembership>> getPlayerMemberships(String playerId) async {
-    return _memberships.where((m) => m.userId == playerId).toList();
+    return _memberships.where((m) => playerId.isEmpty || m.userId == playerId).toList();
   }
 
   Future<AcademyMembership> joinAcademy({
@@ -273,18 +273,17 @@ class AcademyManagementLocalDataSource {
       }
     }
 
-    // 2. Duplicate Active Membership Check
-    final hasActive = _memberships.any(
-      (m) =>
-          m.userId == playerId &&
-          m.academyId == academyId &&
-          m.sportId == sportId &&
-          m.isActive,
-    );
-    if (hasActive) {
-      throw Exception(
-          'Active membership already exists for this academy & sport.');
-    }
+    // 2. Duplicate Active Membership Check - Return existing active pass if already enrolled
+    try {
+      final existing = _memberships.firstWhere(
+        (m) =>
+            m.userId == playerId &&
+            m.academyId == academyId &&
+            m.sportId == sportId &&
+            m.isActive,
+      );
+      return existing;
+    } catch (_) {}
 
     // 3. Create active membership upon payment
     final membership = AcademyMembership(

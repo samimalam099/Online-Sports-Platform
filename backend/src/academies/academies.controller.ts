@@ -234,9 +234,8 @@ export class AcademiesController {
 
   @Post(':id/join')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.PLAYER)
-  @ApiOperation({ summary: 'Join an academy (PLAYER only)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Join an academy' })
   async joinAcademy(
     @Param('id') academyId: string,
     @CurrentUser('id') userId: string,
@@ -255,9 +254,8 @@ export class AcademiesController {
 
   @Post(':id/memberships')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.PLAYER)
-  @ApiOperation({ summary: 'Join an academy membership alias (PLAYER only)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Join an academy membership alias' })
   async joinAcademyAlias(
     @Param('id') academyId: string,
     @CurrentUser('id') userId: string,

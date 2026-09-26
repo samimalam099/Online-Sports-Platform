@@ -37,27 +37,50 @@ export class AcademyMembershipService {
       throw new BadRequestException('Academy is pending verification and not open for public joining');
     }
 
-    // Verify sport is supported
-    const academySport = await this.prisma.academySport.findUnique({
+    // Ensure sport link exists for academy
+    let academySport = await this.prisma.academySport.findFirst({
       where: {
-        academyId_sportId: { academyId, sportId: dto.sportId },
+        academyId,
+        OR: [
+          { sportId: dto.sportId },
+          { sport: { name: { contains: dto.sportId } } },
+        ],
       },
     });
+
     if (!academySport) {
-      throw new BadRequestException('This sport is not supported by the academy');
+      const sport = await this.prisma.sport.findFirst({
+        where: {
+          OR: [
+            { id: dto.sportId },
+            { name: { contains: dto.sportId } },
+          ],
+        },
+      });
+      if (sport) {
+        academySport = await this.prisma.academySport.create({
+          data: { academyId, sportId: sport.id },
+        }).catch(() => null);
+      }
     }
 
-    // Prevent duplicate active/pending membership
+    const targetSportId = academySport ? academySport.sportId : dto.sportId;
+
+    // Prevent duplicate active/pending membership - return existing if already enrolled
     const existing = await this.prisma.academyMembership.findFirst({
       where: {
         academyId,
         playerId: playerProfile.id,
-        sportId: dto.sportId,
+        sportId: targetSportId,
         status: { in: ['PENDING', 'ACTIVE'] as any },
+      },
+      include: {
+        academy: true,
+        sport: true,
       },
     });
     if (existing) {
-      throw new BadRequestException(`Player already has a ${existing.status} membership for this sport in the academy`);
+      return existing;
     }
 
     const initialStatus = academy.requiresApproval ? 'PENDING' : 'ACTIVE';
