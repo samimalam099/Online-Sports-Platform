@@ -11,6 +11,7 @@ import '../../../academies/data/models/academy_model.dart';
 import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../providers/business_owner_providers.dart';
+import '../../../academies/presentation/widgets/academy_practice_slots_widget.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -789,34 +790,122 @@ class _GroundAndAcademiesDashboardPageState
                 }).toList(),
               ),
             ],
+            if (academy.facilities.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: academy.facilities.map((fac) {
+                  final facName = fac['name']?.toString() ?? 'Facility';
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.purple.shade50,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: Colors.purple.shade100),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_circle_rounded, size: 10, color: Colors.purple),
+                        const SizedBox(width: 3),
+                        Text(facName, style: TextStyle(fontSize: 10, color: Colors.purple.shade900, fontWeight: FontWeight.w500)),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
             const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => context.push('/academies/${academy.id}/batches'),
-                    icon: const Icon(Icons.class_rounded, size: 16),
-                    label: const Text('Batches'),
+                    icon: const Icon(Icons.class_rounded, size: 14),
+                    label: const Text('Batches', style: TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.purple,
                       side: const BorderSide(color: Colors.purple),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.push(AppRoutes.academyPlayers),
+                    icon: const Icon(Icons.people_rounded, size: 14),
+                    label: const Text('Roster', style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.purple,
+                      side: const BorderSide(color: Colors.purple),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => context.push(AppRoutes.academyPlayers),
-                    icon: const Icon(Icons.people_rounded, size: 16),
-                    label: const Text('Roster'),
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (ctx) => Container(
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).scaffoldBackgroundColor,
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                          ),
+                          padding: const EdgeInsets.all(16),
+                          child: DraggableScrollableSheet(
+                            initialChildSize: 0.8,
+                            maxChildSize: 0.95,
+                            minChildSize: 0.5,
+                            expand: false,
+                            builder: (_, scrollCtrl) => SingleChildScrollView(
+                              controller: scrollCtrl,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${academy.name} - Practice Slots',
+                                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.close),
+                                        onPressed: () => Navigator.pop(ctx),
+                                      ),
+                                    ],
+                                  ),
+                                  const Divider(),
+                                  const SizedBox(height: 8),
+                                  AcademyPracticeSlotsWidget(academyId: academy.id),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.calendar_month_rounded, size: 14),
+                    label: const Text('Slots', style: TextStyle(fontSize: 12)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.purple,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -861,6 +950,21 @@ class _GroundAndAcademiesDashboardPageState
     ];
 
     final Set<String> selectedSports = {'Cricket'};
+
+    final allFacilities = [
+      'Floodlights',
+      'Changing Room',
+      'Lockers',
+      'Drinking Water',
+      'Parking',
+      'CCTV',
+      'Certified Coaches',
+      'Medical Room',
+      'Pro Equipment',
+      'Gym',
+    ];
+
+    final Set<String> selectedFacilities = {'Certified Coaches', 'Drinking Water', 'Parking'};
 
     final presetCoverImages = [
       ('Cricket Academy', 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=800&q=80'),
@@ -999,6 +1103,34 @@ class _GroundAndAcademiesDashboardPageState
                       );
                     }).toList(),
                   ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Select Facilities & Amenities',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: allFacilities.map((fac) {
+                      final isSelected = selectedFacilities.contains(fac);
+                      return FilterChip(
+                        label: Text(fac, style: const TextStyle(fontSize: 11)),
+                        selected: isSelected,
+                        selectedColor: Colors.purple.withAlpha(30),
+                        checkmarkColor: Colors.purple,
+                        onSelected: (selected) {
+                          setDlgState(() {
+                            if (selected) {
+                              selectedFacilities.add(fac);
+                            } else {
+                              selectedFacilities.remove(fac);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
                 ],
               ),
             ),
@@ -1028,6 +1160,7 @@ class _GroundAndAcademiesDashboardPageState
                     if (coverImageCtrl.text.trim().isNotEmpty)
                       'coverImage': coverImageCtrl.text.trim(),
                     'sports': selectedSports.toList(),
+                    'facilities': selectedFacilities.toList(),
                     'verificationStatus': 'PENDING',
                     'isVerified': false,
                   };
