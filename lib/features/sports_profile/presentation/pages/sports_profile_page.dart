@@ -994,12 +994,6 @@ class __MyActivityBookingsSectionState
               ),
             ),
             const SizedBox(width: 6),
-            IconButton(
-              onPressed: _showAddNewBookingSheet,
-              icon: const Icon(Icons.add_circle_outline_rounded,
-                  color: AppColors.primary, size: 22),
-              tooltip: 'Add New Booking',
-            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -1059,15 +1053,9 @@ class __MyActivityBookingsSectionState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Book a ground slot, join an academy, or register for a tournament to see it here live.',
+                  'Your booked ground slots, academy memberships, and tournament registrations will automatically appear here.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: _showAddNewBookingSheet,
-                  icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('Add Booking / Registration'),
                 ),
               ],
             ),
