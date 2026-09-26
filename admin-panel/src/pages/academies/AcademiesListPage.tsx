@@ -7,7 +7,8 @@ import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
-import { CheckCircle, XCircle, Building2, MapPin, Eye, Map } from 'lucide-react';
+import { Modal } from '../../components/common/Modal';
+import { CheckCircle, XCircle, Building2, MapPin, Eye, Map, Phone, Mail, User, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const AcademiesListPage: React.FC = () => {
@@ -16,6 +17,7 @@ export const AcademiesListPage: React.FC = () => {
   const [verifiedFilter, setVerifiedFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [showMap, setShowMap] = useState(false);
+  const [selectedAcademy, setSelectedAcademy] = useState<Academy | null>(null);
 
   const fetchAcademies = async () => {
     setLoading(true);
@@ -111,7 +113,7 @@ export const AcademiesListPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {academies.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-800/40">
+                  <tr key={a.id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="py-3 px-4 font-semibold text-slate-100">{a.academyName}</td>
                     <td className="py-3 px-4 text-slate-400">
                       <div className="flex items-center gap-1">
@@ -119,13 +121,22 @@ export const AcademiesListPage: React.FC = () => {
                         <span>{a.city || 'N/A'}, {a.state || 'N/A'}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-slate-400">{a.owner?.name || 'Unknown Owner'}</td>
+                    <td className="py-3 px-4 text-slate-400">{a.owner?.name || 'Owner'}</td>
                     <td className="py-3 px-4">
                       <Badge variant={a.verificationStatus === 'VERIFIED' ? 'success' : a.verificationStatus === 'REJECTED' ? 'danger' : 'warning'}>
                         {a.verificationStatus}
                       </Badge>
                     </td>
                     <td className="py-3 px-4 text-right space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedAcademy(a)}
+                        className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
+                      >
+                        <Eye className="w-3.5 h-3.5 mr-1 text-indigo-400" /> Details
+                      </Button>
+
                       {a.verificationStatus === 'PENDING' && (
                         <>
                           <Button variant="primary" size="sm" onClick={() => handleVerify(a.id, 'APPROVED')}>
@@ -144,6 +155,138 @@ export const AcademiesListPage: React.FC = () => {
           </div>
         )}
       </Card>
+
+      {/* ACADEMY DETAILS MODAL */}
+      <Modal
+        isOpen={!!selectedAcademy}
+        onClose={() => setSelectedAcademy(null)}
+        title={selectedAcademy?.academyName || 'Academy Details'}
+        maxWidth="lg"
+      >
+        {selectedAcademy && (
+          <div className="space-y-4 text-xs text-slate-300">
+            {/* Header / Basic Info */}
+            <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 flex items-start justify-between gap-3">
+              <div>
+                <h4 className="text-base font-bold text-slate-100">{selectedAcademy.academyName}</h4>
+                <p className="text-slate-400 text-[11px] mt-0.5">{selectedAcademy.description || 'Sports training academy facility.'}</p>
+              </div>
+              <Badge
+                variant={
+                  selectedAcademy.verificationStatus === 'VERIFIED'
+                    ? 'success'
+                    : selectedAcademy.verificationStatus === 'REJECTED'
+                    ? 'danger'
+                    : 'warning'
+                }
+              >
+                {selectedAcademy.verificationStatus}
+              </Badge>
+            </div>
+
+            {/* Owner & Contact Grid */}
+            <div className="grid grid-cols-2 gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+              <div>
+                <span className="text-slate-400 flex items-center gap-1">
+                  <User className="w-3.5 h-3.5 text-indigo-400" /> Owner Name:
+                </span>
+                <p className="font-semibold text-slate-100 mt-0.5">{selectedAcademy.owner?.name || 'Owner'}</p>
+              </div>
+              <div>
+                <span className="text-slate-400 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-indigo-400" /> Phone:
+                </span>
+                <p className="font-semibold text-slate-100 mt-0.5">{selectedAcademy.phone || selectedAcademy.owner?.mobile || 'N/A'}</p>
+              </div>
+              <div>
+                <span className="text-slate-400 flex items-center gap-1">
+                  <Mail className="w-3.5 h-3.5 text-indigo-400" /> Email:
+                </span>
+                <p className="font-semibold text-slate-100 mt-0.5">{selectedAcademy.email || selectedAcademy.owner?.email || 'N/A'}</p>
+              </div>
+              <div>
+                <span className="text-slate-400 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-indigo-400" /> Registered On:
+                </span>
+                <p className="font-semibold text-slate-100 mt-0.5">
+                  {selectedAcademy.createdAt
+                    ? new Date(selectedAcademy.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })
+                    : 'N/A'}
+                </p>
+              </div>
+            </div>
+
+            {/* Location & Coordinates */}
+            <div className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
+              <span className="text-slate-400 flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-indigo-400" /> Address & Location:
+              </span>
+              <p className="font-medium text-slate-200 mt-1">
+                {selectedAcademy.address ? `${selectedAcademy.address}, ` : ''}
+                {selectedAcademy.city || 'N/A'}, {selectedAcademy.state || 'N/A'} - {selectedAcademy.country || 'India'}
+              </p>
+              {selectedAcademy.latitude && selectedAcademy.longitude && (
+                <p className="text-[11px] text-indigo-400 mt-1">
+                  GPS: {selectedAcademy.latitude.toFixed(5)}, {selectedAcademy.longitude.toFixed(5)}
+                </p>
+              )}
+            </div>
+
+            {/* Sports Offered */}
+            {selectedAcademy.academySports && selectedAcademy.academySports.length > 0 && (
+              <div>
+                <span className="text-slate-400 font-medium">Sports Programs Offered:</span>
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {selectedAcademy.academySports.map((as: any, idx: number) => (
+                    <span
+                      key={idx}
+                      className="px-2.5 py-1 rounded-lg bg-indigo-950/60 border border-indigo-800 text-indigo-300 font-medium text-[11px]"
+                    >
+                      ⚡ {as.sport?.name || as.sportId || 'Sport'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              {selectedAcademy.verificationStatus === 'PENDING' && (
+                <>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                    onClick={() => {
+                      handleVerify(selectedAcademy.id, 'APPROVED');
+                      setSelectedAcademy(null);
+                    }}
+                  >
+                    <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve Academy
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => {
+                      handleVerify(selectedAcademy.id, 'REJECTED');
+                      setSelectedAcademy(null);
+                    }}
+                  >
+                    <XCircle className="w-3.5 h-3.5 mr-1" /> Reject Request
+                  </Button>
+                </>
+              )}
+              <Button variant="outline" size="sm" onClick={() => setSelectedAcademy(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };
