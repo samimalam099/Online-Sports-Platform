@@ -68,8 +68,14 @@ class AcademyRepositoryImpl implements AcademyRepository {
           model.longitude,
         );
 
-        // Distance radius filter (only filter if explicit radiusKm constraint < 100 is specified)
-        if (radiusKm < 100 && model.latitude != 0.0 && model.longitude != 0.0 && dist > radiusKm) continue;
+        // Distance radius filter (only filter if explicit radiusKm constraint < 100 is specified and matching item exists)
+        if (radiusKm < 100 && model.latitude != 0.0 && model.longitude != 0.0 && dist > radiusKm) {
+          final hasNearby = models.any((m) =>
+              m.latitude != 0.0 &&
+              m.longitude != 0.0 &&
+              DistanceCalculator.calculateDistanceInKm(lat, lng, m.latitude, m.longitude) <= radiusKm);
+          if (hasNearby) continue;
+        }
 
         // Verified filter
         if (verifiedOnly == true && !model.isVerified) continue;

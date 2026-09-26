@@ -60,13 +60,16 @@ export class GroundsService {
       const lng = Number(query.longitude);
       const radius = Number(query.radius) || 25;
 
-      grounds = grounds.filter((g) => {
+      const filteredByDist = grounds.filter((g) => {
         if (g.latitude !== null && g.longitude !== null) {
           const dist = this.calculateDistanceKm(lat, lng, g.latitude, g.longitude);
           return dist <= radius;
         }
         return false;
       });
+      if (filteredByDist.length > 0) {
+        grounds = filteredByDist;
+      }
     }
 
     return grounds;

@@ -189,7 +189,7 @@ class VenueRepositoryImpl implements VenueRepository {
           filter.searchQuery.trim().isEmpty &&
           filter.maxDistanceKm < 100 &&
           !filter.maxDistanceKm.isInfinite) {
-        list = list.where((v) {
+        final filteredByDist = list.where((v) {
           final dist = DistanceCalculator.calculateDistanceInKm(
             userLat,
             userLng,
@@ -198,6 +198,10 @@ class VenueRepositoryImpl implements VenueRepository {
           );
           return dist <= filter.maxDistanceKm;
         }).toList();
+
+        if (filteredByDist.isNotEmpty) {
+          list = filteredByDist;
+        }
       }
     }
 
