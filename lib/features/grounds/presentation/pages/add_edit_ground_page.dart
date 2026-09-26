@@ -426,6 +426,12 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         }
       }
 
+      final List<String> computedImages = finalImageUrls.isNotEmpty
+          ? finalImageUrls
+          : (_images.isNotEmpty
+              ? _images
+              : ['https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1000']);
+
       final payload = {
         'name': _nameController.text.trim(),
         'groundType': _groundType,
@@ -449,7 +455,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           _selectedEnvironment == 'INDOOR' ? 'Indoor' : (_selectedEnvironment == 'BOTH' ? 'Indoor & Outdoor' : 'Outdoor'),
         ],
         'availableDays': _selectedDays.toList(),
-        'images': finalImageUrls.isNotEmpty ? finalImageUrls : _images,
+        'images': computedImages,
       };
 
       if (widget.initialVenue != null) {

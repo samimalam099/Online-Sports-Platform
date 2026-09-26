@@ -17,7 +17,7 @@ export class AdminAcademiesController {
       ...filter,
       includeUnverified: filter?.verified ? filter.verified : 'true',
     });
-    return { data: res };
+    return res;
   }
 
   @Get(':id')

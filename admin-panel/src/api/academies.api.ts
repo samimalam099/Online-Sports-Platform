@@ -10,11 +10,27 @@ export const academiesApi = {
     limit?: number;
   }) {
     const res = await api.get('/admin/academies', { params });
-    const payload = res.data.data || res.data;
-    return {
-      data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
-      meta: payload?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 },
-    };
+    const body = res.data;
+    let items: any[] = [];
+    let meta = { page: 1, limit: 20, total: 0, totalPages: 1 };
+
+    if (body) {
+      if (Array.isArray(body)) {
+        items = body;
+        meta.total = items.length;
+      } else if (Array.isArray(body.data)) {
+        items = body.data;
+        meta = body.meta || { page: 1, limit: 20, total: items.length, totalPages: 1 };
+      } else if (body.data && typeof body.data === 'object') {
+        const nested = body.data;
+        if (Array.isArray(nested.data)) {
+          items = nested.data;
+          meta = nested.meta || { page: 1, limit: 20, total: items.length, totalPages: 1 };
+        }
+      }
+    }
+
+    return { data: items, meta };
   },
 
   async getAcademyById(id: string) {
