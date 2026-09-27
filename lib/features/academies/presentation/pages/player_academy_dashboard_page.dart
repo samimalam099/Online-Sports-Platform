@@ -58,14 +58,6 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           ListTile(
-            leading: const Icon(Icons.card_membership, color: Colors.blue),
-            title: const Text('My Memberships'),
-            subtitle: const Text('View plans, status, and renewals'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/my-memberships'),
-          ),
-          const Divider(),
-          ListTile(
             leading: const Icon(Icons.fact_check, color: Colors.green),
             title: const Text('My Attendance'),
             subtitle: const Text('Track session attendance percentage'),

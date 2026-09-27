@@ -28,10 +28,10 @@ class MyAcademiesPage extends ConsumerWidget {
             data: (memberships) {
               if (memberships.isEmpty) {
                 return AppEmptyView(
-                  title: 'No Active Memberships',
-                  subtitle: 'You have not joined any sports academies yet.',
+                  title: 'No Active Enrollments',
+                  subtitle: 'Explore available sports academies and practice sessions.',
                   icon: Icons.school_outlined,
-                  actionText: 'Find Academies to Join',
+                  actionText: 'Browse Academies',
                   onAction: () => context.push('/academies'),
                 );
               }

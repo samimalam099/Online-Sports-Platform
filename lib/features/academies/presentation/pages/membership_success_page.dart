@@ -9,7 +9,7 @@ class MembershipSuccessPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Membership Confirmed')),
+      appBar: AppBar(title: const Text('Enrollment Confirmed')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -19,22 +19,23 @@ class MembershipSuccessPage extends StatelessWidget {
             const Icon(Icons.check_circle, color: Colors.green, size: 80),
             const SizedBox(height: 16),
             const Text(
-              'Academy Membership Active!',
+              'Academy Enrollment Confirmed!',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'Membership ID: ${membershipId ?? "mem_101"}\nPayment verified via backend gateway.',
+              'Ref ID: ${membershipId ?? "SP-101"}\nRegistration verified via backend gateway.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 32),
             ElevatedButton(
-              onPressed: () => context.go('/my-memberships'),
-              child: const Text('View My Memberships'),
-            ),
-            TextButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(200, 48),
+                backgroundColor: const Color(0xFF0F2942),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () => context.go('/academies'),
               child: const Text('Back to Academies'),
             ),

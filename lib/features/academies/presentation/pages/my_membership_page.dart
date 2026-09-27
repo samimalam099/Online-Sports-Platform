@@ -28,9 +28,35 @@ class MyMembershipPage extends ConsumerWidget {
               onRefresh: () async => ref.invalidate(myMembershipsProvider),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 120),
-                  Center(child: Text('No active academy memberships found.')),
+                children: [
+                  const SizedBox(height: 100),
+                  const Icon(Icons.block_rounded, size: 64, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  const Center(
+                    child: Text(
+                      'Academy Memberships Disabled',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Center(
+                    child: Text(
+                      'Membership purchases have been disabled. Please book practice sessions directly.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Center(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F2942),
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => context.go('/academies'),
+                      child: const Text('Back to Academies'),
+                    ),
+                  ),
                 ],
               ),
             );
