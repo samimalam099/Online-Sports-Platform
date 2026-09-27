@@ -113,7 +113,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
       final res = await repo.joinAcademy(
         userId: 'usr_101',
         academyId: widget.academyId,
-        sportId: _selectedSports.first,
+        sportId: _selectedSports.isNotEmpty ? _selectedSports.first : 'cricket',
         batchId: _selectedBatchId,
         planId: _selectedPlanId,
         paymentMethod: _paymentMethod,
@@ -122,21 +122,38 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
       if (!mounted) return;
       setState(() => _isLoading = false);
 
-      if (res.isSuccess && res.dataOrNull != null) {
-        context.push('/academies/membership/success?id=${res.dataOrNull!.id}');
-      } else {
+      if (res.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content:
-                  Text(res.failureOrNull?.message ?? 'Failed to join academy')),
+          const SnackBar(content: Text('Academy enrollment completed successfully!')),
         );
+        context.go('/academies');
+      } else {
+        final msg = res.failureOrNull?.message ?? 'Failed to join academy';
+        if (msg.contains('401') || msg.contains('Unauthorized')) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please log in to enroll in this academy.')),
+          );
+          context.push('/login');
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(msg)),
+          );
+        }
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${e.toString()}')),
-      );
+      final errStr = e.toString();
+      if (errStr.contains('401') || errStr.contains('Unauthorized')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please log in to enroll in this academy.')),
+        );
+        context.push('/login');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $errStr')),
+        );
+      }
     }
   }
 
