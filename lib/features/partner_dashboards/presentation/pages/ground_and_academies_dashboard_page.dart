@@ -14,6 +14,7 @@ import '../../../grounds/domain/entities/time_slot.dart';
 import '../../../grounds/domain/entities/ground_enums.dart';
 import '../providers/business_owner_providers.dart';
 import '../../../academies/presentation/widgets/academy_practice_slots_widget.dart';
+import '../../../academies/presentation/providers/academy_providers.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -450,6 +451,66 @@ class _GroundAndAcademiesDashboardPageState
               ),
             ),
 
+            // Quick Slot & Booking Info Card Bar (Card Side Info)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withAlpha(12),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.primary.withAlpha(30)),
+              ),
+              child: FutureBuilder(
+                future: ref.read(groundRemoteDataSourceProvider).fetchOwnerBookings(venue.id),
+                builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
+                  final bookingsCount = snapshot.data?.length ?? 0;
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded, size: 14, color: AppColors.primary),
+                          SizedBox(width: 6),
+                          Text(
+                            'Live Slot Status:',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade100,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text('🟢 Available', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: bookingsCount > 0 ? Colors.red.shade100 : Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              bookingsCount > 0 ? '🔴 $bookingsCount Booked' : '⚪ 0 Booked',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: bookingsCount > 0 ? Colors.red.shade900 : Colors.grey.shade700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+
             const SizedBox(height: 14),
 
             // Bottom Actions Bar
@@ -818,6 +879,67 @@ class _GroundAndAcademiesDashboardPageState
                 }).toList(),
               ),
             ],
+
+            // Quick Academy Membership & Practice Slot Summary Bar (Card Side Info)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.purple.withAlpha(12),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.purple.withAlpha(30)),
+              ),
+              child: FutureBuilder(
+                future: ref.read(academyRemoteDataSourceProvider).fetchAcademyMemberships(academy.id),
+                builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
+                  final enrolledCount = snapshot.data?.length ?? 0;
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.school_outlined, size: 14, color: Colors.purple),
+                          SizedBox(width: 6),
+                          Text(
+                            'Academy Slots Status:',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.purple),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: enrolledCount > 0 ? Colors.purple.shade100 : Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '🎓 $enrolledCount Enrolled',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: enrolledCount > 0 ? Colors.purple.shade900 : Colors.grey.shade700,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade100,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text('🟢 Batches Open', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+
             const SizedBox(height: 14),
             Row(
               children: [
