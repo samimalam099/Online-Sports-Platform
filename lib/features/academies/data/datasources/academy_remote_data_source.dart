@@ -1,6 +1,7 @@
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/academy_model.dart';
+import '../../domain/entities/academy_membership.dart';
 
 abstract class AcademyRemoteDataSource {
   Future<List<AcademyModel>> getAllAcademies({String? search, String? city, String? sportId});
@@ -16,6 +17,9 @@ abstract class AcademyRemoteDataSource {
   Future<AcademyModel> updateAcademy(String id, Map<String, dynamic> data);
   Future<void> deleteAcademy(String id);
   Future<List<Map<String, dynamic>>> fetchAcademyMemberships(String academyId);
+  Future<List<AcademyMembership>> fetchMyMemberships();
+  Future<bool> leaveAcademy(String membershipId);
+  Future<bool> updateMembershipStatus(String academyId, String membershipId, String status);
 }
 
 class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
@@ -162,6 +166,43 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       return rawList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
     } catch (_) {
       return [];
+    }
+  }
+
+  @override
+  Future<List<AcademyMembership>> fetchMyMemberships() async {
+    try {
+      final res = await _apiClient.get('/academies/me/memberships');
+      final rawList = _unwrapList(res);
+      return rawList
+          .whereType<Map>()
+          .map((item) => AcademyMembership.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> leaveAcademy(String membershipId) async {
+    try {
+      await _apiClient.patch('/academies/me/memberships/$membershipId/leave');
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> updateMembershipStatus(String academyId, String membershipId, String status) async {
+    try {
+      await _apiClient.patch('/academies/$academyId/members/$membershipId/status', data: {'status': status});
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
     }
   }
 }

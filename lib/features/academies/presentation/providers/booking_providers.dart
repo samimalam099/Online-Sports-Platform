@@ -24,10 +24,13 @@ final academyAdmissionRepositoryProvider =
   return AcademyAdmissionRepositoryImpl(localDataSource: localDS);
 });
 
+import 'academy_providers.dart';
+
 final academyMembershipRepositoryProvider =
     Provider<AcademyMembershipRepository>((ref) {
   final localDS = ref.watch(academyManagementDataSourceProvider);
-  return AcademyMembershipRepositoryImpl(localDS);
+  final remoteDS = ref.watch(academyRemoteDataSourceProvider);
+  return AcademyMembershipRepositoryImpl(localDS, remoteDS);
 });
 
 final academyBookingRepositoryProvider =

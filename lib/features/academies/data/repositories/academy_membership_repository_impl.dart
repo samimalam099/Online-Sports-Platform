@@ -5,16 +5,26 @@ import '../../domain/entities/academy_membership.dart';
 import '../../domain/repositories/academy_membership_repository.dart';
 import '../datasources/academy_management_local_data_source.dart';
 
+import '../datasources/academy_remote_data_source.dart';
+
 class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
   final AcademyManagementLocalDataSource _dataSource;
+  final AcademyRemoteDataSource? _remoteDataSource;
 
-  AcademyMembershipRepositoryImpl(this._dataSource);
+  AcademyMembershipRepositoryImpl(this._dataSource, [this._remoteDataSource]);
 
   @override
   Future<Result<List<AcademyMembership>>> getMyMemberships(
       {String? userId}) async {
     try {
-      final list = await _dataSource.getPlayerMemberships(userId ?? '');
+      final r = _remoteDataSource;
+      if (r != null) {
+        try {
+          final remoteList = await r.fetchMyMemberships();
+          return Result.success(remoteList);
+        } catch (_) {}
+      }
+      final list = await _dataSource.getPlayerMemberships(userId ?? 'usr_101');
       return Result.success(list);
     } on AppException catch (e) {
       return Result.failure(Failure.fromException(e));
@@ -27,7 +37,8 @@ class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
   @override
   Future<Result<AcademyMembership?>> getMembershipById(String id) async {
     try {
-      final list = await _dataSource.getPlayerMemberships('usr_101');
+      final res = await getMyMemberships();
+      final list = res.dataOrNull ?? [];
       try {
         return Result.success(list.firstWhere((m) => m.id == id));
       } catch (_) {
@@ -49,6 +60,17 @@ class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
     required String paymentMethod,
   }) async {
     try {
+      final r = _remoteDataSource;
+      if (r != null) {
+        try {
+          await r.joinAcademy(
+            academyId: academyId,
+            sportId: sportId,
+            fee: 500,
+            planName: planId,
+          );
+        } catch (_) {}
+      }
       final membership = await _dataSource.joinAcademy(
         playerId: userId,
         academyId: academyId,
@@ -86,6 +108,13 @@ class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
     required String reason,
   }) async {
     try {
+      final r = _remoteDataSource;
+      if (r != null) {
+        try {
+          final ok = await r.leaveAcademy(membershipId);
+          if (ok) return Result.success(true);
+        } catch (_) {}
+      }
       final success = await _dataSource.leaveAcademy(membershipId);
       return Result.success(success);
     } catch (e) {
