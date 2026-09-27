@@ -10,6 +10,8 @@ import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../academies/data/models/academy_model.dart';
 import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
+import '../../../grounds/domain/entities/time_slot.dart';
+import '../../../grounds/domain/entities/ground_enums.dart';
 import '../providers/business_owner_providers.dart';
 import '../../../academies/presentation/widgets/academy_practice_slots_widget.dart';
 
@@ -1199,6 +1201,8 @@ class _GroundAndAcademiesDashboardPageState
         },
       ),
     );
+  }
+
   void _showOwnerGroundSlotsModal(BuildContext context, SportsVenue venue) {
     String selectedDateStr = DateTime.now().toString().split(' ').first;
 
