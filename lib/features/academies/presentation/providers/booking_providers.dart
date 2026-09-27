@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'academy_providers.dart';
 import '../../data/datasources/academy_booking_local_data_source.dart';
 import 'academy_management_providers.dart';
 import '../../data/repositories/academy_admission_repository_impl.dart';
@@ -23,8 +24,6 @@ final academyAdmissionRepositoryProvider =
   final localDS = ref.watch(academyBookingLocalDataSourceProvider);
   return AcademyAdmissionRepositoryImpl(localDataSource: localDS);
 });
-
-import 'academy_providers.dart';
 
 final academyMembershipRepositoryProvider =
     Provider<AcademyMembershipRepository>((ref) {
