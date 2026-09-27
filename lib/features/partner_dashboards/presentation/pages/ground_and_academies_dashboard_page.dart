@@ -452,62 +452,66 @@ class _GroundAndAcademiesDashboardPageState
             ),
 
             // Quick Slot & Booking Info Card Bar (Card Side Info)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withAlpha(12),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.primary.withAlpha(30)),
-              ),
-              child: FutureBuilder(
-                future: ref.read(groundRemoteDataSourceProvider).fetchOwnerBookings(venue.id),
-                builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
-                  final bookingsCount = snapshot.data?.length ?? 0;
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.info_outline_rounded, size: 14, color: AppColors.primary),
-                          SizedBox(width: 6),
-                          Text(
-                            'Live Slot Status:',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
-                          ),
-                        ],
-                      ),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade100,
-                              borderRadius: BorderRadius.circular(4),
+            InkWell(
+              onTap: () => _showGroundPlayerBookingsModal(context, venue),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha(12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.primary.withAlpha(30)),
+                ),
+                child: FutureBuilder(
+                  future: ref.read(groundRemoteDataSourceProvider).fetchOwnerBookings(venue.id),
+                  builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
+                    final bookingsCount = snapshot.data?.length ?? 0;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.info_outline_rounded, size: 14, color: AppColors.primary),
+                            SizedBox(width: 6),
+                            Text(
+                              'Live Slot Status:',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
                             ),
-                            child: const Text('🟢 Available', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: bookingsCount > 0 ? Colors.red.shade100 : Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(4),
+                          ],
+                        ),
+                        Wrap(
+                          spacing: 6,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade100,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text('🟢 Available', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
                             ),
-                            child: Text(
-                              bookingsCount > 0 ? '🔴 $bookingsCount Booked' : '⚪ 0 Booked',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: bookingsCount > 0 ? Colors.red.shade900 : Colors.grey.shade700,
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: bookingsCount > 0 ? Colors.red.shade100 : Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                bookingsCount > 0 ? '🔴 $bookingsCount Booked' : '⚪ 0 Booked',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: bookingsCount > 0 ? Colors.red.shade900 : Colors.grey.shade700,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  );
-                },
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
 
@@ -541,42 +545,59 @@ class _GroundAndAcademiesDashboardPageState
                           }
                         }
                       },
-                      icon: const Icon(Icons.upload_file_rounded, size: 16),
-                      label: const Text('Resubmit'),
+                      icon: const Icon(Icons.upload_file_rounded, size: 14),
+                      label: const Text('Resubmit', style: TextStyle(fontSize: 11)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.orange,
                         side: const BorderSide(color: Colors.orange),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                 ],
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () =>
                         context.push('/grounds/${venue.id}/edit', extra: venue),
-                    icon: const Icon(Icons.edit_rounded, size: 16),
-                    label: const Text('Edit Ground'),
+                    icon: const Icon(Icons.edit_rounded, size: 14),
+                    label: const Text('Edit', style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       side: const BorderSide(color: AppColors.primary),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showOwnerGroundSlotsModal(context, venue),
+                    icon: const Icon(Icons.calendar_month_rounded, size: 14),
+                    label: const Text('Slots', style: TextStyle(fontSize: 11)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _showOwnerGroundSlotsModal(context, venue),
-                    icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                    label: const Text('Slots / Bookings'),
+                    onPressed: () => _showGroundPlayerBookingsModal(context, venue),
+                    icon: const Icon(Icons.list_alt_rounded, size: 14),
+                    label: const Text('Bookings', style: TextStyle(fontSize: 11)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -881,62 +902,66 @@ class _GroundAndAcademiesDashboardPageState
             ],
 
             // Quick Academy Membership & Practice Slot Summary Bar (Card Side Info)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.purple.withAlpha(12),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.purple.withAlpha(30)),
-              ),
-              child: FutureBuilder(
-                future: ref.read(academyRemoteDataSourceProvider).fetchAcademyMemberships(academy.id),
-                builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
-                  final enrolledCount = snapshot.data?.length ?? 0;
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Row(
-                        children: [
-                          Icon(Icons.school_outlined, size: 14, color: Colors.purple),
-                          SizedBox(width: 6),
-                          Text(
-                            'Academy Slots Status:',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.purple),
-                          ),
-                        ],
-                      ),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: enrolledCount > 0 ? Colors.purple.shade100 : Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(4),
+            InkWell(
+              onTap: () => _showAcademyStudentBookingsModal(context, academy),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.purple.withAlpha(12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.purple.withAlpha(30)),
+                ),
+                child: FutureBuilder(
+                  future: ref.read(academyRemoteDataSourceProvider).fetchAcademyMemberships(academy.id),
+                  builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
+                    final enrolledCount = snapshot.data?.length ?? 0;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.school_outlined, size: 14, color: Colors.purple),
+                            SizedBox(width: 6),
+                            Text(
+                              'Academy Slots Status:',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.purple),
                             ),
-                            child: Text(
-                              '🎓 $enrolledCount Enrolled',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: enrolledCount > 0 ? Colors.purple.shade900 : Colors.grey.shade700,
+                          ],
+                        ),
+                        Wrap(
+                          spacing: 6,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: enrolledCount > 0 ? Colors.purple.shade100 : Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '🎓 $enrolledCount Enrolled',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: enrolledCount > 0 ? Colors.purple.shade900 : Colors.grey.shade700,
+                                ),
                               ),
                             ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade100,
-                              borderRadius: BorderRadius.circular(4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade100,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text('🟢 Batches Open', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
                             ),
-                            child: const Text('🟢 Batches Open', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  );
-                },
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
 
@@ -946,8 +971,8 @@ class _GroundAndAcademiesDashboardPageState
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => context.push('/academies/${academy.id}/batches'),
-                    icon: const Icon(Icons.class_rounded, size: 14),
-                    label: const Text('Batches', style: TextStyle(fontSize: 12)),
+                    icon: const Icon(Icons.class_rounded, size: 12),
+                    label: const Text('Batches', style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.purple,
                       side: const BorderSide(color: Colors.purple),
@@ -958,12 +983,12 @@ class _GroundAndAcademiesDashboardPageState
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => context.push(AppRoutes.academyPlayers),
-                    icon: const Icon(Icons.people_rounded, size: 14),
-                    label: const Text('Roster', style: TextStyle(fontSize: 12)),
+                    icon: const Icon(Icons.people_rounded, size: 12),
+                    label: const Text('Roster', style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.purple,
                       side: const BorderSide(color: Colors.purple),
@@ -974,9 +999,9 @@ class _GroundAndAcademiesDashboardPageState
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 Expanded(
-                  child: ElevatedButton.icon(
+                  child: OutlinedButton.icon(
                     onPressed: () {
                       showModalBottomSheet(
                         context: context,
@@ -1024,8 +1049,24 @@ class _GroundAndAcademiesDashboardPageState
                         ),
                       );
                     },
-                    icon: const Icon(Icons.calendar_month_rounded, size: 14),
-                    label: const Text('Slots', style: TextStyle(fontSize: 12)),
+                    icon: const Icon(Icons.calendar_month_rounded, size: 12),
+                    label: const Text('Slots', style: TextStyle(fontSize: 11)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.purple,
+                      side: const BorderSide(color: Colors.purple),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _showAcademyStudentBookingsModal(context, academy),
+                    icon: const Icon(Icons.list_alt_rounded, size: 12),
+                    label: const Text('Bookings', style: TextStyle(fontSize: 11)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.purple,
                       foregroundColor: Colors.white,
@@ -1672,6 +1713,368 @@ class _GroundAndAcademiesDashboardPageState
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _showGroundPlayerBookingsModal(BuildContext context, SportsVenue venue) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: DraggableScrollableSheet(
+          initialChildSize: 0.85,
+          maxChildSize: 0.95,
+          minChildSize: 0.5,
+          expand: false,
+          builder: (_, scrollCtrl) => SingleChildScrollView(
+            controller: scrollCtrl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${venue.name} - Player Bookings',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const Text(
+                            'Live list of players who booked slots',
+                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(modalCtx),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                const SizedBox(height: 8),
+                FutureBuilder(
+                  future: ref.read(groundRemoteDataSourceProvider).fetchOwnerBookings(venue.id),
+                  builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(30.0),
+                          child: CircularProgressIndicator(),
+                        ),
+                      );
+                    }
+
+                    final bookings = snapshot.data ?? [];
+
+                    if (bookings.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24.0),
+                        child: Center(
+                          child: Text('No player bookings found for this ground.'),
+                        ),
+                      );
+                    }
+
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: bookings.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final bk = bookings[index];
+                        final userMap = bk['user'] as Map?;
+                        final playerName = userMap?['name'] ?? bk['userName'] ?? 'Player';
+                        final playerContact = userMap?['mobile'] ?? userMap?['email'] ?? 'N/A';
+                        final bookingDate = (bk['bookingDate'] ?? bk['createdAt'] ?? '').toString().split('T').first;
+                        final startTime = bk['startTime']?.toString() ?? '06:00';
+                        final endTime = bk['endTime']?.toString() ?? '07:00';
+                        final amount = (bk['amount'] as num?)?.toDouble() ?? 500.0;
+                        final status = bk['status']?.toString().toUpperCase() ?? 'CONFIRMED';
+
+                        return Card(
+                          elevation: 1,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: Colors.grey.shade300),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.person_pin_rounded, color: AppColors.primary, size: 20),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          playerName,
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        ),
+                                      ],
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: status == 'CANCELLED' ? Colors.red.shade100 : Colors.green.shade100,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        status,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: status == 'CANCELLED' ? Colors.red.shade900 : Colors.green.shade900,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.phone_outlined, size: 14, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text('Contact: $playerContact', style: const TextStyle(fontSize: 12)),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.calendar_month_outlined, size: 14, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text('Date: $bookingDate', style: const TextStyle(fontSize: 12)),
+                                    const SizedBox(width: 12),
+                                    const Icon(Icons.access_time_rounded, size: 14, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text('Slot: $startTime - $endTime', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'Paid: ₹${amount.toStringAsFixed(0)}',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen, fontSize: 13),
+                                    ),
+                                    Text(
+                                      'ID: ${bk['id'] ?? 'N/A'}',
+                                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showAcademyStudentBookingsModal(BuildContext context, AcademyModel academy) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: DraggableScrollableSheet(
+          initialChildSize: 0.85,
+          maxChildSize: 0.95,
+          minChildSize: 0.5,
+          expand: false,
+          builder: (_, scrollCtrl) => SingleChildScrollView(
+            controller: scrollCtrl,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${academy.name} - Student Admissions',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const Text(
+                            'Live list of students enrolled in academy batches',
+                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(modalCtx),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                const SizedBox(height: 8),
+                FutureBuilder(
+                  future: ref.read(academyRemoteDataSourceProvider).fetchAcademyMemberships(academy.id),
+                  builder: (context, AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(30.0),
+                          child: CircularProgressIndicator(),
+                        ),
+                      );
+                    }
+
+                    final memberships = snapshot.data ?? [];
+
+                    if (memberships.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24.0),
+                        child: Center(
+                          child: Text('No student admissions found for this academy.'),
+                        ),
+                      );
+                    }
+
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: memberships.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final mb = memberships[index];
+                        final playerObj = mb['player'] as Map?;
+                        final userMap = playerObj?['user'] as Map?;
+                        final studentName = userMap?['name'] ?? 'Student Player';
+                        final studentContact = userMap?['mobile'] ?? userMap?['email'] ?? 'N/A';
+                        final sportName = (mb['sport'] as Map?)?['name'] ?? 'Coaching Program';
+                        final planName = mb['planName']?.toString() ?? 'Standard Membership';
+                        final fee = (mb['fee'] as num?)?.toDouble() ?? 0.0;
+                        final startDate = (mb['startDate'] ?? mb['joinedAt'] ?? '').toString().split('T').first;
+                        final endDate = mb['endDate']?.toString().split('T').first;
+                        final status = mb['status']?.toString().toUpperCase() ?? 'ACTIVE';
+
+                        return Card(
+                          elevation: 1,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: Colors.purple.shade200),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.school_rounded, color: Colors.purple, size: 20),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          studentName,
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        ),
+                                      ],
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.purple.shade100,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        status,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.purple.shade900,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.phone_outlined, size: 14, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text('Contact: $studentContact', style: const TextStyle(fontSize: 12)),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.sports_cricket_outlined, size: 14, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text('Sport & Plan: $sportName ($planName)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.calendar_month_outlined, size: 14, color: Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text('Duration: $startDate ${endDate != null ? 'to $endDate' : ''}', style: const TextStyle(fontSize: 12)),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'Fee Paid: ₹${fee.toStringAsFixed(0)}',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.purple, fontSize: 13),
+                                    ),
+                                    Text(
+                                      'Enrolled: $startDate',
+                                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
