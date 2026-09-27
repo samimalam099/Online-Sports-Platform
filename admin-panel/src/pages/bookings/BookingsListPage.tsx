@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { EmptyState } from '../../components/common/EmptyState';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { bookingsApi } from '../../api/bookings.api';
-import { CalendarCheck, DollarSign, MapPin, Clock, Filter, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
+import { CalendarCheck, DollarSign, MapPin, Clock, Filter, RefreshCw, CheckCircle, XCircle, Trash2 } from 'lucide-react';
 
 export const BookingsListPage: React.FC = () => {
   const [bookings, setBookings] = useState<any[]>([]);
@@ -12,6 +13,9 @@ export const BookingsListPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [meta, setMeta] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [targetDeleteBooking, setTargetDeleteBooking] = useState<any | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const fetchBookings = async () => {
     setLoading(true);
@@ -44,6 +48,21 @@ export const BookingsListPage: React.FC = () => {
       console.error('Failed to update booking status:', err);
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleDeleteBooking = async () => {
+    if (!targetDeleteBooking) return;
+    setDeleteLoading(true);
+    try {
+      await bookingsApi.deleteBooking(targetDeleteBooking.id);
+      setDeleteConfirmOpen(false);
+      setTargetDeleteBooking(null);
+      fetchBookings();
+    } catch (err) {
+      console.error('Failed to delete booking:', err);
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -220,11 +239,22 @@ export const BookingsListPage: React.FC = () => {
                           <button
                             onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
                             disabled={updatingId === b.id}
-                            className="px-2.5 py-1 bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 border border-rose-500/20 rounded-md transition-colors flex items-center gap-1 text-[11px]"
+                            className="px-2.5 py-1 bg-amber-600/10 hover:bg-amber-600/20 text-amber-400 border border-amber-500/20 rounded-md transition-colors flex items-center gap-1 text-[11px]"
                           >
                             <XCircle className="w-3 h-3" /> Cancel
                           </button>
                         )}
+                        <button
+                          onClick={() => {
+                            setTargetDeleteBooking(b);
+                            setDeleteConfirmOpen(true);
+                          }}
+                          disabled={updatingId === b.id}
+                          className="px-2.5 py-1 bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 border border-rose-500/20 rounded-md transition-colors flex items-center gap-1 text-[11px]"
+                          title="Delete Booking"
+                        >
+                          <Trash2 className="w-3 h-3" /> Delete
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -234,6 +264,18 @@ export const BookingsListPage: React.FC = () => {
           </div>
         )}
       </Card>
+
+      {/* Delete Booking Confirmation Modal */}
+      <ConfirmModal
+        isOpen={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleDeleteBooking}
+        title="Delete Booking Permanently"
+        message={`Are you sure you want to delete this booking (${targetDeleteBooking?.title || 'Booking'})? This will remove the booking slot record.`}
+        confirmText="Delete Booking"
+        confirmVariant="danger"
+        isLoading={deleteLoading}
+      />
     </div>
   );
 };

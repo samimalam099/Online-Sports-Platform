@@ -62,4 +62,9 @@ export const groundsApi = {
     const res = await api.patch(`/admin/grounds/${id}/restore`);
     return res.data;
   },
+
+  async deleteGround(id: string) {
+    const res = await api.delete(`/grounds/${id}`);
+    return res.data;
+  },
 };

@@ -8,7 +8,8 @@ import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
 import { Modal } from '../../components/common/Modal';
-import { CheckCircle, XCircle, Building2, MapPin, Eye, Map, Phone, Mail, User, Clock } from 'lucide-react';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
+import { CheckCircle, XCircle, Building2, MapPin, Eye, Map, Phone, Mail, User, Clock, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const AcademiesListPage: React.FC = () => {
@@ -18,6 +19,9 @@ export const AcademiesListPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showMap, setShowMap] = useState(false);
   const [selectedAcademy, setSelectedAcademy] = useState<Academy | null>(null);
+  const [targetDeleteAcademy, setTargetDeleteAcademy] = useState<Academy | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const fetchAcademies = async () => {
     setLoading(true);
@@ -46,6 +50,21 @@ export const AcademiesListPage: React.FC = () => {
       fetchAcademies();
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleDeleteAcademy = async () => {
+    if (!targetDeleteAcademy) return;
+    setDeleteLoading(true);
+    try {
+      await academiesService.deleteAcademy(targetDeleteAcademy.id);
+      setDeleteConfirmOpen(false);
+      setTargetDeleteAcademy(null);
+      fetchAcademies();
+    } catch (err) {
+      console.error('Failed to delete academy:', err);
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -147,6 +166,18 @@ export const AcademiesListPage: React.FC = () => {
                           </Button>
                         </>
                       )}
+
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        title="Delete Academy"
+                        onClick={() => {
+                          setTargetDeleteAcademy(a);
+                          setDeleteConfirmOpen(true);
+                        }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -287,6 +318,17 @@ export const AcademiesListPage: React.FC = () => {
           </div>
         )}
       </Modal>
+      {/* DELETE CONFIRMATION MODAL */}
+      <ConfirmModal
+        isOpen={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleDeleteAcademy}
+        title="Delete Academy Permanently"
+        message={`Are you sure you want to delete academy "${targetDeleteAcademy?.academyName}"? This action cannot be undone and will delete the academy and all associated records.`}
+        confirmText="Delete Academy"
+        confirmVariant="danger"
+        isLoading={deleteLoading}
+      />
     </div>
   );
 };

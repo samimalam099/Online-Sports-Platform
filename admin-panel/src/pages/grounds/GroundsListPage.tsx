@@ -8,6 +8,7 @@ import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
 import { Modal } from '../../components/common/Modal';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 import {
   CheckCircle,
   XCircle,
@@ -21,6 +22,7 @@ import {
   Clock,
   IndianRupee,
   Layers,
+  Trash2,
 } from 'lucide-react';
 
 export const GroundsListPage: React.FC = () => {
@@ -35,6 +37,9 @@ export const GroundsListPage: React.FC = () => {
   const [rejectionGroundId, setRejectionGroundId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [alertMessage, setAlertMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [targetDeleteGround, setTargetDeleteGround] = useState<AdminGround | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const fetchGrounds = async () => {
     setLoading(true);
@@ -119,6 +124,23 @@ export const GroundsListPage: React.FC = () => {
       showAlert('Failed to reject ground.', 'error');
     } finally {
       setActionLoadingId(null);
+    }
+  };
+
+  const handleDeleteGround = async () => {
+    if (!targetDeleteGround) return;
+    setDeleteLoading(true);
+    try {
+      await groundsService.deleteGround(targetDeleteGround.id);
+      showAlert(`Ground "${targetDeleteGround.name}" deleted successfully.`, 'success');
+      setDeleteConfirmOpen(false);
+      setTargetDeleteGround(null);
+      await fetchGrounds();
+    } catch (err) {
+      console.error('Failed to delete ground:', err);
+      showAlert('Failed to delete ground.', 'error');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -454,6 +476,20 @@ export const GroundsListPage: React.FC = () => {
                               Re-approve
                             </Button>
                           )}
+
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            disabled={isProcessing}
+                            title="Delete Ground Permanently"
+                            onClick={() => {
+                              setTargetDeleteGround(g);
+                              setDeleteConfirmOpen(true);
+                            }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 mr-1" />
+                            Delete
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -634,6 +670,18 @@ export const GroundsListPage: React.FC = () => {
           </div>
         </Modal>
       )}
+
+      {/* Delete Ground Confirm Modal */}
+      <ConfirmModal
+        isOpen={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleDeleteGround}
+        title="Delete Ground Permanently"
+        message={`Are you sure you want to delete ground "${targetDeleteGround?.name}"? All slots, photos, and associated records will be permanently removed.`}
+        confirmText="Delete Ground"
+        confirmVariant="danger"
+        isLoading={deleteLoading}
+      />
     </div>
   );
 };

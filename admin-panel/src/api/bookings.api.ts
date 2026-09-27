@@ -19,4 +19,9 @@ export const bookingsApi = {
     const res = await api.patch(`/admin/bookings/${id}/status`, { status });
     return res.data.data?.data || res.data.data || res.data;
   },
+
+  async deleteBooking(id: string) {
+    const res = await api.delete(`/grounds/bookings/${id}`);
+    return res.data;
+  },
 };

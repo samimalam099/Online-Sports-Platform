@@ -42,4 +42,9 @@ export const academiesApi = {
     const res = await api.patch(`/admin/academies/${id}/verify`, { status });
     return res.data.data?.data || res.data.data || res.data;
   },
+
+  async deleteAcademy(id: string) {
+    const res = await api.delete(`/academies/${id}`);
+    return res.data;
+  },
 };
