@@ -99,7 +99,7 @@ export class AcademiesService {
 
   async findMyAcademies(ownerId: string) {
     return this.prisma.academy.findMany({
-      where: { ownerId },
+      where: { ownerId, isActive: true },
       include: {
         owner: { select: { id: true, name: true, email: true, role: true } },
         academySports: { include: { sport: true } },
@@ -291,10 +291,20 @@ export class AcademiesService {
       throw new ForbiddenException('You do not have permission to delete this academy');
     }
 
-    return this.prisma.academy.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    try {
+      await this.prisma.academySport.deleteMany({ where: { academyId: id } }).catch(() => {});
+      await this.prisma.academyCoach.deleteMany({ where: { academyId: id } }).catch(() => {});
+      await this.prisma.academySession.deleteMany({ where: { academyId: id } }).catch(() => {});
+      await this.prisma.academyMembership.deleteMany({ where: { academyId: id } }).catch(() => {});
+      return await this.prisma.academy.delete({
+        where: { id },
+      });
+    } catch (_) {
+      return await this.prisma.academy.update({
+        where: { id },
+        data: { isActive: false },
+      });
+    }
   }
 
   async addSport(academyId: string, userId: string, role: Role, sportId: string) {

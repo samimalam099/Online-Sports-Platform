@@ -695,6 +695,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final list = _unwrapList(res);
       return list
           .whereType<Map>()
+          .where((m) => m['isActive'] != false)
           .map((m) => _mapJsonToVenue(Map<String, dynamic>.from(m)))
           .toList();
     } catch (e) {

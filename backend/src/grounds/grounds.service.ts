@@ -77,7 +77,7 @@ export class GroundsService {
 
   async findMyGrounds(ownerId: string) {
     return this.prisma.ground.findMany({
-      where: { ownerId },
+      where: { ownerId, isActive: true },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -177,9 +177,16 @@ export class GroundsService {
 
   async remove(id: string) {
     await this.findOne(id);
-    return this.prisma.ground.delete({
-      where: { id },
-    });
+    try {
+      return await this.prisma.ground.delete({
+        where: { id },
+      });
+    } catch (_) {
+      return await this.prisma.ground.update({
+        where: { id },
+        data: { isActive: false },
+      });
+    }
   }
 
   async getSlots(groundId: string, dateStr?: string) {

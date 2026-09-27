@@ -74,6 +74,7 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       final rawList = _unwrapList(res);
       return rawList
           .whereType<Map>()
+          .where((item) => item['isActive'] != false)
           .map((item) => AcademyModel.fromJson(Map<String, dynamic>.from(item)))
           .toList();
     } catch (e) {
