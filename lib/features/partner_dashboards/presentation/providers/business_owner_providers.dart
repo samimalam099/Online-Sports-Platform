@@ -67,6 +67,12 @@ class MyAcademiesNotifier extends StateNotifier<AsyncValue<List<AcademyModel>>> 
     await refresh();
     return result;
   }
+
+  Future<AcademyModel> updateAcademy(String id, Map<String, dynamic> data) async {
+    final result = await _ds.updateAcademy(id, data);
+    await refresh();
+    return result;
+  }
 }
 
 final myAcademiesNotifierProvider = StateNotifierProvider<MyAcademiesNotifier, AsyncValue<List<AcademyModel>>>((ref) {

@@ -970,25 +970,9 @@ class _GroundAndAcademiesDashboardPageState
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => context.push('/academies/${academy.id}/batches'),
-                    icon: const Icon(Icons.class_rounded, size: 12),
-                    label: const Text('Batches', style: TextStyle(fontSize: 11)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.purple,
-                      side: const BorderSide(color: Colors.purple),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => context.push(AppRoutes.academyPlayers),
-                    icon: const Icon(Icons.people_rounded, size: 12),
-                    label: const Text('Roster', style: TextStyle(fontSize: 11)),
+                    onPressed: () => _showEditAcademyDialog(context, academy),
+                    icon: const Icon(Icons.edit_rounded, size: 12),
+                    label: const Text('Edit', style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.purple,
                       side: const BorderSide(color: Colors.purple),
@@ -1358,6 +1342,286 @@ class _GroundAndAcademiesDashboardPageState
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Register Academy'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showEditAcademyDialog(BuildContext context, AcademyModel academy) {
+    final nameCtrl = TextEditingController(text: academy.name);
+    final cityCtrl = TextEditingController(text: academy.city);
+    final addressCtrl = TextEditingController(text: academy.address);
+    final phoneCtrl = TextEditingController(text: academy.contactPhone);
+    final descCtrl = TextEditingController(text: academy.description);
+    final coverImageCtrl = TextEditingController(text: academy.coverImage);
+
+    final allSports = [
+      'Cricket',
+      'Football',
+      'Badminton',
+      'Tennis',
+      'Basketball',
+      'Volleyball',
+      'Swimming',
+      'Kabaddi',
+      'Table Tennis',
+      'Squash',
+      'Hockey',
+      'Chess',
+      'Athletics',
+      'Martial Arts',
+      'Boxing',
+    ];
+
+    final Set<String> selectedSports = Set.from(academy.sports.isNotEmpty ? academy.sports : ['Cricket']);
+
+    final allFacilities = [
+      'Floodlights',
+      'Changing Room',
+      'Lockers',
+      'Drinking Water',
+      'Parking',
+      'CCTV',
+      'Certified Coaches',
+      'Medical Room',
+      'Pro Equipment',
+      'Gym',
+    ];
+
+    final Set<String> selectedFacilities = Set.from(
+      academy.facilities.map((f) => f['name']?.toString() ?? f.toString()).where((s) => s.isNotEmpty),
+    );
+    if (selectedFacilities.isEmpty) {
+      selectedFacilities.addAll(['Certified Coaches', 'Drinking Water', 'Parking']);
+    }
+
+    final presetCoverImages = [
+      ('Cricket Academy', 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=800&q=80'),
+      ('Football Turf', 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80'),
+      ('Badminton Arena', 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80'),
+      ('Tennis Court', 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80'),
+      ('Multi-Sport Arena', 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80'),
+    ];
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (stCtx, setDlgState) {
+          return AlertDialog(
+            title: Row(
+              children: [
+                const Icon(Icons.edit_note_rounded, color: Colors.purple),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Edit ${academy.name}')),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Academy Name *',
+                      hintText: 'e.g. Apex Sports Academy',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: cityCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'City *',
+                      hintText: 'e.g. Mumbai',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: addressCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Address',
+                      hintText: 'e.g. Sector 15, Sports Complex',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone Number',
+                      hintText: '+91 9876543210',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      hintText: 'Brief about coaching & facilities',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Cover Photo / Picture URL',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: coverImageCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Cover Photo URL (optional)',
+                      hintText: 'https://example.com/cover.jpg',
+                      prefixIcon: Icon(Icons.image_outlined, color: Colors.purple),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Or Select Preset Image:',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: presetCoverImages.map((preset) {
+                        final isSelected = coverImageCtrl.text == preset.$2;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(preset.$1, style: const TextStyle(fontSize: 11)),
+                            selected: isSelected,
+                            selectedColor: Colors.purple.withAlpha(40),
+                            onSelected: (selected) {
+                              setDlgState(() {
+                                coverImageCtrl.text = selected ? preset.$2 : '';
+                              });
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Select Supported Sports *',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: allSports.map((sport) {
+                      final isSelected = selectedSports.contains(sport);
+                      return FilterChip(
+                        label: Text(sport, style: const TextStyle(fontSize: 11)),
+                        selected: isSelected,
+                        selectedColor: Colors.purple.withAlpha(30),
+                        checkmarkColor: Colors.purple,
+                        onSelected: (selected) {
+                          setDlgState(() {
+                            if (selected) {
+                              selectedSports.add(sport);
+                            } else {
+                              if (selectedSports.length > 1) {
+                                selectedSports.remove(sport);
+                              }
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Select Facilities & Amenities',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: allFacilities.map((fac) {
+                      final isSelected = selectedFacilities.contains(fac);
+                      return FilterChip(
+                        label: Text(fac, style: const TextStyle(fontSize: 11)),
+                        selected: isSelected,
+                        selectedColor: Colors.purple.withAlpha(30),
+                        checkmarkColor: Colors.purple,
+                        onSelected: (selected) {
+                          setDlgState(() {
+                            if (selected) {
+                              selectedFacilities.add(fac);
+                            } else {
+                              selectedFacilities.remove(fac);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogCtx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  if (nameCtrl.text.trim().isEmpty || cityCtrl.text.trim().isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please fill Name and City')),
+                    );
+                    return;
+                  }
+
+                  final data = {
+                    'academyName': nameCtrl.text.trim(),
+                    'city': cityCtrl.text.trim(),
+                    if (addressCtrl.text.trim().isNotEmpty)
+                      'address': addressCtrl.text.trim(),
+                    if (phoneCtrl.text.trim().isNotEmpty)
+                      'phone': phoneCtrl.text.trim(),
+                    if (descCtrl.text.trim().isNotEmpty)
+                      'description': descCtrl.text.trim(),
+                    if (coverImageCtrl.text.trim().isNotEmpty)
+                      'coverImage': coverImageCtrl.text.trim(),
+                    'sports': selectedSports.toList(),
+                    'facilities': selectedFacilities.toList(),
+                  };
+
+                  Navigator.pop(dialogCtx);
+
+                  try {
+                    await ref
+                        .read(myAcademiesNotifierProvider.notifier)
+                        .updateAcademy(academy.id, data);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('🎉 Academy updated successfully!'),
+                          backgroundColor: Colors.purple,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Failed to update academy: $e')),
+                      );
+                    }
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.purple,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Save Changes'),
               ),
             ],
           );

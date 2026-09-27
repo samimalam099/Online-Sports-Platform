@@ -13,6 +13,7 @@ abstract class AcademyRemoteDataSource {
     required double fee,
     String? planName,
   });
+  Future<AcademyModel> updateAcademy(String id, Map<String, dynamic> data);
   Future<List<Map<String, dynamic>>> fetchAcademyMemberships(String academyId);
 }
 
@@ -40,6 +41,19 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       current = Map<String, dynamic>.from(current['data'] as Map);
     }
     return current;
+  }
+
+  @override
+  Future<AcademyModel> updateAcademy(String id, Map<String, dynamic> data) async {
+    try {
+      final res = await _apiClient.patch('/academies/$id', data: data);
+      final obj = _unwrapObject(res);
+      if (obj == null) throw const UnknownError(message: 'Failed to update academy');
+      return AcademyModel.fromJson(obj);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 
   @override
