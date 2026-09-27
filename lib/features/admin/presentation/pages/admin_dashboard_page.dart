@@ -12,6 +12,11 @@ import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../../organizer/domain/entities/organizer_dashboard_data.dart';
 import '../../../organizer/presentation/widgets/registration_details_modal.dart';
 import '../../../organizer/presentation/widgets/pending_action_card.dart';
+import '../../domain/entities/admin_user.dart';
+import '../../../grounds/domain/entities/sports_venue.dart';
+import '../../../grounds/presentation/providers/ground_providers.dart';
+import '../../../academies/data/models/academy_model.dart';
+import '../../../academies/presentation/providers/academy_providers.dart';
 
 class AdminDashboardPage extends ConsumerWidget {
   const AdminDashboardPage({super.key});
@@ -286,6 +291,12 @@ class AdminDashboardPage extends ConsumerWidget {
                   icon: const Icon(Icons.analytics_rounded),
                   label: const Text('Analytics'),
                 ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade800, foregroundColor: Colors.white),
+                  onPressed: () => _showAdminDeleteManagementModal(context, ref),
+                  icon: const Icon(Icons.delete_forever_rounded),
+                  label: const Text('Delete Manager (Player, Ground, Academy, Booking)'),
+                ),
               ],
             ),
           ],
@@ -520,6 +531,267 @@ class AdminDashboardPage extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+
+  void _showAdminDeleteManagementModal(BuildContext context, WidgetRef ref) {
+    int selectedTab = 0; // 0: Player, 1: Ground, 2: Academy, 3: Booking
+    final idController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (stCtx, setModalState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final categories = ['Player / User', 'Ground', 'Academy', 'Booking'];
+
+          return Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              height: MediaQuery.of(context).size.height * 0.85,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withAlpha(100),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Icon(Icons.delete_forever_rounded, color: Colors.red.shade700, size: 24),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Admin Deletion Center',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Permanently delete Players, Grounds, Academies, or Bookings connected to live backend.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Category Selector Chips
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: List.generate(categories.length, (idx) {
+                          final isSel = selectedTab == idx;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(categories[idx], style: TextStyle(fontSize: 12, fontWeight: isSel ? FontWeight.bold : FontWeight.normal)),
+                              selected: isSel,
+                              selectedColor: Colors.red.shade100,
+                              labelStyle: TextStyle(color: isSel ? Colors.red.shade900 : Colors.black87),
+                              onSelected: (selected) {
+                                if (selected) {
+                                  setModalState(() {
+                                    selectedTab = idx;
+                                    idController.clear();
+                                  });
+                                }
+                              },
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    Text(
+                      'Enter ${categories[selectedTab]} ID or choose from list below:',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: idController,
+                      decoration: InputDecoration(
+                        labelText: '${categories[selectedTab]} ID',
+                        hintText: 'e.g. ${selectedTab == 0 ? "usr_101" : selectedTab == 1 ? "grd_101" : selectedTab == 2 ? "acad_101" : "bk_101"}',
+                        prefixIcon: const Icon(Icons.key_rounded, color: Colors.red),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red.shade700,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 44),
+                      ),
+                      icon: const Icon(Icons.delete_forever_rounded),
+                      label: Text('Delete ${categories[selectedTab]}'),
+                      onPressed: () async {
+                        final targetId = idController.text.trim();
+                        if (targetId.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Please enter or select a valid ${categories[selectedTab]} ID')),
+                          );
+                          return;
+                        }
+
+                        final confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (confirmCtx) => AlertDialog(
+                            title: Text('Delete ${categories[selectedTab]} "$targetId"?'),
+                            content: Text('Are you sure you want to permanently delete this ${categories[selectedTab]} from the backend database? This action cannot be undone.'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(confirmCtx, false), child: const Text('Cancel')),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                onPressed: () => Navigator.pop(confirmCtx, true),
+                                child: const Text('Confirm Permanent Delete', style: TextStyle(color: Colors.white)),
+                              ),
+                            ],
+                          ),
+                        );
+
+                        if (confirm == true) {
+                          try {
+                            if (selectedTab == 0) {
+                              await ref.read(adminUsersNotifierProvider.notifier).deleteUser(targetId);
+                            } else if (selectedTab == 1) {
+                              await ref.read(groundRemoteDataSourceProvider).deleteGround(targetId);
+                            } else if (selectedTab == 2) {
+                              await ref.read(academyRemoteDataSourceProvider).deleteAcademy(targetId);
+                            } else if (selectedTab == 3) {
+                              await ref.read(groundRemoteDataSourceProvider).deleteBooking(targetId);
+                            }
+
+                            if (modalCtx.mounted) Navigator.pop(modalCtx);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('🎉 ${categories[selectedTab]} "$targetId" deleted successfully!'),
+                                  backgroundColor: Colors.red.shade800,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Failed to delete: $e')),
+                              );
+                            }
+                          }
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    const Divider(),
+                    const SizedBox(height: 8),
+
+                    // Quick List Selector
+                    if (selectedTab == 0) ...[
+                      const Text('Recent Users / Players:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      const SizedBox(height: 6),
+                      FutureBuilder(
+                        future: ref.read(userManagementRepositoryProvider).getUsers(),
+                        builder: (context, AsyncSnapshot<List<AdminUser>> snapshot) {
+                          final users = snapshot.data ?? [];
+                          if (users.isEmpty) return const Text('No users found.', style: TextStyle(fontSize: 11, color: Colors.grey));
+                          return Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: users.map((u) {
+                              return ActionChip(
+                                avatar: const Icon(Icons.person, size: 14, color: Colors.red),
+                                label: Text('${u.name} (${u.id})', style: const TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  setModalState(() {
+                                    idController.text = u.id;
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          );
+                        },
+                      ),
+                    ] else if (selectedTab == 1) ...[
+                      const Text('Registered Sports Grounds:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      const SizedBox(height: 6),
+                      FutureBuilder(
+                        future: ref.read(groundRemoteDataSourceProvider).getVenues(),
+                        builder: (context, AsyncSnapshot<List<SportsVenue>> snapshot) {
+                          final venues = snapshot.data ?? [];
+                          if (venues.isEmpty) return const Text('No grounds found.', style: TextStyle(fontSize: 11, color: Colors.grey));
+                          return Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: venues.map((v) {
+                              return ActionChip(
+                                avatar: const Icon(Icons.stadium, size: 14, color: Colors.red),
+                                label: Text('${v.name} (${v.id})', style: const TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  setModalState(() {
+                                    idController.text = v.id;
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          );
+                        },
+                      ),
+                    ] else if (selectedTab == 2) ...[
+                      const Text('Registered Sports Academies:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      const SizedBox(height: 6),
+                      FutureBuilder(
+                        future: ref.read(academyRemoteDataSourceProvider).getAllAcademies(),
+                        builder: (context, AsyncSnapshot<List<AcademyModel>> snapshot) {
+                          final academies = snapshot.data ?? [];
+                          if (academies.isEmpty) return const Text('No academies found.', style: TextStyle(fontSize: 11, color: Colors.grey));
+                          return Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: academies.map((a) {
+                              return ActionChip(
+                                avatar: const Icon(Icons.school, size: 14, color: Colors.red),
+                                label: Text('${a.name} (${a.id})', style: const TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  setModalState(() {
+                                    idController.text = a.id;
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          );
+                        },
+                      ),
+                    ] else if (selectedTab == 3) ...[
+                      const Text('Hint for Booking Deletion:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Enter any valid Ground Booking ID (e.g. bk_174000000) or navigate to Ground / Academy Bookings Inspector to delete.',
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -14,6 +14,7 @@ abstract class AcademyRemoteDataSource {
     String? planName,
   });
   Future<AcademyModel> updateAcademy(String id, Map<String, dynamic> data);
+  Future<void> deleteAcademy(String id);
   Future<List<Map<String, dynamic>>> fetchAcademyMemberships(String academyId);
 }
 
@@ -41,6 +42,16 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       current = Map<String, dynamic>.from(current['data'] as Map);
     }
     return current;
+  }
+
+  @override
+  Future<void> deleteAcademy(String id) async {
+    try {
+      await _apiClient.delete('/academies/$id');
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 
   @override

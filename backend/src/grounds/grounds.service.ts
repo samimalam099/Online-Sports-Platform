@@ -385,6 +385,22 @@ export class GroundsService {
     return cancelledBooking;
   }
 
+  async deleteBooking(bookingId: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
+    }
+
+    await this.prisma.booking.delete({
+      where: { id: bookingId },
+    });
+
+    return { message: 'Booking deleted successfully' };
+  }
+
   async getResources(groundId: string) {
     const ground = await this.findOne(groundId);
     return [

@@ -382,4 +382,8 @@ class AdminLocalDataSource {
   Future<void> recordAuditLog(AuditLog log) async {
     _auditLogs.insert(0, log);
   }
+
+  Future<void> deleteUser(String userId) async {
+    _users.removeWhere((u) => u.id == userId);
+  }
 }

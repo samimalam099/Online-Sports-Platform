@@ -19,4 +19,6 @@ abstract class UserManagementRepository {
   });
 
   Future<List<UserModerationAction>> getUserModerationHistory(String userId);
+
+  Future<void> deleteUser(String userId);
 }

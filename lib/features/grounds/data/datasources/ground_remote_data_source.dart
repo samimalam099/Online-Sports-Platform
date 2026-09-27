@@ -68,6 +68,8 @@ abstract class GroundRemoteDataSource {
   Future<VenueCancellationPolicy> getCancellationPolicy(String venueId);
   Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId);
   Future<List<VenueReview>> getVenueReviews(String venueId);
+  Future<void> deleteGround(String id);
+  Future<void> deleteBooking(String bookingId);
 }
 
 class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
@@ -522,6 +524,26 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         qrCodeData: '',
         createdAt: DateTime.now(),
       );
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<void> deleteGround(String id) async {
+    try {
+      await _apiClient.delete('/grounds/$id');
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<void> deleteBooking(String bookingId) async {
+    try {
+      await _apiClient.delete('/grounds/bookings/$bookingId');
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());

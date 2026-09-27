@@ -200,6 +200,19 @@ export class GroundsController {
     };
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Delete('bookings/:bookingId')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete ground booking (ADMIN only)' })
+  async deleteBooking(@Param('bookingId') bookingId: string) {
+    const result = await this.groundsService.deleteBooking(bookingId);
+    return {
+      message: 'Booking deleted successfully',
+      data: result,
+    };
+  }
+
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id/submit-verification')

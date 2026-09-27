@@ -203,6 +203,43 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
     }
   }
 
+  Future<void> _deleteGround(SportsVenue venue) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete "${venue.name}"?'),
+        content: const Text('Are you sure you want to permanently delete this ground from the backend platform? This action cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Permanently Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        final remoteDS = ref.read(groundRemoteDataSourceProvider);
+        await remoteDS.deleteGround(venue.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('"${venue.name}" deleted successfully.')),
+          );
+          _loadVerificationRequests();
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to delete: ${e.toString()}')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -504,6 +541,12 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                             label: const Text('Restore / Approve'),
                           ),
                         ],
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Delete Ground',
+                          icon: const Icon(Icons.delete_forever_rounded, color: Colors.red),
+                          onPressed: () => _deleteGround(venue),
+                        ),
                       ],
                     ),
                   ],

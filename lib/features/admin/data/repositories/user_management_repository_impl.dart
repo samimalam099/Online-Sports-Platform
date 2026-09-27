@@ -42,4 +42,9 @@ class UserManagementRepositoryImpl implements UserManagementRepository {
   Future<List<UserModerationAction>> getUserModerationHistory(String userId) {
     return _dataSource.getUserModerationHistory(userId);
   }
+
+  @override
+  Future<void> deleteUser(String userId) {
+    return _dataSource.deleteUser(userId);
+  }
 }

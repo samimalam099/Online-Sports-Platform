@@ -115,6 +115,11 @@ class AdminUsersNotifier extends StateNotifier<AsyncValue<List<AdminUser>>> {
     );
     await loadUsers();
   }
+
+  Future<void> deleteUser(String userId) async {
+    await _repository.deleteUser(userId);
+    await loadUsers();
+  }
 }
 
 final adminUsersNotifierProvider =

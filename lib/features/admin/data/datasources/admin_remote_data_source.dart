@@ -153,6 +153,14 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
   }
 
   @override
+  Future<void> deleteUser(String userId) async {
+    try {
+      await _apiClient.delete('/admin/users/$userId');
+    } catch (_) {}
+    await super.deleteUser(userId);
+  }
+
+  @override
   Future<List<VerificationQueueItem>> getVerificationQueue({
     String? entityType,
     VerificationQueueStatus? status,
