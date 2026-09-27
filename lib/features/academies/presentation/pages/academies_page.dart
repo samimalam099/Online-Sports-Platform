@@ -223,7 +223,6 @@ class AcademiesPage extends ConsumerWidget {
                 child: RefreshIndicator(
                   onRefresh: () async {
                     ref.invalidate(filteredAcademiesProvider);
-                    ref.invalidate(academiesListProvider);
                   },
                   child: academiesAsync.when(
                     data: (academies) {

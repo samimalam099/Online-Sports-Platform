@@ -863,7 +863,8 @@ class HomePage extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildQuickActionTile(

@@ -125,6 +125,7 @@ class PaymentHistoryPage extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }

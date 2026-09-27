@@ -241,7 +241,8 @@ class _GroundAndAcademiesDashboardPageState
                 ),
             ],
           ),
-        );
+        ),
+      );
       },
       loading: () => const Center(
         child: Padding(
@@ -611,7 +612,6 @@ class _GroundAndAcademiesDashboardPageState
             ),
           ],
         ),
-      ),
       ),
     );
   }
