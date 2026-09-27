@@ -237,6 +237,7 @@ class TournamentsPage extends ConsumerWidget {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }
