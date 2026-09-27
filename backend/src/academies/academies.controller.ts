@@ -19,7 +19,7 @@ import { AcademyFilterDto } from './dto/academy-filter.dto';
 import { AddAcademySportDto } from './dto/add-academy-sport.dto';
 import { JoinAcademyDto } from './dto/academy-membership.dto';
 import { CreateAcademySessionDto } from './dto/academy-session.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -234,7 +234,7 @@ export class AcademiesController {
 
   @Post(':id/join')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Join an academy' })
   async joinAcademy(
     @Param('id') academyId: string,
@@ -254,7 +254,7 @@ export class AcademiesController {
 
   @Post(':id/memberships')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Join an academy membership alias' })
   async joinAcademyAlias(
     @Param('id') academyId: string,

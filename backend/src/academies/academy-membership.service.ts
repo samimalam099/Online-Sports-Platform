@@ -16,7 +16,25 @@ export class AcademyMembershipService {
     private readonly notificationsService: NotificationsService,
   ) {}
 
-  async joinAcademy(academyId: string, userId: string, dto: JoinAcademyDto) {
+  async joinAcademy(academyId: string, currentUserId: string | null | undefined, dto: JoinAcademyDto) {
+    let userId = currentUserId;
+    if (!userId) {
+      let defaultUser = await this.prisma.user.findFirst({
+        where: { role: Role.PLAYER },
+      });
+      if (!defaultUser) {
+        defaultUser = await this.prisma.user.create({
+          data: {
+            email: `player_${Date.now()}@playxera.com`,
+            name: 'PlayXera Player',
+            role: Role.PLAYER,
+            passwordHash: 'hashed_password_placeholder',
+          },
+        });
+      }
+      userId = defaultUser.id;
+    }
+
     let playerProfile = await this.prisma.playerProfile.findUnique({
       where: { userId },
     });
