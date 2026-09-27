@@ -220,42 +220,55 @@ class AcademiesPage extends ConsumerWidget {
 
               // Academies Catalog List
               Expanded(
-                child: academiesAsync.when(
-                  data: (academies) {
-                    if (academies.isEmpty) {
-                      return AppEmptyView(
-                        title: 'No Academies Found',
-                        subtitle:
-                            'No sports academies match your active search or filters.',
-                        icon: Icons.school_outlined,
-                        actionText: 'Clear All Filters',
-                        onAction: () {
-                          ref.read(academySearchQueryProvider.notifier).state =
-                              '';
-                          ref.read(academySportFilterProvider.notifier).state =
-                              'all';
-                          ref
-                              .read(academyVerifiedOnlyFilterProvider.notifier)
-                              .state = false;
-                          ref
-                              .read(academyMinRatingFilterProvider.notifier)
-                              .state = null;
-                          ref
-                              .read(academyPriceRangeFilterProvider.notifier)
-                              .state = null;
-                        },
-                      );
-                    }
-                    return ListView.separated(
-                      itemCount: academies.length,
-                      separatorBuilder: (_, __) => AppSpacing.gapSm,
-                      itemBuilder: (ctx, i) =>
-                          AcademyCard(academy: academies[i]),
-                    );
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(filteredAcademiesProvider);
+                    ref.invalidate(academiesListProvider);
                   },
-                  loading: () =>
-                      const AppLoading(message: 'Searching academies...'),
-                  error: (err, _) => AppErrorView(message: err.toString()),
+                  child: academiesAsync.when(
+                    data: (academies) {
+                      if (academies.isEmpty) {
+                        return SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: AppEmptyView(
+                            title: 'No Academies Found',
+                            subtitle:
+                                'No sports academies match your active search or filters.',
+                            icon: Icons.school_outlined,
+                            actionText: 'Clear All Filters',
+                            onAction: () {
+                              ref.read(academySearchQueryProvider.notifier).state =
+                                  '';
+                              ref.read(academySportFilterProvider.notifier).state =
+                                  'all';
+                              ref
+                                  .read(academyVerifiedOnlyFilterProvider.notifier)
+                                  .state = false;
+                              ref
+                                  .read(academyMinRatingFilterProvider.notifier)
+                                  .state = null;
+                              ref
+                                  .read(academyPriceRangeFilterProvider.notifier)
+                                  .state = null;
+                            },
+                          ),
+                        );
+                      }
+                      return ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: academies.length,
+                        separatorBuilder: (_, __) => AppSpacing.gapSm,
+                        itemBuilder: (ctx, i) =>
+                            AcademyCard(academy: academies[i]),
+                      );
+                    },
+                    loading: () =>
+                        const AppLoading(message: 'Searching academies...'),
+                    error: (err, _) => SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: AppErrorView(message: err.toString()),
+                    ),
+                  ),
                 ),
               ),
             ],

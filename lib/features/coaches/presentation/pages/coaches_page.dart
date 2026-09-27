@@ -195,38 +195,46 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
                 : coachesAsync.when(
                     data: (coaches) {
                       if (coaches.isEmpty) {
-                        return Center(
-                          child: Padding(
-                            padding: AppSpacing.insetAllLg,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.person_search,
-                                    size: 64, color: AppColors.textSecondary),
-                                const SizedBox(height: AppSpacing.md),
-                                Text('No coaches found',
-                                    style: AppTypography.h3),
-                                const SizedBox(height: AppSpacing.xs),
-                                const Text(
-                                  'Try adjusting your search query or filters.',
-                                  textAlign: TextAlign.center,
-                                  style:
-                                      TextStyle(color: AppColors.textSecondary),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    ref
-                                        .read(coachSearchQueryProvider.notifier)
-                                        .state = '';
-                                    ref
-                                        .read(coachFilterProvider.notifier)
-                                        .state = const CoachFilter();
-                                  },
-                                  child: const Text('Reset Search & Filters'),
-                                ),
-                              ],
+                        return RefreshIndicator(
+                          onRefresh: () async {
+                            ref.invalidate(coachesListProvider);
+                          },
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Padding(
+                              padding: AppSpacing.insetAllLg,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const SizedBox(height: 60),
+                                  const Icon(Icons.person_search,
+                                      size: 64, color: AppColors.textSecondary),
+                                  const SizedBox(height: AppSpacing.md),
+                                  Text('No coaches found',
+                                      style: AppTypography.h3),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  const Text(
+                                    'Try adjusting your search query or filters.',
+                                    textAlign: TextAlign.center,
+                                    style:
+                                        TextStyle(color: AppColors.textSecondary),
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      ref
+                                          .read(coachSearchQueryProvider.notifier)
+                                          .state = '';
+                                      ref
+                                          .read(coachFilterProvider.notifier)
+                                          .state = const CoachFilter();
+                                    },
+                                    child: const Text('Reset Search & Filters'),
+                                  ),
+                                  const SizedBox(height: 60),
+                                ],
+                              ),
                             ),
                           ),
                         );

@@ -131,9 +131,12 @@ class _GroundAndAcademiesDashboardPageState
   Widget _buildGroundsTab(AsyncValue<List<SportsVenue>> groundsAsync) {
     return groundsAsync.when(
       data: (grounds) {
-        return SingleChildScrollView(
-          padding: AppSpacing.insetAllMd,
-          child: Column(
+        return RefreshIndicator(
+          onRefresh: () async => _refreshAll(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: AppSpacing.insetAllMd,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -609,6 +612,7 @@ class _GroundAndAcademiesDashboardPageState
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -618,9 +622,12 @@ class _GroundAndAcademiesDashboardPageState
   Widget _buildAcademiesTab(AsyncValue<List<AcademyModel>> academiesAsync) {
     return academiesAsync.when(
       data: (academies) {
-        return SingleChildScrollView(
-          padding: AppSpacing.insetAllMd,
-          child: Column(
+        return RefreshIndicator(
+          onRefresh: () async => _refreshAll(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: AppSpacing.insetAllMd,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -725,6 +732,7 @@ class _GroundAndAcademiesDashboardPageState
                 ),
             ],
           ),
+        ),
         );
       },
       loading: () => const Center(

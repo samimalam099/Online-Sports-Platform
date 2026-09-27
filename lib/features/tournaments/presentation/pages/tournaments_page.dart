@@ -37,9 +37,14 @@ class TournamentsPage extends ConsumerWidget {
         title: const Text('All Matches & Tournaments'),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: AppSpacing.insetAllMd,
-          child: Column(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(tournamentsListProvider);
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: AppSpacing.insetAllMd,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const LocationHeaderWidget(),

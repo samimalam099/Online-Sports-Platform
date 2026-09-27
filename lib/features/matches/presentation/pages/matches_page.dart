@@ -19,9 +19,14 @@ class MatchesPage extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: AppSpacing.insetAllMd,
-          child: Column(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(matchesListProvider);
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: AppSpacing.insetAllMd,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Location Header

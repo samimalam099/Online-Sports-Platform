@@ -30,9 +30,15 @@ class PaymentHistoryPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: AppSpacing.insetAllLg,
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(paymentHistoryProvider);
+          ref.invalidate(userWalletProvider);
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: AppSpacing.insetAllLg,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Wallet Header Card
