@@ -314,6 +314,26 @@ export class GroundsService {
     });
   }
 
+  async getOwnerBookings(groundId: string, ownerId: string, role: Role) {
+    const ground = await this.findOne(groundId);
+    if (role !== Role.ADMIN && ground.ownerId !== ownerId) {
+      throw new ForbiddenException('You are not authorized to view bookings for this ground');
+    }
+    return this.prisma.booking.findMany({
+      where: {
+        bookingType: 'GROUND',
+        OR: [
+          { groundId: ground.id },
+          { venueName: ground.name },
+        ],
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, mobile: true } },
+      },
+      orderBy: { bookingDate: 'desc' },
+    });
+  }
+
   async cancelBooking(userId: string, userRole: Role, bookingId: string) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },

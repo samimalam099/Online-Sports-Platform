@@ -107,6 +107,19 @@ export class GroundsController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/owner-bookings')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get ground bookings for ground owner' })
+  async getOwnerBookings(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
+    const bookings = await this.groundsService.getOwnerBookings(id, userId, role);
+    return { data: bookings };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get ground details by ID' })
   async findOne(@Param('id') id: string) {

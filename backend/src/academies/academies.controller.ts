@@ -267,9 +267,8 @@ export class AcademiesController {
 
   @Get(':id/members')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ORGANIZER, Role.ADMIN, Role.GROUND_OWNER)
-  @ApiOperation({ summary: 'List academy memberships (ORGANIZER & ADMIN)' })
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'List academy memberships' })
   async getMemberships(
     @Param('id') academyId: string,
     @CurrentUser('id') userId: string,

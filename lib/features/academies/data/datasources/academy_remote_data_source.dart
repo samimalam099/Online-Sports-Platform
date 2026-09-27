@@ -13,6 +13,7 @@ abstract class AcademyRemoteDataSource {
     required double fee,
     String? planName,
   });
+  Future<List<Map<String, dynamic>>> fetchAcademyMemberships(String academyId);
 }
 
 class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
@@ -124,6 +125,17 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchAcademyMemberships(String academyId) async {
+    try {
+      final res = await _apiClient.get('/academies/$academyId/members');
+      final rawList = _unwrapList(res);
+      return rawList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {
+      return [];
     }
   }
 }

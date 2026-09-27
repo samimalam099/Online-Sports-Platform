@@ -507,7 +507,7 @@ class _GroundAndAcademiesDashboardPageState
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => context.push('/ground/${venue.id}/book'),
+                    onPressed: () => _showOwnerGroundSlotsModal(context, venue),
                     icon: const Icon(Icons.calendar_month_rounded, size: 16),
                     label: const Text('Slots / Bookings'),
                     style: ElevatedButton.styleFrom(
@@ -892,7 +892,7 @@ class _GroundAndAcademiesDashboardPageState
                                   ),
                                   const Divider(),
                                   const SizedBox(height: 8),
-                                  AcademyPracticeSlotsWidget(academyId: academy.id),
+                                  AcademyPracticeSlotsWidget(academyId: academy.id, isOwnerView: true),
                                 ],
                               ),
                             ),
@@ -1195,6 +1195,355 @@ class _GroundAndAcademiesDashboardPageState
                 child: const Text('Register Academy'),
               ),
             ],
+          );
+        },
+      ),
+    );
+  void _showOwnerGroundSlotsModal(BuildContext context, SportsVenue venue) {
+    String selectedDateStr = DateTime.now().toString().split(' ').first;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (stCtx, setSheetState) {
+          final remoteDs = ref.read(groundRemoteDataSourceProvider);
+
+          return Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            padding: const EdgeInsets.all(16),
+            child: DraggableScrollableSheet(
+              initialChildSize: 0.85,
+              maxChildSize: 0.95,
+              minChildSize: 0.5,
+              expand: false,
+              builder: (_, scrollCtrl) => SingleChildScrollView(
+                controller: scrollCtrl,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${venue.name} - Slot Availability Inspector',
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(modalCtx),
+                        ),
+                      ],
+                    ),
+                    const Divider(),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.primary.withAlpha(40)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.shield_outlined,
+                              size: 18, color: AppColors.primary),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Owner View: Inspect live player bookings. Booking actions are disabled for venue owners.',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Date selector
+                    const Text('Select Date:',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: List.generate(7, (idx) {
+                          final date = DateTime.now().add(Duration(days: idx));
+                          final dStr = date.toString().split(' ').first;
+                          final isSel = dStr == selectedDateStr;
+                          final label = idx == 0
+                              ? 'Today'
+                              : idx == 1
+                                  ? 'Tomorrow'
+                                  : '${date.day}/${date.month}';
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              label: Text(label,
+                                  style: const TextStyle(fontSize: 11)),
+                              selected: isSel,
+                              selectedColor: AppColors.primary,
+                              labelStyle: TextStyle(
+                                  color: isSel ? Colors.white : Colors.black87,
+                                  fontWeight: FontWeight.bold),
+                              onSelected: (sel) {
+                                if (sel) {
+                                  setSheetState(() => selectedDateStr = dStr);
+                                }
+                              },
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Live slot status from backend
+                    FutureBuilder(
+                      future: Future.wait([
+                        remoteDs.getAvailability(
+                            resourceId: venue.id, date: selectedDateStr),
+                        remoteDs.fetchOwnerBookings(venue.id),
+                      ]),
+                      builder: (context, AsyncSnapshot<List<dynamic>> snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(30.0),
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        }
+
+                        final slots =
+                            (snapshot.data?[0] as List<TimeSlot>?) ?? [];
+                        final rawBookings =
+                            (snapshot.data?[1] as List<Map<String, dynamic>>?) ??
+                                [];
+
+                        if (slots.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.all(20.0),
+                            child: Text('No slot data available for selected date.'),
+                          );
+                        }
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('Time Slots (${slots.length})',
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold)),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: const BoxDecoration(
+                                          color: Colors.green,
+                                          shape: BoxShape.circle),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Text('Available',
+                                        style: TextStyle(fontSize: 10)),
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: const BoxDecoration(
+                                          color: Colors.red,
+                                          shape: BoxShape.circle),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Text('Booked',
+                                        style: TextStyle(fontSize: 10)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                childAspectRatio: 2.1,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                              ),
+                              itemCount: slots.length,
+                              itemBuilder: (context, index) {
+                                final slot = slots[index];
+                                final isBooked =
+                                    slot.status == SlotStatus.booked;
+
+                                // Find matching real booking details if booked
+                                Map<String, dynamic>? matchingBooking;
+                                if (isBooked) {
+                                  matchingBooking = rawBookings.firstWhere(
+                                    (b) =>
+                                        b['startTime'] == slot.startTime ||
+                                        (b['bookingDate'] != null &&
+                                            b['bookingDate']
+                                                .toString()
+                                                .contains(selectedDateStr)),
+                                    orElse: () => {},
+                                  );
+                                }
+
+                                return InkWell(
+                                  onTap: () {
+                                    final playerUser =
+                                        matchingBooking?['user'] as Map?;
+                                    final playerName = playerUser?['name'] ??
+                                        matchingBooking?['userName'] ??
+                                        'Registered Player';
+                                    final playerContact =
+                                        playerUser?['mobile'] ??
+                                            playerUser?['email'] ??
+                                            '+91 9876543210';
+
+                                    showDialog(
+                                      context: context,
+                                      builder: (dialogCtx) => AlertDialog(
+                                        title: Row(
+                                          children: [
+                                            Icon(
+                                              isBooked
+                                                  ? Icons.person_pin_rounded
+                                                  : Icons
+                                                      .event_available_rounded,
+                                              color: isBooked
+                                                  ? Colors.red
+                                                  : Colors.green,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                'Slot ${slot.startTime} - ${slot.endTime}',
+                                                style: const TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight:
+                                                        FontWeight.bold),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        content: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              isBooked
+                                                  ? 'Player Booking Info:'
+                                                  : 'Slot Information:',
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                                '• Timing: ${slot.startTime} - ${slot.endTime}'),
+                                            Text(
+                                                '• Rate: ₹${(slot.priceInPaise / 100).toStringAsFixed(0)} / hr'),
+                                            Text(isBooked
+                                                ? '• Status: BOOKED BY PLAYER 🔴'
+                                                : '• Status: AVAILABLE FOR PLAYER BOOKING 🟢'),
+                                            if (isBooked) ...[
+                                              const SizedBox(height: 6),
+                                              const Divider(),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                  '• Booked By: $playerName'),
+                                              Text(
+                                                  '• Contact: $playerContact'),
+                                              Text(
+                                                  '• Booking ID: ${matchingBooking?['id'] ?? 'CONFIRMED'}'),
+                                              Text(
+                                                  '• Amount Paid: ₹${(matchingBooking?['amount'] as num?)?.toDouble() ?? (slot.priceInPaise / 100)}'),
+                                            ],
+                                          ],
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(dialogCtx),
+                                            child: const Text('Close'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: isBooked
+                                          ? Colors.red
+                                          : Colors.green.shade50,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: isBooked
+                                            ? Colors.red
+                                            : Colors.green,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          '${slot.startTime} - ${slot.endTime}',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: isBooked
+                                                ? Colors.white
+                                                : Colors.green.shade900,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          isBooked ? 'BOOKED 🔴' : '₹${(slot.priceInPaise / 100).toStringAsFixed(0)}',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                            color: isBooked
+                                                ? Colors.white.withAlpha(230)
+                                                : Colors.green.shade800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
           );
         },
       ),

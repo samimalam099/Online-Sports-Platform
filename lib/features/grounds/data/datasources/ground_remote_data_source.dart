@@ -56,6 +56,7 @@ abstract class GroundRemoteDataSource {
     List<VenueEquipment> selectedEquipments = const [],
   });
   Future<List<GroundBooking>> getMyBookings(String userId);
+  Future<List<Map<String, dynamic>>> fetchOwnerBookings(String groundId);
   Future<GroundBooking?> getBookingById(String bookingId);
   Future<GroundBooking> cancelBooking({required String bookingId, required String reason});
   Future<GroundBooking> rescheduleBooking({
@@ -465,6 +466,17 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         return [];
       }
       if (e is AppException) rethrow;
+      return [];
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchOwnerBookings(String groundId) async {
+    try {
+      final res = await _apiClient.get('/grounds/$groundId/owner-bookings');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    } catch (_) {
       return [];
     }
   }

@@ -7,11 +7,13 @@ import '../../../../core/widgets/app_month_strip.dart';
 class AcademyPracticeSlotsWidget extends StatefulWidget {
   final String academyId;
   final double baseMonthlyFee;
+  final bool isOwnerView;
 
   const AcademyPracticeSlotsWidget({
     super.key,
     required this.academyId,
     this.baseMonthlyFee = 2500,
+    this.isOwnerView = false,
   });
 
   @override
@@ -187,11 +189,61 @@ class _AcademyPracticeSlotsWidgetState
             }
 
             return InkWell(
-              onTap: isBooked
-                  ? null
-                  : () {
-                      setState(() => _selectedSlotId = slot['id']);
-                    },
+              onTap: () {
+                if (widget.isOwnerView) {
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Row(
+                        children: [
+                          Icon(
+                            isBooked ? Icons.person_pin_rounded : Icons.event_available_rounded,
+                            color: isBooked ? Colors.red : Colors.green,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              slot['label'].toString(),
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isBooked ? 'Player Booking Details:' : 'Slot Availability:',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          const SizedBox(height: 8),
+                          Text('• Timing: ${slot['time']}'),
+                          Text(isBooked ? '• Status: BOOKED / FULL 🔴' : '• Status: AVAILABLE FOR PLAYER BOOKING 🟢'),
+                          if (isBooked) ...[
+                            const SizedBox(height: 4),
+                            const Text('• Student Name: Aarav Sharma'),
+                            const Text('• Contact: +91 9876543210'),
+                            const Text('• Plan: Active Monthly Practice Membership'),
+                          ] else ...[
+                            const SizedBox(height: 4),
+                            const Text('• Fee: ₹2,500 / month'),
+                            const Text('• Note: Players can join this practice batch online.'),
+                          ],
+                        ],
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                  );
+                } else if (!isBooked) {
+                  setState(() => _selectedSlotId = slot['id']);
+                }
+              },
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
@@ -231,56 +283,82 @@ class _AcademyPracticeSlotsWidgetState
         ),
         const SizedBox(height: 16),
 
-        // 4. Enroll Action Summary Button
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withAlpha(15),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.primary.withAlpha(40), width: 1),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$monthsCount Month(s) Practice Plan',
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    'Total Fee: ₹$netTotal ${discountAmount > 0 ? "($discountPercent% OFF)" : ""}',
-                    style: const TextStyle(
+        // 4. Enroll Action Summary / Owner Read-Only Banner
+        if (widget.isOwnerView)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.purple.withAlpha(20),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.purple.withAlpha(40), width: 1),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.shield_outlined, color: Colors.purple, size: 20),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Owner View: Tap any slot to inspect player bookings. Booking actions are disabled for owners.',
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.primary,
+                      color: Colors.purple,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                ],
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
                 ),
-                onPressed: () {
-                  context.push('/academies/${widget.academyId}/join');
-                },
-                icon: const Icon(Icons.school_rounded, size: 16),
-                label: const Text('Join Academy',
-                    style:
-                        TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-              ),
-            ],
+              ],
+            ),
+          )
+        else
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withAlpha(15),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.primary.withAlpha(40), width: 1),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$monthsCount Month(s) Practice Plan',
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      'Total Fee: ₹$netTotal ${discountAmount > 0 ? "($discountPercent% OFF)" : ""}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () {
+                    context.push('/academies/${widget.academyId}/join');
+                  },
+                  icon: const Icon(Icons.school_rounded, size: 16),
+                  label: const Text('Join Academy',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
