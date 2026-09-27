@@ -125,7 +125,46 @@ class AcademyManagementLocalDataSource {
         endTime: '07:30 AM'),
   ];
 
-  final List<AcademyMembership> _memberships = [];
+  final List<AcademyMembership> _memberships = [
+    AcademyMembership(
+      id: 'mem_badminton_101',
+      membershipNumber: 'SP-BDM-9021',
+      userId: 'usr_101',
+      academyId: 'academy_101',
+      academyName: 'Apex Sports Academy',
+      sportId: 'badminton',
+      sportName: 'Badminton',
+      planId: 'plan_101_monthly',
+      planName: 'Monthly Pro Training',
+      batchId: 'batch_101',
+      batchName: 'Morning Junior Badminton',
+      coachName: 'Coach Suresh',
+      startDate: DateTime.now().subtract(const Duration(days: 10)),
+      endDate: DateTime.now().add(const Duration(days: 20)),
+      status: MembershipStatus.active,
+      paymentStatus: PaymentStatus.success,
+      createdAt: DateTime.now().subtract(const Duration(days: 10)),
+    ),
+    AcademyMembership(
+      id: 'mem_cricket_102',
+      membershipNumber: 'SP-CRK-4412',
+      userId: 'usr_101',
+      academyId: 'academy_102',
+      academyName: 'National Cricket Academy',
+      sportId: 'cricket',
+      sportName: 'Cricket',
+      planId: 'plan_cricket_quarterly',
+      planName: 'Quarterly Pro Pitch Pass',
+      batchId: 'batch_cricket_eve',
+      batchName: 'Evening Leather Ball Batch',
+      coachName: 'Coach Vikram',
+      startDate: DateTime.now().subtract(const Duration(days: 15)),
+      endDate: DateTime.now().add(const Duration(days: 75)),
+      status: MembershipStatus.active,
+      paymentStatus: PaymentStatus.success,
+      createdAt: DateTime.now().subtract(const Duration(days: 15)),
+    ),
+  ];
 
   final List<AcademyCoachRelationship> _coachRelationships = [
     AcademyCoachRelationship(
