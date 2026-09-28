@@ -34,6 +34,16 @@ export class CoachFilterDto {
   @IsString()
   isAvailable?: string;
 
+  @ApiPropertyOptional({ description: 'Filter by sport ID' })
+  @IsOptional()
+  @IsString()
+  sportId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by coaching mode (ONLINE, OFFLINE, BOTH)' })
+  @IsOptional()
+  @IsString()
+  mode?: string;
+
   @ApiPropertyOptional({ description: 'Page number (default 1)' })
   @IsOptional()
   @IsString()

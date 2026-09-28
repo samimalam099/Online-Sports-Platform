@@ -1,16 +1,11 @@
 import '../../../grounds/domain/entities/ground_enums.dart';
 import '../../../grounds/domain/entities/time_slot.dart';
 import '../../domain/entities/coach.dart';
-import '../../domain/entities/coach_academy_association.dart';
 import '../../domain/entities/coach_booking.dart';
 import '../../domain/entities/coach_enums.dart';
-import '../../domain/entities/coach_experience.dart';
-import '../../domain/entities/coach_pricing_plan.dart';
-import '../../domain/entities/coach_qualification.dart';
 import '../../domain/entities/coach_report.dart';
 import '../../domain/entities/coach_review.dart';
 import '../../domain/entities/coach_slot_reservation.dart';
-import '../../domain/entities/coach_verification.dart';
 
 class CoachLocalDataSource {
   final List<Coach> _coaches = [];

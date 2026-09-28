@@ -2,12 +2,17 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateCoachDto } from './dto/update-coach.dto';
 import { CoachFilterDto } from './dto/coach-filter.dto';
 import { CreateCoachAvailabilityDto } from './dto/coach-availability.dto';
-import { Prisma } from '@prisma/client';
+import { CreateCoachBookingDto } from './dto/create-coach-booking.dto';
+import { CreateCoachReviewDto } from './dto/create-coach-review.dto';
+import { CreateCoachPricingDto } from './dto/create-coach-pricing.dto';
+import { CreateCoachProfileDto } from './dto/create-coach-profile.dto';
+import { Prisma, CoachMode, CoachBookingStatus } from '@prisma/client';
 
 @Injectable()
 export class CoachesService {
@@ -16,14 +21,12 @@ export class CoachesService {
   async findAll(filter: CoachFilterDto) {
     const page = Math.max(1, parseInt(filter.page || '1', 10) || 1);
     const rawLimit = parseInt(filter.limit || '20', 10) || 20;
-    const limit = Math.min(100, Math.max(1, rawLimit)); // Clamp limit
+    const limit = Math.min(100, Math.max(1, rawLimit));
     const skip = (page - 1) * limit;
 
     const where: Prisma.CoachProfileWhereInput = {};
 
-    if (filter.city) where.city = { contains: filter.city };
-    if (filter.state) where.state = { contains: filter.state };
-
+    // By default for public discovery, show ONLY VERIFIED and Available coaches
     if (filter.verified) {
       const v = String(filter.verified).toUpperCase();
       if (v === 'TRUE' || v === 'VERIFIED' || v === 'APPROVED') {
@@ -32,12 +35,26 @@ export class CoachesService {
         where.verificationStatus = 'PENDING';
       } else if (v === 'REJECTED') {
         where.verificationStatus = 'REJECTED';
+      } else if (v === 'ALL') {
+        // Explicit request for all verification statuses
       }
+    } else {
+      where.verificationStatus = 'VERIFIED';
     }
 
-    if (filter.isAvailable === 'true') where.isAvailable = true;
+    if (filter.isAvailable === 'true' || filter.isAvailable === undefined) {
+      where.isAvailable = true;
+    } else if (filter.isAvailable === 'false') {
+      where.isAvailable = false;
+    }
+
+    if (filter.city) where.city = { contains: filter.city };
+    if (filter.state) where.state = { contains: filter.state };
+    if (filter.sportId) where.sportId = filter.sportId;
+    if (filter.mode) where.mode = filter.mode as CoachMode;
+
     if (filter.minExperience) {
-      where.experienceYears = { gte: filter.minExperience };
+      where.experienceYears = { gte: Number(filter.minExperience) };
     }
 
     if (filter.search) {
@@ -45,6 +62,8 @@ export class CoachesService {
         { specialization: { contains: filter.search } },
         { bio: { contains: filter.search } },
         { user: { name: { contains: filter.search } } },
+        { city: { contains: filter.search } },
+        { sport: { name: { contains: filter.search } } },
       ];
     }
 
@@ -57,9 +76,13 @@ export class CoachesService {
           user: {
             select: { id: true, name: true, email: true, mobile: true },
           },
+          sport: true,
           academies: {
             where: { status: 'ACTIVE' },
             include: { academy: { select: { id: true, academyName: true } } },
+          },
+          pricingPlans: {
+            where: { isActive: true },
           },
         },
         orderBy: { experienceYears: 'desc' },
@@ -82,6 +105,7 @@ export class CoachesService {
       },
       include: {
         user: { select: { id: true, name: true, email: true, mobile: true } },
+        sport: true,
         academies: {
           where: { status: 'ACTIVE' },
           include: { academy: true },
@@ -93,6 +117,16 @@ export class CoachesService {
         availabilitySlots: {
           where: { isAvailable: true },
         },
+        pricingPlans: {
+          where: { isActive: true },
+        },
+        reviews: {
+          include: {
+            player: { select: { id: true, name: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+        },
       },
     });
 
@@ -101,6 +135,33 @@ export class CoachesService {
     }
 
     return coach;
+  }
+
+  async createCoachProfile(dto: CreateCoachProfileDto) {
+    const existing = await this.prisma.coachProfile.findUnique({
+      where: { userId: dto.userId },
+    });
+
+    if (existing) {
+      throw new BadRequestException('Coach profile already exists for this user');
+    }
+
+    return this.prisma.coachProfile.create({
+      data: {
+        userId: dto.userId,
+        specialization: dto.specialization,
+        sportId: dto.sportId || null,
+        experienceYears: dto.experienceYears || 0,
+        qualification: dto.qualification || null,
+        city: dto.city || null,
+        state: dto.state || null,
+        bio: dto.bio || null,
+        mode: (dto.mode as CoachMode) || 'BOTH',
+        hourlyRate: dto.hourlyRate || 800,
+        verificationStatus: 'VERIFIED', // Auto-verify when created by organizer/admin
+        isAvailable: true,
+      },
+    });
   }
 
   async updateProfile(userId: string, dto: UpdateCoachDto) {
@@ -131,12 +192,94 @@ export class CoachesService {
     });
   }
 
-  async getAvailability(userId: string) {
-    const coach = await this.findOne(userId);
+  // Availability & Slots Calculation
+  async getAvailability(idOrUserId: string) {
+    const coach = await this.findOne(idOrUserId);
     return this.prisma.coachAvailability.findMany({
       where: { coachId: coach.id },
       orderBy: { dayOfWeek: 'asc' },
     });
+  }
+
+  async getAvailableSlots(idOrUserId: string, date: string, durationMinutes = 60) {
+    const coach = await this.findOne(idOrUserId);
+
+    // Calculate Day of Week from YYYY-MM-DD
+    const dateObj = new Date(date);
+    const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    const dayOfWeek = dayNames[dateObj.getDay()];
+
+    // 1. Fetch coach availability for this day of week
+    const availabilityWindows = await this.prisma.coachAvailability.findMany({
+      where: {
+        coachId: coach.id,
+        dayOfWeek: dayOfWeek,
+        isAvailable: true,
+      },
+    });
+
+    // 2. Fetch existing bookings on this date
+    const existingBookings = await this.prisma.coachBooking.findMany({
+      where: {
+        coachId: coach.id,
+        date: date,
+        status: { in: ['CONFIRMED', 'PENDING'] },
+      },
+    });
+
+    const bookedSlotsSet = new Set(existingBookings.map((b) => `${b.startTime}-${b.endTime}`));
+
+    // Default windows if coach hasn't configured specific day-of-week slots
+    const windows = availabilityWindows.length > 0
+      ? availabilityWindows
+      : [
+          { startTime: '08:00 AM', endTime: '12:00 PM' },
+          { startTime: '04:00 PM', endTime: '08:00 PM' },
+        ];
+
+    const slots: any[] = [];
+    for (const w of windows) {
+      // Parse start and end hours
+      const parseHour = (str: string) => {
+        let clean = str.trim().toUpperCase();
+        let isPM = clean.includes('PM');
+        clean = clean.replace('AM', '').replace('PM', '').trim();
+        const parts = clean.split(':');
+        let hour = parseInt(parts[0], 10) || 8;
+        if (isPM && hour < 12) hour += 12;
+        if (!isPM && hour === 12) hour = 0;
+        return hour;
+      };
+
+      const startH = parseHour(w.startTime);
+      const endH = parseHour(w.endTime);
+
+      for (let h = startH; h < endH; h += Math.ceil(durationMinutes / 60)) {
+        const sH = h % 12 === 0 ? 12 : h % 12;
+        const eH = (h + 1) % 12 === 0 ? 12 : (h + 1) % 12;
+        const sPeriod = h >= 12 ? 'PM' : 'AM';
+        const ePeriod = (h + 1) >= 12 ? 'PM' : 'AM';
+
+        const startTimeStr = `${sH.toString().padStart(2, '0')}:00 ${sPeriod}`;
+        const endTimeStr = `${eH.toString().padStart(2, '0')}:00 ${ePeriod}`;
+        const slotKey = `${startTimeStr}-${endTimeStr}`;
+
+        const isBooked = bookedSlotsSet.has(slotKey) || bookedSlotsSet.has(startTimeStr);
+
+        slots.push({
+          id: `slot_${coach.id}_${date}_${h}`,
+          coachId: coach.id,
+          date: date,
+          startTime: startTimeStr,
+          endTime: endTimeStr,
+          isAvailable: !isBooked,
+          status: isBooked ? 'BOOKED' : 'AVAILABLE',
+          price: coach.hourlyRate,
+        });
+      }
+    }
+
+    return slots;
   }
 
   async addAvailability(userId: string, dto: CreateCoachAvailabilityDto) {
@@ -184,6 +327,190 @@ export class CoachesService {
     return this.prisma.coachAvailability.delete({
       where: { id: availabilityId },
     });
+  }
+
+  // Pricing Plans
+  async getPricingPlans(idOrUserId: string) {
+    const coach = await this.findOne(idOrUserId);
+    return this.prisma.coachPricingPlan.findMany({
+      where: { coachId: coach.id, isActive: true },
+    });
+  }
+
+  async addPricingPlan(userId: string, dto: CreateCoachPricingDto) {
+    const coach = await this.findOne(userId);
+    return this.prisma.coachPricingPlan.create({
+      data: {
+        coachId: coach.id,
+        mode: dto.mode,
+        sessionType: dto.sessionType || 'ONE_TO_ONE',
+        durationMinutes: dto.durationMinutes || 60,
+        price: dto.price,
+      },
+    });
+  }
+
+  // Bookings System (REAL MySQL BACKEND)
+  async createBooking(playerId: string, dto: CreateCoachBookingDto) {
+    const coach = await this.findOne(dto.coachId);
+
+    if (coach.verificationStatus !== 'VERIFIED') {
+      throw new BadRequestException('Coach is not verified');
+    }
+
+    if (!coach.isAvailable) {
+      throw new BadRequestException('Coach is currently not available for bookings');
+    }
+
+    // Validate mode
+    const selectedMode = (dto.mode as CoachMode) || 'OFFLINE';
+    if (coach.mode !== 'BOTH' && coach.mode !== selectedMode) {
+      throw new BadRequestException(`${selectedMode} coaching is not available for this coach`);
+    }
+
+    // Determine trusted price from pricing plan or coach hourly rate
+    let calculatedAmount = coach.hourlyRate;
+    if (dto.pricingPlanId) {
+      const plan = await this.prisma.coachPricingPlan.findUnique({
+        where: { id: dto.pricingPlanId },
+      });
+      if (plan && plan.isActive) {
+        calculatedAmount = plan.price;
+      }
+    }
+
+    // Double Booking Prevention Check
+    return await this.prisma.$transaction(async (tx) => {
+      const existingConflict = await tx.coachBooking.findFirst({
+        where: {
+          coachId: coach.id,
+          date: dto.date,
+          startTime: dto.startTime,
+          status: { in: ['CONFIRMED', 'PENDING'] },
+        },
+      });
+
+      if (existingConflict) {
+        throw new BadRequestException('Selected slot has already been booked');
+      }
+
+      const booking = await tx.coachBooking.create({
+        data: {
+          coachId: coach.id,
+          playerId: playerId,
+          sportId: dto.sportId || coach.sportId,
+          pricingPlanId: dto.pricingPlanId || null,
+          mode: selectedMode,
+          sessionType: dto.sessionType || 'ONE_TO_ONE',
+          date: dto.date,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          amount: calculatedAmount,
+          currency: 'INR',
+          status: 'CONFIRMED',
+          locationAddress: dto.locationAddress || coach.locationAddress || coach.city || null,
+          meetingLink: selectedMode === 'ONLINE' ? `https://playxera.com/meet/coach_${coach.id}_${Date.now()}` : null,
+          notes: dto.notes || null,
+        },
+        include: {
+          coach: {
+            include: { user: { select: { id: true, name: true } } },
+          },
+          sport: true,
+          pricingPlan: true,
+        },
+      });
+
+      return booking;
+    });
+  }
+
+  async getPlayerBookings(playerId: string) {
+    return this.prisma.coachBooking.findMany({
+      where: { playerId },
+      include: {
+        coach: {
+          include: {
+            user: { select: { id: true, name: true } },
+            sport: true,
+          },
+        },
+        sport: true,
+        pricingPlan: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async cancelBooking(bookingId: string, userId: string, reason?: string) {
+    const booking = await this.prisma.coachBooking.findUnique({
+      where: { id: bookingId },
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    if (booking.playerId !== userId) {
+      const coach = await this.prisma.coachProfile.findUnique({
+        where: { userId },
+      });
+      if (!coach || coach.id !== booking.coachId) {
+        throw new ForbiddenException('Not authorized to cancel this booking');
+      }
+    }
+
+    return this.prisma.coachBooking.update({
+      where: { id: bookingId },
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: new Date(),
+        cancelReason: reason || 'Cancelled by user',
+      },
+    });
+  }
+
+  // Reviews System
+  async getReviews(idOrUserId: string) {
+    const coach = await this.findOne(idOrUserId);
+    return this.prisma.coachReview.findMany({
+      where: { coachId: coach.id },
+      include: {
+        player: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async addReview(coachId: string, playerId: string, dto: CreateCoachReviewDto) {
+    const coach = await this.findOne(coachId);
+
+    const review = await this.prisma.coachReview.create({
+      data: {
+        coachId: coach.id,
+        playerId: playerId,
+        bookingId: dto.bookingId || null,
+        rating: dto.rating,
+        comment: dto.comment || null,
+      },
+    });
+
+    // Recalculate average rating & total reviews
+    const aggregate = await this.prisma.coachReview.aggregate({
+      where: { coachId: coach.id },
+      _avg: { rating: true },
+      _count: { rating: true },
+    });
+
+    await this.prisma.coachProfile.update({
+      where: { id: coach.id },
+      data: {
+        ratingAverage: Math.round((aggregate._avg.rating || 0) * 10) / 10,
+        totalReviews: aggregate._count.rating || 0,
+      },
+    });
+
+    return review;
   }
 
   async updateVerificationStatus(id: string, status: 'APPROVED' | 'VERIFIED' | 'REJECTED') {

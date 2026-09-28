@@ -9,11 +9,14 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CoachesService } from './coaches.service';
 import { UpdateCoachDto } from './dto/update-coach.dto';
 import { CoachFilterDto } from './dto/coach-filter.dto';
 import { CreateCoachAvailabilityDto } from './dto/coach-availability.dto';
+import { CreateCoachPricingDto } from './dto/create-coach-pricing.dto';
+import { CreateCoachReviewDto } from './dto/create-coach-review.dto';
+import { CreateCoachProfileDto } from './dto/create-coach-profile.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -36,6 +39,19 @@ export class CoachesController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @Post()
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create coach profile (ORGANIZER & ADMIN)' })
+  async createCoach(@Body() dto: CreateCoachProfileDto) {
+    const coach = await this.coachesService.createCoachProfile(dto);
+    return {
+      message: 'Coach profile created successfully',
+      data: coach,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.COACH)
   @Get('me/availability')
   @ApiBearerAuth()
@@ -52,6 +68,65 @@ export class CoachesController {
     return { data: slots };
   }
 
+  @Get(':id/available-slots')
+  @ApiOperation({ summary: 'Calculate real available slots for date & duration' })
+  async getAvailableSlots(
+    @Param('id') id: string,
+    @Query('date') date: string,
+    @Query('durationMinutes') durationStr?: string,
+  ) {
+    const duration = durationStr ? parseInt(durationStr, 10) : 60;
+    const targetDate = date || new Date().toISOString().split('T')[0];
+    const slots = await this.coachesService.getAvailableSlots(id, targetDate, duration);
+    return { data: slots };
+  }
+
+  @Get(':id/pricing')
+  @ApiOperation({ summary: 'Get pricing plans for a coach' })
+  async getPricingPlans(@Param('id') id: string) {
+    const plans = await this.coachesService.getPricingPlans(id);
+    return { data: plans };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ORGANIZER, Role.ADMIN)
+  @Post(':id/pricing')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add pricing plan for a coach' })
+  async addPricingPlan(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateCoachPricingDto,
+  ) {
+    const plan = await this.coachesService.addPricingPlan(userId, dto);
+    return {
+      message: 'Pricing plan added successfully',
+      data: plan,
+    };
+  }
+
+  @Get(':id/reviews')
+  @ApiOperation({ summary: 'Get reviews for a coach' })
+  async getReviews(@Param('id') id: string) {
+    const reviews = await this.coachesService.getReviews(id);
+    return { data: reviews };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/reviews')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add review for a coach (PLAYER via JWT)' })
+  async addReview(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateCoachReviewDto,
+  ) {
+    const review = await this.coachesService.addReview(id, userId, dto);
+    return {
+      message: 'Review submitted successfully',
+      data: review,
+    };
+  }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.COACH)

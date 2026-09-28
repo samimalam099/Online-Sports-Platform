@@ -179,8 +179,9 @@ class CoachRepositoryImpl implements CoachRepository {
       description: description,
       createdAt: DateTime.now(),
     );
-    if (_localDataSource != null) {
-      return _localDataSource!.reportCoach(report);
+    final local = _localDataSource;
+    if (local != null) {
+      return local.reportCoach(report);
     }
     return true;
   }

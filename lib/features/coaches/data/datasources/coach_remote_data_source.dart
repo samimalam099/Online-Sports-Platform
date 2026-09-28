@@ -77,16 +77,17 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
     final user = json['user'] is Map ? json['user'] as Map : {};
     final name = (user['name'] ?? json['name'] ?? 'Sports Coach').toString();
     final spec = (json['specialization'] ?? 'Sports Coaching').toString();
-    final bio = (json['bio'] ?? 'Experienced sports performance coach.').toString();
-    final qual = (json['qualification'] ?? 'NIS Certified Coach').toString();
-    final expYears = (json['experienceYears'] as num?)?.toInt() ?? 5;
-    final rating = (json['ratingAverage'] as num?)?.toDouble() ?? 4.8;
-    final reviews = (json['totalReviews'] as num?)?.toInt() ?? 12;
+    final bio = (json['bio'] ?? '').toString();
+    final qual = (json['qualification'] ?? '').toString();
+    final expYears = (json['experienceYears'] as num?)?.toInt() ?? 0;
+    final rating = (json['ratingAverage'] as num?)?.toDouble() ?? 0.0;
+    final reviews = (json['totalReviews'] as num?)?.toInt() ?? 0;
     final isVerified = json['verificationStatus'] == 'VERIFIED';
-    final city = (json['city'] ?? 'Mumbai').toString();
-    final state = (json['state'] ?? 'Maharashtra').toString();
-    final img = (json['profileImageUrl'] ?? json['profileImage'] ??
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80').toString();
+    final city = (json['city'] ?? '').toString();
+    final state = (json['state'] ?? '').toString();
+    final img = (json['profileImageUrl'] ?? json['profileImage'] ?? '').toString();
+    final sportMap = json['sport'] is Map ? json['sport'] as Map : {};
+    final sportName = (sportMap['name'] ?? spec).toString();
 
     final assocList = <CoachAcademyAssociation>[];
     if (json['academies'] is List) {
@@ -108,13 +109,57 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
       }
     }
 
+    final modeStr = (json['mode'] ?? 'BOTH').toString();
+    final coachingTypes = <CoachingType>[];
+    if (modeStr == 'ONLINE' || modeStr == 'BOTH') {
+      coachingTypes.add(CoachingType.online);
+    }
+    if (modeStr == 'OFFLINE' || modeStr == 'BOTH') {
+      coachingTypes.add(CoachingType.oneToOne);
+      coachingTypes.add(CoachingType.group);
+    }
+    if (coachingTypes.isEmpty) {
+      coachingTypes.add(CoachingType.oneToOne);
+    }
+
+    final pricingList = <CoachPricingPlan>[];
+    if (json['pricingPlans'] is List) {
+      for (final p in json['pricingPlans'] as List) {
+        if (p is Map) {
+          final pId = (p['id'] ?? '').toString();
+          final pMode = (p['mode'] ?? 'OFFLINE').toString();
+          final dur = (p['durationMinutes'] as num?)?.toInt() ?? 60;
+          final price = (p['price'] as num?)?.toDouble() ?? 800.0;
+          pricingList.add(CoachPricingPlan(
+            id: pId,
+            coachId: id,
+            coachingType: pMode == 'ONLINE' ? CoachingType.online : CoachingType.oneToOne,
+            durationInMinutes: dur,
+            priceInPaise: (price * 100).toInt(),
+            description: '$dur-minute $pMode coaching session',
+          ));
+        }
+      }
+    }
+    final hourlyRate = (json['hourlyRate'] as num?)?.toDouble() ?? 800.0;
+    if (pricingList.isEmpty) {
+      pricingList.add(CoachPricingPlan(
+        id: 'plan_${id}_std',
+        coachId: id,
+        coachingType: CoachingType.oneToOne,
+        durationInMinutes: 60,
+        priceInPaise: (hourlyRate * 100).toInt(),
+        description: '60-minute coaching session',
+      ));
+    }
+
     return Coach(
       id: id,
       name: name,
       profileImage: img,
       bio: bio,
-      coachingPhilosophy: 'Focus on discipline, core mechanics, and game intelligence.',
-      sports: [spec],
+      coachingPhilosophy: bio.isNotEmpty ? bio : 'Focus on core mechanics and athletic performance.',
+      sports: [sportName],
       specializations: [spec],
       experienceYears: expYears,
       skillLevels: const [
@@ -123,53 +168,42 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
         SkillLevel.advanced,
       ],
       languages: const ['Hindi', 'English'],
-      coachingTypes: const [
-        CoachingType.oneToOne,
-        CoachingType.group,
-        CoachingType.academy,
-      ],
+      coachingTypes: coachingTypes,
       rating: rating,
       reviewCount: reviews,
       verificationStatus: isVerified ? VerificationStatus.verified : VerificationStatus.pending,
       city: city,
       state: state,
-      latitude: (json['latitude'] as num?)?.toDouble() ?? 19.0760,
-      longitude: (json['longitude'] as num?)?.toDouble() ?? 72.8777,
-      serviceAreas: [city, 'Downtown', 'Sports Complex'],
-      qualifications: [
-        CoachQualification(
-          id: 'qual_$id',
-          coachId: id,
-          title: qual,
-          issuer: 'National Sports Institute',
-          year: 2018,
-          verificationStatus: VerificationStatus.verified,
-        ),
-      ],
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+      serviceAreas: [if (city.isNotEmpty) city, if (state.isNotEmpty) state],
+      qualifications: qual.isNotEmpty
+          ? [
+              CoachQualification(
+                id: 'qual_$id',
+                coachId: id,
+                title: qual,
+                issuer: 'Sports Association',
+                year: 2020,
+                verificationStatus: VerificationStatus.verified,
+              ),
+            ]
+          : const [],
       experiences: [
         CoachExperience(
           id: 'exp_$id',
           coachId: id,
-          role: 'Head Coach',
-          organization: 'Sports Performance Hub',
-          startDate: '2019',
+          role: spec,
+          organization: 'Sports Club',
+          startDate: '${DateTime.now().year - expYears}',
           endDate: 'Present',
-          description: 'Specialized youth and athlete development coaching',
+          description: '$expYears+ years professional sports coaching',
         ),
       ],
       academyAssociations: assocList,
-      pricingPlans: [
-        CoachPricingPlan(
-          id: 'plan_${id}_std',
-          coachId: id,
-          coachingType: CoachingType.oneToOne,
-          durationInMinutes: 60,
-          priceInPaise: 80000,
-          description: 'Personalized 60-minute intensive training',
-        ),
-      ],
+      pricingPlans: pricingList,
       verifications: const [],
-      startingPriceInPaise: 80000,
+      startingPriceInPaise: (hourlyRate * 100).toInt(),
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -183,6 +217,7 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
       };
       if (city != null && city.isNotEmpty) queryParams['city'] = city;
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      if (sportId != null && sportId.isNotEmpty) queryParams['sportId'] = sportId;
       if (minExperience != null) queryParams['minExperience'] = minExperience;
 
       final res = await _apiClient.get('/coaches', queryParameters: queryParams);
@@ -214,40 +249,27 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
   @override
   Future<List<TimeSlot>> getAvailability({required String coachId, required String date}) async {
     try {
-      final res = await _apiClient.get('/coaches/$coachId/availability', queryParameters: {'date': date});
+      final res = await _apiClient.get('/coaches/$coachId/available-slots', queryParameters: {'date': date});
       final rawList = _unwrapList(res);
-      if (rawList.isNotEmpty) {
-        return rawList.whereType<Map>().map((s) {
-          final start = (s['startTime'] ?? '08:00').toString();
-          final end = (s['endTime'] ?? '09:00').toString();
-          final isAvail = s['isAvailable'] != false;
-          return TimeSlot(
-            id: (s['id'] ?? 'cslot_${start}_$end').toString(),
-            resourceId: coachId,
-            startTime: start,
-            endTime: end,
-            status: isAvail ? SlotStatus.available : SlotStatus.booked,
-            priceInPaise: 80000,
-          );
-        }).toList();
-      }
-    } catch (_) {}
-
-    return List.generate(8, (i) {
-      final hour = 7 + i * 2;
-      final sH = hour.toString().padLeft(2, '0');
-      final eH = (hour + 1).toString().padLeft(2, '0');
-      return TimeSlot(
-        id: 'cslot_${coachId}_$hour',
-        resourceId: coachId,
-        startTime: '$sH:00',
-        endTime: '$eH:00',
-        status: SlotStatus.available,
-        priceInPaise: 80000,
-      );
-    });
+      return rawList.whereType<Map>().map((s) {
+        final start = (s['startTime'] ?? '08:00 AM').toString();
+        final end = (s['endTime'] ?? '09:00 AM').toString();
+        final isAvail = s['isAvailable'] == true || s['status'] == 'AVAILABLE';
+        final price = (s['price'] as num?)?.toDouble() ?? 800.0;
+        return TimeSlot(
+          id: (s['id'] ?? 'slot_${start}_$end').toString(),
+          resourceId: coachId,
+          startTime: start,
+          endTime: end,
+          status: isAvail ? SlotStatus.available : SlotStatus.booked,
+          priceInPaise: (price * 100).toInt(),
+        );
+      }).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
-
 
   @override
   Future<CoachSlotReservation> reserveSlot({
@@ -288,79 +310,171 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
     required CoachingType coachingType,
     required String locationAddress,
   }) async {
-    final id = 'cbk_${DateTime.now().millisecondsSinceEpoch}';
-    return CoachBooking(
-      id: id,
-      bookingNumber: 'CCH-${id.substring(id.length - 6).toUpperCase()}',
-      userId: userId,
-      coachId: coachId,
-      coachName: coachName,
-      pricingPlanId: planId,
-      coachingType: coachingType,
-      sportId: 'cricket',
-      sportName: 'Cricket',
-      date: date,
-      startTime: startTime,
-      endTime: endTime,
-      status: CoachBookingStatus.confirmed,
-      paymentId: paymentId,
-      amountInPaise: amountInPaise,
-      platformFeeInPaise: platformFeeInPaise,
-      taxInPaise: taxInPaise,
-      totalAmountInPaise: totalAmountInPaise,
-      currency: 'INR',
-      locationNotes: locationAddress,
-      qrCodeData: 'PLAYXERA_COACH_$id',
-      createdAt: DateTime.now(),
-    );
+    try {
+      final res = await _apiClient.post(
+        '/coach-bookings',
+        data: {
+          'coachId': coachId,
+          'pricingPlanId': planId,
+          'mode': coachingType == CoachingType.online ? 'ONLINE' : 'OFFLINE',
+          'sessionType': coachingType.displayName,
+          'date': date,
+          'startTime': startTime,
+          'endTime': endTime,
+          'locationAddress': locationAddress,
+        },
+      );
+
+      final data = _unwrapObject(res) ?? (res is Map ? Map<String, dynamic>.from(res) : {});
+      final bId = (data['id'] ?? 'cbk_${DateTime.now().millisecondsSinceEpoch}').toString();
+      final totalAmt = ((data['amount'] as num?)?.toDouble() ?? (totalAmountInPaise / 100)).toInt() * 100;
+
+      return CoachBooking(
+        id: bId,
+        bookingNumber: 'CCH-${bId.substring(bId.length > 6 ? bId.length - 6 : 0).toUpperCase()}',
+        userId: userId,
+        coachId: coachId,
+        coachName: coachName,
+        pricingPlanId: planId,
+        coachingType: coachingType,
+        sportId: (data['sportId'] ?? 'general').toString(),
+        sportName: 'Sport',
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+        status: CoachBookingStatus.confirmed,
+        paymentId: paymentId,
+        amountInPaise: totalAmt,
+        platformFeeInPaise: platformFeeInPaise,
+        taxInPaise: taxInPaise,
+        totalAmountInPaise: totalAmt,
+        currency: 'INR',
+        locationNotes: locationAddress,
+        qrCodeData: 'PLAYXERA_COACH_$bId',
+        createdAt: DateTime.now(),
+      );
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 
   @override
   Future<List<CoachBooking>> getMyBookings(String userId) async {
-    return [];
+    try {
+      final res = await _apiClient.get('/coach-bookings/my');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((m) {
+        final bId = (m['id'] ?? '').toString();
+        final coach = m['coach'] is Map ? m['coach'] as Map : {};
+        final coachUser = coach['user'] is Map ? coach['user'] as Map : {};
+        final cName = (coachUser['name'] ?? 'Coach').toString();
+        final date = (m['date'] ?? '').toString();
+        final start = (m['startTime'] ?? '').toString();
+        final end = (m['endTime'] ?? '').toString();
+        final amt = ((m['amount'] as num?)?.toDouble() ?? 0.0) * 100;
+        final statusStr = (m['status'] ?? 'CONFIRMED').toString().toUpperCase();
+
+        CoachBookingStatus bStatus = CoachBookingStatus.confirmed;
+        if (statusStr == 'CANCELLED') bStatus = CoachBookingStatus.cancelled;
+        if (statusStr == 'COMPLETED') bStatus = CoachBookingStatus.completed;
+        if (statusStr == 'PENDING') bStatus = CoachBookingStatus.pending;
+
+        return CoachBooking(
+          id: bId,
+          bookingNumber: 'CCH-${bId.substring(bId.length > 6 ? bId.length - 6 : 0).toUpperCase()}',
+          userId: userId,
+          coachId: (m['coachId'] ?? '').toString(),
+          coachName: cName,
+          pricingPlanId: (m['pricingPlanId'] ?? '').toString(),
+          coachingType: m['mode'] == 'ONLINE' ? CoachingType.online : CoachingType.oneToOne,
+          sportId: (m['sportId'] ?? '').toString(),
+          sportName: (m['sport'] is Map ? (m['sport']['name'] ?? 'Sport') : 'Sport').toString(),
+          date: date,
+          startTime: start,
+          endTime: end,
+          status: bStatus,
+          paymentId: 'pay_online',
+          amountInPaise: amt.toInt(),
+          platformFeeInPaise: 0,
+          taxInPaise: 0,
+          totalAmountInPaise: amt.toInt(),
+          currency: 'INR',
+          locationNotes: (m['locationAddress'] ?? '').toString(),
+          qrCodeData: 'PLAYXERA_COACH_$bId',
+          createdAt: DateTime.now(),
+        );
+      }).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 
   @override
   Future<CoachBooking> cancelBooking({required String bookingId, required String reason}) async {
-    return CoachBooking(
-      id: bookingId,
-      bookingNumber: 'CCH-$bookingId',
-      userId: '',
-      coachId: '',
-      coachName: 'Coach',
-      pricingPlanId: 'plan_std',
-      coachingType: CoachingType.oneToOne,
-      sportId: 'cricket',
-      sportName: 'Cricket',
-      date: '',
-      startTime: '',
-      endTime: '',
-      status: CoachBookingStatus.cancelled,
-      paymentId: '',
-      amountInPaise: 0,
-      platformFeeInPaise: 0,
-      taxInPaise: 0,
-      totalAmountInPaise: 0,
-      currency: 'INR',
-      locationNotes: '',
-      qrCodeData: '',
-      createdAt: DateTime.now(),
-    );
+    try {
+      final res = await _apiClient.patch('/coach-bookings/$bookingId/cancel', data: {'reason': reason});
+      final m = _unwrapObject(res) ?? {};
+      final bId = (m['id'] ?? bookingId).toString();
+      return CoachBooking(
+        id: bId,
+        bookingNumber: 'CCH-$bId',
+        userId: '',
+        coachId: '',
+        coachName: 'Coach',
+        pricingPlanId: '',
+        coachingType: CoachingType.oneToOne,
+        sportId: '',
+        sportName: '',
+        date: (m['date'] ?? '').toString(),
+        startTime: (m['startTime'] ?? '').toString(),
+        endTime: (m['endTime'] ?? '').toString(),
+        status: CoachBookingStatus.cancelled,
+        paymentId: '',
+        amountInPaise: 0,
+        platformFeeInPaise: 0,
+        taxInPaise: 0,
+        totalAmountInPaise: 0,
+        currency: 'INR',
+        locationNotes: '',
+        qrCodeData: '',
+        createdAt: DateTime.now(),
+      );
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 
   @override
   Future<List<CoachReview>> getCoachReviews(String coachId) async {
-    return [
-      CoachReview(
-        id: 'crev_1',
-        coachId: coachId,
-        userId: 'u1',
-        userName: 'Vikram Patel',
-        rating: 5.0,
-        comment: 'Outstanding coaching! Saw major improvements in match performance within 3 weeks.',
-        createdAt: DateTime.now().subtract(const Duration(days: 5)),
-        isVerifiedBooking: true,
-      ),
-    ];
+    try {
+      final res = await _apiClient.get('/coaches/$coachId/reviews');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((r) {
+        final rId = (r['id'] ?? '').toString();
+        final player = r['player'] is Map ? r['player'] as Map : {};
+        final pName = (player['name'] ?? 'Player').toString();
+        final pId = (player['id'] ?? r['playerId'] ?? '').toString();
+        final rating = (r['rating'] as num?)?.toDouble() ?? 5.0;
+        final comment = (r['comment'] ?? '').toString();
+        final dt = r['createdAt'] != null ? DateTime.parse(r['createdAt'].toString()) : DateTime.now();
+
+        return CoachReview(
+          id: rId,
+          coachId: coachId,
+          userId: pId,
+          userName: pName,
+          rating: rating,
+          comment: comment,
+          createdAt: dt,
+          isVerifiedBooking: true,
+        );
+      }).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 }

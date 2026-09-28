@@ -35,6 +35,8 @@ model User {
   verifiedGrounds  Ground[]          @relation("AdminGroundVerifier")
   wallet           Wallet?
   walletTransactions WalletTransaction[]
+  coachBookings    CoachBooking[]    @relation("PlayerCoachBookings")
+  coachReviews     CoachReview[]     @relation("PlayerCoachReviews")
 
   @@index([email])
   @@index([mobile])
@@ -107,6 +109,7 @@ model OrganizerProfile {
 model CoachProfile {
   id                 String              @id @default(uuid())
   userId             String              @unique
+  sportId            String?
   specialization     String
   experienceYears    Int                 @default(0)
   qualification      String?
@@ -115,6 +118,7 @@ model CoachProfile {
   country            String?
   latitude           Float?
   longitude          Float?
+  locationAddress    String?
   bio                String?             @db.Text
   profileImage       String?
   profileImageUrl    String?
@@ -124,6 +128,10 @@ model CoachProfile {
   achievements       Json?
   ratingAverage      Float               @default(0)
   totalReviews       Int                 @default(0)
+  hourlyRate         Float               @default(800)
+  mode               CoachMode           @default(BOTH)
+  onlineEnabled      Boolean             @default(true)
+  offlineEnabled     Boolean             @default(true)
   isAvailable        Boolean             @default(true)
   verificationStatus VerificationStatus  @default(PENDING)
   createdAt          DateTime            @default(now())
@@ -131,11 +139,16 @@ model CoachProfile {
   academies          AcademyCoach[]
   sessions           AcademySession[]
   availabilitySlots  CoachAvailability[]
+  pricingPlans       CoachPricingPlan[]
+  bookings           CoachBooking[]
+  reviews            CoachReview[]
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sport              Sport?              @relation(fields: [sportId], references: [id], onDelete: SetNull)
 
   @@index([city])
   @@index([experienceYears])
   @@index([verificationStatus])
+  @@index([sportId])
   @@map("coach_profiles")
 }
 
@@ -158,6 +171,8 @@ model Sport {
   academySessions    AcademySession[]
   academySports      AcademySport[]
   achievements       Achievement[]
+  coaches            CoachProfile[]
+  coachBookings      CoachBooking[]
   gameRules          GameRule[]
   matches            Match[]
   statistics         PlayerStatistic[]
@@ -638,6 +653,91 @@ model CoachAvailability {
 
   @@index([coachId])
   @@map("coach_availability")
+}
+
+enum CoachMode {
+  ONLINE
+  OFFLINE
+  BOTH
+}
+
+enum CoachBookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+model CoachPricingPlan {
+  id              String         @id @default(uuid())
+  coachId         String
+  mode            CoachMode      @default(OFFLINE)
+  sessionType     String         @default("ONE_TO_ONE")
+  durationMinutes Int            @default(60)
+  price           Float
+  currency        String         @default("INR")
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  coach           CoachProfile   @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  bookings        CoachBooking[]
+
+  @@index([coachId])
+  @@map("coach_pricing_plans")
+}
+
+model CoachBooking {
+  id              String             @id @default(uuid())
+  coachId         String
+  playerId        String
+  sportId         String?
+  pricingPlanId   String?
+  mode            CoachMode          @default(OFFLINE)
+  sessionType     String             @default("ONE_TO_ONE")
+  date            String
+  startTime       String
+  endTime         String
+  amount          Float
+  currency        String             @default("INR")
+  status          CoachBookingStatus @default(CONFIRMED)
+  locationAddress String?
+  latitude        Float?
+  longitude       Float?
+  meetingLink     String?
+  notes           String?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  coach           CoachProfile       @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  player          User               @relation("PlayerCoachBookings", fields: [playerId], references: [id], onDelete: Cascade)
+  sport           Sport?             @relation(fields: [sportId], references: [id], onDelete: SetNull)
+  pricingPlan     CoachPricingPlan?  @relation(fields: [pricingPlanId], references: [id], onDelete: SetNull)
+
+  @@index([coachId])
+  @@index([playerId])
+  @@index([date])
+  @@map("coach_bookings")
+}
+
+model CoachReview {
+  id        String       @id @default(uuid())
+  coachId   String
+  playerId  String
+  bookingId String?      @unique
+  rating    Float
+  comment   String?      @db.Text
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  coach     CoachProfile @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  player    User         @relation("PlayerCoachReviews", fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([coachId])
+  @@index([playerId])
+  @@map("coach_reviews")
 }
 
 model AuditLog {
