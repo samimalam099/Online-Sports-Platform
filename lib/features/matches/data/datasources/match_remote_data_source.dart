@@ -56,24 +56,24 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
     final sportId = (sport['slug'] ?? json['sportId'] ?? 'cricket').toString();
     final tourn = json['tournament'] is Map ? json['tournament'] as Map : null;
     final tournName = tourn != null ? (tourn['name'] ?? '').toString() : null;
-    final venueName = (json['venue'] ?? json['city'] ?? 'Sports Ground').toString();
-    final city = (json['city'] ?? 'Mumbai').toString();
-    final state = (json['state'] ?? 'Maharashtra').toString();
+    final venueName = (json['venue'] ?? json['city'] ?? 'Sports Venue').toString();
+    final city = (json['city'] ?? '').toString();
+    final state = (json['state'] ?? '').toString();
 
     final teams = (json['matchTeams'] as List?)?.whereType<Map>().toList() ?? [];
-    String teamAName = 'Team Alpha';
+    String teamAName = 'Team A';
     String teamAId = 'team_1';
-    String teamBName = 'Team Beta';
+    String teamBName = 'Team B';
     String teamBId = 'team_2';
 
     if (teams.isNotEmpty) {
       final t1 = teams[0]['team'] is Map ? teams[0]['team'] as Map : teams[0];
-      teamAName = (t1['name'] ?? 'Team Alpha').toString();
+      teamAName = (t1['name'] ?? t1['teamName'] ?? 'Team A').toString();
       teamAId = (t1['id'] ?? 'team_1').toString();
     }
     if (teams.length > 1) {
       final t2 = teams[1]['team'] is Map ? teams[1]['team'] as Map : teams[1];
-      teamBName = (t2['name'] ?? 'Team Beta').toString();
+      teamBName = (t2['name'] ?? t2['teamName'] ?? 'Team B').toString();
       teamBId = (t2['id'] ?? 'team_2').toString();
     } else if (title.contains(' vs ')) {
       final parts = title.split(' vs ');
@@ -81,20 +81,56 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
         teamAName = parts[0].trim();
         teamBName = parts[1].trim();
       }
+    } else if (teamAName == 'Team A' && title.isNotEmpty && title != 'Sports Match') {
+      teamAName = title;
+      teamBName = 'TBD';
     }
 
     final statusStr = (json['status'] ?? 'SCHEDULED').toString().toUpperCase();
     MatchStatus matchStatus = MatchStatus.scheduled;
     if (statusStr == 'ONGOING' || statusStr == 'LIVE') {
       matchStatus = MatchStatus.live;
-    } else if (statusStr == 'COMPLETED') {
+    } else if (statusStr == 'COMPLETED' || statusStr == 'FINISHED') {
       matchStatus = MatchStatus.completed;
     } else if (statusStr == 'CANCELLED') {
       matchStatus = MatchStatus.cancelled;
     }
 
     final schedStr = json['scheduledAt']?.toString();
-    final schedDate = schedStr != null ? schedStr.split('T').first : '2026-09-14';
+    String schedDate = 'Upcoming';
+    String startTime = '05:00 PM';
+    if (schedStr != null && schedStr.isNotEmpty) {
+      final parts = schedStr.split('T');
+      if (parts.isNotEmpty) {
+        schedDate = parts.first;
+      }
+      if (schedStr.contains('T')) {
+        try {
+          final dt = DateTime.parse(schedStr).toLocal();
+          final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+          final period = dt.hour >= 12 ? 'PM' : 'AM';
+          final minute = dt.minute.toString().padLeft(2, '0');
+          startTime = '${hour.toString().padLeft(2, '0')}:$minute $period';
+        } catch (_) {}
+      }
+    }
+
+    MatchScore? parsedScore;
+    final scoreMap = json['score'] ?? json['currentScore'] ?? json['matchScore'];
+    if (scoreMap is Map && (matchStatus == MatchStatus.live || matchStatus == MatchStatus.completed)) {
+      final s = Map<String, dynamic>.from(scoreMap);
+      parsedScore = CricketScore(
+        homeRuns: (s['homeRuns'] as num?)?.toInt() ?? (s['teamARuns'] as num?)?.toInt() ?? 0,
+        homeWickets: (s['homeWickets'] as num?)?.toInt() ?? (s['teamAWickets'] as num?)?.toInt() ?? 0,
+        homeOvers: (s['homeOvers'] as num?)?.toDouble() ?? (s['teamAOvers'] as num?)?.toDouble() ?? 0.0,
+        awayRuns: (s['awayRuns'] as num?)?.toInt() ?? (s['teamBRuns'] as num?)?.toInt() ?? 0,
+        awayWickets: (s['awayWickets'] as num?)?.toInt() ?? (s['teamBWickets'] as num?)?.toInt() ?? 0,
+        awayOvers: (s['awayOvers'] as num?)?.toDouble() ?? (s['teamBOvers'] as num?)?.toDouble() ?? 0.0,
+        currentInnings: (s['currentInnings'] as num?)?.toInt() ?? 1,
+        targetRuns: (s['targetRuns'] as num?)?.toInt(),
+        summaryText: (s['summaryText'] ?? (matchStatus == MatchStatus.live ? 'Match in progress' : 'Match Completed')).toString(),
+      );
+    }
 
     return SportsMatch(
       id: id,
@@ -110,26 +146,16 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
       teamBLogo: '⚡',
       venueId: 'venue_$id',
       venueName: venueName,
-      venueAddress: '$venueName, $city, $state',
+      venueAddress: [venueName, city, state].where((s) => s.isNotEmpty).join(', '),
       latitude: (json['latitude'] as num?)?.toDouble() ?? 26.8530,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 75.7684,
       scheduledDate: schedDate,
-      startTime: '05:00 PM',
+      startTime: startTime,
       endTime: '08:30 PM',
       matchType: json['tournamentId'] != null ? MatchType.tournament : MatchType.league,
       round: FixtureRound.groupStage,
       status: matchStatus,
-      score: const CricketScore(
-        homeRuns: 145,
-        homeWickets: 7,
-        homeOvers: 20.0,
-        awayRuns: 142,
-        awayWickets: 6,
-        awayOvers: 19.2,
-        currentInnings: 2,
-        targetRuns: 146,
-        summaryText: 'Match in progress',
-      ),
+      score: parsedScore,
       events: const [],
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
