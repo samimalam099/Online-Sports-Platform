@@ -26,9 +26,9 @@ export class CoachesService {
     const skip = (page - 1) * limit;
 
     const where: Prisma.CoachProfileWhereInput = {};
+    const isAdmin = Boolean(filter.isAdmin);
 
-    // By default for public discovery, show ONLY VERIFIED and Available coaches
-    if (filter.verified) {
+    if (filter.verified && filter.verified !== 'ALL' && filter.verified !== '') {
       const v = String(filter.verified).toUpperCase();
       if (v === 'TRUE' || v === 'VERIFIED' || v === 'APPROVED') {
         where.verificationStatus = 'VERIFIED';
@@ -36,17 +36,17 @@ export class CoachesService {
         where.verificationStatus = 'PENDING';
       } else if (v === 'REJECTED') {
         where.verificationStatus = 'REJECTED';
-      } else if (v === 'ALL') {
-        // Explicit request for all verification statuses
       }
-    } else {
+    } else if (!isAdmin && !filter.verified) {
       where.verificationStatus = 'VERIFIED';
     }
 
-    if (filter.isAvailable === 'true' || filter.isAvailable === undefined) {
+    if (filter.isAvailable === 'true') {
       where.isAvailable = true;
     } else if (filter.isAvailable === 'false') {
       where.isAvailable = false;
+    } else if (!isAdmin && filter.isAvailable === undefined) {
+      where.isAvailable = true;
     }
 
     if (filter.city) where.city = { contains: filter.city };

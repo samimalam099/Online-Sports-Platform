@@ -9,7 +9,7 @@ import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Modal } from '../../components/common/Modal';
-import { CheckCircle, XCircle, Plus, ShieldCheck } from 'lucide-react';
+import { CheckCircle, XCircle, Plus, ShieldCheck, Zap, CheckSquare } from 'lucide-react';
 
 export const CoachesListPage: React.FC = () => {
   const [coaches, setCoaches] = useState<Coach[]>([]);
@@ -102,6 +102,69 @@ export const CoachesListPage: React.FC = () => {
     }
   };
 
+  // Auto-Fill Sample Data Helper
+  const handleAutoFill = () => {
+    const randomCode = Math.floor(1000 + Math.random() * 9000);
+    setNewCoach({
+      name: `Coach Alex Vance ${randomCode}`,
+      email: `coach.alex.${randomCode}@playxera.com`,
+      phone: `+91 98765 ${randomCode}`,
+      sportId: sports.length > 0 ? sports[0].id : '',
+      specialization: 'Senior High-Performance & Fitness Coach',
+      experienceYears: 8,
+      hourlyRate: 1200,
+      mode: 'BOTH',
+      onlineEnabled: true,
+      offlineEnabled: true,
+      city: 'Bangalore',
+      state: 'Karnataka',
+      locationAddress: 'Kanteerava Indoor Sports Complex, Bangalore',
+      qualification: 'BCCI / NIS Level 3 Senior Certified Coach',
+      certifications: 'International High Performance Conditioning Badge',
+      bio: 'Professional coach with 8+ years experience guiding state & national level players.',
+      verificationStatus: 'VERIFIED',
+    });
+  };
+
+  // Auto Mode Handlers
+  const handleModeChange = (modeVal: 'ONLINE' | 'OFFLINE' | 'BOTH') => {
+    if (modeVal === 'BOTH') {
+      setNewCoach((prev) => ({ ...prev, mode: 'BOTH', onlineEnabled: true, offlineEnabled: true }));
+    } else if (modeVal === 'ONLINE') {
+      setNewCoach((prev) => ({ ...prev, mode: 'ONLINE', onlineEnabled: true, offlineEnabled: false }));
+    } else if (modeVal === 'OFFLINE') {
+      setNewCoach((prev) => ({ ...prev, mode: 'OFFLINE', onlineEnabled: false, offlineEnabled: true }));
+    }
+  };
+
+  const handleToggleOnline = (checked: boolean) => {
+    setNewCoach((prev) => {
+      const newOnline = checked;
+      const newOffline = prev.offlineEnabled;
+      let newMode: 'ONLINE' | 'OFFLINE' | 'BOTH' = 'BOTH';
+      if (newOnline && newOffline) newMode = 'BOTH';
+      else if (newOnline) newMode = 'ONLINE';
+      else if (newOffline) newMode = 'OFFLINE';
+      return { ...prev, onlineEnabled: newOnline, mode: newMode };
+    });
+  };
+
+  const handleToggleOffline = (checked: boolean) => {
+    setNewCoach((prev) => {
+      const newOffline = checked;
+      const newOnline = prev.onlineEnabled;
+      let newMode: 'ONLINE' | 'OFFLINE' | 'BOTH' = 'BOTH';
+      if (newOnline && newOffline) newMode = 'BOTH';
+      else if (newOnline) newMode = 'ONLINE';
+      else if (newOffline) newMode = 'OFFLINE';
+      return { ...prev, offlineEnabled: newOffline, mode: newMode };
+    });
+  };
+
+  const handleSelectAllModes = () => {
+    setNewCoach((prev) => ({ ...prev, mode: 'BOTH', onlineEnabled: true, offlineEnabled: true }));
+  };
+
   const handleCreateCoach = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -130,7 +193,7 @@ export const CoachesListPage: React.FC = () => {
         bio: '',
         verificationStatus: 'VERIFIED',
       });
-      fetchCoaches();
+      await fetchCoaches();
     } catch (err) {
       console.error('Failed to create coach profile:', err);
     } finally {
@@ -228,8 +291,15 @@ export const CoachesListPage: React.FC = () => {
         )}
       </Card>
 
-      {/* Add New Coach Modal with ALL Fields */}
+      {/* Add New Coach Modal with ALL Fields & Quick Presets */}
       <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Coach Profile (Admin)">
+        <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-800">
+          <span className="text-xs text-slate-400">Fill details manually or use auto presets:</span>
+          <Button variant="ghost" size="sm" onClick={handleAutoFill} className="text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10">
+            <Zap className="w-3.5 h-3.5 mr-1 text-emerald-400" /> Auto-Fill Sample Data
+          </Button>
+        </div>
+
         <form onSubmit={handleCreateCoach} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           {/* User Account Info */}
           <div className="bg-slate-900/80 p-3 rounded-lg border border-slate-800 space-y-3">
@@ -326,21 +396,26 @@ export const CoachesListPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Coaching Mode & Availability */}
+          {/* Coaching Mode & Availability with Auto Toggles */}
           <div className="bg-slate-900/80 p-3 rounded-lg border border-slate-800 space-y-3">
-            <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Coaching Mode & Online/Offline Status</h4>
+            <div className="flex justify-between items-center">
+              <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Coaching Mode & Online/Offline Status</h4>
+              <button
+                type="button"
+                onClick={handleSelectAllModes}
+                className="text-[10px] text-emerald-400 hover:underline flex items-center gap-1 font-medium"
+              >
+                <CheckSquare className="w-3 h-3" /> Select All / Enable Both
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs text-slate-400 mb-1">Coaching Mode</label>
                 <select
                   value={newCoach.mode}
-                  onChange={(e) =>
-                    setNewCoach({
-                      ...newCoach,
-                      mode: e.target.value as 'ONLINE' | 'OFFLINE' | 'BOTH',
-                    })
-                  }
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+                  onChange={(e) => handleModeChange(e.target.value as 'ONLINE' | 'OFFLINE' | 'BOTH')}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="BOTH">BOTH (Online & Offline)</option>
                   <option value="ONLINE">ONLINE ONLY</option>
@@ -353,7 +428,7 @@ export const CoachesListPage: React.FC = () => {
                   type="checkbox"
                   id="onlineEnabled"
                   checked={newCoach.onlineEnabled}
-                  onChange={(e) => setNewCoach({ ...newCoach, onlineEnabled: e.target.checked })}
+                  onChange={(e) => handleToggleOnline(e.target.checked)}
                   className="rounded border-slate-800 bg-slate-950 text-emerald-500 focus:ring-emerald-500"
                 />
                 <label htmlFor="onlineEnabled" className="text-xs text-slate-300">
@@ -366,7 +441,7 @@ export const CoachesListPage: React.FC = () => {
                   type="checkbox"
                   id="offlineEnabled"
                   checked={newCoach.offlineEnabled}
-                  onChange={(e) => setNewCoach({ ...newCoach, offlineEnabled: e.target.checked })}
+                  onChange={(e) => handleToggleOffline(e.target.checked)}
                   className="rounded border-slate-800 bg-slate-950 text-emerald-500 focus:ring-emerald-500"
                 />
                 <label htmlFor="offlineEnabled" className="text-xs text-slate-300">

@@ -14,7 +14,7 @@ export class AdminCoachesController {
 
   @Get()
   async getCoaches(@Query() filter: any) {
-    const res = await this.coachesService.findAll(filter);
+    const res = await this.coachesService.findAll({ ...filter, isAdmin: true });
     return { data: res };
   }
 
