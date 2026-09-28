@@ -17,6 +17,8 @@ import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../academies/data/models/academy_model.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
+import '../../../../core/providers/core_providers.dart';
+import '../../../sports/presentation/providers/sports_providers.dart';
 
 class AdminDashboardPage extends ConsumerWidget {
   const AdminDashboardPage({super.key});
@@ -290,6 +292,12 @@ class AdminDashboardPage extends ConsumerWidget {
                   onPressed: () => context.push(AppRoutes.adminAnalytics),
                   icon: const Icon(Icons.analytics_rounded),
                   label: const Text('Analytics'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+                  onPressed: () => _showAdminAddManagementModal(context, ref),
+                  icon: const Icon(Icons.add_circle_rounded),
+                  label: const Text('Add Manager (Sport, Ground, Academy, Coach, Product, Tournament)'),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade800, foregroundColor: Colors.white),
@@ -785,6 +793,318 @@ class AdminDashboardPage extends ConsumerWidget {
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showAdminAddManagementModal(BuildContext context, WidgetRef ref) {
+    int selectedTab = 0; // 0: Sport, 1: Ground, 2: Academy, 3: Coach, 4: Product, 5: Tournament
+    final field1Ctrl = TextEditingController(); // Name / Title / Specialization
+    final field2Ctrl = TextEditingController(); // Description / Bio / City
+    final field3Ctrl = TextEditingController(); // Icon / Address / State
+    final field4Ctrl = TextEditingController(); // Price / Rate / Fee
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (stCtx, setModalState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final categories = ['Sport', 'Ground / Venue', 'Academy', 'Coach Profile', 'Product', 'Tournament'];
+
+          return Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              height: MediaQuery.of(context).size.height * 0.85,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withAlpha(100),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Row(
+                      children: [
+                        Icon(Icons.add_circle_rounded, color: Color(0xFF10B981), size: 24),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Admin Add & Creation Center',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Create and register new Sports, Grounds, Academies, Coaches, Products, or Tournaments directly in MySQL.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Category Chips
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: List.generate(categories.length, (idx) {
+                          final isSel = selectedTab == idx;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(categories[idx], style: TextStyle(fontSize: 12, fontWeight: isSel ? FontWeight.bold : FontWeight.normal)),
+                              selected: isSel,
+                              selectedColor: const Color(0xFFD1FAE5),
+                              labelStyle: TextStyle(color: isSel ? const Color(0xFF065F46) : Colors.black87),
+                              onSelected: (selected) {
+                                if (selected) {
+                                  setModalState(() {
+                                    selectedTab = idx;
+                                    field1Ctrl.clear();
+                                    field2Ctrl.clear();
+                                    field3Ctrl.clear();
+                                    field4Ctrl.clear();
+                                  });
+                                }
+                              },
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Dynamic Form
+                    if (selectedTab == 0) ...[
+                      // Sport
+                      TextField(
+                        controller: field1Ctrl,
+                        decoration: const InputDecoration(labelText: 'Sport Name', hintText: 'e.g. Swimming, Padel, Squash', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field2Ctrl,
+                        decoration: const InputDecoration(labelText: 'Description', hintText: 'Brief summary of the sport', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field3Ctrl,
+                        decoration: const InputDecoration(labelText: 'Icon / Emoji', hintText: 'e.g. 🏊 or swimming-pool', border: OutlineInputBorder()),
+                      ),
+                    ] else if (selectedTab == 1) ...[
+                      // Ground
+                      TextField(
+                        controller: field1Ctrl,
+                        decoration: const InputDecoration(labelText: 'Ground / Turf Name', hintText: 'e.g. Royal Sports Arena', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field2Ctrl,
+                        decoration: const InputDecoration(labelText: 'City', hintText: 'e.g. Bangalore', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field3Ctrl,
+                        decoration: const InputDecoration(labelText: 'Address', hintText: 'e.g. 100 Ft Road, Indiranagar', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field4Ctrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Hourly Rate (₹)', hintText: 'e.g. 1200', border: OutlineInputBorder()),
+                      ),
+                    ] else if (selectedTab == 2) ...[
+                      // Academy
+                      TextField(
+                        controller: field1Ctrl,
+                        decoration: const InputDecoration(labelText: 'Academy Name', hintText: 'e.g. Champions Badminton Academy', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field2Ctrl,
+                        decoration: const InputDecoration(labelText: 'City', hintText: 'e.g. Mumbai', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field3Ctrl,
+                        decoration: const InputDecoration(labelText: 'Address', hintText: 'e.g. Sports Complex, Andheri West', border: OutlineInputBorder()),
+                      ),
+                    ] else if (selectedTab == 3) ...[
+                      // Coach Profile
+                      TextField(
+                        controller: field1Ctrl,
+                        decoration: const InputDecoration(labelText: 'Specialization / Sport', hintText: 'e.g. Cricket & Fitness', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field2Ctrl,
+                        decoration: const InputDecoration(labelText: 'Bio / Experience', hintText: 'e.g. Ex-State Player, 8 Yrs Coaching', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field3Ctrl,
+                        decoration: const InputDecoration(labelText: 'City', hintText: 'e.g. Delhi', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field4Ctrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Hourly Rate (₹)', hintText: 'e.g. 1000', border: OutlineInputBorder()),
+                      ),
+                    ] else if (selectedTab == 4) ...[
+                      // Product
+                      TextField(
+                        controller: field1Ctrl,
+                        decoration: const InputDecoration(labelText: 'Product Title', hintText: 'e.g. Yonex Pro Racket', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field2Ctrl,
+                        decoration: const InputDecoration(labelText: 'Category', hintText: 'e.g. Rackets, Apparel, Shoes', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field4Ctrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Price (₹)', hintText: 'e.g. 3499', border: OutlineInputBorder()),
+                      ),
+                    ] else if (selectedTab == 5) ...[
+                      // Tournament
+                      TextField(
+                        controller: field1Ctrl,
+                        decoration: const InputDecoration(labelText: 'Tournament Title', hintText: 'e.g. All-India Cricket Cup 2026', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field2Ctrl,
+                        decoration: const InputDecoration(labelText: 'Location / City', hintText: 'e.g. Pune', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: field4Ctrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Entry Fee (₹)', hintText: 'e.g. 2500', border: OutlineInputBorder()),
+                      ),
+                    ],
+
+                    const SizedBox(height: 20),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 48),
+                      ),
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                      label: Text('Create ${categories[selectedTab]}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      onPressed: () async {
+                        final val1 = field1Ctrl.text.trim();
+                        if (val1.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Please enter valid name/title for ${categories[selectedTab]}')),
+                          );
+                          return;
+                        }
+
+                        try {
+                          final apiClient = ref.read(apiClientProvider);
+
+                          if (selectedTab == 0) {
+                            // Sport
+                            await apiClient.post('/sports', data: {
+                              'name': val1,
+                              'description': field2Ctrl.text.trim().isEmpty ? '$val1 sport' : field2Ctrl.text.trim(),
+                              'icon': field3Ctrl.text.trim().isEmpty ? 'sports' : field3Ctrl.text.trim(),
+                              'minPlayers': 1,
+                              'maxPlayers': 22,
+                            });
+                            ref.invalidate(allSportsProvider);
+                          } else if (selectedTab == 1) {
+                            // Ground
+                            await ref.read(groundRemoteDataSourceProvider).registerGround({
+                              'name': val1,
+                              'city': field2Ctrl.text.trim().isEmpty ? 'Bangalore' : field2Ctrl.text.trim(),
+                              'state': 'Karnataka',
+                              'address': field3Ctrl.text.trim().isEmpty ? 'Main Sports Complex' : field3Ctrl.text.trim(),
+                              'hourlyRate': double.tryParse(field4Ctrl.text.trim()) ?? 1000.0,
+                            });
+                          } else if (selectedTab == 2) {
+                            // Academy
+                            await ref.read(academyRemoteDataSourceProvider).createAcademy({
+                              'name': val1,
+                              'city': field2Ctrl.text.trim().isEmpty ? 'Mumbai' : field2Ctrl.text.trim(),
+                              'state': 'Maharashtra',
+                              'address': field3Ctrl.text.trim().isEmpty ? 'Academy Arena' : field3Ctrl.text.trim(),
+                              'description': 'Premier Sports Training Academy',
+                            });
+                          } else if (selectedTab == 3) {
+                            // Coach
+                            await apiClient.post('/coaches', data: {
+                              'specialization': val1,
+                              'bio': field2Ctrl.text.trim().isEmpty ? 'Professional Coach' : field2Ctrl.text.trim(),
+                              'city': field3Ctrl.text.trim().isEmpty ? 'Delhi' : field3Ctrl.text.trim(),
+                              'state': 'Delhi',
+                              'hourlyRate': double.tryParse(field4Ctrl.text.trim()) ?? 800.0,
+                            });
+                          } else if (selectedTab == 4) {
+                            // Product
+                            await apiClient.post('/admin/marketplace/products', data: {
+                              'title': val1,
+                              'category': field2Ctrl.text.trim().isEmpty ? 'Equipment' : field2Ctrl.text.trim(),
+                              'price': double.tryParse(field4Ctrl.text.trim()) ?? 999.0,
+                              'stock': 50,
+                              'description': 'Official Sports Platform Gear',
+                            });
+                          } else if (selectedTab == 5) {
+                            // Tournament
+                            await apiClient.post('/tournaments', data: {
+                              'title': val1,
+                              'name': val1,
+                              'location': field2Ctrl.text.trim().isEmpty ? 'Bangalore' : field2Ctrl.text.trim(),
+                              'registrationFee': double.tryParse(field4Ctrl.text.trim()) ?? 1500.0,
+                              'sportId': 'f348d568-6289-4a61-99cd-9a6c3296415f',
+                              'maxTeams': 16,
+                            });
+                          }
+
+                          ref.invalidate(adminDashboardProvider);
+
+                          if (modalCtx.mounted) Navigator.pop(modalCtx);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('🎉 ${categories[selectedTab]} "$val1" created successfully!'),
+                                backgroundColor: const Color(0xFF10B981),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed to create ${categories[selectedTab]}: $e'), backgroundColor: Colors.red),
+                            );
+                          }
+                        }
+                      },
+                    ),
                   ],
                 ),
               ),
