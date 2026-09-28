@@ -124,8 +124,22 @@ export class MatchesService {
 
     const totalPages = Math.ceil(total / limitNum) || 1;
 
+    const now = new Date();
+    const formattedData = data.map((m) => {
+      if (
+        m.scheduledAt &&
+        new Date(m.scheduledAt) < now &&
+        (m.status === 'REGISTRATION_OPEN' ||
+          m.status === 'UPCOMING' ||
+          (m.status as string) === 'SCHEDULED')
+      ) {
+        return { ...m, status: 'COMPLETED' as any };
+      }
+      return m;
+    });
+
     return {
-      data,
+      data: formattedData,
       meta: { page: pageNum, limit: limitNum, total, totalPages },
     };
   }
@@ -623,5 +637,34 @@ export class MatchesService {
 
       return updatedMatch;
     });
+  }
+
+  async updateStatus(id: string, status: string) {
+    const match = await this.prisma.match.findUnique({ where: { id } });
+    if (!match) {
+      throw new NotFoundException(`Match with ID '${id}' not found`);
+    }
+
+    return this.prisma.match.update({
+      where: { id },
+      data: { status: status as any },
+      include: {
+        sport: true,
+        organizer: { select: { id: true, name: true, role: true } },
+      },
+    });
+  }
+
+  async remove(id: string) {
+    const match = await this.prisma.match.findUnique({ where: { id } });
+    if (!match) {
+      throw new NotFoundException(`Match with ID '${id}' not found`);
+    }
+
+    await this.prisma.matchPlayer.deleteMany({ where: { matchId: id } }).catch(() => null);
+    await this.prisma.matchTeam.deleteMany({ where: { matchId: id } }).catch(() => null);
+    await this.prisma.matchRegistration.deleteMany({ where: { matchId: id } }).catch(() => null);
+
+    return this.prisma.match.delete({ where: { id } });
   }
 }

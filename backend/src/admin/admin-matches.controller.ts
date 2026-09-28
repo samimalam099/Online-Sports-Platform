@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Delete, Param, Query, Body, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -39,5 +39,34 @@ export class AdminMatchesController {
   async getMatchById(@Param('id') id: string) {
     const match = await this.matchesService.findOne(id);
     return { data: match };
+  }
+
+  @Patch(':id/status')
+  async updateMatchStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    const match = await this.matchesService.updateStatus(id, status);
+    return { message: `Match status updated to ${status}`, data: match };
+  }
+
+  @Patch(':id')
+  async updateMatch(
+    @Param('id') id: string,
+    @Body() dto: any,
+  ) {
+    const status = dto.status || dto;
+    if (typeof status === 'string') {
+      const match = await this.matchesService.updateStatus(id, status);
+      return { message: 'Match status updated successfully', data: match };
+    }
+    const match = await this.matchesService.updateStatus(id, dto.status);
+    return { message: 'Match updated successfully', data: match };
+  }
+
+  @Delete(':id')
+  async deleteMatch(@Param('id') id: string) {
+    await this.matchesService.remove(id);
+    return { message: 'Match deleted successfully' };
   }
 }

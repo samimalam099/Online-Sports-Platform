@@ -86,19 +86,10 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
       teamBName = 'TBD';
     }
 
-    final statusStr = (json['status'] ?? 'SCHEDULED').toString().toUpperCase();
-    MatchStatus matchStatus = MatchStatus.scheduled;
-    if (statusStr == 'ONGOING' || statusStr == 'LIVE') {
-      matchStatus = MatchStatus.live;
-    } else if (statusStr == 'COMPLETED' || statusStr == 'FINISHED') {
-      matchStatus = MatchStatus.completed;
-    } else if (statusStr == 'CANCELLED') {
-      matchStatus = MatchStatus.cancelled;
-    }
-
     final schedStr = json['scheduledAt']?.toString();
     String schedDate = 'Upcoming';
     String startTime = '05:00 PM';
+    bool isPastDate = false;
     if (schedStr != null && schedStr.isNotEmpty) {
       final parts = schedStr.split('T');
       if (parts.isNotEmpty) {
@@ -107,12 +98,25 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
       if (schedStr.contains('T')) {
         try {
           final dt = DateTime.parse(schedStr).toLocal();
+          if (dt.isBefore(DateTime.now())) {
+            isPastDate = true;
+          }
           final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
           final period = dt.hour >= 12 ? 'PM' : 'AM';
           final minute = dt.minute.toString().padLeft(2, '0');
           startTime = '${hour.toString().padLeft(2, '0')}:$minute $period';
         } catch (_) {}
       }
+    }
+
+    final statusStr = (json['status'] ?? 'SCHEDULED').toString().toUpperCase();
+    MatchStatus matchStatus = MatchStatus.scheduled;
+    if (statusStr == 'ONGOING' || statusStr == 'LIVE') {
+      matchStatus = MatchStatus.live;
+    } else if (statusStr == 'COMPLETED' || statusStr == 'FINISHED' || isPastDate) {
+      matchStatus = MatchStatus.completed;
+    } else if (statusStr == 'CANCELLED') {
+      matchStatus = MatchStatus.cancelled;
     }
 
     MatchScore? parsedScore;

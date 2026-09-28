@@ -339,4 +339,14 @@ export class MatchesController {
     const data = await this.scoringService.getLiveScorecard(matchId);
     return { data: data.playerStats };
   }
+
+  @Delete(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Delete match (ORGANIZER & ADMIN)' })
+  async remove(@Param('id') id: string) {
+    await this.matchesService.remove(id);
+    return { message: 'Match deleted successfully' };
+  }
 }
