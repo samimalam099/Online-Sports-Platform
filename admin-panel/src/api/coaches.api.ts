@@ -28,12 +28,23 @@ export const coachesApi = {
   },
 
   async createCoach(data: {
+    name?: string;
+    email?: string;
+    phone?: string;
     specialization: string;
-    bio?: string;
+    sportId?: string;
     experienceYears?: number;
+    qualification?: string;
     city?: string;
     state?: string;
+    locationAddress?: string;
+    bio?: string;
+    mode?: 'ONLINE' | 'OFFLINE' | 'BOTH';
+    onlineEnabled?: boolean;
+    offlineEnabled?: boolean;
     hourlyRate?: number;
+    certifications?: string;
+    verificationStatus?: 'VERIFIED' | 'PENDING' | 'REJECTED';
   }) {
     const res = await api.post('/coaches', data);
     return res.data;

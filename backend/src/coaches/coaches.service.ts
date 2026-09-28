@@ -12,7 +12,8 @@ import { CreateCoachBookingDto } from './dto/create-coach-booking.dto';
 import { CreateCoachReviewDto } from './dto/create-coach-review.dto';
 import { CreateCoachPricingDto } from './dto/create-coach-pricing.dto';
 import { CreateCoachProfileDto } from './dto/create-coach-profile.dto';
-import { Prisma, CoachMode, CoachBookingStatus } from '@prisma/client';
+import { Prisma, CoachMode, CoachBookingStatus, VerificationStatus, Role } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class CoachesService {
@@ -138,28 +139,94 @@ export class CoachesService {
   }
 
   async createCoachProfile(dto: CreateCoachProfileDto) {
+    let userId = dto.userId;
+
+    if (!userId) {
+      if (dto.email) {
+        const existingUser = await this.prisma.user.findUnique({
+          where: { email: dto.email },
+        });
+        if (existingUser) {
+          userId = existingUser.id;
+        }
+      }
+
+      if (!userId) {
+        const salt = await bcrypt.genSalt(10);
+        const passwordHash = await bcrypt.hash('Coach@123', salt);
+        const newUser = await this.prisma.user.create({
+          data: {
+            name: dto.name || `${dto.specialization} Coach`,
+            email: dto.email || `coach.${Date.now()}@playxera.com`,
+            mobile: dto.phone || null,
+            passwordHash,
+            role: Role.COACH,
+            isVerified: true,
+          },
+        });
+        userId = newUser.id;
+      }
+    }
+
     const existing = await this.prisma.coachProfile.findUnique({
-      where: { userId: dto.userId },
+      where: { userId },
     });
 
     if (existing) {
-      throw new BadRequestException('Coach profile already exists for this user');
+      return this.prisma.coachProfile.update({
+        where: { userId },
+        data: {
+          specialization: dto.specialization,
+          sportId: dto.sportId || undefined,
+          experienceYears: dto.experienceYears !== undefined ? Number(dto.experienceYears) : undefined,
+          qualification: dto.qualification !== undefined ? dto.qualification : undefined,
+          city: dto.city !== undefined ? dto.city : undefined,
+          state: dto.state !== undefined ? dto.state : undefined,
+          locationAddress: dto.locationAddress !== undefined ? dto.locationAddress : undefined,
+          bio: dto.bio !== undefined ? dto.bio : undefined,
+          phone: dto.phone !== undefined ? dto.phone : undefined,
+          email: dto.email !== undefined ? dto.email : undefined,
+          certifications: dto.certifications !== undefined ? dto.certifications : undefined,
+          mode: dto.mode ? (dto.mode.toUpperCase() as CoachMode) : undefined,
+          onlineEnabled: dto.onlineEnabled !== undefined ? Boolean(dto.onlineEnabled) : undefined,
+          offlineEnabled: dto.offlineEnabled !== undefined ? Boolean(dto.offlineEnabled) : undefined,
+          hourlyRate: dto.hourlyRate !== undefined ? Number(dto.hourlyRate) : undefined,
+          verificationStatus: dto.verificationStatus ? (dto.verificationStatus.toUpperCase() as VerificationStatus) : undefined,
+        },
+        include: {
+          user: { select: { id: true, name: true, email: true, mobile: true } },
+          sport: true,
+        },
+      });
     }
+
+    const mode = (dto.mode?.toUpperCase() as CoachMode) || CoachMode.BOTH;
+    const vStatus = dto.verificationStatus ? (dto.verificationStatus.toUpperCase() as VerificationStatus) : VerificationStatus.VERIFIED;
 
     return this.prisma.coachProfile.create({
       data: {
-        userId: dto.userId,
+        userId,
         specialization: dto.specialization,
         sportId: dto.sportId || null,
-        experienceYears: dto.experienceYears || 0,
+        experienceYears: dto.experienceYears ? Number(dto.experienceYears) : 0,
         qualification: dto.qualification || null,
         city: dto.city || null,
         state: dto.state || null,
+        locationAddress: dto.locationAddress || null,
         bio: dto.bio || null,
-        mode: (dto.mode as CoachMode) || 'BOTH',
-        hourlyRate: dto.hourlyRate || 800,
-        verificationStatus: 'VERIFIED', // Auto-verify when created by organizer/admin
+        phone: dto.phone || null,
+        email: dto.email || null,
+        certifications: dto.certifications ? dto.certifications : Prisma.JsonNull,
+        mode: mode,
+        onlineEnabled: dto.onlineEnabled !== undefined ? Boolean(dto.onlineEnabled) : (mode === CoachMode.ONLINE || mode === CoachMode.BOTH),
+        offlineEnabled: dto.offlineEnabled !== undefined ? Boolean(dto.offlineEnabled) : (mode === CoachMode.OFFLINE || mode === CoachMode.BOTH),
+        hourlyRate: dto.hourlyRate ? Number(dto.hourlyRate) : 800,
+        verificationStatus: vStatus,
         isAvailable: true,
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, mobile: true } },
+        sport: true,
       },
     });
   }

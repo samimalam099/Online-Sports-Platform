@@ -1,11 +1,26 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateCoachProfileDto {
-  @ApiProperty({ description: 'User ID for coach' })
+  @ApiPropertyOptional({ description: 'User ID for coach' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  userId: string;
+  userId?: string;
+
+  @ApiPropertyOptional({ description: 'Coach Full Name' })
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @ApiPropertyOptional({ description: 'Coach Email' })
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  @ApiPropertyOptional({ description: 'Coach Phone' })
+  @IsOptional()
+  @IsString()
+  phone?: string;
 
   @ApiProperty({ description: 'Specialization' })
   @IsString()
@@ -37,6 +52,11 @@ export class CreateCoachProfileDto {
   @IsString()
   state?: string;
 
+  @ApiPropertyOptional({ description: 'Location Address' })
+  @IsOptional()
+  @IsString()
+  locationAddress?: string;
+
   @ApiPropertyOptional({ description: 'Bio' })
   @IsOptional()
   @IsString()
@@ -47,8 +67,28 @@ export class CreateCoachProfileDto {
   @IsString()
   mode?: string;
 
+  @ApiPropertyOptional({ description: 'Online enabled flag' })
+  @IsOptional()
+  @IsBoolean()
+  onlineEnabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Offline enabled flag' })
+  @IsOptional()
+  @IsBoolean()
+  offlineEnabled?: boolean;
+
   @ApiPropertyOptional({ description: 'Hourly rate' })
   @IsOptional()
   @IsNumber()
   hourlyRate?: number;
+
+  @ApiPropertyOptional({ description: 'Certifications' })
+  @IsOptional()
+  @IsString()
+  certifications?: string;
+
+  @ApiPropertyOptional({ description: 'Verification Status (VERIFIED, PENDING, REJECTED)' })
+  @IsOptional()
+  @IsString()
+  verificationStatus?: string;
 }

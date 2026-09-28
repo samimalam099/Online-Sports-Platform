@@ -809,6 +809,7 @@ class AdminDashboardPage extends ConsumerWidget {
     final field2Ctrl = TextEditingController(); // Description / Bio / City
     final field3Ctrl = TextEditingController(); // Icon / Address / State
     final field4Ctrl = TextEditingController(); // Price / Rate / Fee
+    final field5Ctrl = TextEditingController(); // Coach Name / Extra
 
     showModalBottomSheet(
       context: context,
@@ -951,18 +952,23 @@ class AdminDashboardPage extends ConsumerWidget {
                     ] else if (selectedTab == 3) ...[
                       // Coach Profile
                       TextField(
+                        controller: field5Ctrl,
+                        decoration: const InputDecoration(labelText: 'Coach Full Name', hintText: 'e.g. Coach Rahul Sharma', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
                         controller: field1Ctrl,
-                        decoration: const InputDecoration(labelText: 'Specialization / Sport', hintText: 'e.g. Cricket & Fitness', border: OutlineInputBorder()),
+                        decoration: const InputDecoration(labelText: 'Specialization / Sport *', hintText: 'e.g. Cricket & Fitness', border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field2Ctrl,
-                        decoration: const InputDecoration(labelText: 'Bio / Experience', hintText: 'e.g. Ex-State Player, 8 Yrs Coaching', border: OutlineInputBorder()),
+                        decoration: const InputDecoration(labelText: 'Bio / Qualifications', hintText: 'e.g. NIS Certified, Ex-State Player', border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field3Ctrl,
-                        decoration: const InputDecoration(labelText: 'City', hintText: 'e.g. Delhi', border: OutlineInputBorder()),
+                        decoration: const InputDecoration(labelText: 'City & Location', hintText: 'e.g. Delhi NCR', border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -1056,13 +1062,19 @@ class AdminDashboardPage extends ConsumerWidget {
                               'description': 'Premier Sports Training Academy',
                             });
                           } else if (selectedTab == 3) {
-                            // Coach
+                            // Coach Profile
                             await apiClient.post('/coaches', data: {
+                              'name': field5Ctrl.text.trim().isEmpty ? '$val1 Coach' : field5Ctrl.text.trim(),
                               'specialization': val1,
                               'bio': field2Ctrl.text.trim().isEmpty ? 'Professional Coach' : field2Ctrl.text.trim(),
+                              'qualification': field2Ctrl.text.trim(),
                               'city': field3Ctrl.text.trim().isEmpty ? 'Delhi' : field3Ctrl.text.trim(),
                               'state': 'Delhi',
                               'hourlyRate': double.tryParse(field4Ctrl.text.trim()) ?? 800.0,
+                              'mode': 'BOTH',
+                              'onlineEnabled': true,
+                              'offlineEnabled': true,
+                              'verificationStatus': 'VERIFIED',
                             });
                           } else if (selectedTab == 4) {
                             // Product

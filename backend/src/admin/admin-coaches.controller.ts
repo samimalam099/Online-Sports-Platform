@@ -1,9 +1,10 @@
-import { Controller, Get, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { Role, VerificationStatus } from '@prisma/client';
+import { Role } from '@prisma/client';
 import { CoachesService } from '../coaches/coaches.service';
+import { CreateCoachProfileDto } from '../coaches/dto/create-coach-profile.dto';
 
 @Controller('admin/coaches')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -15,6 +16,12 @@ export class AdminCoachesController {
   async getCoaches(@Query() filter: any) {
     const res = await this.coachesService.findAll(filter);
     return { data: res };
+  }
+
+  @Post()
+  async createCoach(@Body() dto: CreateCoachProfileDto) {
+    const coach = await this.coachesService.createCoachProfile(dto);
+    return { data: coach };
   }
 
   @Get(':id')
