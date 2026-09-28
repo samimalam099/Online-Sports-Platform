@@ -9,7 +9,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
-import { CheckCircle, XCircle, Building2, MapPin, Eye, Map, Phone, Mail, User, Clock, Trash2 } from 'lucide-react';
+import { CheckCircle, XCircle, Building2, MapPin, Eye, Map, Phone, Mail, User, Clock, Trash2, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const AcademiesListPage: React.FC = () => {
@@ -22,6 +22,32 @@ export const AcademiesListPage: React.FC = () => {
   const [targetDeleteAcademy, setTargetDeleteAcademy] = useState<Academy | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Add Modal state
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newAcademy, setNewAcademy] = useState({
+    name: '',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    address: '',
+    description: '',
+  });
+  const [submittingAcademy, setSubmittingAcademy] = useState(false);
+
+  const handleCreateAcademy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmittingAcademy(true);
+    try {
+      await academiesService.createAcademy(newAcademy);
+      setIsAddModalOpen(false);
+      setNewAcademy({ name: '', city: 'Mumbai', state: 'Maharashtra', address: '', description: '' });
+      fetchAcademies();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSubmittingAcademy(false);
+    }
+  };
 
   const fetchAcademies = async () => {
     setLoading(true);
@@ -87,6 +113,10 @@ export const AcademiesListPage: React.FC = () => {
           <p className="text-xs text-slate-400 mt-1">Review, approve, or reject sports academy verification requests.</p>
         </div>
         <div className="flex items-center gap-3">
+          <Button size="sm" onClick={() => setIsAddModalOpen(true)}>
+            <Plus className="w-4 h-4 mr-1.5" />
+            Add New Academy
+          </Button>
           <Button
             variant={showMap ? 'primary' : 'outline'}
             size="sm"
@@ -329,6 +359,70 @@ export const AcademiesListPage: React.FC = () => {
         confirmVariant="danger"
         isLoading={deleteLoading}
       />
+
+      {/* Add Academy Modal */}
+      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Sports Academy">
+        <form onSubmit={handleCreateAcademy} className="space-y-4">
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Academy Name *</label>
+            <input
+              type="text"
+              required
+              value={newAcademy.name}
+              onChange={(e) => setNewAcademy({ ...newAcademy, name: e.target.value })}
+              placeholder="e.g. Champions Badminton Academy"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">City</label>
+              <input
+                type="text"
+                value={newAcademy.city}
+                onChange={(e) => setNewAcademy({ ...newAcademy, city: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">State</label>
+              <input
+                type="text"
+                value={newAcademy.state}
+                onChange={(e) => setNewAcademy({ ...newAcademy, state: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Address</label>
+            <input
+              type="text"
+              value={newAcademy.address}
+              onChange={(e) => setNewAcademy({ ...newAcademy, address: e.target.value })}
+              placeholder="e.g. Sports Complex, Andheri West"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Description</label>
+            <textarea
+              value={newAcademy.description}
+              onChange={(e) => setNewAcademy({ ...newAcademy, description: e.target.value })}
+              placeholder="Overview of coaching facilities and training programs"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 h-20"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" type="button" onClick={() => setIsAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={submittingAcademy}>
+              {submittingAcademy ? 'Creating...' : 'Create Academy'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

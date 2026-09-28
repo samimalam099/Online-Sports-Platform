@@ -26,4 +26,16 @@ export const coachesApi = {
     const res = await api.patch(`/admin/coaches/${id}/verify`, { status });
     return res.data.data?.data || res.data.data || res.data;
   },
+
+  async createCoach(data: {
+    specialization: string;
+    bio?: string;
+    experienceYears?: number;
+    city?: string;
+    state?: string;
+    hourlyRate?: number;
+  }) {
+    const res = await api.post('/coaches', data);
+    return res.data;
+  },
 };

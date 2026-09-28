@@ -106,4 +106,9 @@ export const tournamentsApi = {
     const res = await api.patch(`/tournaments/${id}/status`, { status });
     return res.data.data || res.data;
   },
+
+  async createTournament(data: any) {
+    const res = await api.post('/tournaments', data);
+    return res.data;
+  },
 };

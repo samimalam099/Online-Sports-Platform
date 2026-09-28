@@ -3,9 +3,11 @@ import { tournamentsService } from '../../services/tournaments.service';
 import { Tournament } from '../../types/tournament';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
+import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
-import { Award, Calendar, Users, Eye, ChevronRight } from 'lucide-react';
+import { Modal } from '../../components/common/Modal';
+import { Award, Calendar, Users, Eye, ChevronRight, Plus } from 'lucide-react';
 import { TournamentDetailModal } from './TournamentDetailModal';
 
 export const TournamentsListPage: React.FC = () => {
@@ -14,6 +16,17 @@ export const TournamentsListPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Add Modal State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newTournament, setNewTournament] = useState({
+    title: '',
+    name: '',
+    location: 'Bangalore',
+    registrationFee: 1500,
+    sportId: 'f348d568-6289-4a61-99cd-9a6c3296415f',
+  });
+  const [submittingTournament, setSubmittingTournament] = useState(false);
 
   const fetchTournaments = async () => {
     setLoading(true);
@@ -35,6 +48,24 @@ export const TournamentsListPage: React.FC = () => {
     fetchTournaments();
   }, [meta.page]);
 
+  const handleCreateTournament = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmittingTournament(true);
+    try {
+      await tournamentsService.createTournament({
+        ...newTournament,
+        name: newTournament.name || newTournament.title,
+      });
+      setIsAddModalOpen(false);
+      setNewTournament({ title: '', name: '', location: 'Bangalore', registrationFee: 1500, sportId: 'f348d568-6289-4a61-99cd-9a6c3296415f' });
+      fetchTournaments();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSubmittingTournament(false);
+    }
+  };
+
   const handleOpenDetail = (t: Tournament) => {
     setSelectedTournament(t);
     setIsModalOpen(true);
@@ -47,6 +78,9 @@ export const TournamentsListPage: React.FC = () => {
           <h2 className="text-xl font-bold text-slate-100">Tournament Management</h2>
           <p className="text-xs text-slate-400 mt-1">Audit tournament brackets, formats, and standings.</p>
         </div>
+        <Button onClick={() => setIsAddModalOpen(true)}>
+          <Plus className="w-4 h-4 mr-1.5" /> Add New Tournament
+        </Button>
       </div>
 
       <Card title={`All Tournaments (${meta.total})`}>
@@ -113,6 +147,51 @@ export const TournamentsListPage: React.FC = () => {
         onClose={() => setIsModalOpen(false)}
         onRefresh={fetchTournaments}
       />
+
+      {/* Add Tournament Modal */}
+      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Tournament / Event">
+        <form onSubmit={handleCreateTournament} className="space-y-4">
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Tournament Title *</label>
+            <input
+              type="text"
+              required
+              value={newTournament.title}
+              onChange={(e) => setNewTournament({ ...newTournament, title: e.target.value, name: e.target.value })}
+              placeholder="e.g. All-India Badminton Open 2026"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Location / City</label>
+              <input
+                type="text"
+                value={newTournament.location}
+                onChange={(e) => setNewTournament({ ...newTournament, location: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Entry Fee (₹)</label>
+              <input
+                type="number"
+                value={newTournament.registrationFee}
+                onChange={(e) => setNewTournament({ ...newTournament, registrationFee: Number(e.target.value) })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" type="button" onClick={() => setIsAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={submittingTournament}>
+              {submittingTournament ? 'Creating...' : 'Create Tournament'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

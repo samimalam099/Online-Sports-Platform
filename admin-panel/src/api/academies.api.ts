@@ -47,4 +47,9 @@ export const academiesApi = {
     const res = await api.delete(`/academies/${id}`);
     return res.data;
   },
+
+  async createAcademy(data: any) {
+    const res = await api.post('/academies', data);
+    return res.data;
+  },
 };

@@ -67,4 +67,9 @@ export const groundsApi = {
     const res = await api.delete(`/grounds/${id}`);
     return res.data;
   },
+
+  async createGround(data: any) {
+    const res = await api.post('/grounds', data);
+    return res.data;
+  },
 };

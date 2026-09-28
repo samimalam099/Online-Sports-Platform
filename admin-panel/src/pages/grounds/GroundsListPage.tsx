@@ -23,6 +23,7 @@ import {
   IndianRupee,
   Layers,
   Trash2,
+  Plus,
 } from 'lucide-react';
 
 export const GroundsListPage: React.FC = () => {
@@ -40,6 +41,33 @@ export const GroundsListPage: React.FC = () => {
   const [targetDeleteGround, setTargetDeleteGround] = useState<AdminGround | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Add Modal state
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newGround, setNewGround] = useState({
+    name: '',
+    city: 'Bangalore',
+    state: 'Karnataka',
+    address: '',
+    hourlyRate: 1000,
+  });
+  const [submittingGround, setSubmittingGround] = useState(false);
+
+  const handleCreateGround = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmittingGround(true);
+    try {
+      await groundsService.createGround(newGround);
+      setIsAddModalOpen(false);
+      setNewGround({ name: '', city: 'Bangalore', state: 'Karnataka', address: '', hourlyRate: 1000 });
+      fetchGrounds();
+      showAlert('Ground created successfully!', 'success');
+    } catch (err) {
+      showAlert('Failed to create ground.', 'error');
+    } finally {
+      setSubmittingGround(false);
+    }
+  };
 
   const fetchGrounds = async () => {
     setLoading(true);
@@ -179,6 +207,10 @@ export const GroundsListPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <Button size="sm" onClick={() => setIsAddModalOpen(true)}>
+            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            Add New Ground
+          </Button>
           <Button variant="outline" size="sm" onClick={fetchGrounds} disabled={loading}>
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -682,6 +714,61 @@ export const GroundsListPage: React.FC = () => {
         confirmVariant="danger"
         isLoading={deleteLoading}
       />
+
+      {/* Add Ground Modal */}
+      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Sports Ground / Turf">
+        <form onSubmit={handleCreateGround} className="space-y-4">
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Ground / Turf Name *</label>
+            <input
+              type="text"
+              required
+              value={newGround.name}
+              onChange={(e) => setNewGround({ ...newGround, name: e.target.value })}
+              placeholder="e.g. Royal Arena Sports Turf"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">City</label>
+              <input
+                type="text"
+                value={newGround.city}
+                onChange={(e) => setNewGround({ ...newGround, city: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Hourly Rate (₹)</label>
+              <input
+                type="number"
+                value={newGround.hourlyRate}
+                onChange={(e) => setNewGround({ ...newGround, hourlyRate: Number(e.target.value) })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Address</label>
+            <input
+              type="text"
+              value={newGround.address}
+              onChange={(e) => setNewGround({ ...newGround, address: e.target.value })}
+              placeholder="e.g. 100 Ft Road, Indiranagar"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" type="button" onClick={() => setIsAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={submittingGround}>
+              {submittingGround ? 'Creating...' : 'Register Ground'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

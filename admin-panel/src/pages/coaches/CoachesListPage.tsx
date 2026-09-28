@@ -6,13 +6,26 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
-import { CheckCircle, XCircle, UserCheck } from 'lucide-react';
+import { Modal } from '../../components/common/Modal';
+import { CheckCircle, XCircle, Plus } from 'lucide-react';
 
 export const CoachesListPage: React.FC = () => {
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [verifiedFilter, setVerifiedFilter] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Add Modal State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newCoach, setNewCoach] = useState({
+    specialization: '',
+    bio: '',
+    experienceYears: 5,
+    city: 'Bangalore',
+    state: 'Karnataka',
+    hourlyRate: 800,
+  });
+  const [submitting, setSubmitting] = useState(false);
 
   const fetchCoaches = async () => {
     setLoading(true);
@@ -44,6 +57,21 @@ export const CoachesListPage: React.FC = () => {
     }
   };
 
+  const handleCreateCoach = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await coachesService.createCoach(newCoach);
+      setIsAddModalOpen(false);
+      setNewCoach({ specialization: '', bio: '', experienceYears: 5, city: 'Bangalore', state: 'Karnataka', hourlyRate: 800 });
+      fetchCoaches();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -51,22 +79,27 @@ export const CoachesListPage: React.FC = () => {
           <h2 className="text-xl font-bold text-slate-100">Coach Moderation & Verification</h2>
           <p className="text-xs text-slate-400 mt-1">Audit certifications and verify coach profiles.</p>
         </div>
-        <select
-          value={verifiedFilter}
-          onChange={(e) => setVerifiedFilter(e.target.value)}
-          className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
-        >
-          <option value="">All Verification Statuses</option>
-          <option value="false">Pending Verification</option>
-          <option value="true">Verified Coaches</option>
-        </select>
+        <div className="flex items-center gap-3">
+          <select
+            value={verifiedFilter}
+            onChange={(e) => setVerifiedFilter(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+          >
+            <option value="">All Verification Statuses</option>
+            <option value="false">Pending Verification</option>
+            <option value="true">Verified Coaches</option>
+          </select>
+          <Button onClick={() => setIsAddModalOpen(true)}>
+            <Plus className="w-4 h-4 mr-1.5" /> Add New Coach
+          </Button>
+        </div>
       </div>
 
       <Card title={`Registered Coaches (${meta.total})`}>
         {loading ? (
           <TableSkeleton />
         ) : coaches.length === 0 ? (
-          <EmptyState title="No coaches found" description="Try selecting a different verification filter." />
+          <EmptyState title="No coaches found" description="Try selecting a different verification filter or click 'Add New Coach'." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
@@ -109,6 +142,59 @@ export const CoachesListPage: React.FC = () => {
           </div>
         )}
       </Card>
+
+      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Coach Profile">
+        <form onSubmit={handleCreateCoach} className="space-y-4">
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Specialization / Sport *</label>
+            <input
+              type="text"
+              required
+              value={newCoach.specialization}
+              onChange={(e) => setNewCoach({ ...newCoach, specialization: e.target.value })}
+              placeholder="e.g. Cricket & Fitness"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Bio / Qualifications</label>
+            <textarea
+              value={newCoach.bio}
+              onChange={(e) => setNewCoach({ ...newCoach, bio: e.target.value })}
+              placeholder="Brief summary of experience"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 h-20"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">City</label>
+              <input
+                type="text"
+                value={newCoach.city}
+                onChange={(e) => setNewCoach({ ...newCoach, city: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Hourly Rate (₹)</label>
+              <input
+                type="number"
+                value={newCoach.hourlyRate}
+                onChange={(e) => setNewCoach({ ...newCoach, hourlyRate: Number(e.target.value) })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" type="button" onClick={() => setIsAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={submitting}>
+              {submitting ? 'Creating...' : 'Create Coach'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
