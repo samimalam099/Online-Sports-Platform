@@ -122,11 +122,15 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                   radius: 28,
                   backgroundColor: Colors.white24,
                   backgroundImage: currentUser?.profileImageUrl != null &&
-                          currentUser!.profileImageUrl!.isNotEmpty
+                          currentUser!.profileImageUrl!.isNotEmpty &&
+                          (currentUser.profileImageUrl!.startsWith('http://') ||
+                              currentUser.profileImageUrl!.startsWith('https://'))
                       ? NetworkImage(currentUser.profileImageUrl!)
                       : null,
                   child: currentUser?.profileImageUrl == null ||
-                          currentUser!.profileImageUrl!.isEmpty
+                          currentUser!.profileImageUrl!.isEmpty ||
+                          (!currentUser.profileImageUrl!.startsWith('http://') &&
+                              !currentUser.profileImageUrl!.startsWith('https://'))
                       ? const Icon(Icons.sports_rounded, color: Colors.white, size: 28)
                       : null,
                 ),
@@ -304,10 +308,14 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: Colors.blue.shade100,
-                  backgroundImage: player.profileImage.isNotEmpty
+                  backgroundImage: player.profileImage.isNotEmpty &&
+                          (player.profileImage.startsWith('http://') ||
+                              player.profileImage.startsWith('https://'))
                       ? NetworkImage(player.profileImage)
                       : null,
-                  child: player.profileImage.isEmpty
+                  child: player.profileImage.isEmpty ||
+                          (!player.profileImage.startsWith('http://') &&
+                              !player.profileImage.startsWith('https://'))
                       ? Text(player.name.isNotEmpty ? player.name[0].toUpperCase() : 'P')
                       : null,
                 ),

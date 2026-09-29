@@ -75,13 +75,20 @@ class CoachDetailPage extends ConsumerWidget {
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.network(
-                        coach.profileImage,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: AppColors.surfaceContainerHigh,
-                        ),
-                      ),
+                      (coach.profileImage.startsWith('http://') ||
+                              coach.profileImage.startsWith('https://'))
+                          ? Image.network(
+                              coach.profileImage,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: AppColors.surfaceContainerHigh,
+                              ),
+                            )
+                          : Container(
+                              color: AppColors.surfaceContainerHigh,
+                              child: const Icon(Icons.person,
+                                  size: 80, color: Colors.white54),
+                            ),
                       Container(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(

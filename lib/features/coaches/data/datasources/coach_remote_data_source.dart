@@ -104,8 +104,10 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
     final reviews = (json['totalReviews'] as num?)?.toInt() ?? 0;
     final isVerified = json['verificationStatus'] == 'VERIFIED';
     final city = (json['city'] ?? '').toString();
-    final state = (json['state'] ?? '').toString();
-    final img = (json['profileImageUrl'] ?? json['profileImage'] ?? '').toString();
+    final rawImg = (json['profileImageUrl'] ?? json['profileImage'] ?? user['profileImage'] ?? '').toString();
+    final img = (rawImg.startsWith('http://') || rawImg.startsWith('https://'))
+        ? rawImg
+        : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=300';
     final sportMap = json['sport'] is Map ? json['sport'] as Map : {};
     final sportName = (sportMap['name'] ?? spec).toString();
 

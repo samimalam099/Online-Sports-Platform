@@ -53,19 +53,28 @@ class CoachCard extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      coach.profileImage,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 72,
-                        height: 72,
-                        color: AppColors.surfaceContainerHigh,
-                        child: const Icon(Icons.person,
-                            size: 36, color: AppColors.textSecondary),
-                      ),
-                    ),
+                    child: (coach.profileImage.startsWith('http://') ||
+                            coach.profileImage.startsWith('https://'))
+                        ? Image.network(
+                            coach.profileImage,
+                            width: 72,
+                            height: 72,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 72,
+                              height: 72,
+                              color: AppColors.surfaceContainerHigh,
+                              child: const Icon(Icons.person,
+                                  size: 36, color: AppColors.textSecondary),
+                            ),
+                          )
+                        : Container(
+                            width: 72,
+                            height: 72,
+                            color: AppColors.surfaceContainerHigh,
+                            child: const Icon(Icons.person,
+                                size: 36, color: AppColors.textSecondary),
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
