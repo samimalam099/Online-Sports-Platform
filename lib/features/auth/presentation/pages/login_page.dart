@@ -45,11 +45,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final authState = ref.read(authNotifierProvider);
     if (authState is Authenticated) {
       switch (authState.activeRole) {
+        case UserRole.coach:
+          context.go(AppRoutes.coachDashboard);
+          break;
+        case UserRole.admin:
+          context.go(AppRoutes.admin);
+          break;
         case UserRole.organizer:
           context.go(AppRoutes.organizerDashboard);
-          break;
-        case UserRole.coach:
-          context.go(AppRoutes.home);
           break;
         case UserRole.academyOwner:
           context.go(AppRoutes.academyOwnerDashboard);
@@ -60,6 +63,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         case UserRole.seller:
           context.go(AppRoutes.sellerDashboard);
           break;
+        case UserRole.player:
+        case UserRole.captain:
         default:
           context.go(AppRoutes.home);
       }

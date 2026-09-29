@@ -268,7 +268,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               case UserRole.seller:
                 return AppRoutes.sellerDashboard;
               case UserRole.admin:
-                return AppRoutes.home;
+                return AppRoutes.admin;
             }
           }
           return null;
