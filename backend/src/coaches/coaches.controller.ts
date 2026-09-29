@@ -176,6 +176,257 @@ export class CoachesController {
     };
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Get('dashboard/stats')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get Coach Dashboard stats & summary metrics' })
+  async getDashboardStats(@CurrentUser('id') userId: string) {
+    const stats = await this.coachesService.getDashboardStats(userId);
+    return { data: stats };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Get('me/profile')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current coach profile' })
+  async getMyProfile(@CurrentUser('id') userId: string) {
+    const profile = await this.coachesService.getOrCreateProfileByUserId(userId);
+    return { data: profile };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.PLAYER)
+  @Post(':coachId/request')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Player sends request to coach' })
+  async sendRequest(
+    @Param('coachId') coachId: string,
+    @CurrentUser('id') playerId: string,
+    @Body('mode') mode?: string,
+    @Body('message') message?: string,
+    @Body('sportId') sportId?: string,
+  ) {
+    const req = await this.coachesService.sendPlayerRequest(playerId, coachId, mode as any, message, sportId);
+    return { message: 'Coach request sent successfully', data: req };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Get('me/requests')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get player requests for coach' })
+  async getCoachRequests(@CurrentUser('id') userId: string, @Query('status') status?: string) {
+    const reqs = await this.coachesService.getCoachRequests(userId, status);
+    return { data: reqs };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Patch('me/requests/:id/accept')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Accept player request' })
+  async acceptRequest(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    const rel = await this.coachesService.acceptCoachRequest(userId, id);
+    return { message: 'Request accepted successfully', data: rel };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Patch('me/requests/:id/reject')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Reject player request' })
+  async rejectRequest(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    const req = await this.coachesService.rejectCoachRequest(userId, id);
+    return { message: 'Request rejected', data: req };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Get('me/players')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get connected players for coach' })
+  async getMyPlayers(@CurrentUser('id') userId: string, @Query('search') search?: string) {
+    const players = await this.coachesService.getMyPlayers(userId, search);
+    return { data: players };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Get('me/players/:playerId')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get detailed player info for coach' })
+  async getPlayerDetails(@CurrentUser('id') userId: string, @Param('playerId') playerId: string) {
+    const details = await this.coachesService.getPlayerDetailsForCoach(userId, playerId);
+    return { data: details };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Patch('me/players/:playerId/notes')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update private coach notes for player' })
+  async updatePlayerNotes(
+    @CurrentUser('id') userId: string,
+    @Param('playerId') playerId: string,
+    @Body('notes') notes: string,
+  ) {
+    const rel = await this.coachesService.updatePlayerNotes(userId, playerId, notes);
+    return { message: 'Notes updated', data: rel };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Post('me/sessions')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create training session' })
+  async createSession(@CurrentUser('id') userId: string, @Body() dto: any) {
+    const session = await this.coachesService.createTrainingSession(userId, dto);
+    return { message: 'Training session created successfully', data: session };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.PLAYER)
+  @Get('me/sessions')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List training sessions' })
+  async getSessions(@CurrentUser('id') userId: string, @Query('status') status?: string) {
+    const sessions = await this.coachesService.getTrainingSessions(userId, status);
+    return { data: sessions };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.PLAYER)
+  @Get('me/sessions/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get session details' })
+  async getSessionById(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    const session = await this.coachesService.getTrainingSessionById(userId, id);
+    return { data: session };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Patch('me/sessions/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update training session' })
+  async updateSession(@CurrentUser('id') userId: string, @Param('id') id: string, @Body() dto: any) {
+    const session = await this.coachesService.updateTrainingSession(userId, id, dto);
+    return { message: 'Session updated', data: session };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Delete('me/sessions/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cancel training session' })
+  async cancelSession(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    const session = await this.coachesService.cancelTrainingSession(userId, id);
+    return { message: 'Session cancelled', data: session };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.PLAYER)
+  @Post('me/sessions/:id/join')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Player joins training session' })
+  async joinSession(@CurrentUser('id') playerId: string, @Param('id') id: string) {
+    const participant = await this.coachesService.joinTrainingSession(playerId, id);
+    return { message: 'Joined training session', data: participant };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Post('me/sessions/:id/attendance')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Mark attendance for session' })
+  async markAttendance(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Body('records') records: Array<{ playerId: string; status: 'PRESENT' | 'ABSENT' | 'LATE'; remarks?: string }>,
+  ) {
+    const res = await this.coachesService.markSessionAttendance(userId, id, records);
+    return { message: 'Attendance recorded successfully', data: res };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Post('me/players/:playerId/performance')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add player performance entry' })
+  async addPerformance(
+    @CurrentUser('id') userId: string,
+    @Param('playerId') playerId: string,
+    @Body() dto: any,
+  ) {
+    const perf = await this.coachesService.addPlayerPerformance(userId, playerId, dto);
+    return { message: 'Performance recorded successfully', data: perf };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.PLAYER)
+  @Get('me/players/:playerId/performance')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get player performance history' })
+  async getPerformanceHistory(
+    @CurrentUser('id') userId: string,
+    @Param('playerId') playerId: string,
+  ) {
+    const perf = await this.coachesService.getPlayerPerformanceHistory(userId, playerId);
+    return { data: perf };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Post('me/training-plans')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create training plan' })
+  async createTrainingPlan(@CurrentUser('id') userId: string, @Body() dto: any) {
+    const plan = await this.coachesService.createTrainingPlan(userId, dto);
+    return { message: 'Training plan created', data: plan };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.PLAYER)
+  @Get('me/training-plans')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get training plans' })
+  async getTrainingPlans(@CurrentUser('id') userId: string) {
+    const plans = await this.coachesService.getTrainingPlans(userId);
+    return { data: plans };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Delete('me/training-plans/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete training plan' })
+  async deleteTrainingPlan(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    await this.coachesService.deleteTrainingPlan(userId, id);
+    return { message: 'Training plan deleted' };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Get('me/payments')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get coach earnings & payments' })
+  async getEarnings(@CurrentUser('id') userId: string) {
+    const earnings = await this.coachesService.getCoachEarnings(userId);
+    return { data: earnings };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH)
+  @Get('me/matches')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get coach authorized matches & events' })
+  async getMatches(@CurrentUser('id') userId: string) {
+    const matches = await this.coachesService.getCoachMatches(userId);
+    return { data: matches };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get coach profile details by coach ID or user ID' })
   async findOne(@Param('id') id: string) {

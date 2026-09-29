@@ -619,4 +619,615 @@ export class CoachesService {
       meta: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) || 1 },
     };
   }
+
+  // Helper to ensure coach profile exists for user or auto-create
+  async getOrCreateProfileByUserId(userId: string) {
+    let coach = await this.prisma.coachProfile.findUnique({
+      where: { userId },
+      include: {
+        user: { select: { id: true, name: true, email: true, mobile: true } },
+        sport: true,
+      },
+    });
+
+    if (!coach) {
+      const user = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (!user) throw new NotFoundException('User not found');
+
+      coach = await this.prisma.coachProfile.create({
+        data: {
+          userId,
+          specialization: 'Sports Coaching',
+          verificationStatus: 'VERIFIED',
+          isAvailable: true,
+        },
+        include: {
+          user: { select: { id: true, name: true, email: true, mobile: true } },
+          sport: true,
+        },
+      });
+    }
+
+    return coach;
+  }
+
+  // 1. Dashboard Summary
+  async getDashboardStats(userId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const [
+      totalPlayers,
+      activePlayers,
+      todaysSessions,
+      upcomingSessions,
+      pendingRequests,
+      completedBookings,
+      attendances,
+      upcomingMatches,
+    ] = await Promise.all([
+      this.prisma.coachPlayerRelationship.count({ where: { coachId: coach.id } }),
+      this.prisma.coachPlayerRelationship.count({ where: { coachId: coach.id, status: 'ACTIVE' } }),
+      this.prisma.trainingSession.count({ where: { coachId: coach.id, date: todayStr } }),
+      this.prisma.trainingSession.count({ where: { coachId: coach.id, status: 'UPCOMING' } }),
+      this.prisma.coachRequest.count({ where: { coachId: coach.id, status: 'PENDING' } }),
+      this.prisma.coachBooking.findMany({
+        where: { coachId: coach.id, status: 'COMPLETED' },
+        select: { amount: true },
+      }),
+      this.prisma.attendance.groupBy({
+        by: ['status'],
+        where: { session: { coachId: coach.id } },
+        _count: { status: true },
+      }),
+      this.prisma.match.count({
+        where: coach.sportId ? { sportId: coach.sportId, scheduledAt: { gte: new Date() } } : { scheduledAt: { gte: new Date() } },
+      }),
+    ]);
+
+    const monthlyEarnings = completedBookings.reduce((sum, b) => sum + (b.amount || 0), 0);
+
+    let totalAtt = 0;
+    let presentAtt = 0;
+    for (const a of attendances) {
+      totalAtt += a._count.status;
+      if (a.status === 'PRESENT') presentAtt += a._count.status;
+    }
+    const attendanceRate = totalAtt > 0 ? Math.round((presentAtt / totalAtt) * 100) : 100;
+
+    return {
+      coachProfile: coach,
+      totalPlayers,
+      activePlayers,
+      todaysSessions,
+      upcomingSessions,
+      upcomingMatches,
+      pendingRequests,
+      attendanceRate,
+      monthlyEarnings,
+    };
+  }
+
+  // 2. Player Requests System
+  async sendPlayerRequest(playerId: string, coachId: string, mode: CoachMode = 'OFFLINE', message?: string, sportId?: string) {
+    const coach = await this.prisma.coachProfile.findFirst({
+      where: { OR: [{ id: coachId }, { userId: coachId }] },
+    });
+    if (!coach) throw new NotFoundException('Coach profile not found');
+
+    const existingRel = await this.prisma.coachPlayerRelationship.findUnique({
+      where: { coachId_playerId: { coachId: coach.id, playerId } },
+    });
+    if (existingRel && existingRel.status === 'ACTIVE') {
+      throw new BadRequestException('You are already connected with this coach');
+    }
+
+    const existingReq = await this.prisma.coachRequest.findFirst({
+      where: { coachId: coach.id, playerId, status: 'PENDING' },
+    });
+    if (existingReq) {
+      throw new BadRequestException('A pending request already exists for this coach');
+    }
+
+    return this.prisma.coachRequest.create({
+      data: {
+        coachId: coach.id,
+        playerId,
+        sportId: sportId || coach.sportId,
+        mode,
+        message: message || null,
+        status: 'PENDING',
+      },
+      include: {
+        coach: { include: { user: { select: { id: true, name: true } } } },
+        player: { select: { id: true, name: true, email: true, mobile: true } },
+      },
+    });
+  }
+
+  async getCoachRequests(userId: string, statusFilter?: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const where: Prisma.CoachRequestWhereInput = { coachId: coach.id };
+    if (statusFilter) {
+      where.status = statusFilter.toUpperCase() as any;
+    }
+
+    return this.prisma.coachRequest.findMany({
+      where,
+      include: {
+        player: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true,
+            playerProfile: true,
+          },
+        },
+        sport: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async acceptCoachRequest(userId: string, requestId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const req = await this.prisma.coachRequest.findUnique({ where: { id: requestId } });
+    if (!req) throw new NotFoundException('Request not found');
+    if (req.coachId !== coach.id) throw new ForbiddenException('Not authorized to respond to this request');
+
+    await this.prisma.coachRequest.update({
+      where: { id: requestId },
+      data: { status: 'ACCEPTED' },
+    });
+
+    return this.prisma.coachPlayerRelationship.upsert({
+      where: { coachId_playerId: { coachId: coach.id, playerId: req.playerId } },
+      update: { status: 'ACTIVE', sportId: req.sportId },
+      create: {
+        coachId: coach.id,
+        playerId: req.playerId,
+        sportId: req.sportId,
+        status: 'ACTIVE',
+      },
+      include: {
+        player: { select: { id: true, name: true, email: true, mobile: true, playerProfile: true } },
+        sport: true,
+      },
+    });
+  }
+
+  async rejectCoachRequest(userId: string, requestId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const req = await this.prisma.coachRequest.findUnique({ where: { id: requestId } });
+    if (!req) throw new NotFoundException('Request not found');
+    if (req.coachId !== coach.id) throw new ForbiddenException('Not authorized to respond to this request');
+
+    return this.prisma.coachRequest.update({
+      where: { id: requestId },
+      data: { status: 'REJECTED' },
+    });
+  }
+
+  // 3. My Players & Player Details
+  async getMyPlayers(userId: string, search?: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const where: Prisma.CoachPlayerRelationshipWhereInput = {
+      coachId: coach.id,
+      status: 'ACTIVE',
+    };
+
+    if (search) {
+      where.player = {
+        name: { contains: search },
+      };
+    }
+
+    const rels = await this.prisma.coachPlayerRelationship.findMany({
+      where,
+      include: {
+        player: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true,
+            playerProfile: true,
+          },
+        },
+        sport: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const enhanced = await Promise.all(
+      rels.map(async (rel) => {
+        const [totalAtt, presentAtt, lastSess] = await Promise.all([
+          this.prisma.attendance.count({ where: { playerId: rel.playerId, session: { coachId: coach.id } } }),
+          this.prisma.attendance.count({ where: { playerId: rel.playerId, status: 'PRESENT', session: { coachId: coach.id } } }),
+          this.prisma.trainingSession.findFirst({
+            where: { coachId: coach.id, participants: { some: { playerId: rel.playerId } } },
+            orderBy: { createdAt: 'desc' },
+          }),
+        ]);
+
+        const attPct = totalAtt > 0 ? Math.round((presentAtt / totalAtt) * 100) : 100;
+        return {
+          ...rel,
+          attendancePercentage: attPct,
+          lastTrainingSession: lastSess ? `${lastSess.title} (${lastSess.date})` : 'No sessions yet',
+        };
+      }),
+    );
+
+    return enhanced;
+  }
+
+  async getPlayerDetailsForCoach(userId: string, playerId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const rel = await this.prisma.coachPlayerRelationship.findUnique({
+      where: { coachId_playerId: { coachId: coach.id, playerId } },
+      include: {
+        player: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true,
+            playerProfile: true,
+          },
+        },
+        sport: true,
+      },
+    });
+
+    if (!rel) {
+      throw new ForbiddenException('You do not have an active relationship with this player');
+    }
+
+    const [trainingHistory, attendances, performances, payments] = await Promise.all([
+      this.prisma.sessionParticipant.findMany({
+        where: { playerId },
+        include: { session: { include: { sport: true } } },
+        orderBy: { joinedAt: 'desc' },
+        take: 20,
+      }),
+      this.prisma.attendance.findMany({
+        where: { playerId, session: { coachId: coach.id } },
+        include: { session: true },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+      }),
+      this.prisma.playerPerformance.findMany({
+        where: { coachId: coach.id, playerId },
+        include: { session: true, sport: true },
+        orderBy: { performanceDate: 'desc' },
+        take: 20,
+      }),
+      this.prisma.coachBooking.findMany({
+        where: { coachId: coach.id, playerId },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+    ]);
+
+    const totalAtt = attendances.length;
+    const presentAtt = attendances.filter((a) => a.status === 'PRESENT').length;
+    const attendancePct = totalAtt > 0 ? Math.round((presentAtt / totalAtt) * 100) : 100;
+
+    return {
+      relationship: rel,
+      player: rel.player,
+      attendancePercentage: attendancePct,
+      trainingHistory,
+      attendanceHistory: attendances,
+      performances,
+      paymentHistory: payments,
+      notes: rel.notes || '',
+    };
+  }
+
+  async updatePlayerNotes(userId: string, playerId: string, notes: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    return this.prisma.coachPlayerRelationship.update({
+      where: { coachId_playerId: { coachId: coach.id, playerId } },
+      data: { notes },
+    });
+  }
+
+  // 4. Training Sessions Management
+  async createTrainingSession(userId: string, dto: any) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const mode = (dto.mode?.toUpperCase() as CoachMode) || CoachMode.OFFLINE;
+
+    const session = await this.prisma.trainingSession.create({
+      data: {
+        coachId: coach.id,
+        sportId: dto.sportId || coach.sportId,
+        title: dto.title,
+        description: dto.description || null,
+        date: dto.date,
+        startTime: dto.startTime,
+        endTime: dto.endTime,
+        mode,
+        location: dto.location || coach.locationAddress || coach.city || null,
+        meetingLink: mode === CoachMode.ONLINE ? (dto.meetingLink || `https://playxera.com/meet/sess_${Date.now()}`) : null,
+        maxPlayers: dto.maxPlayers ? Number(dto.maxPlayers) : 20,
+        fee: dto.fee ? Number(dto.fee) : 0,
+        trainingType: dto.trainingType || 'PRACTICE',
+        instructions: dto.instructions || null,
+        status: 'UPCOMING',
+      },
+      include: {
+        sport: true,
+      },
+    });
+
+    if (Array.isArray(dto.assignedPlayerIds) && dto.assignedPlayerIds.length > 0) {
+      await Promise.all(
+        dto.assignedPlayerIds.map((pId: string) =>
+          this.prisma.sessionParticipant.upsert({
+            where: { sessionId_playerId: { sessionId: session.id, playerId: pId } },
+            update: {},
+            create: { sessionId: session.id, playerId: pId },
+          }),
+        ),
+      );
+    }
+
+    return this.prisma.trainingSession.findUnique({
+      where: { id: session.id },
+      include: {
+        sport: true,
+        participants: { include: { player: { select: { id: true, name: true, email: true } } } },
+      },
+    });
+  }
+
+  async getTrainingSessions(userId: string, status?: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const where: Prisma.TrainingSessionWhereInput = { coachId: coach.id };
+    if (status) {
+      where.status = status.toUpperCase() as any;
+    }
+
+    return this.prisma.trainingSession.findMany({
+      where,
+      include: {
+        sport: true,
+        participants: { include: { player: { select: { id: true, name: true, email: true, mobile: true } } } },
+        attendances: true,
+      },
+      orderBy: { date: 'desc' },
+    });
+  }
+
+  async getTrainingSessionById(userId: string, sessionId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const session = await this.prisma.trainingSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        sport: true,
+        participants: { include: { player: { select: { id: true, name: true, email: true, mobile: true } } } },
+        attendances: { include: { player: { select: { id: true, name: true } } } },
+      },
+    });
+
+    if (!session || session.coachId !== coach.id) {
+      throw new ForbiddenException('Not authorized to access this session');
+    }
+
+    return session;
+  }
+
+  async updateTrainingSession(userId: string, sessionId: string, dto: any) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const session = await this.prisma.trainingSession.findUnique({ where: { id: sessionId } });
+    if (!session || session.coachId !== coach.id) {
+      throw new ForbiddenException('Not authorized to edit this session');
+    }
+
+    return this.prisma.trainingSession.update({
+      where: { id: sessionId },
+      data: {
+        title: dto.title !== undefined ? dto.title : undefined,
+        description: dto.description !== undefined ? dto.description : undefined,
+        date: dto.date !== undefined ? dto.date : undefined,
+        startTime: dto.startTime !== undefined ? dto.startTime : undefined,
+        endTime: dto.endTime !== undefined ? dto.endTime : undefined,
+        location: dto.location !== undefined ? dto.location : undefined,
+        meetingLink: dto.meetingLink !== undefined ? dto.meetingLink : undefined,
+        status: dto.status ? (dto.status.toUpperCase() as any) : undefined,
+        instructions: dto.instructions !== undefined ? dto.instructions : undefined,
+      },
+      include: { sport: true, participants: true },
+    });
+  }
+
+  async cancelTrainingSession(userId: string, sessionId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const session = await this.prisma.trainingSession.findUnique({ where: { id: sessionId } });
+    if (!session || session.coachId !== coach.id) {
+      throw new ForbiddenException('Not authorized to cancel this session');
+    }
+
+    return this.prisma.trainingSession.update({
+      where: { id: sessionId },
+      data: { status: 'CANCELLED' },
+    });
+  }
+
+  async joinTrainingSession(playerId: string, sessionId: string) {
+    return this.prisma.sessionParticipant.upsert({
+      where: { sessionId_playerId: { sessionId, playerId } },
+      update: {},
+      create: { sessionId, playerId },
+    });
+  }
+
+  // 5. Attendance Management
+  async markSessionAttendance(userId: string, sessionId: string, attendanceRecords: Array<{ playerId: string; status: 'PRESENT' | 'ABSENT' | 'LATE'; remarks?: string }>) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    const session = await this.prisma.trainingSession.findUnique({ where: { id: sessionId } });
+    if (!session || session.coachId !== coach.id) {
+      throw new ForbiddenException('Not authorized to mark attendance for this session');
+    }
+
+    const updated = await Promise.all(
+      attendanceRecords.map((rec) =>
+        this.prisma.attendance.upsert({
+          where: { sessionId_playerId: { sessionId, playerId: rec.playerId } },
+          update: {
+            status: rec.status.toUpperCase() as any,
+            remarks: rec.remarks || null,
+          },
+          create: {
+            sessionId,
+            playerId: rec.playerId,
+            status: rec.status.toUpperCase() as any,
+            remarks: rec.remarks || null,
+          },
+        }),
+      ),
+    );
+
+    await this.prisma.trainingSession.update({
+      where: { id: sessionId },
+      data: { status: 'COMPLETED' },
+    });
+
+    return updated;
+  }
+
+  // 6. Performance Management
+  async addPlayerPerformance(userId: string, playerId: string, dto: any) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+
+    return this.prisma.playerPerformance.create({
+      data: {
+        coachId: coach.id,
+        playerId,
+        sessionId: dto.sessionId || null,
+        matchId: dto.matchId || null,
+        sportId: dto.sportId || coach.sportId,
+        skillRating: dto.skillRating ? Number(dto.skillRating) : 0,
+        fitnessRating: dto.fitnessRating ? Number(dto.fitnessRating) : 0,
+        technicalRating: dto.technicalRating ? Number(dto.technicalRating) : 0,
+        tacticalRating: dto.tacticalRating ? Number(dto.tacticalRating) : 0,
+        discipline: dto.discipline ? Number(dto.discipline) : 0,
+        strengths: dto.strengths || null,
+        improvementAreas: dto.improvementAreas || null,
+        coachRemarks: dto.coachRemarks || null,
+        sportStats: dto.sportStats || null,
+      },
+      include: {
+        sport: true,
+        session: true,
+      },
+    });
+  }
+
+  async getPlayerPerformanceHistory(userId: string, playerId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    return this.prisma.playerPerformance.findMany({
+      where: { coachId: coach.id, playerId },
+      include: { sport: true, session: true },
+      orderBy: { performanceDate: 'desc' },
+    });
+  }
+
+  // 7. Training Plans
+  async createTrainingPlan(userId: string, dto: any) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+
+    return this.prisma.trainingPlan.create({
+      data: {
+        coachId: coach.id,
+        sportId: dto.sportId || coach.sportId,
+        title: dto.title,
+        description: dto.description || null,
+        planType: dto.planType || 'WEEKLY',
+        durationDays: dto.durationDays ? Number(dto.durationDays) : 7,
+        exercises: dto.exercises || null,
+        instructions: dto.instructions || null,
+        assignedPlayerId: dto.assignedPlayerId || null,
+        startDate: dto.startDate ? new Date(dto.startDate) : null,
+        endDate: dto.endDate ? new Date(dto.endDate) : null,
+      },
+      include: {
+        sport: true,
+        assignedPlayer: { select: { id: true, name: true, email: true } },
+      },
+    });
+  }
+
+  async getTrainingPlans(userId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    return this.prisma.trainingPlan.findMany({
+      where: { coachId: coach.id },
+      include: {
+        sport: true,
+        assignedPlayer: { select: { id: true, name: true, email: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async deleteTrainingPlan(userId: string, planId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+    return this.prisma.trainingPlan.deleteMany({
+      where: { id: planId, coachId: coach.id },
+    });
+  }
+
+  // 8. Earnings & Payments
+  async getCoachEarnings(userId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+
+    const [bookings, sessions] = await Promise.all([
+      this.prisma.coachBooking.findMany({
+        where: { coachId: coach.id },
+        include: { player: { select: { id: true, name: true } } },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.trainingSession.findMany({
+        where: { coachId: coach.id, fee: { gt: 0 } },
+        include: { participants: true },
+      }),
+    ]);
+
+    const completedBookings = bookings.filter((b) => b.status === 'COMPLETED' || b.status === 'CONFIRMED');
+    const totalEarnings = completedBookings.reduce((sum, b) => sum + (b.amount || 0), 0);
+    const paidEarnings = completedBookings.filter((b) => b.status === 'COMPLETED').reduce((sum, b) => sum + (b.amount || 0), 0);
+    const pendingEarnings = totalEarnings - paidEarnings;
+
+    return {
+      totalEarnings,
+      paidEarnings,
+      pendingEarnings,
+      paymentHistory: bookings,
+      sessionFees: sessions,
+    };
+  }
+
+  // 9. Authorized Matches & Events
+  async getCoachMatches(userId: string) {
+    const coach = await this.getOrCreateProfileByUserId(userId);
+
+    const where: Prisma.MatchWhereInput = {};
+    if (coach.sportId) {
+      where.sportId = coach.sportId;
+    }
+
+    return this.prisma.match.findMany({
+      where,
+      include: {
+        sport: true,
+        organizer: { select: { id: true, name: true } },
+        matchTeams: { include: { team: true } },
+      },
+      orderBy: { scheduledAt: 'desc' },
+      take: 20,
+    });
+  }
 }

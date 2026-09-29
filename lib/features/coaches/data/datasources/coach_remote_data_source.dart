@@ -5,6 +5,7 @@ import '../../../grounds/domain/entities/time_slot.dart';
 import '../../domain/entities/coach.dart';
 import '../../domain/entities/coach_academy_association.dart';
 import '../../domain/entities/coach_booking.dart';
+import '../../domain/entities/coach_dashboard_models.dart';
 import '../../domain/entities/coach_enums.dart';
 import '../../domain/entities/coach_experience.dart';
 import '../../domain/entities/coach_pricing_plan.dart';
@@ -44,6 +45,25 @@ abstract class CoachRemoteDataSource {
   Future<List<CoachBooking>> getMyBookings(String userId);
   Future<CoachBooking> cancelBooking({required String bookingId, required String reason});
   Future<List<CoachReview>> getCoachReviews(String coachId);
+
+  // Coach Dashboard Endpoints
+  Future<CoachDashboardStats> getCoachDashboardStats();
+  Future<List<CoachRequestItem>> getCoachRequests();
+  Future<bool> acceptCoachRequest(String requestId);
+  Future<bool> rejectCoachRequest(String requestId);
+  Future<bool> sendCoachRequest(String coachId, {String? note});
+  Future<List<CoachPlayerItem>> getCoachPlayers();
+  Future<CoachPlayerItem?> getCoachPlayerDetails(String playerId);
+  Future<bool> updateCoachPlayerNotes(String playerId, String notes);
+  Future<List<CoachSessionItem>> getCoachSessions();
+  Future<CoachSessionItem> createCoachSession(Map<String, dynamic> data);
+  Future<bool> cancelCoachSession(String sessionId);
+  Future<bool> markSessionAttendance(String sessionId, List<Map<String, dynamic>> records);
+  Future<bool> addPlayerPerformance(String playerId, Map<String, dynamic> data);
+  Future<List<PerformanceRecordItem>> getPlayerPerformanceHistory(String playerId);
+  Future<List<CoachPlanItem>> getCoachPlans();
+  Future<CoachPlanItem> createCoachPlan(Map<String, dynamic> data);
+  Future<bool> deleteCoachPlan(String planId);
 }
 
 class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
@@ -472,6 +492,206 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
           isVerifiedBooking: true,
         );
       }).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<CoachDashboardStats> getCoachDashboardStats() async {
+    try {
+      final res = await _apiClient.get('/coaches/dashboard/stats');
+      final m = _unwrapObject(res) ?? {};
+      return CoachDashboardStats.fromJson(m);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<CoachRequestItem>> getCoachRequests() async {
+    try {
+      final res = await _apiClient.get('/coaches/me/requests');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((m) => CoachRequestItem.fromJson(Map<String, dynamic>.from(m))).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> acceptCoachRequest(String requestId) async {
+    try {
+      await _apiClient.patch('/coaches/me/requests/$requestId/accept');
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> rejectCoachRequest(String requestId) async {
+    try {
+      await _apiClient.patch('/coaches/me/requests/$requestId/reject');
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> sendCoachRequest(String coachId, {String? note}) async {
+    try {
+      await _apiClient.post('/coaches/me/requests', data: {
+        'coachId': coachId,
+        if (note != null && note.isNotEmpty) 'note': note,
+      });
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<CoachPlayerItem>> getCoachPlayers() async {
+    try {
+      final res = await _apiClient.get('/coaches/me/players');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((m) => CoachPlayerItem.fromJson(Map<String, dynamic>.from(m))).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<CoachPlayerItem?> getCoachPlayerDetails(String playerId) async {
+    try {
+      final res = await _apiClient.get('/coaches/me/players/$playerId');
+      final m = _unwrapObject(res);
+      if (m == null) return null;
+      return CoachPlayerItem.fromJson(m);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> updateCoachPlayerNotes(String playerId, String notes) async {
+    try {
+      await _apiClient.patch('/coaches/me/players/$playerId/notes', data: {'notes': notes});
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<CoachSessionItem>> getCoachSessions() async {
+    try {
+      final res = await _apiClient.get('/coaches/me/sessions');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((m) => CoachSessionItem.fromJson(Map<String, dynamic>.from(m))).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<CoachSessionItem> createCoachSession(Map<String, dynamic> data) async {
+    try {
+      final res = await _apiClient.post('/coaches/me/sessions', data: data);
+      final m = _unwrapObject(res) ?? {};
+      return CoachSessionItem.fromJson(m);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> cancelCoachSession(String sessionId) async {
+    try {
+      await _apiClient.delete('/coaches/me/sessions/$sessionId');
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> markSessionAttendance(String sessionId, List<Map<String, dynamic>> records) async {
+    try {
+      await _apiClient.post('/coaches/me/sessions/$sessionId/attendance', data: {'records': records});
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> addPlayerPerformance(String playerId, Map<String, dynamic> data) async {
+    try {
+      await _apiClient.post('/coaches/me/players/$playerId/performance', data: data);
+      return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<PerformanceRecordItem>> getPlayerPerformanceHistory(String playerId) async {
+    try {
+      final res = await _apiClient.get('/coaches/me/players/$playerId/performance');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((m) => PerformanceRecordItem.fromJson(Map<String, dynamic>.from(m))).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<List<CoachPlanItem>> getCoachPlans() async {
+    try {
+      final res = await _apiClient.get('/coaches/me/plans');
+      final list = _unwrapList(res);
+      return list.whereType<Map>().map((m) => CoachPlanItem.fromJson(Map<String, dynamic>.from(m))).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<CoachPlanItem> createCoachPlan(Map<String, dynamic> data) async {
+    try {
+      final res = await _apiClient.post('/coaches/me/plans', data: data);
+      final m = _unwrapObject(res) ?? {};
+      return CoachPlanItem.fromJson(m);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<bool> deleteCoachPlan(String planId) async {
+    try {
+      await _apiClient.delete('/coaches/me/plans/$planId');
+      return true;
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());
