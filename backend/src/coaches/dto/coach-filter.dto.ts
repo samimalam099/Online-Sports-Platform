@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsNumber, IsBoolean } from 'class-validator';
+import { IsOptional, IsString, IsNumber } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
@@ -53,9 +53,4 @@ export class CoachFilterDto {
   @IsOptional()
   @IsString()
   limit?: string;
-
-  @ApiPropertyOptional({ description: 'Admin context flag' })
-  @IsOptional()
-  @IsBoolean()
-  isAdmin?: boolean;
 }

@@ -14,7 +14,13 @@ export class AdminCoachesController {
 
   @Get()
   async getCoaches(@Query() filter: any) {
-    const res = await this.coachesService.findAll({ ...filter, isAdmin: true });
+    const res = await this.coachesService.findAll(filter, true);
+    return { data: res };
+  }
+
+  @Get('bookings')
+  async getCoachBookings(@Query('page') page = '1', @Query('limit') limit = '20') {
+    const res = await this.coachesService.getAllCoachBookings(parseInt(page, 10), parseInt(limit, 10));
     return { data: res };
   }
 

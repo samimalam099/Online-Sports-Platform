@@ -19,16 +19,15 @@ import * as bcrypt from 'bcryptjs';
 export class CoachesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(filter: CoachFilterDto) {
+  async findAll(filter: CoachFilterDto, isAdmin: boolean = false) {
     const page = Math.max(1, parseInt(filter.page || '1', 10) || 1);
     const rawLimit = parseInt(filter.limit || '20', 10) || 20;
     const limit = Math.min(100, Math.max(1, rawLimit));
     const skip = (page - 1) * limit;
 
     const where: Prisma.CoachProfileWhereInput = {};
-    const isAdmin = Boolean(filter.isAdmin);
 
-    if (filter.verified && filter.verified !== 'ALL' && filter.verified !== '') {
+    if (filter.verified) {
       const v = String(filter.verified).toUpperCase();
       if (v === 'TRUE' || v === 'VERIFIED' || v === 'APPROVED') {
         where.verificationStatus = 'VERIFIED';
@@ -37,7 +36,8 @@ export class CoachesService {
       } else if (v === 'REJECTED') {
         where.verificationStatus = 'REJECTED';
       }
-    } else if (!isAdmin && !filter.verified) {
+    } else if (!isAdmin) {
+      // By default for public discovery only, show ONLY VERIFIED coaches
       where.verificationStatus = 'VERIFIED';
     }
 
@@ -588,5 +588,35 @@ export class CoachesService {
       where: { id: coach.id },
       data: { verificationStatus: targetStatus as any },
     });
+  }
+
+  async getAllCoachBookings(page: number = 1, limit: number = 20) {
+    const pageNum = Math.max(1, page);
+    const limitNum = Math.min(100, Math.max(1, limit));
+    const skip = (pageNum - 1) * limitNum;
+
+    const [data, total] = await Promise.all([
+      this.prisma.coachBooking.findMany({
+        skip,
+        take: limitNum,
+        include: {
+          coach: {
+            include: { user: { select: { id: true, name: true, email: true, mobile: true } } },
+          },
+          player: {
+            select: { id: true, name: true, email: true, mobile: true },
+          },
+          sport: true,
+          pricingPlan: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.coachBooking.count(),
+    ]);
+
+    return {
+      data,
+      meta: { page: pageNum, limit: limitNum, total, totalPages: Math.ceil(total / limitNum) || 1 },
+    };
   }
 }
