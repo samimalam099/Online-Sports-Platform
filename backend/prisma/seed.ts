@@ -55,6 +55,46 @@ async function main() {
 
   console.log(`Default Admin created: ${adminUser.email}`);
 
+  // 1b. Seed Default Coach User
+  const coachPasswordHash = await bcrypt.hash('Coach@123456', 10);
+  const coachUser = await prisma.user.upsert({
+    where: { email: 'coach@playxera.com' },
+    update: {
+      passwordHash: coachPasswordHash,
+      role: Role.COACH,
+      isActive: true,
+      isVerified: true,
+    },
+    create: {
+      name: 'Alex Vance',
+      email: 'coach@playxera.com',
+      mobile: '9876543210',
+      passwordHash: coachPasswordHash,
+      role: Role.COACH,
+      isActive: true,
+      isVerified: true,
+    },
+  });
+
+  await prisma.coachProfile.upsert({
+    where: { userId: coachUser.id },
+    update: {},
+    create: {
+      userId: coachUser.id,
+      specialization: 'Badminton & Fitness',
+      bio: 'Professional certified sports coach with 8+ years of coaching experience.',
+      qualification: 'BWF Level 2 Certified Coach',
+      experienceYears: 8,
+      hourlyRate: 800,
+      mode: 'BOTH',
+      verificationStatus: 'VERIFIED',
+      ratingAverage: 4.9,
+      totalReviews: 24,
+    },
+  });
+
+  console.log(`Default Coach created: ${coachUser.email}`);
+
   // 2. Seed Master Sports Data
   const sportsData = [
     {
