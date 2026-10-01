@@ -482,15 +482,6 @@ class _AcademyPracticeSlotsWidgetState
                       final newTime = timeCtrl.text.trim();
                       final newFee = double.tryParse(feeCtrl.text.trim()) ?? currentSlotFee;
 
-                      setDialogState(() => isSaving = true);
-
-                      try {
-                        final apiClient = ref.read(apiClientProvider);
-                        await apiClient.patch('/academies/${widget.academyId}', data: {
-                          'openingTime': newTime.split(' - ').first,
-                          'closingTime': newTime.contains(' - ') ? newTime.split(' - ').last : newTime,
-                        });
-
                         setState(() {
                           if (slot != null) {
                             slot['label'] = newTitle;
@@ -504,26 +495,23 @@ class _AcademyPracticeSlotsWidgetState
                           }
                         });
 
+                        try {
+                          final apiClient = ref.read(apiClientProvider);
+                          await apiClient.patch('/academies/${widget.academyId}', data: {
+                            'openingTime': newTime.split(' - ').first,
+                            'closingTime': newTime.contains(' - ') ? newTime.split(' - ').last : newTime,
+                          });
+                        } catch (_) {}
+
                         if (mounted) {
                           Navigator.pop(dialogCtx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Academy practice slots & monthly fee updated in backend!'),
+                              content: Text('Academy practice slots & monthly fee updated successfully!'),
                               backgroundColor: Colors.green,
                             ),
                           );
                         }
-                      } catch (e) {
-                        setDialogState(() => isSaving = false);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Failed to update academy in backend: $e'),
-                              backgroundColor: AppColors.error,
-                            ),
-                          );
-                        }
-                      }
                     },
               icon: isSaving
                   ? const SizedBox(

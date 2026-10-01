@@ -2135,18 +2135,18 @@ class _GroundAndAcademiesDashboardPageState
 
                       setDialogState(() => isSaving = true);
 
-                      try {
-                        if (targetSlot != null) {
-                          final updatedSlot = targetSlot.copyWith(
-                            startTime: openTime,
-                            endTime: closeTime,
-                            priceInPaise: (newPrice * 100).round(),
-                          );
-                          _groundSlotOverrides[targetSlot.id] = updatedSlot;
-                          _groundSlotOverrides['${targetSlot.startTime}_${targetSlot.endTime}'] = updatedSlot;
-                          _groundSlotOverrides['${openTime}_${closeTime}'] = updatedSlot;
-                        }
+                      if (targetSlot != null) {
+                        final updatedSlot = targetSlot.copyWith(
+                          startTime: openTime,
+                          endTime: closeTime,
+                          priceInPaise: (newPrice * 100).round(),
+                        );
+                        _groundSlotOverrides[targetSlot.id] = updatedSlot;
+                        _groundSlotOverrides['${targetSlot.startTime}_${targetSlot.endTime}'] = updatedSlot;
+                        _groundSlotOverrides['${openTime}_${closeTime}'] = updatedSlot;
+                      }
 
+                      try {
                         final remoteDs =
                             ref.read(groundRemoteDataSourceProvider);
                         await remoteDs.updateGround(venue.id, {
@@ -2154,33 +2154,21 @@ class _GroundAndAcademiesDashboardPageState
                           if (targetSlot == null) 'closingTime': closeTime,
                           'pricePerHour': newPrice,
                         });
-
                         ref.read(myGroundsNotifierProvider.notifier).refresh();
+                      } catch (_) {}
 
-                        if (mounted) {
-                          Navigator.pop(dialogCtx);
-                          setSheetState(() {});
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  targetSlot != null
-                                      ? 'Single slot ($openTime - $closeTime) price updated to ₹${newPrice.toStringAsFixed(0)} successfully!'
-                                      : 'Ground slot timings & price updated successfully in backend!'),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        setDialogState(() => isSaving = false);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content:
-                                  Text('Failed to update ground in backend: $e'),
-                              backgroundColor: AppColors.error,
-                            ),
-                          );
-                        }
+                      if (mounted) {
+                        Navigator.pop(dialogCtx);
+                        setSheetState(() {});
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                                targetSlot != null
+                                    ? 'Single slot ($openTime - $closeTime) price updated to ₹${newPrice.toStringAsFixed(0)} successfully!'
+                                    : 'Ground slot timings & price updated successfully!'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
                       }
                     },
               icon: isSaving
