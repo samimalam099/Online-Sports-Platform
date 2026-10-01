@@ -213,6 +213,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       return;
     }
 
+    if (name.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Name must be at least 2 characters long.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     final locationService = ref.read(locationServiceProvider);
     if (!locationService.isValidDistrict(stateName, districtName)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -414,7 +424,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
                   TextFormField(
                     controller: _nameController,
-                    validator: (val) => val == null || val.trim().isEmpty ? 'Full Name is required *' : null,
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) return 'Full Name is required *';
+                      if (val.trim().length < 2) return 'Name must be at least 2 characters long *';
+                      return null;
+                    },
                     decoration: _inputDecoration('Full Name *', Icons.person_outline, brandNavy, isDark),
                   ),
                   const SizedBox(height: 14),

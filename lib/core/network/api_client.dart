@@ -145,7 +145,15 @@ class ApiClient {
       case DioExceptionType.badResponse:
         final statusCode = error.response?.statusCode;
         final data = error.response?.data;
-        final message = data is Map ? data['message']?.toString() : null;
+        String? message;
+        if (data is Map && data['message'] != null) {
+          final rawMsg = data['message'];
+          if (rawMsg is List) {
+            message = rawMsg.map((e) => e.toString()).join('\n');
+          } else {
+            message = rawMsg.toString();
+          }
+        }
 
         switch (statusCode) {
           case 400:
