@@ -82,6 +82,9 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
           .map((item) => AcademyModel.fromJson(Map<String, dynamic>.from(item)))
           .toList();
     } catch (e) {
+      if (e is UnauthorizedError) {
+        return [];
+      }
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());
     }

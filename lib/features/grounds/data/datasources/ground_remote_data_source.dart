@@ -699,6 +699,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
           .map((m) => _mapJsonToVenue(Map<String, dynamic>.from(m)))
           .toList();
     } catch (e) {
+      if (e is UnauthorizedError) {
+        return [];
+      }
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());
     }
