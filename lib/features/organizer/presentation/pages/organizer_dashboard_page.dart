@@ -948,21 +948,6 @@ class _OrganizerDashboardPageState
                                 style: TextStyle(fontWeight: FontWeight.bold),
                               ),
                             ),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.purple,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 18, vertical: 12),
-                              ),
-                              onPressed: () => _onSelectTab('grounds_academies'),
-                              icon: const Icon(Icons.business_center_rounded,
-                                  size: 18),
-                              label: const Text(
-                                'Ground & Academies Hub',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
                           ],
                         ),
                       ],
