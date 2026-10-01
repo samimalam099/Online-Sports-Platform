@@ -1872,7 +1872,7 @@ class _GroundAndAcademiesDashboardPageState
                                 return InkWell(
                                   onTap: () {
                                     if (!isBooked) {
-                                      _showEditGroundSlotPricingDialog(context, venue, setSheetState);
+                                      _showEditGroundSlotPricingDialog(context, venue, setSheetState, slot);
                                       return;
                                     }
                                     final playerUser =
@@ -2018,18 +2018,25 @@ class _GroundAndAcademiesDashboardPageState
   void _showEditGroundSlotPricingDialog(
     BuildContext context,
     SportsVenue venue,
-    StateSetter setSheetState,
-  ) {
+    StateSetter setSheetState, [
+    TimeSlot? targetSlot,
+  ]) {
     final openTimeCtrl = TextEditingController(
-        text: venue.operatingHours.openingTime.isNotEmpty
-            ? venue.operatingHours.openingTime
-            : '06:00');
+        text: targetSlot != null
+            ? targetSlot.startTime
+            : (venue.operatingHours.openingTime.isNotEmpty
+                ? venue.operatingHours.openingTime
+                : '06:00'));
     final closeTimeCtrl = TextEditingController(
-        text: venue.operatingHours.closingTime.isNotEmpty
-            ? venue.operatingHours.closingTime
-            : '23:00');
+        text: targetSlot != null
+            ? targetSlot.endTime
+            : (venue.operatingHours.closingTime.isNotEmpty
+                ? venue.operatingHours.closingTime
+                : '23:00'));
     final priceCtrl = TextEditingController(
-        text: (venue.startingPriceInPaise / 100).toStringAsFixed(0));
+        text: targetSlot != null
+            ? (targetSlot.priceInPaise / 100).toStringAsFixed(0)
+            : (venue.startingPriceInPaise / 100).toStringAsFixed(0));
     bool isSaving = false;
 
     showDialog(
@@ -2038,14 +2045,16 @@ class _GroundAndAcademiesDashboardPageState
         builder: (context, setDialogState) => AlertDialog(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.edit_calendar_rounded, color: AppColors.primary),
-              SizedBox(width: 8),
+              const Icon(Icons.edit_calendar_rounded, color: AppColors.primary),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Edit Slot Timings & Price',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  targetSlot != null
+                      ? 'Edit Single Slot (${targetSlot.startTime} - ${targetSlot.endTime})'
+                      : 'Edit Slot Timings & Price',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -2054,9 +2063,11 @@ class _GroundAndAcademiesDashboardPageState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Set operating hours and price per hour for this ground:',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+              Text(
+                targetSlot != null
+                    ? 'Set timing and price per hour for this specific slot:'
+                    : 'Set operating hours and price per hour for this ground:',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 14),
               Row(
@@ -2124,8 +2135,8 @@ class _GroundAndAcademiesDashboardPageState
                         final remoteDs =
                             ref.read(groundRemoteDataSourceProvider);
                         await remoteDs.updateGround(venue.id, {
-                          'openingTime': openTime,
-                          'closingTime': closeTime,
+                          if (targetSlot == null) 'openingTime': openTime,
+                          if (targetSlot == null) 'closingTime': closeTime,
                           'pricePerHour': newPrice,
                         });
 
@@ -2135,9 +2146,11 @@ class _GroundAndAcademiesDashboardPageState
                           Navigator.pop(dialogCtx);
                           setSheetState(() {});
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
-                                  'Ground slot timings & price updated successfully in backend!'),
+                                  targetSlot != null
+                                      ? 'Single slot ($openTime - $closeTime) price updated to ₹${newPrice.toStringAsFixed(0)} successfully!'
+                                      : 'Ground slot timings & price updated successfully in backend!'),
                               backgroundColor: Colors.green,
                             ),
                           );

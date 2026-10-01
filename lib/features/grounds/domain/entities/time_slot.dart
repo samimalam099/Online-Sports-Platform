@@ -19,14 +19,21 @@ class TimeSlot {
 
   String get label => '$startTime – $endTime';
 
-  TimeSlot copyWith({SlotStatus? status}) {
+  TimeSlot copyWith({
+    String? id,
+    String? resourceId,
+    String? startTime,
+    String? endTime,
+    SlotStatus? status,
+    int? priceInPaise,
+  }) {
     return TimeSlot(
-      id: id,
-      resourceId: resourceId,
-      startTime: startTime,
-      endTime: endTime,
+      id: id ?? this.id,
+      resourceId: resourceId ?? this.resourceId,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
       status: status ?? this.status,
-      priceInPaise: priceInPaise,
+      priceInPaise: priceInPaise ?? this.priceInPaise,
     );
   }
 }
