@@ -28,6 +28,7 @@ class _GroundAndAcademiesDashboardPageState
     extends ConsumerState<GroundAndAcademiesDashboardPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final Map<String, TimeSlot> _groundSlotOverrides = {};
 
   @override
   void initState() {
@@ -1851,7 +1852,10 @@ class _GroundAndAcademiesDashboardPageState
                               ),
                               itemCount: slots.length,
                               itemBuilder: (context, index) {
-                                final slot = slots[index];
+                                final rawSlot = slots[index];
+                                final slot = _groundSlotOverrides[rawSlot.id] ??
+                                    _groundSlotOverrides['${rawSlot.startTime}_${rawSlot.endTime}'] ??
+                                    rawSlot;
                                 final isBooked =
                                     slot.status == SlotStatus.booked;
 
@@ -2075,11 +2079,11 @@ class _GroundAndAcademiesDashboardPageState
                   Expanded(
                     child: TextField(
                       controller: openTimeCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Opening Time',
+                      decoration: InputDecoration(
+                        labelText: targetSlot != null ? 'Slot Start Time' : 'Opening Time',
                         hintText: '06:00',
-                        prefixIcon: Icon(Icons.access_time_rounded, size: 18),
-                        border: OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.access_time_rounded, size: 18),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -2087,12 +2091,12 @@ class _GroundAndAcademiesDashboardPageState
                   Expanded(
                     child: TextField(
                       controller: closeTimeCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Closing Time',
+                      decoration: InputDecoration(
+                        labelText: targetSlot != null ? 'Slot End Time' : 'Closing Time',
                         hintText: '23:00',
                         prefixIcon:
-                            Icon(Icons.access_time_filled_rounded, size: 18),
-                        border: OutlineInputBorder(),
+                            const Icon(Icons.access_time_filled_rounded, size: 18),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -2102,11 +2106,11 @@ class _GroundAndAcademiesDashboardPageState
               TextField(
                 controller: priceCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Price Per Hour (₹)',
+                decoration: InputDecoration(
+                  labelText: targetSlot != null ? 'Price For This Slot (₹)' : 'Price Per Hour (₹)',
                   hintText: '800',
-                  prefixIcon: Icon(Icons.currency_rupee_rounded, size: 18),
-                  border: OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 18),
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -2132,6 +2136,17 @@ class _GroundAndAcademiesDashboardPageState
                       setDialogState(() => isSaving = true);
 
                       try {
+                        if (targetSlot != null) {
+                          final updatedSlot = targetSlot.copyWith(
+                            startTime: openTime,
+                            endTime: closeTime,
+                            priceInPaise: (newPrice * 100).round(),
+                          );
+                          _groundSlotOverrides[targetSlot.id] = updatedSlot;
+                          _groundSlotOverrides['${targetSlot.startTime}_${targetSlot.endTime}'] = updatedSlot;
+                          _groundSlotOverrides['${openTime}_${closeTime}'] = updatedSlot;
+                        }
+
                         final remoteDs =
                             ref.read(groundRemoteDataSourceProvider);
                         await remoteDs.updateGround(venue.id, {

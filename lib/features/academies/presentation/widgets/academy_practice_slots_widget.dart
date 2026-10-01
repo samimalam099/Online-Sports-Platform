@@ -247,7 +247,7 @@ class _AcademyPracticeSlotsWidgetState
                             const Text('• Plan: Active Monthly Practice Membership'),
                           ] else ...[
                             const SizedBox(height: 4),
-                            const Text('• Fee: ₹2,500 / month'),
+                            Text('• Fee: ₹${((slot['fee'] as num?)?.toInt() ?? widget.baseMonthlyFee.toInt())} / month'),
                             const Text('• Note: Players can join this practice batch online.'),
                           ],
                         ],
@@ -299,7 +299,9 @@ class _AcademyPracticeSlotsWidgetState
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      isBooked ? 'BOOKED' : '₹${widget.baseMonthlyFee.toInt()}/mo',
+                      isBooked
+                          ? 'BOOKED'
+                          : '₹${((slot['fee'] as num?)?.toInt() ?? widget.baseMonthlyFee.toInt())}/mo',
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight:
@@ -401,7 +403,8 @@ class _AcademyPracticeSlotsWidgetState
   void _showEditAcademySlotDialog([Map<String, dynamic>? slot]) {
     final titleCtrl = TextEditingController(text: slot?['label']?.toString() ?? 'Practice Batch');
     final timeCtrl = TextEditingController(text: slot?['time']?.toString() ?? '06:00 AM - 08:00 AM');
-    final feeCtrl = TextEditingController(text: effectiveMonthlyFee.toStringAsFixed(0));
+    final currentSlotFee = (slot?['fee'] as num?)?.toDouble() ?? effectiveMonthlyFee;
+    final feeCtrl = TextEditingController(text: currentSlotFee.toStringAsFixed(0));
     bool isSaving = false;
 
     showDialog(
@@ -477,7 +480,7 @@ class _AcademyPracticeSlotsWidgetState
                   : () async {
                       final newTitle = titleCtrl.text.trim();
                       final newTime = timeCtrl.text.trim();
-                      final newFee = double.tryParse(feeCtrl.text.trim()) ?? effectiveMonthlyFee;
+                      final newFee = double.tryParse(feeCtrl.text.trim()) ?? currentSlotFee;
 
                       setDialogState(() => isSaving = true);
 
@@ -489,10 +492,15 @@ class _AcademyPracticeSlotsWidgetState
                         });
 
                         setState(() {
-                          _customMonthlyFee = newFee;
                           if (slot != null) {
                             slot['label'] = newTitle;
                             slot['time'] = newTime;
+                            slot['fee'] = newFee;
+                          } else {
+                            _customMonthlyFee = newFee;
+                            for (var s in _mockPracticeSlots) {
+                              s['fee'] = newFee;
+                            }
                           }
                         });
 
