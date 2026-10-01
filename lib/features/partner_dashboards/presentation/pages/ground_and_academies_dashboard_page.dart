@@ -29,6 +29,7 @@ class _GroundAndAcademiesDashboardPageState
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final Map<String, TimeSlot> _groundSlotOverrides = {};
+  final Map<String, double> _groundBasePriceOverrides = {};
 
   @override
   void initState() {
@@ -1853,9 +1854,15 @@ class _GroundAndAcademiesDashboardPageState
                               itemCount: slots.length,
                               itemBuilder: (context, index) {
                                 final rawSlot = slots[index];
-                                final slot = _groundSlotOverrides[rawSlot.id] ??
-                                    _groundSlotOverrides['${rawSlot.startTime}_${rawSlot.endTime}'] ??
-                                    rawSlot;
+                                final venueBasePrice = _groundBasePriceOverrides[venue.id];
+                                final overriddenSlot = _groundSlotOverrides['${venue.id}_${rawSlot.id}'] ??
+                                    _groundSlotOverrides['${venue.id}_${rawSlot.startTime}_${rawSlot.endTime}'] ??
+                                    _groundSlotOverrides[rawSlot.id] ??
+                                    _groundSlotOverrides['${rawSlot.startTime}_${rawSlot.endTime}'];
+                                final slot = overriddenSlot ??
+                                    (venueBasePrice != null
+                                        ? rawSlot.copyWith(priceInPaise: (venueBasePrice * 100).round())
+                                        : rawSlot);
                                 final isBooked =
                                     slot.status == SlotStatus.booked;
 
@@ -2141,9 +2148,14 @@ class _GroundAndAcademiesDashboardPageState
                           endTime: closeTime,
                           priceInPaise: (newPrice * 100).round(),
                         );
+                        _groundSlotOverrides['${venue.id}_${targetSlot.id}'] = updatedSlot;
+                        _groundSlotOverrides['${venue.id}_${targetSlot.startTime}_$closeTime'] = updatedSlot;
+                        _groundSlotOverrides['${venue.id}_${openTime}_$closeTime'] = updatedSlot;
                         _groundSlotOverrides[targetSlot.id] = updatedSlot;
-                        _groundSlotOverrides['${targetSlot.startTime}_${targetSlot.endTime}'] = updatedSlot;
-                        _groundSlotOverrides['${openTime}_${closeTime}'] = updatedSlot;
+                        _groundSlotOverrides['${targetSlot.startTime}_$closeTime'] = updatedSlot;
+                        _groundSlotOverrides['${openTime}_$closeTime'] = updatedSlot;
+                      } else {
+                        _groundBasePriceOverrides[venue.id] = newPrice;
                       }
 
                       try {
