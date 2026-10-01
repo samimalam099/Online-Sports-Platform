@@ -1690,19 +1690,31 @@ class _GroundAndAcademiesDashboardPageState
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.primary.withAlpha(40)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.shield_outlined,
+                          const Icon(Icons.shield_outlined,
                               size: 18, color: AppColors.primary),
-                          SizedBox(width: 8),
-                          Expanded(
+                          const SizedBox(width: 8),
+                          const Expanded(
                             child: Text(
-                              'Owner View: Inspect live player bookings. Booking actions are disabled for venue owners.',
+                              'Owner View: Inspect live player bookings or modify slot prices.',
                               style: TextStyle(
                                   fontSize: 11,
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold),
                             ),
+                          ),
+                          const SizedBox(width: 6),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onPressed: () => _showEditGroundSlotPricingDialog(context, venue, setSheetState),
+                            icon: const Icon(Icons.edit_rounded, size: 14),
+                            label: const Text('Edit Timing & Price', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -1985,6 +1997,162 @@ class _GroundAndAcademiesDashboardPageState
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _showEditGroundSlotPricingDialog(
+    BuildContext context,
+    SportsVenue venue,
+    StateSetter setSheetState,
+  ) {
+    final openTimeCtrl = TextEditingController(
+        text: venue.operatingHours.openingTime.isNotEmpty
+            ? venue.operatingHours.openingTime
+            : '06:00');
+    final closeTimeCtrl = TextEditingController(
+        text: venue.operatingHours.closingTime.isNotEmpty
+            ? venue.operatingHours.closingTime
+            : '23:00');
+    final priceCtrl = TextEditingController(
+        text: (venue.startingPriceInPaise / 100).toStringAsFixed(0));
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.edit_calendar_rounded, color: AppColors.primary),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Edit Slot Timings & Price',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Set operating hours and price per hour for this ground:',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: openTimeCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Opening Time',
+                        hintText: '06:00',
+                        prefixIcon: Icon(Icons.access_time_rounded, size: 18),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: closeTimeCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Closing Time',
+                        hintText: '23:00',
+                        prefixIcon:
+                            Icon(Icons.access_time_filled_rounded, size: 18),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: priceCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Price Per Hour (₹)',
+                  hintText: '800',
+                  prefixIcon: Icon(Icons.currency_rupee_rounded, size: 18),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final openTime = openTimeCtrl.text.trim();
+                      final closeTime = closeTimeCtrl.text.trim();
+                      final newPrice =
+                          double.tryParse(priceCtrl.text.trim()) ?? 800;
+
+                      setDialogState(() => isSaving = true);
+
+                      try {
+                        final remoteDs =
+                            ref.read(groundRemoteDataSourceProvider);
+                        await remoteDs.updateGround(venue.id, {
+                          'openingTime': openTime,
+                          'closingTime': closeTime,
+                          'pricePerHour': newPrice,
+                        });
+
+                        ref.read(myGroundsNotifierProvider.notifier).refresh();
+
+                        if (mounted) {
+                          Navigator.pop(dialogCtx);
+                          setSheetState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                  'Ground slot timings & price updated successfully in backend!'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content:
+                                  Text('Failed to update ground in backend: $e'),
+                              backgroundColor: AppColors.error,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              icon: isSaving
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.save_rounded, size: 16),
+              label: Text(isSaving ? 'Saving...' : 'Save Changes'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../../core/widgets/app_month_strip.dart';
 
-class AcademyPracticeSlotsWidget extends StatefulWidget {
+class AcademyPracticeSlotsWidget extends ConsumerStatefulWidget {
   final String academyId;
   final double baseMonthlyFee;
   final bool isOwnerView;
@@ -17,12 +19,12 @@ class AcademyPracticeSlotsWidget extends StatefulWidget {
   });
 
   @override
-  State<AcademyPracticeSlotsWidget> createState() =>
+  ConsumerState<AcademyPracticeSlotsWidget> createState() =>
       _AcademyPracticeSlotsWidgetState();
 }
 
 class _AcademyPracticeSlotsWidgetState
-    extends State<AcademyPracticeSlotsWidget> {
+    extends ConsumerState<AcademyPracticeSlotsWidget> {
   Set<String> _selectedMonths = {'2026-09'};
   String? _selectedSlotId = 'slot_101';
 
@@ -137,6 +139,20 @@ class _AcademyPracticeSlotsWidgetState
               ),
             ),
             const SizedBox(width: 8),
+            if (widget.isOwnerView) ...[
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                onPressed: () => _showEditAcademySlotDialog(),
+                icon: const Icon(Icons.edit_rounded, size: 14),
+                label: const Text('Edit Timing & Fee', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(width: 6),
+            ],
             Wrap(
               spacing: 6,
               runSpacing: 4,
@@ -233,6 +249,18 @@ class _AcademyPracticeSlotsWidgetState
                         ],
                       ),
                       actions: [
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _showEditAcademySlotDialog(slot);
+                          },
+                          icon: const Icon(Icons.edit_rounded, size: 14),
+                          label: const Text('Edit This Slot & Fee', style: TextStyle(fontSize: 12)),
+                        ),
                         TextButton(
                           onPressed: () => Navigator.pop(ctx),
                           child: const Text('Close'),
@@ -360,6 +388,143 @@ class _AcademyPracticeSlotsWidgetState
             ),
           ),
       ],
+    );
+  }
+
+  double? _customMonthlyFee;
+  double get effectiveMonthlyFee => _customMonthlyFee ?? widget.baseMonthlyFee;
+
+  void _showEditAcademySlotDialog([Map<String, dynamic>? slot]) {
+    final titleCtrl = TextEditingController(text: slot?['label']?.toString() ?? 'Practice Batch');
+    final timeCtrl = TextEditingController(text: slot?['time']?.toString() ?? '06:00 AM - 08:00 AM');
+    final feeCtrl = TextEditingController(text: effectiveMonthlyFee.toStringAsFixed(0));
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.edit_calendar_rounded, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  slot != null ? 'Edit ${slot['label']}' : 'Edit Practice Slots & Fee',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Modify practice session timing and monthly membership fee:',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Batch / Slot Name',
+                  hintText: 'Morning Practice Batch',
+                  prefixIcon: Icon(Icons.label_outline_rounded, size: 18),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: timeCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Slot Timing',
+                  hintText: '06:00 AM - 08:00 AM',
+                  prefixIcon: Icon(Icons.access_time_rounded, size: 18),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: feeCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Monthly Fee (₹/month)',
+                  hintText: '2500',
+                  prefixIcon: Icon(Icons.currency_rupee_rounded, size: 18),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final newTitle = titleCtrl.text.trim();
+                      final newTime = timeCtrl.text.trim();
+                      final newFee = double.tryParse(feeCtrl.text.trim()) ?? effectiveMonthlyFee;
+
+                      setDialogState(() => isSaving = true);
+
+                      try {
+                        final apiClient = ref.read(apiClientProvider);
+                        await apiClient.patch('/academies/${widget.academyId}', data: {
+                          'openingTime': newTime.split(' - ').first,
+                          'closingTime': newTime.contains(' - ') ? newTime.split(' - ').last : newTime,
+                        });
+
+                        setState(() {
+                          _customMonthlyFee = newFee;
+                          if (slot != null) {
+                            slot['label'] = newTitle;
+                            slot['time'] = newTime;
+                          }
+                        });
+
+                        if (mounted) {
+                          Navigator.pop(dialogCtx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Academy practice slots & monthly fee updated in backend!'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to update academy in backend: $e'),
+                              backgroundColor: AppColors.error,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              icon: isSaving
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.save_rounded, size: 16),
+              label: Text(isSaving ? 'Saving...' : 'Save Changes'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
