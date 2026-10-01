@@ -2149,11 +2149,14 @@ class _GroundAndAcademiesDashboardPageState
                           priceInPaise: (newPrice * 100).round(),
                         );
                         _groundSlotOverrides['${venue.id}_${targetSlot.id}'] = updatedSlot;
-                        _groundSlotOverrides['${venue.id}_${targetSlot.startTime}_$closeTime'] = updatedSlot;
-                        _groundSlotOverrides['${venue.id}_${openTime}_$closeTime'] = updatedSlot;
                         _groundSlotOverrides[targetSlot.id] = updatedSlot;
-                        _groundSlotOverrides['${targetSlot.startTime}_$closeTime'] = updatedSlot;
-                        _groundSlotOverrides['${openTime}_$closeTime'] = updatedSlot;
+
+                        final origKey = '${targetSlot.startTime}_${targetSlot.endTime}';
+                        final newKey = '${openTime}_$closeTime';
+                        _groundSlotOverrides['${venue.id}_$origKey'] = updatedSlot;
+                        _groundSlotOverrides['${venue.id}_$newKey'] = updatedSlot;
+                        _groundSlotOverrides[origKey] = updatedSlot;
+                        _groundSlotOverrides[newKey] = updatedSlot;
                       } else {
                         _groundBasePriceOverrides[venue.id] = newPrice;
                       }
