@@ -2,6 +2,7 @@ import '../../../../core/network/api_client.dart';
 import '../../domain/entities/admin_analytics_metrics.dart';
 import '../../domain/entities/admin_user.dart';
 import '../../domain/entities/audit_log.dart';
+import '../../domain/entities/rbac_models.dart';
 import '../../domain/entities/verification_queue_item.dart';
 import 'admin_local_data_source.dart';
 
@@ -87,35 +88,48 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
   @override
   Future<List<AdminUser>> getUsers({String? searchQuery, AccountStatus? status}) async {
     try {
-      final queryParams = <String, dynamic>{};
+      final queryParams = <String, dynamic>{
+        'limit': 100,
+      };
       if (searchQuery != null && searchQuery.isNotEmpty) queryParams['search'] = searchQuery;
-      if (status != null) queryParams['status'] = status.name.toUpperCase();
+      if (status != null) {
+        if (status == AccountStatus.active) queryParams['isActive'] = 'true';
+        if (status == AccountStatus.suspended || status == AccountStatus.deactivated) queryParams['isActive'] = 'false';
+      }
 
       final res = await _apiClient.get('/admin/users', queryParameters: queryParams);
       final rawList = _unwrapList(res);
 
-      if (rawList.isNotEmpty) {
-        return rawList.whereType<Map>().map((u) {
-          final id = (u['id'] ?? '').toString();
-          final name = (u['name'] ?? 'User').toString();
-          final email = (u['email'] ?? '').toString();
-          final mobile = (u['mobile'] ?? '').toString();
-          final isActive = u['isActive'] != false;
+      return rawList.whereType<Map>().map((u) {
+        final id = (u['id'] ?? '').toString();
+        final name = (u['name'] ?? 'User').toString();
+        final email = (u['email'] ?? '').toString();
+        final mobile = (u['mobile'] ?? '').toString();
+        final isActive = u['isActive'] != false;
+        final roleStr = (u['role'] ?? 'PLAYER').toString();
+        final dtCreated = u['createdAt'] != null ? DateTime.parse(u['createdAt'].toString()) : DateTime.now();
 
-          return AdminUser(
-            id: id,
-            name: name,
-            email: email,
-            phone: mobile,
-            status: isActive ? AccountStatus.active : AccountStatus.suspended,
-            roles: const [],
-            registeredAt: DateTime.now(),
-            lastLoginAt: DateTime.now(),
-          );
-        }).toList();
-      }
-    } catch (_) {}
-    return super.getUsers(searchQuery: searchQuery, status: status);
+        return AdminUser(
+          id: id,
+          name: name,
+          email: email,
+          phone: mobile,
+          status: isActive ? AccountStatus.active : AccountStatus.suspended,
+          roles: [
+            Role(
+              id: 'r_${roleStr.toLowerCase()}',
+              name: roleStr,
+              description: '$roleStr Account',
+              permissions: const [],
+            )
+          ],
+          registeredAt: dtCreated,
+          lastLoginAt: dtCreated,
+        );
+      }).toList();
+    } catch (_) {
+      return super.getUsers(searchQuery: searchQuery, status: status);
+    }
   }
 
   @override
@@ -132,13 +146,21 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
       });
       final obj = _unwrapObject(res);
       if (obj != null) {
+        final roleStr = (obj['role'] ?? 'PLAYER').toString();
         return AdminUser(
           id: targetUserId,
           name: (obj['name'] ?? 'User').toString(),
           email: (obj['email'] ?? '').toString(),
           phone: (obj['mobile'] ?? '').toString(),
           status: newStatus,
-          roles: const [],
+          roles: [
+            Role(
+              id: 'r_${roleStr.toLowerCase()}',
+              name: roleStr,
+              description: '$roleStr Account',
+              permissions: const [],
+            )
+          ],
           registeredAt: DateTime.now(),
           lastLoginAt: DateTime.now(),
         );
@@ -157,7 +179,6 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
     try {
       await _apiClient.delete('/admin/users/$userId');
     } catch (_) {}
-    await super.deleteUser(userId);
   }
 
   @override
