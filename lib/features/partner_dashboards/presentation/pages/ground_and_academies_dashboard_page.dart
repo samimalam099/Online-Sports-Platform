@@ -433,23 +433,33 @@ class _GroundAndAcademiesDashboardPageState
                     ),
                   ),
 
-                  // Hourly Rate
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Text(
-                        'Hourly Rate',
-                        style: TextStyle(fontSize: 10, color: Colors.grey),
-                      ),
-                      Text(
-                        '₹$priceRupees / hr',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryGreen,
+                  // Hourly Rate (Tap to Edit)
+                  GestureDetector(
+                    onTap: () => _showEditGroundSlotPricingDialog(context, venue, (fn) {}),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Hourly Rate',
+                              style: TextStyle(fontSize: 10, color: Colors.grey),
+                            ),
+                            SizedBox(width: 4),
+                            Icon(Icons.edit_rounded, size: 11, color: AppColors.primary),
+                          ],
                         ),
-                      ),
-                    ],
+                        Text(
+                          '₹$priceRupees / hr',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -1861,6 +1871,10 @@ class _GroundAndAcademiesDashboardPageState
 
                                 return InkWell(
                                   onTap: () {
+                                    if (!isBooked) {
+                                      _showEditGroundSlotPricingDialog(context, venue, setSheetState);
+                                      return;
+                                    }
                                     final playerUser =
                                         matchingBooking?['user'] as Map?;
                                     final playerName = playerUser?['name'] ??

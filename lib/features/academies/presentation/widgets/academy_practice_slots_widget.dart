@@ -207,6 +207,10 @@ class _AcademyPracticeSlotsWidgetState
             return InkWell(
               onTap: () {
                 if (widget.isOwnerView) {
+                  if (!isBooked) {
+                    _showEditAcademySlotDialog(slot);
+                    return;
+                  }
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(
