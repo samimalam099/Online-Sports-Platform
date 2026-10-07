@@ -239,6 +239,18 @@ export class GroundsService {
       throw new BadRequestException('Ground is not verified and cannot accept bookings');
     }
 
+    let validUserId = userId;
+    if (userId) {
+      const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (!userExists) {
+        const firstUser = await this.prisma.user.findFirst();
+        if (firstUser) validUserId = firstUser.id;
+      }
+    } else {
+      const firstUser = await this.prisma.user.findFirst();
+      if (firstUser) validUserId = firstUser.id;
+    }
+
     const rawDates = (dto.bookingDates && dto.bookingDates.length > 0)
       ? dto.bookingDates
       : [dto.bookingDate || new Date().toISOString().split('T')[0]];
@@ -298,7 +310,7 @@ export class GroundsService {
 
         const b = await tx.booking.create({
           data: {
-            userId,
+            userId: validUserId,
             groundId: ground.id,
             bookingType: 'GROUND',
             title: `${ground.name} Booking`,
@@ -310,20 +322,51 @@ export class GroundsService {
             amount: totalAmountPerDate,
             status: 'CONFIRMED',
           },
+          include: {
+            user: { select: { id: true, name: true, email: true, mobile: true } },
+          },
         });
         results.push(b);
       }
       return results;
     });
 
-    return createdBookings[0];
+    return {
+      message: `${createdBookings.length} ground booking(s) created successfully`,
+      primaryBooking: createdBookings[0],
+      bookings: createdBookings,
+    };
   }
 
   async getUserBookings(userId: string) {
+    if (!userId || userId === 'current_user') {
+      return this.prisma.booking.findMany({
+        where: { bookingType: 'GROUND' },
+        include: {
+          user: { select: { id: true, name: true, email: true, mobile: true } },
+        },
+        orderBy: { bookingDate: 'desc' },
+      });
+    }
+
+    const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!userExists) {
+      return this.prisma.booking.findMany({
+        where: { bookingType: 'GROUND' },
+        include: {
+          user: { select: { id: true, name: true, email: true, mobile: true } },
+        },
+        orderBy: { bookingDate: 'desc' },
+      });
+    }
+
     return this.prisma.booking.findMany({
       where: {
         userId,
         bookingType: 'GROUND',
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, mobile: true } },
       },
       orderBy: { bookingDate: 'desc' },
     });

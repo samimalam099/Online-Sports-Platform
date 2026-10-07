@@ -243,7 +243,7 @@ class _GroundBookingSummaryPageState
                               }
 
                               // 3. Confirm Ground Booking
-                              final confirmedBooking =
+                              final confirmedBookings =
                                   await bookingRepo.createBooking(
                                 reservationId: reservation.id,
                                 userId: 'current_user',
@@ -263,17 +263,21 @@ class _GroundBookingSummaryPageState
                                 taxInPaise: breakdown.taxInPaise,
                                 totalAmountInPaise: breakdown.totalInPaise,
                                 selectedEquipments: selectedEquipments,
+                                selectedDates: selectedDates,
                               );
 
-                              // Add to my bookings state
-                              await ref
-                                  .read(myGroundBookingsProvider.notifier)
-                                  .addBooking(confirmedBooking);
+                              // Add all created bookings to state
+                              for (final b in confirmedBookings) {
+                                await ref
+                                    .read(myGroundBookingsProvider.notifier)
+                                    .addBooking(b);
+                              }
+                              ref.invalidate(myGroundBookingsProvider);
 
                               if (mounted) {
                                 context.go(
                                     '/ground/${venue.id}/book/confirmation',
-                                    extra: confirmedBooking);
+                                    extra: confirmedBookings.first);
                               }
                             } catch (e) {
                               if (mounted) {

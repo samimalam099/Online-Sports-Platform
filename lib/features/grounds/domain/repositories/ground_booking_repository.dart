@@ -13,7 +13,7 @@ abstract class GroundBookingRepository {
     required String endTime,
   });
 
-  Future<GroundBooking> createBooking({
+  Future<List<GroundBooking>> createBooking({
     required String reservationId,
     required String userId,
     required String venueId,
@@ -31,6 +31,7 @@ abstract class GroundBookingRepository {
     required int taxInPaise,
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
+    List<String> selectedDates = const [],
   });
 
   Future<List<GroundBooking>> getMyBookings(String userId);

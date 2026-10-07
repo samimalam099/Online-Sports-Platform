@@ -44,7 +44,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
   }
 
   @override
-  Future<GroundBooking> createBooking({
+  Future<List<GroundBooking>> createBooking({
     required String reservationId,
     required String userId,
     required String venueId,
@@ -62,6 +62,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
     required int taxInPaise,
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
+    List<String> selectedDates = const [],
   }) {
     if (_remoteDataSource != null) {
       return _remoteDataSource.createBooking(
@@ -82,6 +83,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
         taxInPaise: taxInPaise,
         totalAmountInPaise: totalAmountInPaise,
         selectedEquipments: selectedEquipments,
+        selectedDates: selectedDates,
       );
     }
     return _localDataSource!.createBooking(
@@ -102,6 +104,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
       taxInPaise: taxInPaise,
       totalAmountInPaise: totalAmountInPaise,
       selectedEquipments: selectedEquipments,
+      selectedDates: selectedDates,
     );
   }
 

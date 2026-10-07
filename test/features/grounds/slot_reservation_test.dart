@@ -43,7 +43,7 @@ void main() {
         endTime: '07:00 PM',
       );
 
-      final booking = await bookingRepository.createBooking(
+      final bookings = await bookingRepository.createBooking(
         reservationId: reservation.id,
         userId: 'user_101',
         venueId: 'venue_1',
@@ -62,6 +62,7 @@ void main() {
         totalAmountInPaise: 48144,
       );
 
+      final booking = bookings.first;
       expect(booking.id, isNotEmpty);
       expect(booking.bookingNumber, startsWith('GRD-'));
       expect(booking.status, GroundBookingStatus.confirmed);
@@ -70,13 +71,48 @@ void main() {
     });
 
     test('getMyBookings returns user bookings list', () async {
+      await bookingRepository.createBooking(
+        reservationId: 'res_1',
+        userId: 'current_user',
+        venueId: 'venue_1',
+        venueName: 'Demo Arena',
+        resourceId: 'res_1',
+        resourceName: 'Court 1',
+        sportId: 'cricket',
+        sportName: 'Cricket',
+        date: '2026-08-26',
+        startTime: '06:00 PM',
+        endTime: '07:00 PM',
+        paymentId: 'pay_1',
+        amountInPaise: 10000,
+        platformFeeInPaise: 200,
+        taxInPaise: 1800,
+        totalAmountInPaise: 12000,
+      );
       final bookings = await bookingRepository.getMyBookings('current_user');
       expect(bookings, isNotEmpty);
     });
 
     test('cancelBooking updates status to cancelled', () async {
-      final bookings = await bookingRepository.getMyBookings('current_user');
-      final firstBooking = bookings.first;
+      final created = await bookingRepository.createBooking(
+        reservationId: 'res_2',
+        userId: 'current_user',
+        venueId: 'venue_1',
+        venueName: 'Demo Arena',
+        resourceId: 'res_1',
+        resourceName: 'Court 1',
+        sportId: 'cricket',
+        sportName: 'Cricket',
+        date: '2026-08-26',
+        startTime: '06:00 PM',
+        endTime: '07:00 PM',
+        paymentId: 'pay_2',
+        amountInPaise: 10000,
+        platformFeeInPaise: 200,
+        taxInPaise: 1800,
+        totalAmountInPaise: 12000,
+      );
+      final firstBooking = created.first;
 
       final cancelled = await bookingRepository.cancelBooking(
         bookingId: firstBooking.id,

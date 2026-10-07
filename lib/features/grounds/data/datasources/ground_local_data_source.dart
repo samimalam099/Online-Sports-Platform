@@ -1,3 +1,4 @@
+import '../../../academies/domain/entities/operating_hours.dart';
 import '../../domain/entities/bookable_resource.dart';
 import '../../domain/entities/ground_booking.dart';
 import '../../domain/entities/ground_enums.dart';
@@ -23,7 +24,163 @@ class GroundLocalDataSource {
   }
 
   void _initSampleData() {
-    // Empty clean production state
+    _venues.addAll([
+      SportsVenue(
+        id: 'venue_1',
+        name: 'Demo Sports Arena',
+        description: 'Multi-sport facility with indoor courts',
+        facilityType: 'Sports Complex',
+        coverImage: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
+        gallery: const [],
+        address: '123 Main St, Connaught Place',
+        city: 'Delhi',
+        state: 'Delhi',
+        country: 'India',
+        latitude: 28.6139,
+        longitude: 77.2090,
+        sports: const ['badminton', 'cricket', 'football'],
+        facilities: const ['Parking', 'Changing Room', 'Floodlights'],
+        rating: 4.8,
+        reviewCount: 24,
+        isVerified: true,
+        operatingHours: const OperatingHours(
+          day: 'All Days',
+          openingTime: '06:00 AM',
+          closingTime: '10:00 PM',
+        ),
+        contactPhone: '+91 9876543210',
+        contactEmail: 'demo@arena.com',
+        rules: const ['Sports Shoes Required'],
+        startingPriceInPaise: 40000,
+        indoorOutdoor: IndoorOutdoorType.both,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+      SportsVenue(
+        id: 'venue_2',
+        name: 'Smash Badminton Hub',
+        description: 'Indoor badminton courts',
+        facilityType: 'Badminton Court',
+        coverImage: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
+        gallery: const [],
+        address: '456 Ring Road',
+        city: 'Delhi',
+        state: 'Delhi',
+        country: 'India',
+        latitude: 28.6200,
+        longitude: 77.2100,
+        sports: const ['badminton'],
+        facilities: const ['AC', 'Parking'],
+        rating: 4.5,
+        reviewCount: 15,
+        isVerified: true,
+        operatingHours: const OperatingHours(
+          day: 'All Days',
+          openingTime: '06:00 AM',
+          closingTime: '10:00 PM',
+        ),
+        contactPhone: '+91 9876543211',
+        contactEmail: 'smash@arena.com',
+        rules: const ['Non-marking shoes only'],
+        startingPriceInPaise: 30000,
+        indoorOutdoor: IndoorOutdoorType.indoor,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+      SportsVenue(
+        id: 'venue_3',
+        name: 'KickOff Football Turf',
+        description: 'Outdoor futsal and football turf',
+        facilityType: 'Football Turf',
+        coverImage: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
+        gallery: const [],
+        address: '789 Turf Road',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        latitude: 19.0760,
+        longitude: 72.8777,
+        sports: const ['football'],
+        facilities: const ['Floodlights', 'Water'],
+        rating: 4.6,
+        reviewCount: 30,
+        isVerified: true,
+        operatingHours: const OperatingHours(
+          day: 'All Days',
+          openingTime: '06:00 AM',
+          closingTime: '11:00 PM',
+        ),
+        contactPhone: '+91 9876543212',
+        contactEmail: 'kickoff@turf.com',
+        rules: const ['Studs permitted'],
+        startingPriceInPaise: 50000,
+        indoorOutdoor: IndoorOutdoorType.outdoor,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+      SportsVenue(
+        id: 'venue_4',
+        name: 'Royal Cricket Pitch',
+        description: 'Box cricket and leather pitch',
+        facilityType: 'Cricket Ground',
+        coverImage: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
+        gallery: const [],
+        address: '101 Stadium Way',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        latitude: 19.0800,
+        longitude: 72.8800,
+        sports: const ['cricket'],
+        facilities: const ['Pavilion', 'Parking'],
+        rating: 4.9,
+        reviewCount: 50,
+        isVerified: true,
+        operatingHours: const OperatingHours(
+          day: 'All Days',
+          openingTime: '06:00 AM',
+          closingTime: '09:00 PM',
+        ),
+        contactPhone: '+91 9876543213',
+        contactEmail: 'royal@cricket.com',
+        rules: const ['Whites mandatory for matches'],
+        startingPriceInPaise: 60000,
+        indoorOutdoor: IndoorOutdoorType.outdoor,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+      SportsVenue(
+        id: 'venue_5',
+        name: 'Ace Tennis Club',
+        description: 'Synthetic tennis courts',
+        facilityType: 'Tennis Court',
+        coverImage: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
+        gallery: const [],
+        address: '202 Court Street',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        country: 'India',
+        latitude: 12.9716,
+        longitude: 77.5946,
+        sports: const ['tennis'],
+        facilities: const ['Changing Room', 'Coaching'],
+        rating: 4.7,
+        reviewCount: 18,
+        isVerified: true,
+        operatingHours: const OperatingHours(
+          day: 'All Days',
+          openingTime: '06:00 AM',
+          closingTime: '09:00 PM',
+        ),
+        contactPhone: '+91 9876543214',
+        contactEmail: 'ace@tennis.com',
+        rules: const ['Tennis shoes required'],
+        startingPriceInPaise: 35000,
+        indoorOutdoor: IndoorOutdoorType.outdoor,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+    ]);
   }
 
   Future<List<SportsVenue>> getVenues() async {
@@ -171,7 +328,7 @@ class GroundLocalDataSource {
     return reservation;
   }
 
-  Future<GroundBooking> createBooking({
+  Future<List<GroundBooking>> createBooking({
     required String reservationId,
     required String userId,
     required String venueId,
@@ -189,52 +346,62 @@ class GroundLocalDataSource {
     required int taxInPaise,
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
+    List<String> selectedDates = const [],
   }) async {
-    final bookingNumber = 'GRD-${100000 + _bookings.length + 1}';
-    final booking = GroundBooking(
-      id: 'gb_${DateTime.now().millisecondsSinceEpoch}',
-      bookingNumber: bookingNumber,
-      userId: userId,
-      venueId: venueId,
-      venueName: venueName,
-      resourceId: resourceId,
-      resourceName: resourceName,
-      sportId: sportId,
-      sportName: sportName,
-      date: date,
-      startTime: startTime,
-      endTime: endTime,
-      status: GroundBookingStatus.confirmed,
-      paymentId: paymentId,
-      amountInPaise: amountInPaise,
-      platformFeeInPaise: platformFeeInPaise,
-      taxInPaise: taxInPaise,
-      totalAmountInPaise: totalAmountInPaise,
-      currency: 'INR',
-      selectedEquipments: selectedEquipments,
-      qrCodeData: '$bookingNumber|$venueId|$resourceId|$userId',
-      createdAt: DateTime.now(),
-    );
+    final datesToBook = selectedDates.isNotEmpty ? selectedDates : [date];
+    final createdBookings = <GroundBooking>[];
 
-    _bookings.add(booking);
+    for (final d in datesToBook) {
+      final bookingNumber = 'GRD-${100000 + _bookings.length + 1}';
+      final booking = GroundBooking(
+        id: 'gb_${DateTime.now().millisecondsSinceEpoch}_$d',
+        bookingNumber: bookingNumber,
+        userId: userId,
+        venueId: venueId,
+        venueName: venueName,
+        resourceId: resourceId,
+        resourceName: resourceName,
+        sportId: sportId,
+        sportName: sportName,
+        date: d,
+        startTime: startTime,
+        endTime: endTime,
+        status: GroundBookingStatus.confirmed,
+        paymentId: paymentId,
+        amountInPaise: (amountInPaise / datesToBook.length).round(),
+        platformFeeInPaise: (platformFeeInPaise / datesToBook.length).round(),
+        taxInPaise: (taxInPaise / datesToBook.length).round(),
+        totalAmountInPaise: (totalAmountInPaise / datesToBook.length).round(),
+        currency: 'INR',
+        selectedEquipments: selectedEquipments,
+        qrCodeData: '$bookingNumber|$venueId|$resourceId|$userId',
+        createdAt: DateTime.now(),
+      );
 
-    // Update slot status to booked
-    final key = '${resourceId}_$date';
-    if (_slots.containsKey(key)) {
-      _slots[key] = _slots[key]!.map((s) {
-        if (s.startTime == startTime) {
-          return s.copyWith(status: SlotStatus.booked);
-        }
-        return s;
-      }).toList();
+      _bookings.add(booking);
+      createdBookings.add(booking);
+
+      final key = '${resourceId}_$d';
+      if (_slots.containsKey(key)) {
+        _slots[key] = _slots[key]!.map((s) {
+          if (s.startTime == startTime) {
+            return s.copyWith(status: SlotStatus.booked);
+          }
+          return s;
+        }).toList();
+      }
     }
 
-    return booking;
+    return createdBookings;
   }
 
   Future<List<GroundBooking>> getMyBookings(String userId) async {
     return _bookings
-        .where((b) => b.userId == userId || userId == 'current_user')
+        .where((b) =>
+            userId.isEmpty ||
+            userId == 'current_user' ||
+            b.userId == userId ||
+            b.userId == 'current_user')
         .toList();
   }
 

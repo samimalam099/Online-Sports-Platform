@@ -36,7 +36,7 @@ abstract class GroundRemoteDataSource {
     required String startTime,
     required String endTime,
   });
-  Future<GroundBooking> createBooking({
+  Future<List<GroundBooking>> createBooking({
     required String reservationId,
     required String userId,
     required String venueId,
@@ -54,6 +54,7 @@ abstract class GroundRemoteDataSource {
     required int taxInPaise,
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
+    List<String> selectedDates = const [],
   });
   Future<List<GroundBooking>> getMyBookings(String userId);
   Future<List<Map<String, dynamic>>> fetchOwnerBookings(String groundId);
@@ -362,7 +363,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   }
 
   @override
-  Future<GroundBooking> createBooking({
+  Future<List<GroundBooking>> createBooking({
     required String reservationId,
     required String userId,
     required String venueId,
@@ -380,45 +381,87 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     required int taxInPaise,
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
+    List<String> selectedDates = const [],
   }) async {
     try {
+      final datesToBook = selectedDates.isNotEmpty ? selectedDates : [date];
       final payload = <String, dynamic>{
         'bookingDate': date,
         'startTime': startTime,
         'endTime': endTime,
         'slotId': reservationId,
+        'bookingDates': datesToBook,
       };
-      payload['bookingDates'] = [date];
 
       final res = await _apiClient.post('/grounds/$venueId/bookings', data: payload);
 
+      List<dynamic> backendBookings = [];
       final obj = _unwrapObject(res);
-      final id = obj?['id']?.toString() ?? 'bk_${DateTime.now().millisecondsSinceEpoch}';
+      if (res is Map && res['bookings'] is List) {
+        backendBookings = res['bookings'] as List;
+      } else if (res is Map && res['data'] is Map && (res['data'] as Map)['bookings'] is List) {
+        backendBookings = (res['data'] as Map)['bookings'] as List;
+      }
 
-      return GroundBooking(
-        id: id,
-        bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
-        userId: userId,
-        venueId: venueId,
-        venueName: venueName,
-        resourceId: resourceId,
-        resourceName: resourceName,
-        sportId: sportId,
-        sportName: sportName,
-        date: date,
-        startTime: startTime,
-        endTime: endTime,
-        status: GroundBookingStatus.confirmed,
-        paymentId: paymentId,
-        amountInPaise: amountInPaise,
-        platformFeeInPaise: platformFeeInPaise,
-        taxInPaise: taxInPaise,
-        totalAmountInPaise: totalAmountInPaise,
-        currency: 'INR',
-        selectedEquipments: selectedEquipments,
-        qrCodeData: 'PLAYXERA_BOOKING_$id',
-        createdAt: DateTime.now(),
-      );
+      if (backendBookings.isNotEmpty) {
+        return backendBookings.map((b) {
+          final bMap = Map<String, dynamic>.from(b as Map);
+          final id = (bMap['id'] ?? '').toString();
+          final bDate = (bMap['bookingDate']?.toString() ?? date).split('T').first;
+          return GroundBooking(
+            id: id,
+            bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
+            userId: userId,
+            venueId: venueId,
+            venueName: venueName,
+            resourceId: resourceId,
+            resourceName: resourceName,
+            sportId: sportId,
+            sportName: sportName,
+            date: bDate,
+            startTime: startTime,
+            endTime: endTime,
+            status: GroundBookingStatus.confirmed,
+            paymentId: paymentId,
+            amountInPaise: (amountInPaise / datesToBook.length).round(),
+            platformFeeInPaise: (platformFeeInPaise / datesToBook.length).round(),
+            taxInPaise: (taxInPaise / datesToBook.length).round(),
+            totalAmountInPaise: (totalAmountInPaise / datesToBook.length).round(),
+            currency: 'INR',
+            selectedEquipments: selectedEquipments,
+            qrCodeData: 'PLAYXERA_BOOKING_$id',
+            createdAt: DateTime.now(),
+          );
+        }).toList();
+      }
+
+      return datesToBook.map((d) {
+        final id = obj?['id']?.toString() ?? 'bk_${DateTime.now().millisecondsSinceEpoch}_$d';
+        return GroundBooking(
+          id: id,
+          bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
+          userId: userId,
+          venueId: venueId,
+          venueName: venueName,
+          resourceId: resourceId,
+          resourceName: resourceName,
+          sportId: sportId,
+          sportName: sportName,
+          date: d,
+          startTime: startTime,
+          endTime: endTime,
+          status: GroundBookingStatus.confirmed,
+          paymentId: paymentId,
+          amountInPaise: (amountInPaise / datesToBook.length).round(),
+          platformFeeInPaise: (platformFeeInPaise / datesToBook.length).round(),
+          taxInPaise: (taxInPaise / datesToBook.length).round(),
+          totalAmountInPaise: (totalAmountInPaise / datesToBook.length).round(),
+          currency: 'INR',
+          selectedEquipments: selectedEquipments,
+          qrCodeData: 'PLAYXERA_BOOKING_$id',
+          createdAt: DateTime.now(),
+        );
+      }).toList();
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());

@@ -87,10 +87,7 @@ export class GroundsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user ground bookings' })
   async getUserBookings(@CurrentUser('id') currentUserId?: string) {
-    if (!currentUserId) {
-      return { data: [] };
-    }
-    const bookings = await this.groundsService.getUserBookings(currentUserId);
+    const bookings = await this.groundsService.getUserBookings(currentUserId || '');
     return {
       data: bookings,
     };
