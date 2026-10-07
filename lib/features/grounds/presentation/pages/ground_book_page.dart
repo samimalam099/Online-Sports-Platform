@@ -24,6 +24,7 @@ class GroundBookPage extends ConsumerStatefulWidget {
 class _GroundBookPageState extends ConsumerState<GroundBookPage> {
   BookableResource? _selectedResource;
   final List<TimeSlot> _selectedSlots = [];
+  final Map<String, List<TimeSlot>> _dateSlotsMap = {};
   List<VenueEquipment> _selectedEquipments = [];
   bool _isReserving = false;
 
@@ -225,18 +226,34 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                           selectedDate: selectedDate,
                           selectedDates: selectedDates,
                           onDateSelected: (newDate) {
+                            if (_selectedSlots.isNotEmpty) {
+                              _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
+                            }
                             ref
                                 .read(selectedBookingDateProvider.notifier)
                                 .state = newDate;
+                            setState(() {
+                              _selectedSlots.clear();
+                              if (_dateSlotsMap.containsKey(newDate)) {
+                                _selectedSlots.addAll(_dateSlotsMap[newDate]!);
+                              }
+                            });
                           },
                           onDatesSelected: (newDatesList) {
                             ref
                                 .read(selectedBookingDatesProvider.notifier)
                                 .state = newDatesList;
                             if (newDatesList.isNotEmpty) {
+                              final newFirstDate = newDatesList.first;
                               ref
                                   .read(selectedBookingDateProvider.notifier)
-                                  .state = newDatesList.first;
+                                  .state = newFirstDate;
+                              setState(() {
+                                _selectedSlots.clear();
+                                if (_dateSlotsMap.containsKey(newFirstDate)) {
+                                  _selectedSlots.addAll(_dateSlotsMap[newFirstDate]!);
+                                }
+                              });
                             }
                           },
                           onSlotToggled: (slot) {
@@ -246,6 +263,14 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                     .removeWhere((s) => s.id == slot.id);
                               } else {
                                 _selectedSlots.add(slot);
+                              }
+                              _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
+
+                              final activeDates = selectedDates.isNotEmpty ? selectedDates : [selectedDate];
+                              for (final d in activeDates) {
+                                if (!_dateSlotsMap.containsKey(d) || _dateSlotsMap[d]!.isEmpty) {
+                                  _dateSlotsMap[d] = List<TimeSlot>.from(_selectedSlots);
+                                }
                               }
                             });
                           },
@@ -405,6 +430,16 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                   ref
                                       .read(selectedEquipmentsProvider.notifier)
                                       .state = _selectedEquipments;
+
+                                  final activeDates = selectedDates.isNotEmpty ? selectedDates : [selectedDate];
+                                  for (final d in activeDates) {
+                                    if (!_dateSlotsMap.containsKey(d) || _dateSlotsMap[d]!.isEmpty) {
+                                      _dateSlotsMap[d] = List<TimeSlot>.from(_selectedSlots);
+                                    }
+                                  }
+                                  ref
+                                      .read(selectedDateSlotsMapProvider.notifier)
+                                      .state = Map<String, List<TimeSlot>>.from(_dateSlotsMap);
 
                                   if (mounted) {
                                     context.push(

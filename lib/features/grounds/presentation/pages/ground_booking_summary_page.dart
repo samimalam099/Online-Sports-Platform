@@ -29,6 +29,7 @@ class _GroundBookingSummaryPageState
     final resource = ref.watch(selectedResourceProvider);
     final date = ref.watch(selectedBookingDateProvider);
     final selectedDates = ref.watch(selectedBookingDatesProvider);
+    final dateSlotsMap = ref.watch(selectedDateSlotsMapProvider);
     final datesCount = selectedDates.isNotEmpty ? selectedDates.length : 1;
     final datesText = selectedDates.length > 1
         ? '${selectedDates.length} Dates (${selectedDates.join(', ')})'
@@ -45,10 +46,25 @@ class _GroundBookingSummaryPageState
       );
     }
 
+    int baseSlotPricePaise = 0;
+    final datesList = selectedDates.isNotEmpty ? selectedDates : [date];
+    if (dateSlotsMap.isNotEmpty) {
+      for (final d in datesList) {
+        final dSlots = dateSlotsMap[d];
+        if (dSlots != null && dSlots.isNotEmpty) {
+          baseSlotPricePaise += dSlots.fold(0, (sum, s) => sum + s.priceInPaise);
+        } else {
+          baseSlotPricePaise += slot.priceInPaise;
+        }
+      }
+    } else {
+      baseSlotPricePaise = slot.priceInPaise * datesCount;
+    }
+
     final eqTotalPaise = selectedEquipments.fold(
         0, (sum, item) => sum + item.pricePerSessionInPaise) * datesCount;
     final breakdown = GroundBookingPriceCalculator.calculateBreakdown(
-      baseSlotPriceInPaise: slot.priceInPaise * datesCount,
+      baseSlotPriceInPaise: baseSlotPricePaise,
       equipmentFeeInPaise: eqTotalPaise,
     );
 
@@ -125,17 +141,36 @@ class _GroundBookingSummaryPageState
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                const Icon(Icons.access_time,
-                                    size: 16, color: AppColors.textSecondary),
-                                const SizedBox(width: 6),
-                                Text(
-                                    'Slot Time: ${slot.startTime} – ${slot.endTime}',
-                                    style: AppTypography.bodySmall
-                                        .copyWith(fontWeight: FontWeight.w600)),
-                              ],
-                            ),
+                            if (dateSlotsMap.length > 1) ...[
+                              Text('Schedule per Date:',
+                                  style: AppTypography.caption.copyWith(
+                                      color: AppColors.textSecondary,
+                                      fontWeight: FontWeight.bold)),
+                              ...dateSlotsMap.entries.map((entry) {
+                                final sText = entry.value.isNotEmpty
+                                    ? '${entry.value.first.startTime} – ${entry.value.last.endTime}'
+                                    : '${slot.startTime} – ${slot.endTime}';
+                                return Padding(
+                                  padding: const EdgeInsets.only(left: 8.0, top: 2.0),
+                                  child: Text('${entry.key}: $sText',
+                                      style: AppTypography.bodySmall.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary)),
+                                );
+                              }),
+                            ] else ...[
+                              Row(
+                                children: [
+                                  const Icon(Icons.access_time,
+                                      size: 16, color: AppColors.textSecondary),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                      'Slot Time: ${slot.startTime} – ${slot.endTime}',
+                                      style: AppTypography.bodySmall
+                                          .copyWith(fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                            ],
                             const SizedBox(height: 6),
                             Row(
                               children: [
@@ -251,6 +286,20 @@ class _GroundBookingSummaryPageState
                                 throw Exception('Payment verification failed');
                               }
 
+                              // Build per-date slots payload for multi-date per-slot booking
+                              final dateSlotsPayload = <Map<String, String>>[];
+                              if (dateSlotsMap.isNotEmpty) {
+                                for (final entry in dateSlotsMap.entries) {
+                                  if (entry.value.isNotEmpty) {
+                                    dateSlotsPayload.add({
+                                      'bookingDate': entry.key,
+                                      'startTime': entry.value.first.startTime,
+                                      'endTime': entry.value.last.endTime,
+                                    });
+                                  }
+                                }
+                              }
+
                               // 3. Confirm Ground Booking
                               final confirmedBookings =
                                   await bookingRepo.createBooking(
@@ -273,6 +322,7 @@ class _GroundBookingSummaryPageState
                                 totalAmountInPaise: breakdown.totalInPaise,
                                 selectedEquipments: selectedEquipments,
                                 selectedDates: selectedDates,
+                                dateSlots: dateSlotsPayload,
                               );
 
                               // Add all created bookings to state

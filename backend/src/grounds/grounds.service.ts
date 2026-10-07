@@ -269,20 +269,6 @@ export class GroundsService {
       if (firstUser) validUserId = firstUser.id;
     }
 
-    const rawDates = (dto.bookingDates && dto.bookingDates.length > 0)
-      ? dto.bookingDates
-      : [dto.bookingDate || new Date().toISOString().split('T')[0]];
-
-    const parsedDates: Date[] = [];
-    for (const dStr of rawDates) {
-      const bDate = new Date(dStr);
-      if (isNaN(bDate.getTime())) {
-        throw new BadRequestException(`Invalid bookingDate format: '${dStr}'`);
-      }
-      bDate.setHours(0, 0, 0, 0);
-      parsedDates.push(bDate);
-    }
-
     const parseMins = (str: string) => {
       if (!str) return 0;
       const s = str.trim().toUpperCase();
@@ -296,6 +282,101 @@ export class GroundsService {
       else if (isAM && hours === 12) hours = 0;
       return hours * 60 + minutes;
     };
+
+    // If per-date slots specified in dto.dateSlots
+    if (dto.dateSlots && dto.dateSlots.length > 0) {
+      const itemsToBook = dto.dateSlots.map((ds) => {
+        const bDate = new Date(ds.bookingDate);
+        if (isNaN(bDate.getTime())) {
+          throw new BadRequestException(`Invalid bookingDate format: '${ds.bookingDate}'`);
+        }
+        bDate.setHours(0, 0, 0, 0);
+
+        const sMins = parseMins(ds.startTime);
+        const eMins = parseMins(ds.endTime);
+        if (eMins <= sMins) {
+          throw new BadRequestException(`End time (${ds.endTime}) must be after start time (${ds.startTime})`);
+        }
+        const duration = Math.max(0.5, (eMins - sMins) / 60);
+        const basePrice = duration * ground.pricePerHour;
+        const pFee = Math.round(basePrice * 0.02 * 100) / 100;
+        const txFee = Math.round((basePrice + pFee) * 0.18 * 100) / 100;
+        const total = Math.round((basePrice + pFee + txFee) * 100) / 100;
+
+        return {
+          bDate,
+          startTime: ds.startTime,
+          endTime: ds.endTime,
+          sMins,
+          eMins,
+          totalAmount: total,
+        };
+      });
+
+      return await this.prisma.$transaction(async (tx) => {
+        const results = [];
+        for (const item of itemsToBook) {
+          const existingBookings = await tx.booking.findMany({
+            where: {
+              bookingType: 'GROUND',
+              OR: [{ groundId: ground.id }, { venueName: ground.name }],
+              bookingDate: item.bDate,
+              status: { in: ['PENDING', 'CONFIRMED'] },
+            },
+          });
+
+          const isOverlap = existingBookings.some((b) => {
+            const bStart = parseMins(b.startTime);
+            const bEnd = parseMins(b.endTime);
+            return bStart < item.eMins && bEnd > item.sMins;
+          });
+
+          if (isOverlap) {
+            const dateLabel = item.bDate.toISOString().split('T')[0];
+            throw new BadRequestException(
+              `Selected time slot (${item.startTime}-${item.endTime}) overlaps with an existing booking on ${dateLabel}`,
+            );
+          }
+
+          const b = await tx.booking.create({
+            data: {
+              userId: validUserId,
+              groundId: ground.id,
+              bookingType: 'GROUND',
+              title: `${ground.name} Booking`,
+              venueName: ground.name,
+              city: ground.city,
+              bookingDate: item.bDate,
+              startTime: item.startTime,
+              endTime: item.endTime,
+              amount: item.totalAmount,
+              status: 'CONFIRMED',
+            },
+            include: {
+              user: {
+                select: { id: true, name: true, email: true },
+              },
+            },
+          });
+          results.push(b);
+        }
+        return results;
+      });
+    }
+
+    const rawDates = (dto.bookingDates && dto.bookingDates.length > 0)
+      ? dto.bookingDates
+      : [dto.bookingDate || new Date().toISOString().split('T')[0]];
+
+    const parsedDates: Date[] = [];
+    for (const dStr of rawDates) {
+      const bDate = new Date(dStr);
+      if (isNaN(bDate.getTime())) {
+        throw new BadRequestException(`Invalid bookingDate format: '${dStr}'`);
+      }
+      bDate.setHours(0, 0, 0, 0);
+      parsedDates.push(bDate);
+    }
 
     const startMins = parseMins(dto.startTime || '06:00');
     const endMins = parseMins(dto.endTime || '07:00');
@@ -351,8 +432,8 @@ export class GroundsService {
             venueName: ground.name,
             city: ground.city,
             bookingDate: bDate,
-            startTime: dto.startTime,
-            endTime: dto.endTime,
+            startTime: dto.startTime || '06:00 AM',
+            endTime: dto.endTime || '07:00 AM',
             amount: totalAmountPerDate,
             status: 'CONFIRMED',
           },

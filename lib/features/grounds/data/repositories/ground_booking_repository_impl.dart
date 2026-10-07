@@ -63,6 +63,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
     List<String> selectedDates = const [],
+    List<Map<String, String>> dateSlots = const [],
   }) {
     if (_remoteDataSource != null) {
       return _remoteDataSource.createBooking(
@@ -84,6 +85,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
         totalAmountInPaise: totalAmountInPaise,
         selectedEquipments: selectedEquipments,
         selectedDates: selectedDates,
+        dateSlots: dateSlots,
       );
     }
     return _localDataSource!.createBooking(
@@ -105,6 +107,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
       totalAmountInPaise: totalAmountInPaise,
       selectedEquipments: selectedEquipments,
       selectedDates: selectedDates,
+      dateSlots: dateSlots,
     );
   }
 

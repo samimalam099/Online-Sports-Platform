@@ -177,6 +177,9 @@ final multiDateResourceAvailabilityProvider = FutureProvider.family<
 
 final selectedTimeSlotProvider = StateProvider<TimeSlot?>((ref) => null);
 
+final selectedDateSlotsMapProvider =
+    StateProvider<Map<String, List<TimeSlot>>>((ref) => {});
+
 final activeSlotReservationProvider =
     StateProvider<SlotReservation?>((ref) => null);
 

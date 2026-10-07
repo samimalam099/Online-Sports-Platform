@@ -55,6 +55,7 @@ abstract class GroundRemoteDataSource {
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
     List<String> selectedDates = const [],
+    List<Map<String, String>> dateSlots = const [],
   });
   Future<List<GroundBooking>> getMyBookings(String userId);
   Future<List<Map<String, dynamic>>> fetchOwnerBookings(String groundId);
@@ -382,6 +383,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
     List<String> selectedDates = const [],
+    List<Map<String, String>> dateSlots = const [],
   }) async {
     try {
       final datesToBook = selectedDates.isNotEmpty ? selectedDates : [date];
@@ -392,6 +394,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         'slotId': reservationId,
         'bookingDates': datesToBook,
       };
+      if (dateSlots.isNotEmpty) {
+        payload['dateSlots'] = dateSlots;
+      }
 
       final res = await _apiClient.post('/grounds/$venueId/bookings', data: payload);
 

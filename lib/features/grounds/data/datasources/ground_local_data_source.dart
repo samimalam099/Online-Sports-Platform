@@ -347,9 +347,58 @@ class GroundLocalDataSource {
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
     List<String> selectedDates = const [],
+    List<Map<String, String>> dateSlots = const [],
   }) async {
-    final datesToBook = selectedDates.isNotEmpty ? selectedDates : [date];
     final createdBookings = <GroundBooking>[];
+
+    if (dateSlots.isNotEmpty) {
+      for (final ds in dateSlots) {
+        final d = ds['bookingDate'] ?? date;
+        final sTime = ds['startTime'] ?? startTime;
+        final eTime = ds['endTime'] ?? endTime;
+        final bookingNumber = 'GRD-${100000 + _bookings.length + 1}';
+        final booking = GroundBooking(
+          id: 'gb_${DateTime.now().millisecondsSinceEpoch}_$d',
+          bookingNumber: bookingNumber,
+          userId: userId,
+          venueId: venueId,
+          venueName: venueName,
+          resourceId: resourceId,
+          resourceName: resourceName,
+          sportId: sportId,
+          sportName: sportName,
+          date: d,
+          startTime: sTime,
+          endTime: eTime,
+          status: GroundBookingStatus.confirmed,
+          paymentId: paymentId,
+          amountInPaise: (amountInPaise / dateSlots.length).round(),
+          platformFeeInPaise: (platformFeeInPaise / dateSlots.length).round(),
+          taxInPaise: (taxInPaise / dateSlots.length).round(),
+          totalAmountInPaise: (totalAmountInPaise / dateSlots.length).round(),
+          currency: 'INR',
+          selectedEquipments: selectedEquipments,
+          qrCodeData: '$bookingNumber|$venueId|$resourceId|$userId',
+          createdAt: DateTime.now(),
+        );
+
+        _bookings.add(booking);
+        createdBookings.add(booking);
+
+        final key = '${resourceId}_$d';
+        if (_slots.containsKey(key)) {
+          _slots[key] = _slots[key]!.map((s) {
+            if (s.startTime == sTime) {
+              return s.copyWith(status: SlotStatus.booked);
+            }
+            return s;
+          }).toList();
+        }
+      }
+      return createdBookings;
+    }
+
+    final datesToBook = selectedDates.isNotEmpty ? selectedDates : [date];
 
     for (final d in datesToBook) {
       final bookingNumber = 'GRD-${100000 + _bookings.length + 1}';

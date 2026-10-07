@@ -32,6 +32,7 @@ abstract class GroundBookingRepository {
     required int totalAmountInPaise,
     List<VenueEquipment> selectedEquipments = const [],
     List<String> selectedDates = const [],
+    List<Map<String, String>> dateSlots = const [],
   });
 
   Future<List<GroundBooking>> getMyBookings(String userId);
