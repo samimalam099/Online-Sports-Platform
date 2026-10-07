@@ -1430,12 +1430,43 @@ class _TournamentRegistrationPageState
                   ),
                   AppSpacing.gapLg,
 
+                  if (!tourn.isRegistrationOpen) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withAlpha(25),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.red.withAlpha(100)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.block_rounded, color: Colors.red),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              tourn.isRegistrationFull
+                                  ? 'Registration Closed: Maximum team capacity (${tourn.maxTeams} teams) reached.'
+                                  : 'Registration Closed: This tournament is no longer open for team registrations.',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.red,
+                                  fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
                   // Submit Registration Button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: tourn.isRegistrationOpen
+                            ? AppColors.primary
+                            : Colors.grey,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
@@ -1448,15 +1479,23 @@ class _TournamentRegistrationPageState
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.send_rounded),
+                          : Icon(tourn.isRegistrationOpen
+                              ? Icons.send_rounded
+                              : Icons.block_rounded),
                       label: Text(
                         _isSubmitting
                             ? 'Submitting Registration...'
-                            : 'Submit Registration',
+                            : (tourn.isRegistrationFull
+                                ? 'Registration Full (${tourn.maxTeams}/${tourn.maxTeams})'
+                                : (!tourn.isRegistrationOpen
+                                    ? 'Registration Closed'
+                                    : 'Submit Registration')),
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 15),
                       ),
-                      onPressed: _isSubmitting ? null : _submitRegistration,
+                      onPressed: (_isSubmitting || !tourn.isRegistrationOpen)
+                          ? null
+                          : _submitRegistration,
                     ),
                   ),
                 ],

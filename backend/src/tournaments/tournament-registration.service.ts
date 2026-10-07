@@ -105,8 +105,25 @@ export class TournamentRegistrationService {
       throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
     }
 
-    if ((tournament.status as string) === 'CANCELLED' || (tournament.status as string) === 'COMPLETED') {
-      throw new BadRequestException('Tournament is not open for registration');
+    if ((tournament.status as string) !== 'REGISTRATION_OPEN') {
+      throw new BadRequestException('Tournament registration is not currently open');
+    }
+
+    if (tournament.registrationEnd && new Date() > tournament.registrationEnd) {
+      throw new BadRequestException('Tournament registration deadline has passed');
+    }
+
+    const totalRegistrations = await this.prisma.tournamentRegistration.count({
+      where: {
+        tournamentId,
+        status: { in: ['PENDING', 'APPROVED'] },
+      },
+    });
+
+    if (totalRegistrations >= tournament.maxTeams) {
+      throw new BadRequestException(
+        `Tournament registration capacity (${tournament.maxTeams} teams) has been reached`,
+      );
     }
 
     // 1. Find or Create Captain's Team
@@ -418,11 +435,20 @@ export class TournamentRegistrationService {
           );
         }
 
-        return tx.tournamentRegistration.update({
+        const res = await tx.tournamentRegistration.update({
           where: { id: registrationId },
           data: { status: 'APPROVED', approvedAt: new Date() },
           include: { team: true },
         });
+
+        if (approvedCount + 1 >= tournament.maxTeams) {
+          await tx.tournament.update({
+            where: { id: tournamentId },
+            data: { status: 'REGISTRATION_CLOSED' },
+          });
+        }
+
+        return res;
       });
 
       // Send approval notification to Captain

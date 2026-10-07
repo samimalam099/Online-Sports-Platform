@@ -90,7 +90,9 @@ class Tournament {
           : RegistrationType.team;
   int get maxTeams => maxParticipants;
 
-  bool get isRegistrationOpen => status == TournamentStatus.registrationOpen;
+  bool get isRegistrationFull => currentRegisteredTeams >= maxTeams;
+  bool get isRegistrationOpen =>
+      status == TournamentStatus.registrationOpen && !isRegistrationFull;
   bool get isVerified =>
       verificationStatus == TournamentVerificationStatus.verified;
 }

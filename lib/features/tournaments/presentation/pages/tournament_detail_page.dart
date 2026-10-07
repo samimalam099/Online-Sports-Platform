@@ -157,11 +157,23 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        icon: const Icon(Icons.app_registration_rounded),
-                        label: const Text('Register Team'),
-                        onPressed: () {
-                          context.push('/tournament/${widget.tournamentId}/register');
-                        },
+                        icon: Icon(
+                          tourn.isRegistrationOpen
+                              ? Icons.app_registration_rounded
+                              : Icons.block_rounded,
+                        ),
+                        label: Text(
+                          tourn.isRegistrationFull
+                              ? 'Registration Full'
+                              : (!tourn.isRegistrationOpen
+                                  ? 'Registration Closed'
+                                  : 'Register Team'),
+                        ),
+                        onPressed: tourn.isRegistrationOpen
+                            ? () {
+                                context.push('/tournament/${widget.tournamentId}/register');
+                              }
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -621,35 +633,58 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
     return regsAsync.when(
       data: (regs) {
         if (regs.isEmpty) {
+          final isRegOpen = tourn.isRegistrationOpen;
+          final isFull = tourn.isRegistrationFull;
+
           return Center(
             child: Padding(
               padding: AppSpacing.insetAllLg,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.shield_outlined,
-                      size: 64, color: AppColors.primary),
+                  Icon(
+                    isRegOpen ? Icons.shield_outlined : Icons.lock_outline_rounded,
+                    size: 64,
+                    color: isRegOpen ? AppColors.primary : Colors.grey,
+                  ),
                   AppSpacing.gapMd,
-                  Text('Register Your Team', style: AppTypography.h2),
+                  Text(
+                    isFull
+                        ? 'Registration Full'
+                        : (!isRegOpen ? 'Registration Closed' : 'Register Your Team'),
+                    style: AppTypography.h2,
+                  ),
                   AppSpacing.gapSm,
-                  const Text(
-                    'As Captain, select registered PlayXera users, create your roster, and submit for Organizer Approval.',
+                  Text(
+                    isFull
+                        ? 'This tournament has reached its maximum capacity (${tourn.maxTeams} teams). No further registrations are accepted.'
+                        : (!isRegOpen
+                            ? 'Team registration for this tournament is currently closed.'
+                            : 'As Captain, select registered PlayXera users, create your roster, and submit for Organizer Approval.'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: Colors.grey),
                   ),
                   AppSpacing.gapLg,
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: isRegOpen ? AppColors.primary : Colors.grey,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 24, vertical: 14),
                     ),
-                    icon: const Icon(Icons.group_add_rounded),
-                    label: const Text('Start Captain Team Registration'),
-                    onPressed: () {
-                      context.push('/tournament/${widget.tournamentId}/register');
-                    },
+                    icon: Icon(isRegOpen ? Icons.group_add_rounded : Icons.block_rounded),
+                    label: Text(
+                      isFull
+                          ? 'Registration Full'
+                          : (!isRegOpen
+                              ? 'Registration Closed'
+                              : 'Start Captain Team Registration'),
+                    ),
+                    onPressed: isRegOpen
+                        ? () {
+                            context.push('/tournament/${widget.tournamentId}/register');
+                          }
+                        : null,
                   ),
                 ],
               ),
