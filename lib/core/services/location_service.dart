@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/india_locations_data.dart';
 import '../utils/distance_calculator.dart';
@@ -39,7 +40,9 @@ class AppLocationServiceImpl implements LocationService {
   final Dio _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 4),
     receiveTimeout: const Duration(seconds: 4),
-    headers: {'User-Agent': 'PlayXeraSportsApp/1.0'},
+    headers: {
+      if (!kIsWeb) 'User-Agent': 'PlayXeraSportsApp/1.0',
+    },
   ));
 
   @override
