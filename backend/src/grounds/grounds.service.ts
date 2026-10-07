@@ -239,17 +239,25 @@ export class GroundsService {
       throw new BadRequestException('Ground is not verified and cannot accept bookings');
     }
 
-    const bookingDate = new Date(dto.bookingDate);
-    if (isNaN(bookingDate.getTime())) {
-      throw new BadRequestException('Invalid bookingDate format');
+    const rawDates = (dto.bookingDates && dto.bookingDates.length > 0)
+      ? dto.bookingDates
+      : [dto.bookingDate || new Date().toISOString().split('T')[0]];
+
+    const parsedDates: Date[] = [];
+    for (const dStr of rawDates) {
+      const bDate = new Date(dStr);
+      if (isNaN(bDate.getTime())) {
+        throw new BadRequestException(`Invalid bookingDate format: '${dStr}'`);
+      }
+      bDate.setHours(0, 0, 0, 0);
+      parsedDates.push(bDate);
     }
-    bookingDate.setHours(0, 0, 0, 0);
 
     if (dto.endTime <= dto.startTime) {
       throw new BadRequestException('End time must be after start time');
     }
 
-    // Calculate duration in hours and total price including 2% platform fee and 18% GST (matching client calculator)
+    // Calculate duration in hours and total price per date including 2% platform fee and 18% GST
     const startParts = dto.startTime.split(':');
     const endParts = dto.endTime.split(':');
     const startHour = parseInt(startParts[0], 10) + (parseInt(startParts[1] || '0', 10) / 60);
@@ -259,56 +267,56 @@ export class GroundsService {
     const baseSlotPrice = duration * ground.pricePerHour;
     const platformFee = Math.round(baseSlotPrice * 0.02 * 100) / 100;
     const tax = Math.round((baseSlotPrice + platformFee) * 0.18 * 100) / 100;
-    const totalAmount = Math.round((baseSlotPrice + platformFee + tax) * 100) / 100;
+    const totalAmountPerDate = Math.round((baseSlotPrice + platformFee + tax) * 100) / 100;
 
-    // Transaction to prevent TOCTOU race condition double-bookings
-    const booking = await this.prisma.$transaction(async (tx) => {
-      const existingBookings = await tx.booking.findMany({
-        where: {
-          bookingType: 'GROUND',
-          OR: [
-            { groundId: ground.id },
-            { venueName: ground.name },
-          ],
-          bookingDate,
-          status: { in: ['PENDING', 'CONFIRMED'] },
-        },
-      });
+    // Transaction to create bookings for all selected dates while checking overlap
+    const createdBookings = await this.prisma.$transaction(async (tx) => {
+      const results = [];
+      for (const bDate of parsedDates) {
+        const existingBookings = await tx.booking.findMany({
+          where: {
+            bookingType: 'GROUND',
+            OR: [
+              { groundId: ground.id },
+              { venueName: ground.name },
+            ],
+            bookingDate: bDate,
+            status: { in: ['PENDING', 'CONFIRMED'] },
+          },
+        });
 
-      const isOverlap = existingBookings.some(
-        (b) => b.startTime < dto.endTime && b.endTime > dto.startTime,
-      );
+        const isOverlap = existingBookings.some(
+          (b) => b.startTime < dto.endTime && b.endTime > dto.startTime,
+        );
 
-      if (isOverlap) {
-        throw new BadRequestException('Selected time slot overlaps with an existing booking');
+        if (isOverlap) {
+          const dateLabel = bDate.toISOString().split('T')[0];
+          throw new BadRequestException(
+            `Selected time slot (${dto.startTime}-${dto.endTime}) overlaps with an existing booking on ${dateLabel}`,
+          );
+        }
+
+        const b = await tx.booking.create({
+          data: {
+            userId,
+            groundId: ground.id,
+            bookingType: 'GROUND',
+            title: `${ground.name} Booking`,
+            venueName: ground.name,
+            city: ground.city,
+            bookingDate: bDate,
+            startTime: dto.startTime,
+            endTime: dto.endTime,
+            amount: totalAmountPerDate,
+            status: 'CONFIRMED',
+          },
+        });
+        results.push(b);
       }
-
-      return tx.booking.create({
-        data: {
-          userId,
-          groundId: ground.id,
-          bookingType: 'GROUND',
-          title: `${ground.name} Booking`,
-          venueName: ground.name,
-          city: ground.city,
-          bookingDate,
-          startTime: dto.startTime,
-          endTime: dto.endTime,
-          amount: totalAmount,
-          status: 'CONFIRMED',
-        },
-      });
+      return results;
     });
 
-    await this.notificationsService.createNotification({
-      userId,
-      title: 'Ground Booking Confirmed',
-      message: `${ground.name} booked for ${dto.startTime} - ${dto.endTime}. Amount: ₹${totalAmount}`,
-      type: 'GROUND_BOOKING',
-      metadata: { bookingId: booking.id, groundId },
-    }).catch(() => null);
-
-    return booking;
+    return createdBookings[0];
   }
 
   async getUserBookings(userId: string) {

@@ -126,6 +126,14 @@ final selectedBookingDateProvider = StateProvider<String>((ref) {
   return '$y-$m-$d';
 });
 
+final selectedBookingDatesProvider = StateProvider<List<String>>((ref) {
+  final now = DateTime.now();
+  final y = now.year.toString().padLeft(4, '0');
+  final m = now.month.toString().padLeft(2, '0');
+  final d = now.day.toString().padLeft(2, '0');
+  return ['$y-$m-$d'];
+});
+
 // Availability Family Provider
 final resourceAvailabilityProvider =
     FutureProvider.family<List<TimeSlot>, ({String resourceId, String date})>(

@@ -382,12 +382,15 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     List<VenueEquipment> selectedEquipments = const [],
   }) async {
     try {
-      final res = await _apiClient.post('/grounds/$venueId/bookings', data: {
+      final payload = <String, dynamic>{
         'bookingDate': date,
         'startTime': startTime,
         'endTime': endTime,
         'slotId': reservationId,
-      });
+      };
+      payload['bookingDates'] = [date];
+
+      final res = await _apiClient.post('/grounds/$venueId/bookings', data: payload);
 
       final obj = _unwrapObject(res);
       final id = obj?['id']?.toString() ?? 'bk_${DateTime.now().millisecondsSinceEpoch}';

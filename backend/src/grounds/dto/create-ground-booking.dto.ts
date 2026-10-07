@@ -1,11 +1,16 @@
-import { IsString, IsNotEmpty, Matches } from 'class-validator';
+import { IsString, IsNotEmpty, Matches, IsOptional, IsArray } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateGroundBookingDto {
-  @ApiProperty({ example: '2026-10-15', description: 'Booking date (YYYY-MM-DD)' })
+  @ApiProperty({ example: '2026-10-15', description: 'Single booking date (YYYY-MM-DD)', required: false })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  bookingDate: string;
+  bookingDate?: string;
+
+  @ApiProperty({ example: ['2026-10-15', '2026-10-16'], description: 'Multiple booking dates (YYYY-MM-DD)', required: false })
+  @IsOptional()
+  @IsArray()
+  bookingDates?: string[];
 
   @ApiProperty({ example: '09:00', description: 'Start time in 24-hour HH:mm format' })
   @IsString()

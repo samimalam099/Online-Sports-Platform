@@ -4,7 +4,9 @@ import '../../app/theme/app_spacing.dart';
 
 class AppCalendarStrip extends StatefulWidget {
   final DateTime selectedDate;
-  final ValueChanged<DateTime> onDateSelected;
+  final List<DateTime>? selectedDates;
+  final ValueChanged<DateTime>? onDateSelected;
+  final ValueChanged<List<DateTime>>? onDatesSelected;
   final int daysCount;
   final Map<DateTime, bool>?
       availabilityMap; // true = available, false = booked
@@ -12,7 +14,9 @@ class AppCalendarStrip extends StatefulWidget {
   const AppCalendarStrip({
     super.key,
     required this.selectedDate,
-    required this.onDateSelected,
+    this.selectedDates,
+    this.onDateSelected,
+    this.onDatesSelected,
     this.daysCount = 30, // Extended to 1 full month (30 days)
     this.availabilityMap,
   });
@@ -160,7 +164,9 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (ctx, index) {
               final date = _dates[index];
-              final isSelected = _isSameDay(date, widget.selectedDate);
+              final isSelected = (widget.selectedDates != null && widget.selectedDates!.isNotEmpty)
+                  ? widget.selectedDates!.any((d) => _isSameDay(d, date))
+                  : _isSameDay(date, widget.selectedDate);
               final isToday = _isSameDay(date, today);
 
               // Check availability: default is true unless specified as false
@@ -197,7 +203,25 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
               }
 
               return GestureDetector(
-                onTap: isBooked ? null : () => widget.onDateSelected(date),
+                onTap: isBooked
+                    ? null
+                    : () {
+                        if (widget.onDatesSelected != null) {
+                          final currentList = List<DateTime>.from(
+                              widget.selectedDates ?? [widget.selectedDate]);
+                          final existingIndex = currentList
+                              .indexWhere((d) => _isSameDay(d, date));
+                          if (existingIndex >= 0) {
+                            if (currentList.length > 1) {
+                              currentList.removeAt(existingIndex);
+                            }
+                          } else {
+                            currentList.add(date);
+                          }
+                          widget.onDatesSelected!(currentList);
+                        }
+                        widget.onDateSelected?.call(date);
+                      },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   width: 60,
@@ -325,11 +349,30 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
     required String label,
     required DateTime targetDate,
   }) {
-    final isSelected = _isSameDay(widget.selectedDate, targetDate);
+    final isSelected = (widget.selectedDates != null && widget.selectedDates!.isNotEmpty)
+        ? widget.selectedDates!.any((d) => _isSameDay(d, targetDate))
+        : _isSameDay(widget.selectedDate, targetDate);
     const Color selectedBlue = Color(0xFF2563EB);
 
     return GestureDetector(
-      onTap: () => widget.onDateSelected(targetDate),
+      onTap: () {
+        if (widget.onDatesSelected != null) {
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          if (label == 'Weekend') {
+            final sat = _getNextWeekend(today);
+            final sun = sat.add(const Duration(days: 1));
+            widget.onDatesSelected!([sat, sun]);
+          } else if (label == 'Next Week') {
+            final nextMon = today.add(Duration(days: (DateTime.monday - today.weekday + 7) % 7 + 7));
+            final weekDates = List.generate(7, (i) => nextMon.add(Duration(days: i)));
+            widget.onDatesSelected!(weekDates);
+          } else {
+            widget.onDatesSelected!([targetDate]);
+          }
+        }
+        widget.onDateSelected?.call(targetDate);
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(

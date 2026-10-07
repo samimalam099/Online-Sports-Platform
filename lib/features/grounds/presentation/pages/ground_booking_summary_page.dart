@@ -28,6 +28,11 @@ class _GroundBookingSummaryPageState
     final venueAsync = ref.watch(venueDetailsProvider(widget.groundId));
     final resource = ref.watch(selectedResourceProvider);
     final date = ref.watch(selectedBookingDateProvider);
+    final selectedDates = ref.watch(selectedBookingDatesProvider);
+    final datesCount = selectedDates.isNotEmpty ? selectedDates.length : 1;
+    final datesText = selectedDates.length > 1
+        ? '${selectedDates.length} Dates (${selectedDates.join(', ')})'
+        : date;
     final slot = ref.watch(selectedTimeSlotProvider);
     final reservation = ref.watch(activeSlotReservationProvider);
     final selectedEquipments = ref.watch(selectedEquipmentsProvider);
@@ -41,9 +46,9 @@ class _GroundBookingSummaryPageState
     }
 
     final eqTotalPaise = selectedEquipments.fold(
-        0, (sum, item) => sum + item.pricePerSessionInPaise);
+        0, (sum, item) => sum + item.pricePerSessionInPaise) * datesCount;
     final breakdown = GroundBookingPriceCalculator.calculateBreakdown(
-      baseSlotPriceInPaise: slot.priceInPaise,
+      baseSlotPriceInPaise: slot.priceInPaise * datesCount,
       equipmentFeeInPaise: eqTotalPaise,
     );
 
@@ -98,13 +103,16 @@ class _GroundBookingSummaryPageState
                             ),
                             const Divider(height: AppSpacing.md),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Icon(Icons.calendar_today,
                                     size: 16, color: AppColors.textSecondary),
                                 const SizedBox(width: 6),
-                                Text('Date: $date',
-                                    style: AppTypography.bodySmall
-                                        .copyWith(fontWeight: FontWeight.w600)),
+                                Expanded(
+                                  child: Text('Dates: $datesText',
+                                      style: AppTypography.bodySmall
+                                          .copyWith(fontWeight: FontWeight.w600)),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 6),

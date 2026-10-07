@@ -12,7 +12,9 @@ class SlotSelectionWidget extends StatelessWidget {
   final List<TimeSlot> selectedSlots;
   final ValueChanged<TimeSlot> onSlotToggled;
   final String selectedDate;
+  final List<String> selectedDates;
   final ValueChanged<String> onDateSelected;
+  final ValueChanged<List<String>> onDatesSelected;
 
   const SlotSelectionWidget({
     super.key,
@@ -20,7 +22,9 @@ class SlotSelectionWidget extends StatelessWidget {
     required this.selectedSlots,
     required this.onSlotToggled,
     required this.selectedDate,
+    required this.selectedDates,
     required this.onDateSelected,
+    required this.onDatesSelected,
   });
 
   String _formatDateLabel(DateTime dt) {
@@ -56,19 +60,55 @@ class SlotSelectionWidget extends StatelessWidget {
         isDark ? AppColors.darkSurfaceVariant : Colors.white;
 
     final currentDt = _parseSelectedDate();
+    final currentDtList = selectedDates.isNotEmpty
+        ? selectedDates.map((dStr) {
+            try {
+              final p = dStr.split('-');
+              return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+            } catch (_) {
+              return currentDt;
+            }
+          }).toList()
+        : [currentDt];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // 1. 30-Day Multi-Date Calendar Strip Component
-        Text('Select Date (1 Month Extended Booking)',
-            style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Select Date (1 Month Extended Booking)',
+                style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+            if (selectedDates.length > 1)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: selectedBlue.withAlpha(25),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: selectedBlue.withAlpha(100)),
+                ),
+                child: Text(
+                  '${selectedDates.length} Dates Selected',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: selectedBlue,
+                  ),
+                ),
+              ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.xs),
         AppCalendarStrip(
           selectedDate: currentDt,
+          selectedDates: currentDtList,
           daysCount: 30, // 1 full month booking extension
           onDateSelected: (newDt) {
             onDateSelected(_formatDateLabel(newDt));
+          },
+          onDatesSelected: (newDtList) {
+            onDatesSelected(newDtList.map((dt) => _formatDateLabel(dt)).toList());
           },
         ),
         const SizedBox(height: AppSpacing.md),
@@ -85,8 +125,8 @@ class SlotSelectionWidget extends StatelessWidget {
                         AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
                 if (selectedSlots.isNotEmpty)
                   Text(
-                    '${selectedSlots.length} slot(s) selected',
-                    style: TextStyle(
+                    '${selectedSlots.length} slot(s) x ${selectedDates.length} date(s) = ${selectedSlots.length * selectedDates.length} total slot(s)',
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: selectedBlue,

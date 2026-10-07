@@ -33,6 +33,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
     final resourcesAsync = ref.watch(venueResourcesProvider(widget.groundId));
     final equipmentsAsync = ref.watch(venueEquipmentsProvider(widget.groundId));
     final selectedDate = ref.watch(selectedBookingDateProvider);
+    final selectedDates = ref.watch(selectedBookingDatesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -215,11 +216,21 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                           slots: slots,
                           selectedSlots: _selectedSlots,
                           selectedDate: selectedDate,
+                          selectedDates: selectedDates,
                           onDateSelected: (newDate) {
                             ref
                                 .read(selectedBookingDateProvider.notifier)
                                 .state = newDate;
-                            setState(() => _selectedSlots.clear());
+                          },
+                          onDatesSelected: (newDatesList) {
+                            ref
+                                .read(selectedBookingDatesProvider.notifier)
+                                .state = newDatesList;
+                            if (newDatesList.isNotEmpty) {
+                              ref
+                                  .read(selectedBookingDateProvider.notifier)
+                                  .state = newDatesList.first;
+                            }
                           },
                           onSlotToggled: (slot) {
                             setState(() {
@@ -283,10 +294,11 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                     // Combined Price Summary Preview
                     if (_selectedSlots.isNotEmpty) ...[
                       Builder(builder: (context) {
+                        final datesCount = selectedDates.isNotEmpty ? selectedDates.length : 1;
                         final totalSlotsPaise = _selectedSlots.fold(
-                            0, (sum, s) => sum + s.priceInPaise);
+                            0, (sum, s) => sum + s.priceInPaise) * datesCount;
                         final eqTotalPaise = _selectedEquipments.fold(0,
-                            (sum, item) => sum + item.pricePerSessionInPaise);
+                            (sum, item) => sum + item.pricePerSessionInPaise) * datesCount;
                         final breakdown =
                             GroundBookingPriceCalculator.calculateBreakdown(
                           baseSlotPriceInPaise: totalSlotsPaise,
@@ -313,7 +325,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                   Chip(
                                     visualDensity: VisualDensity.compact,
                                     label: Text(
-                                      '${_selectedSlots.length} Slots Selected',
+                                      '${_selectedSlots.length} Slot(s) x $datesCount Date(s)',
                                       style: const TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
