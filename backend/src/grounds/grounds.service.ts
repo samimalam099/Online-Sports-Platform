@@ -265,16 +265,28 @@ export class GroundsService {
       parsedDates.push(bDate);
     }
 
-    if (dto.endTime <= dto.startTime) {
+    const parseMins = (str: string) => {
+      if (!str) return 0;
+      const s = str.trim().toUpperCase();
+      const isPM = s.endsWith('PM');
+      const isAM = s.endsWith('AM');
+      const clean = s.replace(/(AM|PM)/g, '').trim();
+      const parts = clean.split(':');
+      let hours = parseInt(parts[0], 10) || 0;
+      const minutes = parseInt(parts[1] || '0', 10) || 0;
+      if (isPM && hours < 12) hours += 12;
+      else if (isAM && hours === 12) hours = 0;
+      return hours * 60 + minutes;
+    };
+
+    const startMins = parseMins(dto.startTime || '06:00');
+    const endMins = parseMins(dto.endTime || '07:00');
+
+    if (endMins <= startMins) {
       throw new BadRequestException('End time must be after start time');
     }
 
-    // Calculate duration in hours and total price per date including 2% platform fee and 18% GST
-    const startParts = dto.startTime.split(':');
-    const endParts = dto.endTime.split(':');
-    const startHour = parseInt(startParts[0], 10) + (parseInt(startParts[1] || '0', 10) / 60);
-    const endHour = parseInt(endParts[0], 10) + (parseInt(endParts[1] || '0', 10) / 60);
-    const duration = Math.max(0.5, endHour - startHour);
+    const duration = Math.max(0.5, (endMins - startMins) / 60);
     
     const baseSlotPrice = duration * ground.pricePerHour;
     const platformFee = Math.round(baseSlotPrice * 0.02 * 100) / 100;
@@ -298,7 +310,11 @@ export class GroundsService {
         });
 
         const isOverlap = existingBookings.some(
-          (b) => b.startTime < dto.endTime && b.endTime > dto.startTime,
+          (b) => {
+            const bStart = parseMins(b.startTime);
+            const bEnd = parseMins(b.endTime);
+            return bStart < endMins && bEnd > startMins;
+          },
         );
 
         if (isOverlap) {

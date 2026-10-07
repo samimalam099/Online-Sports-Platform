@@ -12,19 +12,13 @@ export class CreateGroundBookingDto {
   @IsArray()
   bookingDates?: string[];
 
-  @ApiProperty({ example: '09:00', description: 'Start time in 24-hour HH:mm format' })
+  @ApiProperty({ example: '09:00 AM', description: 'Start time string (HH:mm or HH:mm AM/PM)' })
   @IsString()
   @IsNotEmpty()
-  @Matches(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
-    message: 'startTime must be in HH:mm 24-hour format (e.g. 09:00 or 14:30)',
-  })
   startTime: string;
 
-  @ApiProperty({ example: '10:00', description: 'End time in 24-hour HH:mm format' })
+  @ApiProperty({ example: '10:00 AM', description: 'End time string (HH:mm or HH:mm AM/PM)' })
   @IsString()
   @IsNotEmpty()
-  @Matches(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
-    message: 'endTime must be in HH:mm 24-hour format (e.g. 10:00 or 15:30)',
-  })
   endTime: string;
 }
