@@ -207,13 +207,31 @@ export class GroundsService {
       },
     });
 
+    const parseMins = (str: string) => {
+      if (!str) return 0;
+      const s = str.trim().toUpperCase();
+      const isPM = s.endsWith('PM');
+      const isAM = s.endsWith('AM');
+      const clean = s.replace(/(AM|PM)/g, '').trim();
+      const parts = clean.split(':');
+      let hours = parseInt(parts[0], 10) || 0;
+      const minutes = parseInt(parts[1] || '0', 10) || 0;
+      if (isPM && hours < 12) hours += 12;
+      else if (isAM && hours === 12) hours = 0;
+      return hours * 60 + minutes;
+    };
+
     const slots: { id: string; startTime: string; endTime: string; price: number; isAvailable: boolean }[] = [];
     for (let hour = 6; hour < 22; hour++) {
+      const slotStartMins = hour * 60;
+      const slotEndMins = (hour + 1) * 60;
       const startTime = `${hour.toString().padStart(2, '0')}:00`;
       const endTime = `${(hour + 1).toString().padStart(2, '0')}:00`;
 
       const isBooked = existingBookings.some((b) => {
-        return b.startTime < endTime && b.endTime > startTime;
+        const bStart = parseMins(b.startTime);
+        const bEnd = parseMins(b.endTime);
+        return bStart < slotEndMins && bEnd > slotStartMins;
       });
 
       slots.push({

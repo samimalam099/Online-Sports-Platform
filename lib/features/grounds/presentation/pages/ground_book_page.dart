@@ -58,9 +58,9 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
               _selectedResource ??= resources.first;
 
               final availabilityAsync = ref.watch(
-                resourceAvailabilityProvider((
+                multiDateResourceAvailabilityProvider((
                   resourceId: _selectedResource!.id,
-                  date: selectedDate,
+                  dates: selectedDates.isNotEmpty ? selectedDates : [selectedDate],
                 )),
               );
 

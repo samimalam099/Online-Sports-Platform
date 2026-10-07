@@ -142,6 +142,39 @@ final resourceAvailabilityProvider =
   return repo.getAvailability(resourceId: arg.resourceId, date: arg.date);
 });
 
+final multiDateResourceAvailabilityProvider = FutureProvider.family<
+    List<TimeSlot>,
+    ({String resourceId, List<String> dates})>((ref, arg) async {
+  final repo = ref.watch(venueRepositoryProvider);
+  if (arg.dates.isEmpty) return [];
+  if (arg.dates.length == 1) {
+    return repo.getAvailability(
+        resourceId: arg.resourceId, date: arg.dates.first);
+  }
+
+  final results = await Future.wait(
+    arg.dates.map(
+      (d) => repo.getAvailability(resourceId: arg.resourceId, date: d),
+    ),
+  );
+
+  final baseSlots = results.first;
+  return baseSlots.map((slot) {
+    final isBookedOnAnyDate = results.any((slotList) {
+      final matching = slotList.firstWhere(
+        (s) => s.startTime == slot.startTime,
+        orElse: () => slot,
+      );
+      return matching.status != SlotStatus.available;
+    });
+
+    if (isBookedOnAnyDate) {
+      return slot.copyWith(status: SlotStatus.booked);
+    }
+    return slot;
+  }).toList();
+});
+
 final selectedTimeSlotProvider = StateProvider<TimeSlot?>((ref) => null);
 
 final activeSlotReservationProvider =
