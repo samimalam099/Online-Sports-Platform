@@ -20,7 +20,25 @@ class MyGroundBookingsPage extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Back',
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
+          ),
           title: const Text('My Ground Bookings'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.home_rounded),
+              tooltip: 'Home',
+              onPressed: () => context.go('/home'),
+            ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Upcoming'),

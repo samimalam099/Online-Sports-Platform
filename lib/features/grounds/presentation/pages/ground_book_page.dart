@@ -39,6 +39,13 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: '/grounds'),
         title: const Text('Select Court & Time Slot'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.home_rounded),
+            tooltip: 'Home',
+            onPressed: () => context.go('/home'),
+          ),
+        ],
       ),
       body: venueAsync.when(
         data: (venue) {

@@ -53,7 +53,16 @@ class _GroundBookingSummaryPageState
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review Booking Summary')),
+      appBar: AppBar(
+        title: const Text('Review Booking Summary'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.home_rounded),
+            tooltip: 'Home',
+            onPressed: () => context.go('/home'),
+          ),
+        ],
+      ),
       body: venueAsync.when(
         data: (venue) {
           if (venue == null)
