@@ -125,6 +125,16 @@ abstract class TournamentRemoteDataSource {
     String? status,
     int? roundNumber,
   });
+  Future<Map<String, dynamic>> updateMatchScoreAndResult({
+    required String matchId,
+    required String team1Id,
+    required String team1Score,
+    required String team2Id,
+    required String team2Score,
+    String? winnerTeamId,
+    String? resultText,
+    String? status,
+  });
 }
 
 class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
@@ -981,6 +991,37 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to update fixture: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateMatchScoreAndResult({
+    required String matchId,
+    required String team1Id,
+    required String team1Score,
+    required String team2Id,
+    required String team2Score,
+    String? winnerTeamId,
+    String? resultText,
+    String? status,
+  }) async {
+    try {
+      final res = await _apiClient.patch(
+        '/matches/$matchId/score',
+        data: {
+          'team1Id': team1Id,
+          'team1Score': team1Score,
+          'team2Id': team2Id,
+          'team2Score': team2Score,
+          if (winnerTeamId != null) 'winnerTeamId': winnerTeamId,
+          if (resultText != null) 'resultText': resultText,
+          if (status != null) 'status': status,
+        },
+      );
+      return _unwrapObject(res) ?? {};
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to update match score/result: $e');
     }
   }
 }

@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   Injectable,
   NotFoundException,
@@ -39,14 +41,65 @@ export class ScoringService {
   private readonly footballStrategy = new FootballScoringStrategy();
   private readonly defaultStrategy = new DefaultSportsScoringStrategy();
 
-  // In-memory stores
+  // Disk-backed in-memory stores
   private readonly matchEventsStore = new Map<string, any[]>();
   private readonly activePlayerStateStore = new Map<string, ActivePlayerState>();
+  private readonly dataDir = path.join(process.cwd(), 'data');
+  private readonly eventsFilePath = path.join(this.dataDir, 'match_events_store.json');
+  private readonly activeStateFilePath = path.join(this.dataDir, 'active_player_state_store.json');
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly scoringGateway: ScoringGateway,
-  ) {}
+  ) {
+    this.loadDiskStores();
+  }
+
+  private loadDiskStores() {
+    try {
+      if (!fs.existsSync(this.dataDir)) {
+        fs.mkdirSync(this.dataDir, { recursive: true });
+      }
+      if (fs.existsSync(this.eventsFilePath)) {
+        const raw = fs.readFileSync(this.eventsFilePath, 'utf8');
+        const obj = JSON.parse(raw);
+        for (const [k, v] of Object.entries(obj)) {
+          this.matchEventsStore.set(k, v as any[]);
+        }
+      }
+      if (fs.existsSync(this.activeStateFilePath)) {
+        const raw = fs.readFileSync(this.activeStateFilePath, 'utf8');
+        const obj = JSON.parse(raw);
+        for (const [k, v] of Object.entries(obj)) {
+          this.activePlayerStateStore.set(k, v as ActivePlayerState);
+        }
+      }
+    } catch (e) {
+      this.logger.error(`Error loading disk stores: ${e.message}`);
+    }
+  }
+
+  private saveEventsMap() {
+    try {
+      if (!fs.existsSync(this.dataDir)) fs.mkdirSync(this.dataDir, { recursive: true });
+      const obj: Record<string, any[]> = {};
+      this.matchEventsStore.forEach((v, k) => { obj[k] = v; });
+      fs.writeFileSync(this.eventsFilePath, JSON.stringify(obj, null, 2), 'utf8');
+    } catch (e) {
+      this.logger.error(`Error saving events map to disk: ${e.message}`);
+    }
+  }
+
+  private saveActiveStateMap() {
+    try {
+      if (!fs.existsSync(this.dataDir)) fs.mkdirSync(this.dataDir, { recursive: true });
+      const obj: Record<string, ActivePlayerState> = {};
+      this.activePlayerStateStore.forEach((v, k) => { obj[k] = v; });
+      fs.writeFileSync(this.activeStateFilePath, JSON.stringify(obj, null, 2), 'utf8');
+    } catch (e) {
+      this.logger.error(`Error saving active state map to disk: ${e.message}`);
+    }
+  }
 
   private getStrategy(gameType?: string): ISportScoringStrategy {
     const type = (gameType || '').toUpperCase();
@@ -175,6 +228,7 @@ export class ScoringService {
       bowlerId: nextBowlerId,
       innings: dto.period || currentState.innings || 'INNINGS_1',
     });
+    this.saveActiveStateMap();
 
     const events = this.matchEventsStore.get(matchId) || [];
 
@@ -214,6 +268,7 @@ export class ScoringService {
 
     events.push(newEvent);
     this.matchEventsStore.set(matchId, events);
+    this.saveEventsMap();
 
     const strategy = this.getStrategy(gameType);
     const homeTeamName = match.matchTeams[0]?.team?.name || 'Home team';
@@ -306,6 +361,7 @@ export class ScoringService {
     } else if (events.length > 0) {
       events[events.length - 1].isReversed = true;
     }
+    this.saveEventsMap();
 
     const activeEvents = events.filter((e) => !e.isReversed);
     const match = await this.prisma.match.findUnique({
@@ -585,25 +641,26 @@ export class ScoringService {
 
       // 1. Cricket Batsman Stats
       if (striker) {
+        const isLegalBatterBall = extraType !== 'WIDE';
         if (type === 'RUN' || type === 'SCORE') {
           striker.runs += val;
-          striker.balls += 1;
+          if (isLegalBatterBall) striker.balls += 1;
           striker.score += val;
           striker.points += val;
         } else if (type === 'FOUR') {
           striker.runs += 4;
           striker.fours += 1;
-          striker.balls += 1;
+          if (isLegalBatterBall) striker.balls += 1;
           striker.score += 4;
           striker.points += 4;
         } else if (type === 'SIX') {
           striker.runs += 6;
           striker.sixes += 1;
-          striker.balls += 1;
+          if (isLegalBatterBall) striker.balls += 1;
           striker.score += 6;
           striker.points += 6;
         } else if (type === 'DOT') {
-          striker.balls += 1;
+          if (isLegalBatterBall) striker.balls += 1;
         }
         striker.strikeRate = striker.balls > 0 ? parseFloat(((striker.runs / striker.balls) * 100).toFixed(1)) : 0;
       }
@@ -751,6 +808,7 @@ export class ScoringService {
       innings: body.innings || currentState.innings || 'INNINGS_1',
     };
     this.activePlayerStateStore.set(matchId, updated);
+    this.saveActiveStateMap();
     const scorecard = await this.getLiveScorecard(matchId);
     this.scoringGateway.broadcastMatchScoreUpdated(matchId, {
       success: true,

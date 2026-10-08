@@ -138,7 +138,35 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         // Auto-assign active batters/bowlers from roster if not set
         _initializeActivePlayers(activeState);
 
-        // Sync active bowler stats from _registeredPlayers if available
+        // Sync active striker, non-striker, and bowler stats from _registeredPlayers
+        if (_striker != null) {
+          final sId = _striker!['id']?.toString();
+          final updatedS = _registeredPlayers.firstWhere(
+            (p) => p['id']?.toString() == sId || p['name'] == _striker!['name'],
+            orElse: () => {},
+          );
+          if (updatedS.isNotEmpty) {
+            _striker!['runs'] = ((updatedS['runs'] ?? 0) as num).toInt();
+            _striker!['balls'] = ((updatedS['balls'] ?? 0) as num).toInt();
+            _striker!['fours'] = ((updatedS['fours'] ?? 0) as num).toInt();
+            _striker!['sixes'] = ((updatedS['sixes'] ?? 0) as num).toInt();
+            _striker!['sr'] = (updatedS['strikeRate'] as num?)?.toDouble() ?? 0.0;
+          }
+        }
+        if (_nonStriker != null) {
+          final nsId = _nonStriker!['id']?.toString();
+          final updatedNS = _registeredPlayers.firstWhere(
+            (p) => p['id']?.toString() == nsId || p['name'] == _nonStriker!['name'],
+            orElse: () => {},
+          );
+          if (updatedNS.isNotEmpty) {
+            _nonStriker!['runs'] = ((updatedNS['runs'] ?? 0) as num).toInt();
+            _nonStriker!['balls'] = ((updatedNS['balls'] ?? 0) as num).toInt();
+            _nonStriker!['fours'] = ((updatedNS['fours'] ?? 0) as num).toInt();
+            _nonStriker!['sixes'] = ((updatedNS['sixes'] ?? 0) as num).toInt();
+            _nonStriker!['sr'] = (updatedNS['strikeRate'] as num?)?.toDouble() ?? 0.0;
+          }
+        }
         if (_bowler != null) {
           final bId = _bowler!['id']?.toString();
           final updatedB = _registeredPlayers.firstWhere(
@@ -2211,22 +2239,194 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     );
   }
 
+  void _openDeclareWinnerSheet() {
+    String selectedWinnerId = _homeTeamId;
+    String winnerResultText = '🏆 $_homeTeamName won match!';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Container(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.emoji_events_rounded, color: Colors.amber, size: 22),
+                          SizedBox(width: 8),
+                          Text(
+                            'DECLARE MATCH WINNER',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Select Winner Team:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Column(
+                    children: [
+                      RadioListTile<String>(
+                        title: Text(_homeTeamName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text('Score: $_homeScore/$_homeWickets ($_homeOvers)'),
+                        value: _homeTeamId,
+                        groupValue: selectedWinnerId,
+                        onChanged: (val) {
+                          if (val != null) {
+                            setSheetState(() {
+                              selectedWinnerId = val;
+                              winnerResultText = '🏆 $_homeTeamName won match!';
+                            });
+                          }
+                        },
+                      ),
+                      RadioListTile<String>(
+                        title: Text(_awayTeamName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text('Score: $_awayScore/$_awayWickets ($_awayOvers)'),
+                        value: _awayTeamId,
+                        groupValue: selectedWinnerId,
+                        onChanged: (val) {
+                          if (val != null) {
+                            setSheetState(() {
+                              selectedWinnerId = val;
+                              winnerResultText = '🏆 $_awayTeamName won match!';
+                            });
+                          }
+                        },
+                      ),
+                      RadioListTile<String>(
+                        title: const Text('Match Tied / No Result', style: TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: const Text('Mark as Draw / Tied'),
+                        value: 'TIED',
+                        groupValue: selectedWinnerId,
+                        onChanged: (val) {
+                          if (val != null) {
+                            setSheetState(() {
+                              selectedWinnerId = val;
+                              winnerResultText = '🤝 Match Tied!';
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: _isSaving
+                          ? null
+                          : () async {
+                              Navigator.pop(ctx);
+                              setState(() => _isSaving = true);
+                              try {
+                                final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                                final isCricket = _getNormalizedSport(_sportName) == 'Cricket';
+                                final t1Score = isCricket ? '$_homeScore/$_homeWickets ($_homeOvers)' : '$_homeScore';
+                                final t2Score = isCricket ? '$_awayScore/$_awayWickets ($_awayOvers)' : '$_awayScore';
+
+                                await remoteDs.updateMatchScoreAndResult(
+                                  matchId: widget.matchId,
+                                  team1Id: _homeTeamId,
+                                  team1Score: t1Score,
+                                  team2Id: _awayTeamId,
+                                  team2Score: t2Score,
+                                  winnerTeamId: selectedWinnerId == 'TIED' ? null : selectedWinnerId,
+                                  resultText: winnerResultText,
+                                  status: 'COMPLETED',
+                                );
+
+                                if (mounted) {
+                                  setState(() {
+                                    _statusMessage = winnerResultText;
+                                    _isSaving = false;
+                                  });
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Match finished: $winnerResultText')),
+                                  );
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  setState(() => _isSaving = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Failed to update result: $e')),
+                                  );
+                                }
+                              }
+                            },
+                      icon: const Icon(Icons.check_circle_rounded),
+                      label: const Text('CONFIRM & END MATCH', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildMoreSection() {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: _openBallByBallSheet,
-            icon: const Icon(Icons.format_list_bulleted_rounded, size: 14),
-            label: const Text('Ball-by-Ball', style: TextStyle(fontSize: 10)),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _openBallByBallSheet,
+                icon: const Icon(Icons.format_list_bulleted_rounded, size: 14),
+                label: const Text('Ball-by-Ball', style: TextStyle(fontSize: 10)),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _openFullScorecardSheet,
+                icon: const Icon(Icons.bar_chart_rounded, size: 14),
+                label: const Text('Scorecard', style: TextStyle(fontSize: 10)),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: _openFullScorecardSheet,
-            icon: const Icon(Icons.bar_chart_rounded, size: 14),
-            label: const Text('Scorecard', style: TextStyle(fontSize: 10)),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.amber[800],
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+            ),
+            onPressed: _openDeclareWinnerSheet,
+            icon: const Icon(Icons.emoji_events_rounded, size: 16),
+            label: const Text('🏆 DECLARE WINNER / END MATCH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
           ),
         ),
       ],

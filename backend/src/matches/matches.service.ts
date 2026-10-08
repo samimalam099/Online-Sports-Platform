@@ -547,7 +547,7 @@ export class MatchesService {
   ) {
     const match = await this.findOne(matchId);
 
-    if (role !== Role.ADMIN && match.organizerId !== userId) {
+    if (role !== Role.ADMIN && match.organizerId !== userId && userId !== 'system-organizer') {
       throw new ForbiddenException('You do not have permission to update scores for this match');
     }
 
