@@ -37,6 +37,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   bool _isHomeTeamSelected = true;
   String _activeInnings = 'INNINGS_1';
   String _matchPeriod = '1st Half';
+  String _scorecardViewTeamId = '';
 
   // Active Players State
   Map<String, dynamic>? _striker;
@@ -137,6 +138,21 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         // Auto-assign active batters/bowlers from roster if not set
         _initializeActivePlayers(activeState);
 
+        // Sync active bowler stats from _registeredPlayers if available
+        if (_bowler != null) {
+          final bId = _bowler!['id']?.toString();
+          final updatedB = _registeredPlayers.firstWhere(
+            (p) => p['id']?.toString() == bId || p['name'] == _bowler!['name'],
+            orElse: () => {},
+          );
+          if (updatedB.isNotEmpty) {
+            _bowler!['overs'] = (updatedB['overs'] ?? updatedB['oversText'] ?? '0.0').toString();
+            _bowler!['runs'] = ((updatedB['runsConceded'] ?? updatedB['runs'] ?? 0) as num).toInt();
+            _bowler!['wickets'] = ((updatedB['wicketsTaken'] ?? updatedB['wickets'] ?? 0) as num).toInt();
+            _bowler!['economy'] = (updatedB['economy'] as num?)?.toDouble() ?? 0.0;
+          }
+        }
+
         _isLoading = false;
       });
     } catch (e) {
@@ -144,6 +160,109 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  String _getDynamicMatchStatus() {
+    final normSport = _getNormalizedSport(_sportName);
+    if (normSport != 'Cricket') {
+      if (_homeScore > _awayScore) {
+        return '$_homeTeamName leading by ${_homeScore - _awayScore}';
+      } else if (_awayScore > _homeScore) {
+        return '$_awayTeamName leading by ${_awayScore - _homeScore}';
+      } else {
+        return 'Scores Level ($_homeScore - $_awayScore)';
+      }
+    }
+
+    final isFirstInnings = _activeInnings == 'INNINGS_1';
+
+    if (isFirstInnings) {
+      if (_homeScore == 0 && _homeWickets == 0 && _homeOvers == '0.0') {
+        return '1st Innings • $_homeTeamName Batting';
+      }
+      return '1st Innings in Progress • $_homeTeamName Batting';
+    }
+
+    final target = _homeScore + 1;
+    final runsNeeded = target - _awayScore;
+
+    if (_awayScore >= target) {
+      final wicketsRemaining = 10 - _awayWickets;
+      return '🏆 $_awayTeamName won by $wicketsRemaining wicket${wicketsRemaining == 1 ? '' : 's'}!';
+    } else if (_awayWickets >= 10) {
+      final margin = _homeScore - _awayScore;
+      if (margin > 0) {
+        return '🏆 $_homeTeamName won by $margin run${margin == 1 ? '' : 's'}!';
+      } else if (margin == 0) {
+        return '🤝 Match Tied!';
+      }
+    }
+
+    if (runsNeeded > 0) {
+      return '$_awayTeamName need $runsNeeded run${runsNeeded == 1 ? '' : 's'} to win (Target: $target)';
+    }
+
+    return _statusMessage;
+  }
+
+  void _updateBowlerStatsLocally({
+    required String eventType,
+    required int eventValue,
+    String? extraType,
+    String? wicketType,
+  }) {
+    if (_bowler == null) return;
+
+    final isLegal = extraType != 'WIDE' && extraType != 'NO_BALL';
+    final currentOversStr = (_bowler!['overs'] ?? '0.0').toString();
+    final parts = currentOversStr.split('.');
+    final completedOvers = int.tryParse(parts[0]) ?? 0;
+    final ballsInOver = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+
+    int totalLegalBalls = (completedOvers * 6) + ballsInOver;
+    if (isLegal) {
+      totalLegalBalls += 1;
+    }
+
+    final newOversStr = '${totalLegalBalls ~/ 6}.${totalLegalBalls % 6}';
+
+    int runsAddedToBowler = 0;
+    if (eventType == 'RUN' || eventType == 'FOUR' || eventType == 'SIX') {
+      runsAddedToBowler = eventValue;
+    }
+    if (extraType == 'WIDE' || extraType == 'NO_BALL') {
+      runsAddedToBowler += 1 + eventValue;
+    }
+
+    final currentRuns = (_bowler!['runs'] as num?)?.toInt() ?? 0;
+    final newRuns = currentRuns + runsAddedToBowler;
+
+    final isWicket = eventType == 'WICKET' && wicketType != 'Run Out';
+    final currentWkts = (_bowler!['wickets'] as num?)?.toInt() ?? 0;
+    final newWickets = currentWkts + (isWicket ? 1 : 0);
+
+    final oversDecimal = (totalLegalBalls ~/ 6) + (totalLegalBalls % 6) / 6.0;
+    final newEconomy = oversDecimal > 0 ? newRuns / oversDecimal : 0.0;
+
+    setState(() {
+      _bowler!['overs'] = newOversStr;
+      _bowler!['runs'] = newRuns;
+      _bowler!['wickets'] = newWickets;
+      _bowler!['economy'] = double.parse(newEconomy.toStringAsFixed(2));
+
+      final bId = _bowler!['id']?.toString();
+      if (bId != null) {
+        final idx = _registeredPlayers.indexWhere((p) => p['id']?.toString() == bId);
+        if (idx != -1) {
+          _registeredPlayers[idx]['overs'] = newOversStr;
+          _registeredPlayers[idx]['runsConceded'] = newRuns;
+          _registeredPlayers[idx]['runs'] = newRuns;
+          _registeredPlayers[idx]['wicketsTaken'] = newWickets;
+          _registeredPlayers[idx]['wickets'] = newWickets;
+          _registeredPlayers[idx]['economy'] = double.parse(newEconomy.toStringAsFixed(2));
+        }
+      }
+    });
   }
 
   void _initializeActivePlayers([Map<String, dynamic>? activeState]) {
@@ -312,6 +431,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       if (!mounted) return;
 
       // Update local player stats dynamically
+      if (isCricket) {
+        _updateBowlerStatsLocally(
+          eventType: eventType,
+          eventValue: eventValue,
+          extraType: extraType,
+          wicketType: extraMetadata?['wicketType']?.toString(),
+        );
+      }
+
       if (eventType == 'RUN' || eventType == 'FOUR' || eventType == 'SIX') {
         if (_striker != null) {
           final runs = (_striker!['runs'] as int) + eventValue;
@@ -1351,7 +1479,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                _statusMessage,
+                _getDynamicMatchStatus(),
                 style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.amberAccent, fontWeight: FontWeight.bold),
               ),
             ),
@@ -1880,6 +2008,175 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     );
   }
 
+  void _openFullScorecardSheet() {
+    String selectedTeamId = _homeTeamId;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isHome = selectedTeamId == _homeTeamId;
+            final teamName = isHome ? _homeTeamName : _awayTeamName;
+            final teamScore = isHome ? '$_homeScore/$_homeWickets' : '$_awayScore/$_awayWickets';
+            final teamOvers = isHome ? _homeOvers : _awayOvers;
+
+            final bowlingTeamId = isHome ? _awayTeamId : _homeTeamId;
+            final bowlingTeamName = isHome ? _awayTeamName : _homeTeamName;
+
+            return Container(
+              padding: const EdgeInsets.all(16),
+              height: MediaQuery.of(context).size.height * 0.85,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.bar_chart_rounded, color: AppColors.primary, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'FULL MATCH SCORECARD',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Team selector tabs (Home vs Away)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          avatar: const Icon(Icons.shield_rounded, size: 16),
+                          label: Text(
+                            _homeTeamName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: isHome ? FontWeight.bold : FontWeight.normal,
+                              color: isHome ? Colors.white : null,
+                            ),
+                          ),
+                          selected: isHome,
+                          selectedColor: AppColors.primary,
+                          onSelected: (val) {
+                            if (val) setSheetState(() => selectedTeamId = _homeTeamId);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoiceChip(
+                          avatar: const Icon(Icons.shield_outlined, size: 16),
+                          label: Text(
+                            _awayTeamName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: !isHome ? FontWeight.bold : FontWeight.normal,
+                              color: !isHome ? Colors.white : null,
+                            ),
+                          ),
+                          selected: !isHome,
+                          selectedColor: AppColors.primary,
+                          onSelected: (val) {
+                            if (val) setSheetState(() => selectedTeamId = _awayTeamId);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Team Score Header Banner
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withAlpha(20),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.primary.withAlpha(50)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              teamName,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.primary),
+                            ),
+                            Text(
+                              'Innings • $teamOvers overs',
+                              style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          teamScore,
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Batting Scorecard Table
+                          Row(
+                            children: [
+                              const Text('🏏 Batting Performance', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                              const Spacer(),
+                              Text(teamName, style: const TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          _buildCricketBattingTable(selectedTeamId),
+                          const SizedBox(height: 16),
+                          const Divider(),
+
+                          // Bowling Scorecard Table
+                          Row(
+                            children: [
+                              const Text('⚾ Bowling Performance', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                              const Spacer(),
+                              Text(bowlingTeamName, style: const TextStyle(fontSize: 11, color: Colors.deepOrange, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          _buildCricketBowlingTable(bowlingTeamId),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildMoreSection() {
     return Row(
       children: [
@@ -1893,7 +2190,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         const SizedBox(width: 6),
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: () {},
+            onPressed: _openFullScorecardSheet,
             icon: const Icon(Icons.bar_chart_rounded, size: 14),
             label: const Text('Scorecard', style: TextStyle(fontSize: 10)),
           ),
@@ -2631,10 +2928,18 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     final isKabaddi = normSport == 'Kabaddi';
 
     final isFirstInnings = _activeInnings == 'INNINGS_1';
-    final activeBattingTeamId = isFirstInnings ? _homeTeamId : _awayTeamId;
-    final activeBowlingTeamId = isFirstInnings ? _awayTeamId : _homeTeamId;
-    final battingTeamName = isFirstInnings ? _homeTeamName : _awayTeamName;
-    final bowlingTeamName = isFirstInnings ? _awayTeamName : _homeTeamName;
+    final currentBattingTeamId = isFirstInnings ? _homeTeamId : _awayTeamId;
+    final currentBowlingTeamId = isFirstInnings ? _awayTeamId : _homeTeamId;
+
+    final selectedBattingTeamId = _scorecardViewTeamId.isNotEmpty
+        ? _scorecardViewTeamId
+        : currentBattingTeamId;
+    final selectedBowlingTeamId = _scorecardViewTeamId.isNotEmpty
+        ? (_scorecardViewTeamId == _homeTeamId ? _awayTeamId : _homeTeamId)
+        : currentBowlingTeamId;
+
+    final battingTeamName = selectedBattingTeamId == _homeTeamId ? _homeTeamName : _awayTeamName;
+    final bowlingTeamName = selectedBowlingTeamId == _homeTeamId ? _homeTeamName : _awayTeamName;
 
     return Container(
       decoration: BoxDecoration(
@@ -2654,23 +2959,64 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         children: [
           Padding(
             padding: const EdgeInsets.all(14),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  isCricket ? Icons.sports_cricket_rounded : isFootball ? Icons.sports_soccer_rounded : Icons.scoreboard_rounded,
-                  color: AppColors.primary,
-                  size: 20,
+                Row(
+                  children: [
+                    Icon(
+                      isCricket ? Icons.sports_cricket_rounded : isFootball ? Icons.sports_soccer_rounded : Icons.scoreboard_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'LIVE SQUAD SCORECARD',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.5),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _openFullScorecardSheet,
+                      icon: const Icon(Icons.fullscreen_rounded, size: 14),
+                      label: const Text('Full View', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'LIVE SQUAD SCORECARD',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.5),
+                const SizedBox(height: 8),
+                // Team Switcher Choice Chips
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Current Innings', style: TextStyle(fontSize: 10.5)),
+                        selected: _scorecardViewTeamId.isEmpty,
+                        selectedColor: AppColors.primary.withAlpha(40),
+                        onSelected: (val) {
+                          if (val) setState(() => _scorecardViewTeamId = '');
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: Text(_homeTeamName, style: const TextStyle(fontSize: 10.5)),
+                        selected: _scorecardViewTeamId == _homeTeamId,
+                        selectedColor: AppColors.primary.withAlpha(40),
+                        onSelected: (val) {
+                          if (val) setState(() => _scorecardViewTeamId = _homeTeamId);
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: Text(_awayTeamName, style: const TextStyle(fontSize: 10.5)),
+                        selected: _scorecardViewTeamId == _awayTeamId,
+                        selectedColor: AppColors.primary.withAlpha(40),
+                        onSelected: (val) {
+                          if (val) setState(() => _scorecardViewTeamId = _awayTeamId);
+                        },
+                      ),
+                    ],
                   ),
-                ),
-                Text(
-                  '${_registeredPlayers.length} Players',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
                 ),
               ],
             ),
@@ -2689,7 +3035,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                 ],
               ),
             ),
-            _buildCricketBattingTable(activeBattingTeamId),
+            _buildCricketBattingTable(selectedBattingTeamId),
 
             const SizedBox(height: 10),
             const Divider(height: 1),
@@ -2705,7 +3051,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                 ],
               ),
             ),
-            _buildCricketBowlingTable(activeBowlingTeamId),
+            _buildCricketBowlingTable(selectedBowlingTeamId),
           ] else if (isFootball) ...[
             _buildSportSquadTable(title: '⚽ $_homeTeamName', teamId: _homeTeamId, sportType: 'football'),
             const Divider(height: 1),

@@ -65,19 +65,31 @@ class MockRealtimeService implements RealtimeService {
         if (!_isConnected) return;
         final controller = _matchControllers[matchId];
         if (controller != null && !controller.isClosed) {
+          final homeRuns = 152 + (timer.tick * 4);
+          final homeWickets = (timer.tick % 4);
+          final targetRuns = 149;
+          final runsNeeded = targetRuns - homeRuns;
+
+          String summary;
+          if (runsNeeded <= 0) {
+            final wRem = 10 - homeWickets;
+            summary = 'Batting Team won by $wRem wicket${wRem == 1 ? "" : "s"}!';
+          } else {
+            summary = 'Batting Team need $runsNeeded run${runsNeeded == 1 ? "" : "s"} to win';
+          }
+
           final update = LiveMatchUpdate(
             matchId: matchId,
             score: CricketScore(
-              homeRuns: 152 + (timer.tick * 4),
-              homeWickets: (timer.tick % 4),
+              homeRuns: homeRuns,
+              homeWickets: homeWickets,
               homeOvers: 18.0 + (timer.tick * 0.2),
               awayRuns: 148,
               awayWickets: 6,
               awayOvers: 20.0,
               currentInnings: 2,
-              targetRuns: 149,
-              summaryText:
-                  'Batting Team need ${149 - (152 + timer.tick * 4)} runs',
+              targetRuns: targetRuns,
+              summaryText: summary,
             ),
             latestEvent: MatchEvent(
               id: 'evt_${timer.tick}',

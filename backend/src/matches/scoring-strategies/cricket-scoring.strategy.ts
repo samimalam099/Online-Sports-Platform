@@ -67,10 +67,24 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
     const awayOversText = this.formatOvers(awayLegalBalls);
 
     let statusText = 'Match In Progress';
-    if (homeRuns > awayRuns && awayLegalBalls > 0) {
-      statusText = `Home team leading by ${homeRuns - awayRuns} runs`;
-    } else if (awayRuns > homeRuns) {
-      statusText = `Away team leading by ${awayRuns - homeRuns} runs`;
+    if (awayLegalBalls > 0) {
+      const target = homeRuns + 1;
+      const runsNeeded = target - awayRuns;
+      if (awayRuns >= target) {
+        const wRem = 10 - awayWickets;
+        statusText = `Away team won by ${wRem} wicket${wRem === 1 ? '' : 's'}`;
+      } else if (awayWickets >= 10 || awayLegalBalls >= 120) {
+        const margin = homeRuns - awayRuns;
+        if (margin > 0) {
+          statusText = `Home team won by ${margin} run${margin === 1 ? '' : 's'}`;
+        } else if (margin === 0) {
+          statusText = `Match Tied!`;
+        }
+      } else if (runsNeeded > 0) {
+        statusText = `Away team need ${runsNeeded} run${runsNeeded === 1 ? '' : 's'} to win`;
+      }
+    } else if (homeLegalBalls > 0) {
+      statusText = `1st Innings in progress`;
     }
 
     return {
