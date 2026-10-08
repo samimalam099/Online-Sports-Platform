@@ -10,6 +10,7 @@ import '../../domain/entities/match_enums.dart';
 import '../../domain/entities/match_filter.dart';
 import '../../domain/entities/sports_match.dart';
 import '../../domain/repositories/match_repository.dart';
+import '../../../tournaments/presentation/providers/tournament_providers.dart';
 
 final matchLocalDataSourceProvider = Provider<MatchLocalDataSource>((ref) {
   return MatchLocalDataSource();
@@ -67,6 +68,13 @@ final matchDetailsProvider =
     FutureProvider.family<SportsMatch?, String>((ref, matchId) async {
   final repository = ref.watch(matchRepositoryProvider);
   return repository.getMatchById(matchId);
+});
+
+// Full Match Scorecard Provider
+final matchScorecardProvider =
+    FutureProvider.family<Map<String, dynamic>, String>((ref, matchId) async {
+  final tournamentRemoteDS = ref.watch(tournamentRemoteDataSourceProvider);
+  return tournamentRemoteDS.getLiveScorecard(matchId);
 });
 
 // Live Match Realtime Stream Provider
