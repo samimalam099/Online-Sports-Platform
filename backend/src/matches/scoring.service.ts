@@ -216,7 +216,9 @@ export class ScoringService {
     this.matchEventsStore.set(matchId, events);
 
     const strategy = this.getStrategy(gameType);
-    const scoreResult = strategy.calculateScore(events.filter((e) => !e.isReversed));
+    const homeTeamName = match.matchTeams[0]?.team?.name || 'Home team';
+    const awayTeamName = match.matchTeams[1]?.team?.name || 'Away team';
+    const scoreResult = strategy.calculateScore(events.filter((e) => !e.isReversed), { homeTeamName, awayTeamName });
 
     // Update match status & scores in database
     await this.prisma.match.update({
@@ -308,7 +310,7 @@ export class ScoringService {
     const activeEvents = events.filter((e) => !e.isReversed);
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
-      include: { sport: true, matchTeams: true },
+      include: { sport: true, matchTeams: { include: { team: true } } },
     });
 
     let sportName = match?.sport?.name || match?.sportId || 'CRICKET';
@@ -319,7 +321,9 @@ export class ScoringService {
     }
 
     const strategy = this.getStrategy(sportName);
-    const scoreResult = strategy.calculateScore(activeEvents);
+    const homeTeamName = match?.matchTeams[0]?.team?.name || 'Home team';
+    const awayTeamName = match?.matchTeams[1]?.team?.name || 'Away team';
+    const scoreResult = strategy.calculateScore(activeEvents, { homeTeamName, awayTeamName });
     const isCricket = sportName.toUpperCase().includes('CRICKET');
 
     if (match && match.matchTeams.length >= 2) {
@@ -401,9 +405,58 @@ export class ScoringService {
       else sportName = 'Cricket';
     }
 
+    const homeTeamName = match.matchTeams[0]?.team?.name || 'Home team';
+    const awayTeamName = match.matchTeams[1]?.team?.name || 'Away team';
     const events = (this.matchEventsStore.get(matchId) || []).filter((e) => !e.isReversed);
     const strategy = this.getStrategy(sportName);
-    const scoreResult = strategy.calculateScore(events);
+    let scoreResult = strategy.calculateScore(events, { homeTeamName, awayTeamName });
+
+    // Fallback: If in-memory events store is empty, retrieve score from MatchTeam database records
+    if (events.length === 0 && match.matchTeams.length >= 1) {
+      const mt0 = match.matchTeams[0];
+      const mt1 = match.matchTeams[1];
+      if (mt0?.score || mt1?.score) {
+        const parseScoreStr = (str?: string | null) => {
+          if (!str) return { score: 0, wickets: 0, overs: '0.0' };
+          const m = str.match(/^(\d+)(?:\/(\d+))?\s*(?:\(([\d.]+)\))?/);
+          if (!m) return { score: parseInt(str, 10) || 0, wickets: 0, overs: '0.0' };
+          return {
+            score: parseInt(m[1], 10) || 0,
+            wickets: parseInt(m[2], 10) || 0,
+            overs: m[3] || '0.0',
+          };
+        };
+        const p0 = parseScoreStr(mt0?.score);
+        const p1 = parseScoreStr(mt1?.score);
+
+        let statusText = scoreResult.statusText;
+        if (p1.score > 0 || p1.wickets > 0 || p1.overs !== '0.0') {
+          const target = p0.score + 1;
+          const runsNeeded = target - p1.score;
+          if (p1.score >= target) {
+            const wRem = 10 - p1.wickets;
+            statusText = `${awayTeamName} won by ${wRem} wicket${wRem === 1 ? '' : 's'}`;
+          } else if (p1.wickets >= 10) {
+            const margin = p0.score - p1.score;
+            if (margin > 0) statusText = `${homeTeamName} won by ${margin} run${margin === 1 ? '' : 's'}`;
+            else if (margin === 0) statusText = `Match Tied!`;
+          } else if (runsNeeded > 0) {
+            statusText = `${awayTeamName} need ${runsNeeded} run${runsNeeded === 1 ? '' : 's'} to win`;
+          }
+        }
+
+        scoreResult = {
+          homeScore: p0.score,
+          awayScore: p1.score,
+          homeWickets: p0.wickets,
+          awayWickets: p1.wickets,
+          homeOversText: p0.overs,
+          awayOversText: p1.overs,
+          periodText: scoreResult.periodText,
+          statusText,
+        };
+      }
+    }
 
     // Build comprehensive registered player list across matchPlayers, team.members, and tournament registrations
     const playersMap = new Map<string, any>();

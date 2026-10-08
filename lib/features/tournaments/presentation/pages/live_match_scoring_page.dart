@@ -1883,7 +1883,22 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('QUICK SCORING', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 0.6)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('QUICK SCORING', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 0.6)),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: _isSaving ? null : () => _sendScoringEvent(eventType: 'DEDUCT_RUN', eventValue: 1),
+              icon: const Icon(Icons.remove_circle_outline, size: 13, color: Colors.orange),
+              label: const Text('-1 Run (Deduct)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.orange)),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -1945,19 +1960,38 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   }
 
   Widget _buildWicketSection() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.red,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: _isSaving ? null : _openWicketSheet,
+            icon: const Icon(Icons.remove_circle_outline_rounded),
+            label: const Text('+ WICKET', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          ),
         ),
-        onPressed: _isSaving ? null : _openWicketSheet,
-        icon: const Icon(Icons.remove_circle_outline_rounded),
-        label: const Text('+ WICKET', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-      ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 2,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red,
+              side: const BorderSide(color: Colors.red),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: _isSaving ? null : () => _sendScoringEvent(eventType: 'DEDUCT_WICKET', eventValue: 1),
+            icon: const Icon(Icons.undo_rounded, size: 16),
+            label: const Text('-1 Wicket', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          ),
+        ),
+      ],
     );
   }
 
