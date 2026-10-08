@@ -121,18 +121,69 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
 
     MatchScore? parsedScore;
     final scoreMap = json['score'] ?? json['currentScore'] ?? json['matchScore'];
-    if (scoreMap is Map && (matchStatus == MatchStatus.live || matchStatus == MatchStatus.completed)) {
+    int hRuns = 0, hWkts = 0, aRuns = 0, aWkts = 0;
+    double hOv = 0.0, aOv = 0.0;
+    String summaryText = '';
+
+    if (scoreMap is Map) {
       final s = Map<String, dynamic>.from(scoreMap);
+      hRuns = (s['homeScore'] as num?)?.toInt() ?? (s['homeRuns'] as num?)?.toInt() ?? (s['teamARuns'] as num?)?.toInt() ?? 0;
+      hWkts = (s['homeWickets'] as num?)?.toInt() ?? (s['teamAWickets'] as num?)?.toInt() ?? 0;
+      hOv = (s['homeOvers'] as num?)?.toDouble() ?? (s['homeOversText'] != null ? double.tryParse(s['homeOversText'].toString()) : null) ?? 0.0;
+      aRuns = (s['awayScore'] as num?)?.toInt() ?? (s['awayRuns'] as num?)?.toInt() ?? (s['teamBRuns'] as num?)?.toInt() ?? 0;
+      aWkts = (s['awayWickets'] as num?)?.toInt() ?? (s['teamBWickets'] as num?)?.toInt() ?? 0;
+      aOv = (s['awayOvers'] as num?)?.toDouble() ?? (s['awayOversText'] != null ? double.tryParse(s['awayOversText'].toString()) : null) ?? 0.0;
+      summaryText = (s['statusText'] ?? s['summaryText'] ?? '').toString();
+    } else if (teams.isNotEmpty) {
+      final parseStr = (String? str) {
+        if (str == null || str.isEmpty) return {'r': 0, 'w': 0, 'o': 0.0};
+        final m = RegExp(r'^(\d+)(?:\/(\d+))?\s*(?:\(([\d.]+)\))?').firstMatch(str);
+        if (m == null) return {'r': int.tryParse(str) ?? 0, 'w': 0, 'o': 0.0};
+        return {
+          'r': int.tryParse(m.group(1) ?? '0') ?? 0,
+          'w': int.tryParse(m.group(2) ?? '0') ?? 0,
+          'o': double.tryParse(m.group(3) ?? '0.0') ?? 0.0,
+        };
+      };
+      final pA = parseStr(teams[0]['score']?.toString());
+      final pB = teams.length > 1 ? parseStr(teams[1]['score']?.toString()) : {'r': 0, 'w': 0, 'o': 0.0};
+
+      hRuns = pA['r'] as int; hWkts = pA['w'] as int; hOv = pA['o'] as double;
+      aRuns = pB['r'] as int; aWkts = pB['w'] as int; aOv = pB['o'] as double;
+    }
+
+    if (summaryText.isEmpty || summaryText.contains('Batting Team') || summaryText.contains('Home team') || summaryText.contains('Away team')) {
+      if (aOv > 0 || aRuns > 0) {
+        final target = hRuns + 1;
+        if (aRuns >= target) {
+          final wRem = 10 - aWkts;
+          summaryText = '$teamBName won by $wRem wicket${wRem == 1 ? '' : 's'}!';
+        } else if (aWkts >= 10 || aOv >= 20.0) {
+          final margin = hRuns - aRuns;
+          if (margin > 0) {
+            summaryText = '$teamAName won by $margin run${margin == 1 ? '' : 's'}!';
+          } else if (margin == 0) {
+            summaryText = 'Match Tied!';
+          }
+        } else {
+          final runsNeeded = target - aRuns;
+          summaryText = '$teamBName need $runsNeeded run${runsNeeded == 1 ? '' : 's'} to win';
+        }
+      } else if (hRuns > 0 || hOv > 0) {
+        summaryText = '1st Innings in progress';
+      }
+    }
+
+    if (hRuns > 0 || aRuns > 0 || hWkts > 0 || aWkts > 0 || hOv > 0 || aOv > 0 || scoreMap != null) {
       parsedScore = CricketScore(
-        homeRuns: (s['homeRuns'] as num?)?.toInt() ?? (s['teamARuns'] as num?)?.toInt() ?? 0,
-        homeWickets: (s['homeWickets'] as num?)?.toInt() ?? (s['teamAWickets'] as num?)?.toInt() ?? 0,
-        homeOvers: (s['homeOvers'] as num?)?.toDouble() ?? (s['teamAOvers'] as num?)?.toDouble() ?? 0.0,
-        awayRuns: (s['awayRuns'] as num?)?.toInt() ?? (s['teamBRuns'] as num?)?.toInt() ?? 0,
-        awayWickets: (s['awayWickets'] as num?)?.toInt() ?? (s['teamBWickets'] as num?)?.toInt() ?? 0,
-        awayOvers: (s['awayOvers'] as num?)?.toDouble() ?? (s['teamBOvers'] as num?)?.toDouble() ?? 0.0,
-        currentInnings: (s['currentInnings'] as num?)?.toInt() ?? 1,
-        targetRuns: (s['targetRuns'] as num?)?.toInt(),
-        summaryText: (s['summaryText'] ?? (matchStatus == MatchStatus.live ? 'Match in progress' : 'Match Completed')).toString(),
+        homeRuns: hRuns,
+        homeWickets: hWkts,
+        homeOvers: hOv,
+        awayRuns: aRuns,
+        awayWickets: aWkts,
+        awayOvers: aOv,
+        currentInnings: aOv > 0 || aRuns > 0 ? 2 : 1,
+        summaryText: summaryText,
       );
     }
 

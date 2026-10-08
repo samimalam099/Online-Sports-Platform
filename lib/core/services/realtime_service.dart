@@ -59,57 +59,7 @@ class MockRealtimeService implements RealtimeService {
     }
 
     if (!_activeTimers.containsKey(matchId)) {
-      // Simulate live score tick every 5 seconds for subscribed match
-      _activeTimers[matchId] =
-          Timer.periodic(const Duration(seconds: 5), (timer) {
-        if (!_isConnected) return;
-        final controller = _matchControllers[matchId];
-        if (controller != null && !controller.isClosed) {
-          final homeRuns = 152 + (timer.tick * 4);
-          final homeWickets = (timer.tick % 4);
-          final targetRuns = 149;
-          final runsNeeded = targetRuns - homeRuns;
-
-          String summary;
-          if (runsNeeded <= 0) {
-            final wRem = 10 - homeWickets;
-            summary = 'Batting Team won by $wRem wicket${wRem == 1 ? "" : "s"}!';
-          } else {
-            summary = 'Batting Team need $runsNeeded run${runsNeeded == 1 ? "" : "s"} to win';
-          }
-
-          final update = LiveMatchUpdate(
-            matchId: matchId,
-            score: CricketScore(
-              homeRuns: homeRuns,
-              homeWickets: homeWickets,
-              homeOvers: 18.0 + (timer.tick * 0.2),
-              awayRuns: 148,
-              awayWickets: 6,
-              awayOvers: 20.0,
-              currentInnings: 2,
-              targetRuns: targetRuns,
-              summaryText: summary,
-            ),
-            latestEvent: MatchEvent(
-              id: 'evt_${timer.tick}',
-              matchId: matchId,
-              timestamp: DateTime.now(),
-              eventType: 'boundary_FOUR',
-              teamId: 'team_1',
-              playerId: 'p_101',
-              playerName: 'Rahul Sharma',
-              metadata: {
-                'runs': 4,
-                'commentary': 'FOUR! Slashed over extra cover.'
-              },
-            ),
-            statusSummary: 'LIVE ● In Progress',
-            timestamp: DateTime.now(),
-          );
-          controller.add(update);
-        }
-      });
+      // Stream controller ready for real-time match events
     }
   }
 
