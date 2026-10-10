@@ -767,9 +767,17 @@ export class ScoringService {
 
     const activeState = this.activePlayerStateStore.get(matchId) || {};
 
+    const isCompleted = match.status === 'COMPLETED';
+    let finalStatusText = scoreResult.statusText;
+    if (isCompleted && !finalStatusText.toLowerCase().includes('completed') && !finalStatusText.toLowerCase().includes('won') && !finalStatusText.toLowerCase().includes('tied')) {
+      finalStatusText = `MATCH COMPLETED • ${finalStatusText}`;
+    }
+
     return {
       matchId: match.id,
       title: match.title,
+      status: match.status,
+      isCompleted,
       sportId: match.sportId,
       sportName,
       sport: match.sport || { id: match.sportId, name: sportName },
@@ -786,8 +794,8 @@ export class ScoringService {
         awayWickets: scoreResult.awayWickets,
         homeOvers: scoreResult.homeOversText,
         awayOvers: scoreResult.awayOversText,
-        periodText: scoreResult.periodText,
-        statusText: scoreResult.statusText,
+        periodText: isCompleted ? 'FINISHED' : scoreResult.periodText,
+        statusText: finalStatusText,
       },
       activeState,
       players: Array.from(playerStatsMap.values()),

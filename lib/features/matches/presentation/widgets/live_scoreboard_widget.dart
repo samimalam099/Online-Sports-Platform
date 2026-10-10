@@ -22,7 +22,7 @@ class LiveScoreboardWidget extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Live status badge
+          // Live or Completed status badge
           if (match.isLive)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -42,6 +42,35 @@ class LiveScoreboardWidget extends StatelessWidget {
                     color: Colors.red,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.1,
+                  ),
+                ),
+              ],
+            )
+          else if (match.isCompleted)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withAlpha(30),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.green),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle_rounded, color: Colors.green, size: 14),
+                      const SizedBox(width: 4),
+                      Text(
+                        'MATCH COMPLETED',
+                        style: AppTypography.caption.copyWith(
+                          color: Colors.green,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

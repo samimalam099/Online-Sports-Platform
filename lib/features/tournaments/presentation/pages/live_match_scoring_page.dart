@@ -191,6 +191,11 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   }
 
   String _getDynamicMatchStatus() {
+    final lowerStatus = _statusMessage.toLowerCase();
+    if (lowerStatus.contains('completed') || lowerStatus.contains('won') || lowerStatus.contains('tied') || lowerStatus.contains('finished')) {
+      return _statusMessage;
+    }
+
     final normSport = _getNormalizedSport(_sportName);
     if (normSport != 'Cricket') {
       if (_homeScore > _awayScore) {
