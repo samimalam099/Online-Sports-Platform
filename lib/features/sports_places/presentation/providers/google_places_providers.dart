@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/core_providers.dart';
-import '../../../sports/presentation/providers/location_provider.dart';
 import '../../data/datasources/google_places_remote_data_source.dart';
 
 final googlePlacesRemoteDataSourceProvider =

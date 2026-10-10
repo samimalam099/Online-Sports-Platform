@@ -1,3 +1,5 @@
+import 'google_places_providers.dart';
+import '../../../grounds/presentation/providers/ground_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../data/datasources/sports_place_local_data_source.dart';
@@ -15,7 +17,13 @@ final sportsPlaceLocalDataSourceProvider =
 
 final sportsPlaceRepositoryProvider = Provider<SportsPlaceRepository>((ref) {
   final localDS = ref.watch(sportsPlaceLocalDataSourceProvider);
-  return SportsPlaceRepositoryImpl(localDataSource: localDS);
+  final remoteDS = ref.watch(groundRemoteDataSourceProvider);
+  final googleDS = ref.watch(googlePlacesRemoteDataSourceProvider);
+  return SportsPlaceRepositoryImpl(
+    localDataSource: localDS,
+    remoteDataSource: remoteDS,
+    googlePlacesRemoteDataSource: googleDS,
+  );
 });
 
 final mapDisplayModeProvider =

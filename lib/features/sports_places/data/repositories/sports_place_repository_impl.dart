@@ -1,3 +1,5 @@
+import '../datasources/google_places_remote_data_source.dart';
+import '../../../grounds/data/datasources/ground_remote_data_source.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/utils/distance_calculator.dart';
@@ -9,10 +11,16 @@ import '../datasources/sports_place_local_data_source.dart';
 
 class SportsPlaceRepositoryImpl implements SportsPlaceRepository {
   final SportsPlaceLocalDataSource _localDataSource;
+  final GroundRemoteDataSource? _remoteDataSource;
+  final GooglePlacesRemoteDataSource? _googlePlacesRemoteDataSource;
 
-  SportsPlaceRepositoryImpl(
-      {required SportsPlaceLocalDataSource localDataSource})
-      : _localDataSource = localDataSource;
+  SportsPlaceRepositoryImpl({
+    required SportsPlaceLocalDataSource localDataSource,
+    GroundRemoteDataSource? remoteDataSource,
+    GooglePlacesRemoteDataSource? googlePlacesRemoteDataSource,
+  })  : _localDataSource = localDataSource,
+        _remoteDataSource = remoteDataSource,
+        _googlePlacesRemoteDataSource = googlePlacesRemoteDataSource;
 
   @override
   Future<Result<List<SportsPlace>>> getNearbyPlaces({
@@ -25,17 +33,79 @@ class SportsPlaceRepositoryImpl implements SportsPlaceRepository {
   }) async {
     try {
       final models = await _localDataSource.getAllPlaces();
+      final allPlaces = <SportsPlace>[];
+
+      for (final model in models) {
+        allPlaces.add(model.toEntity());
+      }
+
+      if (_remoteDataSource != null) {
+        try {
+          final venues = await _remoteDataSource.getVenues();
+          for (final v in venues) {
+            allPlaces.add(
+              SportsPlace(
+                id: v.id,
+                name: v.name,
+                address: v.address,
+                city: v.city,
+                state: v.state,
+                latitude: v.latitude,
+                longitude: v.longitude,
+                rating: v.rating,
+                reviewCount: v.reviewCount,
+                type: PlaceType.ground,
+                sports: v.sports,
+                isVerified: v.isVerified,
+              ),
+            );
+          }
+        } catch (_) {}
+      }
+
+      if (_googlePlacesRemoteDataSource != null) {
+        try {
+          final discovered = await _googlePlacesRemoteDataSource.getNearbyPlaces(
+            latitude: latitude,
+            longitude: longitude,
+            radiusKm: radiusKm,
+            sport: sport,
+            keyword: searchQuery,
+          );
+          for (final d in discovered) {
+            if (!allPlaces.any((p) => p.id == d.placeId || p.name.toLowerCase() == d.name.toLowerCase())) {
+              allPlaces.add(
+                SportsPlace(
+                  id: d.placeId,
+                  name: d.name,
+                  address: d.address,
+                  city: d.city ?? 'Local Area',
+                  state: d.state ?? 'State',
+                  latitude: d.latitude,
+                  longitude: d.longitude,
+                  rating: d.rating ?? 4.5,
+                  reviewCount: d.ratingCount ?? 12,
+                  type: d.category.toLowerCase().contains('acad') ? PlaceType.academy : PlaceType.ground,
+                  sports: d.supportedSports,
+                  isVerified: d.isPlayxeraVerified,
+                  distanceInKm: d.distanceKm,
+                ),
+              );
+            }
+          }
+        } catch (_) {}
+      }
 
       final results = <SportsPlace>[];
       final normSport = sport?.trim().toLowerCase();
       final normQuery = searchQuery?.trim().toLowerCase();
 
-      for (final model in models) {
+      for (final place in allPlaces) {
         final dist = DistanceCalculator.calculateDistanceInKm(
           latitude,
           longitude,
-          model.latitude,
-          model.longitude,
+          place.latitude,
+          place.longitude,
         );
 
         // Distance Radius filter
@@ -43,27 +113,27 @@ class SportsPlaceRepositoryImpl implements SportsPlaceRepository {
 
         // Facility Type filter
         if (placeType != null && placeType != PlaceType.all) {
-          if (PlaceTypeX.fromString(model.type) != placeType) continue;
+          if (place.type != placeType) continue;
         }
 
         // Sport filter
         if (normSport != null && normSport.isNotEmpty && normSport != 'all') {
           final hasSport =
-              model.sports.any((s) => s.toLowerCase() == normSport);
+              place.sports.any((s) => s.toLowerCase() == normSport);
           if (!hasSport) continue;
         }
 
         // Search Query filter
         if (normQuery != null && normQuery.isNotEmpty) {
-          final matchesName = model.name.toLowerCase().contains(normQuery);
+          final matchesName = place.name.toLowerCase().contains(normQuery);
           final matchesAddress =
-              model.address.toLowerCase().contains(normQuery);
+              place.address.toLowerCase().contains(normQuery);
           final matchesSport =
-              model.sports.any((s) => s.toLowerCase().contains(normQuery));
+              place.sports.any((s) => s.toLowerCase().contains(normQuery));
           if (!matchesName && !matchesAddress && !matchesSport) continue;
         }
 
-        results.add(model.toEntity(calculatedDistance: dist));
+        results.add(place.copyWith(distanceInKm: dist));
       }
 
       // Sort by distance ascending
