@@ -17,6 +17,8 @@ class UserEntity {
   final DateTime updatedAt;
   final PlayerProfileEntity? playerProfile;
 
+  String? get profileImageUrl => profileImage;
+
   const UserEntity({
     required this.id,
     required this.name,
