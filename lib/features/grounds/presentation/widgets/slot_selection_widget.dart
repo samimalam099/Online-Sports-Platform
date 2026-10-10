@@ -78,9 +78,14 @@ class SlotSelectionWidget extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Select Date (1 Month Extended Booking)',
-                style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
-            if (selectedDates.length > 1)
+            Expanded(
+              child: Text(
+                'Select Date (1 Month Extended Booking)',
+                style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (selectedDates.length > 1) ...[
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
@@ -97,6 +102,7 @@ class SlotSelectionWidget extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -117,23 +123,26 @@ class SlotSelectionWidget extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Available Slots',
-                    style:
-                        AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
-                if (selectedSlots.isNotEmpty)
-                  Text(
-                    '${selectedSlots.length} slot(s) x ${selectedDates.length} date(s) = ${selectedSlots.length * selectedDates.length} total slot(s)',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: selectedBlue,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Available Slots',
+                      style:
+                          AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+                  if (selectedSlots.isNotEmpty)
+                    Text(
+                      '${selectedSlots.length} slot(s) x ${selectedDates.length} date(s) = ${selectedSlots.length * selectedDates.length} total slot(s)',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: selectedBlue,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             Row(
               children: [
                 _buildLegendItem(selectedBlue, 'Selected'),
