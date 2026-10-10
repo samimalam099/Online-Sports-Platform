@@ -445,13 +445,8 @@ class GroundLocalDataSource {
   }
 
   Future<List<GroundBooking>> getMyBookings(String userId) async {
-    return _bookings
-        .where((b) =>
-            userId.isEmpty ||
-            userId == 'current_user' ||
-            b.userId == userId ||
-            b.userId == 'current_user')
-        .toList();
+    if (userId.isEmpty) return [];
+    return _bookings.where((b) => b.userId == userId).toList();
   }
 
   Future<GroundBooking?> getBookingById(String bookingId) async {

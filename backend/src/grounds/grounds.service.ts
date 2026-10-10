@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
@@ -257,17 +258,15 @@ export class GroundsService {
       throw new BadRequestException('Ground is not verified and cannot accept bookings');
     }
 
-    let validUserId = userId;
-    if (userId) {
-      const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
-      if (!userExists) {
-        const firstUser = await this.prisma.user.findFirst();
-        if (firstUser) validUserId = firstUser.id;
-      }
-    } else {
-      const firstUser = await this.prisma.user.findFirst();
-      if (firstUser) validUserId = firstUser.id;
+    if (!userId || userId.trim() === '') {
+      throw new UnauthorizedException('User authentication required to book a ground');
     }
+
+    const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!userExists) {
+      throw new NotFoundException('User account not found for booking');
+    }
+    const validUserId = userId;
 
     const parseMins = (str: string) => {
       if (!str) return 0;
@@ -454,25 +453,13 @@ export class GroundsService {
   }
 
   async getUserBookings(userId: string) {
-    if (!userId || userId === 'current_user') {
-      return this.prisma.booking.findMany({
-        where: { bookingType: 'GROUND' },
-        include: {
-          user: { select: { id: true, name: true, email: true, mobile: true } },
-        },
-        orderBy: { bookingDate: 'desc' },
-      });
+    if (!userId || userId.trim() === '' || userId === 'current_user' || userId === 'guest') {
+      return [];
     }
 
     const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!userExists) {
-      return this.prisma.booking.findMany({
-        where: { bookingType: 'GROUND' },
-        include: {
-          user: { select: { id: true, name: true, email: true, mobile: true } },
-        },
-        orderBy: { bookingDate: 'desc' },
-      });
+      return [];
     }
 
     return this.prisma.booking.findMany({

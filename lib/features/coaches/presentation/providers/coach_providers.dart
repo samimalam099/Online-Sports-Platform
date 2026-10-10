@@ -17,6 +17,8 @@ import '../../domain/repositories/coach_repository.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/coach_remote_data_source.dart';
 
+import '../../../auth/presentation/providers/auth_notifier.dart';
+
 // Data Source Provider
 final coachRemoteDataSourceProvider = Provider<CoachRemoteDataSource>((ref) {
   final apiClient = ref.watch(apiClientProvider);
@@ -140,16 +142,22 @@ final activeCoachSlotReservationProvider =
 class MyCoachBookingsNotifier
     extends StateNotifier<AsyncValue<List<CoachBooking>>> {
   final CoachBookingRepository _repository;
+  final String _userId;
 
-  MyCoachBookingsNotifier(this._repository)
-      : super(const AsyncValue.loading()) {
+  MyCoachBookingsNotifier(this._repository, {required String userId})
+      : _userId = userId,
+        super(const AsyncValue.loading()) {
     loadBookings();
   }
 
   Future<void> loadBookings() async {
     state = const AsyncValue.loading();
     try {
-      final list = await _repository.getMyCoachBookings(userId: 'current_user');
+      if (_userId.isEmpty) {
+        state = const AsyncValue.data([]);
+        return;
+      }
+      final list = await _repository.getMyCoachBookings(userId: _userId);
       state = AsyncValue.data(list);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -176,7 +184,8 @@ class MyCoachBookingsNotifier
 final myCoachBookingsProvider = StateNotifierProvider<MyCoachBookingsNotifier,
     AsyncValue<List<CoachBooking>>>((ref) {
   final repo = ref.watch(coachBookingRepositoryProvider);
-  return MyCoachBookingsNotifier(repo);
+  final user = ref.watch(currentUserProvider);
+  return MyCoachBookingsNotifier(repo, userId: user?.id ?? '');
 });
 
 // Favorite Coaches Notifier

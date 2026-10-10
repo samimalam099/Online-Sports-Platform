@@ -19,6 +19,8 @@ import '../../domain/repositories/venue_repository.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/ground_remote_data_source.dart';
 
+import '../../../auth/presentation/providers/auth_notifier.dart';
+
 enum VenueViewMode { list, map }
 
 // Data Source Provider
@@ -190,15 +192,22 @@ final selectedEquipmentsProvider =
 class MyGroundBookingsNotifier
     extends StateNotifier<AsyncValue<List<GroundBooking>>> {
   final GroundBookingRepository _repo;
+  final String _userId;
 
-  MyGroundBookingsNotifier(this._repo) : super(const AsyncValue.loading()) {
+  MyGroundBookingsNotifier(this._repo, {required String userId})
+      : _userId = userId,
+        super(const AsyncValue.loading()) {
     fetchBookings();
   }
 
   Future<void> fetchBookings() async {
     try {
       state = const AsyncValue.loading();
-      final bookings = await _repo.getMyBookings('current_user');
+      if (_userId.isEmpty) {
+        state = const AsyncValue.data([]);
+        return;
+      }
+      final bookings = await _repo.getMyBookings(_userId);
       state = AsyncValue.data(bookings);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -227,7 +236,8 @@ class MyGroundBookingsNotifier
 final myGroundBookingsProvider = StateNotifierProvider<MyGroundBookingsNotifier,
     AsyncValue<List<GroundBooking>>>((ref) {
   final repo = ref.watch(groundBookingRepositoryProvider);
-  return MyGroundBookingsNotifier(repo);
+  final user = ref.watch(currentUserProvider);
+  return MyGroundBookingsNotifier(repo, userId: user?.id ?? '');
 });
 
 // Favorite Venues Notifier

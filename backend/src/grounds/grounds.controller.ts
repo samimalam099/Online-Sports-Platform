@@ -82,11 +82,11 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Get('user/bookings')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user ground bookings' })
-  async getUserBookings(@CurrentUser('id') currentUserId?: string) {
+  async getUserBookings(@CurrentUser('id') currentUserId: string) {
     const bookings = await this.groundsService.getUserBookings(currentUserId || '');
     return {
       data: bookings,
@@ -165,13 +165,13 @@ export class GroundsController {
   }
 
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Post(':id/bookings')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a ground slot booking for current user' })
   async createBooking(
     @Param('id') id: string,
-    @CurrentUser('id') userId?: string,
+    @CurrentUser('id') userId: string,
     @Body() dto?: CreateGroundBookingDto,
   ) {
     const booking = await this.groundsService.createBooking(userId || '', id, dto || {} as any);

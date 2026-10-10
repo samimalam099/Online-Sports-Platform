@@ -206,6 +206,6 @@ final myRegistrationsProvider =
     FutureProvider<List<TournamentRegistration>>((ref) async {
   final repository = ref.watch(tournamentRepositoryProvider);
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'current_user_id';
-  return repository.getMyRegistrations(userId: userId);
+  if (user == null || user.id.isEmpty) return [];
+  return repository.getMyRegistrations(userId: user.id);
 });
