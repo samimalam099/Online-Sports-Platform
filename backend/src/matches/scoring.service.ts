@@ -809,10 +809,11 @@ export class ScoringService {
     body: { strikerId?: string; nonStrikerId?: string; bowlerId?: string; innings?: string },
   ) {
     const currentState = this.activePlayerStateStore.get(matchId) || {};
+    const inningsChanged = !!(body.innings && currentState.innings && body.innings !== currentState.innings);
     const updated: ActivePlayerState = {
-      strikerId: body.strikerId !== undefined ? body.strikerId : currentState.strikerId,
-      nonStrikerId: body.nonStrikerId !== undefined ? body.nonStrikerId : currentState.nonStrikerId,
-      bowlerId: body.bowlerId !== undefined ? body.bowlerId : currentState.bowlerId,
+      strikerId: body.strikerId !== undefined ? (body.strikerId || undefined) : (inningsChanged ? undefined : currentState.strikerId),
+      nonStrikerId: body.nonStrikerId !== undefined ? (body.nonStrikerId || undefined) : (inningsChanged ? undefined : currentState.nonStrikerId),
+      bowlerId: body.bowlerId !== undefined ? (body.bowlerId || undefined) : (inningsChanged ? undefined : currentState.bowlerId),
       innings: body.innings || currentState.innings || 'INNINGS_1',
     };
     this.activePlayerStateStore.set(matchId, updated);

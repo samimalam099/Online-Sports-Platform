@@ -940,9 +940,9 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       final res = await _apiClient.post(
         '/matches/$matchId/active-players',
         data: {
-          if (strikerId != null) 'strikerId': strikerId,
-          if (nonStrikerId != null) 'nonStrikerId': nonStrikerId,
-          if (bowlerId != null) 'bowlerId': bowlerId,
+          'strikerId': strikerId,
+          'nonStrikerId': nonStrikerId,
+          'bowlerId': bowlerId,
           if (innings != null) 'innings': innings,
         },
       );

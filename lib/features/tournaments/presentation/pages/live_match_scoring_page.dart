@@ -135,6 +135,13 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                 ? scorecard['activePlayerState'] as Map<String, dynamic>
                 : null;
 
+        if (activeState != null && activeState['innings'] != null && activeState['innings'].toString().isNotEmpty) {
+          _activeInnings = activeState['innings'].toString();
+        } else if (_awayScore > 0 || _awayWickets > 0 || (_awayOvers != '0.0' && _awayOvers != '0')) {
+          _activeInnings = 'INNINGS_2';
+        }
+        _isHomeTeamSelected = (_activeInnings == 'INNINGS_1');
+
         // Auto-assign active batters/bowlers from roster if not set
         _initializeActivePlayers(activeState);
 
@@ -305,8 +312,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     final activeBattingTeamId = isFirstInnings ? _homeTeamId : _awayTeamId;
     final activeBowlingTeamId = isFirstInnings ? _awayTeamId : _homeTeamId;
 
-    final battingTeamPlayers = _registeredPlayers.where((p) => p['teamId'] == activeBattingTeamId || activeBattingTeamId.isEmpty).toList();
-    final bowlingTeamPlayers = _registeredPlayers.where((p) => p['teamId'] == activeBowlingTeamId || activeBowlingTeamId.isEmpty).toList();
+    final battingTeamPlayers = _registeredPlayers.where((p) {
+      final tId = (p['teamId'] ?? '').toString();
+      return activeBattingTeamId.isEmpty || tId == activeBattingTeamId;
+    }).toList();
+
+    final bowlingTeamPlayers = _registeredPlayers.where((p) {
+      final tId = (p['teamId'] ?? '').toString();
+      return activeBowlingTeamId.isEmpty || tId == activeBowlingTeamId;
+    }).toList();
 
     if (activeState != null) {
       final sId = activeState['strikerId']?.toString();
@@ -314,7 +328,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       final bId = activeState['bowlerId']?.toString();
 
       if (sId != null && sId.isNotEmpty) {
-        final found = _registeredPlayers.firstWhere((p) => p['id']?.toString() == sId || p['name'] == sId, orElse: () => {});
+        final found = battingTeamPlayers.firstWhere((p) => p['id']?.toString() == sId || p['name'] == sId, orElse: () => {});
         if (found.isNotEmpty) {
           final pId = found['id'].toString();
           final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
@@ -332,7 +346,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       }
 
       if (nsId != null && nsId.isNotEmpty) {
-        final found = _registeredPlayers.firstWhere((p) => p['id']?.toString() == nsId || p['name'] == nsId, orElse: () => {});
+        final found = battingTeamPlayers.firstWhere((p) => p['id']?.toString() == nsId || p['name'] == nsId, orElse: () => {});
         if (found.isNotEmpty) {
           final pId = found['id'].toString();
           final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
@@ -350,7 +364,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       }
 
       if (bId != null && bId.isNotEmpty) {
-        final found = _registeredPlayers.firstWhere((p) => p['id']?.toString() == bId || p['name'] == bId, orElse: () => {});
+        final found = bowlingTeamPlayers.firstWhere((p) => p['id']?.toString() == bId || p['name'] == bId, orElse: () => {});
         if (found.isNotEmpty) {
           final pId = found['id'].toString();
           final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
@@ -368,7 +382,10 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     }
 
     if (_striker == null && battingTeamPlayers.isNotEmpty) {
-      final p = battingTeamPlayers.first;
+      final p = battingTeamPlayers.firstWhere(
+        (cand) => cand['isOut'] != true,
+        orElse: () => battingTeamPlayers.first,
+      );
       final pId = p['id'].toString();
       final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
       _striker = {
@@ -385,8 +402,11 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
     if (_nonStriker == null && battingTeamPlayers.length > 1) {
       final p = battingTeamPlayers.firstWhere(
-        (cand) => cand['id'] != _striker?['id'],
-        orElse: () => battingTeamPlayers[1],
+        (cand) => cand['id'] != _striker?['id'] && cand['isOut'] != true,
+        orElse: () => battingTeamPlayers.firstWhere(
+          (cand) => cand['id'] != _striker?['id'],
+          orElse: () => battingTeamPlayers[1],
+        ),
       );
       final pId = p['id'].toString();
       final shortCode = pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase();
@@ -1894,18 +1914,32 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
   void _toggleInnings() {
     final isFirstInnings = _activeInnings == 'INNINGS_1';
+    final newInnings = isFirstInnings ? 'INNINGS_2' : 'INNINGS_1';
     setState(() {
-      _activeInnings = isFirstInnings ? 'INNINGS_2' : 'INNINGS_1';
+      _activeInnings = newInnings;
       _isHomeTeamSelected = !isFirstInnings;
       _striker = null;
       _nonStriker = null;
       _bowler = null;
       _initializeActivePlayers();
     });
+
+    // Update active players on server for the new innings
+    try {
+      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+      remoteDs.updateActivePlayers(
+        matchId: widget.matchId,
+        strikerId: _striker?['id']?.toString(),
+        nonStrikerId: _nonStriker?['id']?.toString(),
+        bowlerId: _bowler?['id']?.toString(),
+        innings: newInnings,
+      );
+    } catch (_) {}
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Switched to ${_activeInnings == 'INNINGS_1' ? "1st" : "2nd"} Innings (${!isFirstInnings ? _homeTeamName : _awayTeamName} Batting)',
+          'Switched to ${newInnings == 'INNINGS_1' ? "1st" : "2nd"} Innings (${!isFirstInnings ? _homeTeamName : _awayTeamName} Batting)',
         ),
         duration: const Duration(seconds: 2),
       ),
