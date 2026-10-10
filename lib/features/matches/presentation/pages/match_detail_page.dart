@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../domain/entities/sports_match.dart';
 import '../providers/match_providers.dart';
 import '../widgets/live_scoreboard_widget.dart';
 
