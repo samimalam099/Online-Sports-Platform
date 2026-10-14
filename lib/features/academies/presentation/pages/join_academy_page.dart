@@ -92,6 +92,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     'Hockey',
     'Skating',
     'Kabaddi',
+    'Kho-Kho',
     'Archery',
     'Shooting',
     'Martial Arts',

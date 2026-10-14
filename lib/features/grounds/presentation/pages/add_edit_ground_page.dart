@@ -68,6 +68,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
     (id: 'TENNIS_CRICKET_GROUND', label: 'Tennis Cricket Ground', icon: '🎾', primarySport: 'Cricket'),
     (id: 'BOX_CRICKET', label: 'Box Cricket Turf', icon: '🥅', primarySport: 'Cricket'),
     (id: 'KABADDI_GROUND', label: 'Kabaddi Ground', icon: '🤼', primarySport: 'Kabaddi'),
+    (id: 'KHO_KHO_GROUND', label: 'Kho-Kho Ground', icon: '🏃', primarySport: 'Kho-Kho'),
     (id: 'TENNIS_COURT', label: 'Tennis Court', icon: '🎾', primarySport: 'Tennis'),
     (id: 'FOOTBALL_TURF', label: 'Football Turf', icon: '⚽', primarySport: 'Football'),
     (id: 'BADMINTON_COURT', label: 'Badminton Court', icon: '🏸', primarySport: 'Badminton'),

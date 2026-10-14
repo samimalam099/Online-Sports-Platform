@@ -99,6 +99,18 @@ class SportPositions {
       ],
     ),
     SportPositionInfo(
+      sportName: 'Kho-Kho',
+      sportIcon: '🏃',
+      positions: [
+        'Chaser',
+        'Active Chaser',
+        'Runner / Defender',
+        'Wazir Specialist',
+        'Kho Giver',
+        'All-Rounder',
+      ],
+    ),
+    SportPositionInfo(
       sportName: 'Hockey',
       sportIcon: '🏑',
       positions: [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../organizer/domain/entities/sport_config.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_organizer.dart';
@@ -54,13 +55,9 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   CompetitionFormat _selectedTournamentType = CompetitionFormat.groupKnockout;
   bool _isSubmitting = false;
 
-  final List<Map<String, String>> _sports = [
-    {'id': 'cricket', 'name': 'Cricket'},
-    {'id': 'football', 'name': 'Football'},
-    {'id': 'badminton', 'name': 'Badminton'},
-    {'id': 'tennis', 'name': 'Tennis'},
-    {'id': 'basketball', 'name': 'Basketball'},
-  ];
+  late final List<Map<String, String>> _sports = SportConfigRegistry.allSports
+      .map((s) => {'id': s.id, 'name': s.name})
+      .toList();
 
   @override
   void dispose() {

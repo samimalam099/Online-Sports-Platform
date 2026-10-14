@@ -141,6 +141,9 @@ class SportsVenue {
   String get groundTypeDisplayName {
     final type = facilityType.toUpperCase();
     final nameLower = name.toLowerCase();
+    if (type.contains('KHO_KHO') || type.contains('KHOKHO') || nameLower.contains('kho-kho') || nameLower.contains('kho kho') || sports.any((s) => s.toLowerCase().contains('kho'))) {
+      return 'Kho-Kho Ground';
+    }
     if (type.contains('KABADDI') || nameLower.contains('kabaddi') || sports.any((s) => s.toLowerCase() == 'kabaddi')) {
       return 'Kabaddi Ground';
     }
@@ -177,6 +180,7 @@ class SportsVenue {
   /// Icon emoji for the ground type
   String get groundTypeIcon {
     final display = groundTypeDisplayName;
+    if (display == 'Kho-Kho Ground') return '🏃';
     if (display == 'Kabaddi Ground') return '🤼';
     if (display == 'Tennis Cricket Ground') return '🎾';
     if (display == 'Leather Cricket Ground') return '🏏';
@@ -219,6 +223,7 @@ class SportsVenue {
     if (display.contains('Badminton')) return '1,800 sq. ft. (44ft x 20ft indoor court)';
     if (display.contains('Basketball')) return '4,700 sq. ft. (94ft x 50ft FIBA court)';
     if (display.contains('Kabaddi')) return '1,400 sq. ft. (13m x 10m mat)';
+    if (display.contains('Kho-Kho')) return '4,650 sq. ft. (27m x 16m standard field)';
     return '12,500 sq. ft. Total Playing Area';
   }
 }

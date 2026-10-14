@@ -35,6 +35,7 @@ class AcademiesPage extends ConsumerWidget {
     'Hockey',
     'Skating',
     'Kabaddi',
+    'Kho-Kho',
     'Archery',
     'Shooting',
     'Martial Arts',

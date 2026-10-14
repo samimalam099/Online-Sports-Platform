@@ -225,6 +225,25 @@ class SportConfigRegistry {
       ],
     ),
     const SportConfig(
+      id: 'kho_kho',
+      name: 'Kho-Kho',
+      icon: Icons.directions_run_rounded,
+      description: 'Traditional 9v9 or Ultimate Kho-Kho (Wazir format)',
+      isTeamSport: true,
+      formats: [
+        SportFormatConfig(id: 'kho_traditional', name: 'Traditional 9v9', description: 'Standard KKFI 9 chasers & 3 runners format', defaultPlayersPerTeam: 9),
+        SportFormatConfig(id: 'kho_ultimate', name: 'Ultimate Kho-Kho (UKK)', description: 'Fast mat format with Wazir & Powerplay rules', defaultPlayersPerTeam: 9),
+        SportFormatConfig(id: 'kho_custom', name: 'Custom Kho-Kho', description: 'Custom turn duration & squad size', defaultPlayersPerTeam: 9),
+      ],
+      defaultRules: [
+        'KKFI / Ultimate Kho Kho rules apply.',
+        'Match duration: 2 innings with 2 turns of 9 minutes (or 7 mins in UKK).',
+        'Chasers sit in opposite directions along the central lane.',
+        'Active chaser gives "KHO" by touching back of sitting teammate.',
+        'Wazir can run in both directions (Ultimate Kho-Kho format).',
+      ],
+    ),
+    const SportConfig(
       id: 'hockey',
       name: 'Field Hockey',
       icon: Icons.sports_hockey_rounded,

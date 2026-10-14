@@ -54,3 +54,5 @@ app.*.map.json
 
 # Scratch temporary files
 scratch/
+backend/uploads/
+

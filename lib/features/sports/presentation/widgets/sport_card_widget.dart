@@ -17,25 +17,79 @@ class SportCardWidget extends StatelessWidget {
   });
 
   IconData _getIconData(String iconName) {
-    switch (iconName) {
+    switch (iconName.toLowerCase()) {
       case 'sports_cricket_rounded':
+      case 'cricket-ball':
+      case 'cricket':
         return Icons.sports_cricket_rounded;
       case 'sports_soccer_rounded':
+      case 'soccer-ball':
+      case 'football':
         return Icons.sports_soccer_rounded;
       case 'sports_tennis_rounded':
+      case 'tennis-racket':
+      case 'tennis':
+      case 'padel':
+      case 'pickleball':
+        return Icons.sports_tennis_rounded;
+      case 'shuttlecock':
+      case 'badminton':
         return Icons.sports_tennis_rounded;
       case 'sports_basketball_rounded':
+      case 'basketball':
         return Icons.sports_basketball_rounded;
       case 'sports_volleyball_rounded':
+      case 'volleyball':
         return Icons.sports_volleyball_rounded;
       case 'pool_rounded':
+      case 'swimming':
         return Icons.pool_rounded;
       case 'sports_kabaddi_rounded':
+      case 'kabaddi':
+      case 'wrestling':
         return Icons.sports_kabaddi_rounded;
       case 'directions_run_rounded':
+      case 'directions_run':
+      case 'running':
+      case 'athletics':
+      case 'kho-kho':
+      case 'kho_kho':
         return Icons.directions_run_rounded;
+      case 'sports_hockey_rounded':
+      case 'hockey-stick':
+      case 'hockey':
+        return Icons.sports_hockey_rounded;
       case 'sports_handball_rounded':
+      case 'handball':
+      case 'squash':
         return Icons.sports_handball_rounded;
+      case 'table-tennis':
+        return Icons.table_restaurant_rounded;
+      case 'boxing':
+        return Icons.sports_mma_rounded;
+      case 'mma':
+        return Icons.sports_martial_arts_rounded;
+      case 'chess':
+      case 'games_rounded':
+        return Icons.extension_rounded;
+      case 'cycling':
+        return Icons.directions_bike_rounded;
+      case 'skating':
+        return Icons.skateboarding_rounded;
+      case 'archery':
+      case 'shooting':
+        return Icons.adjust_rounded;
+      case 'snooker':
+        return Icons.sports_baseball_rounded;
+      case 'golf':
+        return Icons.golf_course_rounded;
+      case 'gymnastics':
+      case 'yoga':
+        return Icons.self_improvement_rounded;
+      case 'fitness':
+        return Icons.fitness_center_rounded;
+      case 'esports':
+        return Icons.sports_esports_rounded;
       default:
         return Icons.sports_rounded;
     }

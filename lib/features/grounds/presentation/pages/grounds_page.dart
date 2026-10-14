@@ -32,10 +32,19 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
     (id: 'leather-cricket', label: 'Leather Cricket Ground', icon: '🏏'),
     (id: 'tennis-cricket', label: 'Tennis Cricket Ground', icon: '🎾'),
     (id: 'kabaddi', label: 'Kabaddi Ground', icon: '🤼'),
-    (id: 'tennis', label: 'Tennis Court', icon: '🎾'),
+    (id: 'kho-kho', label: 'Kho-Kho Ground', icon: '🏃'),
     (id: 'football', label: 'Football Turf', icon: '⚽'),
+    (id: 'tennis', label: 'Tennis Court', icon: '🎾'),
     (id: 'badminton', label: 'Badminton Court', icon: '🏸'),
     (id: 'basketball', label: 'Basketball Court', icon: '🏀'),
+    (id: 'volleyball', label: 'Volleyball Court', icon: '🏐'),
+    (id: 'pickleball', label: 'Pickleball Court', icon: '🏓'),
+    (id: 'swimming', label: 'Swimming Pool', icon: '🏊'),
+    (id: 'table-tennis', label: 'Table Tennis Court', icon: '🏓'),
+    (id: 'squash', label: 'Squash Court', icon: '🧱'),
+    (id: 'hockey', label: 'Hockey Ground', icon: '🏑'),
+    (id: 'athletics', label: 'Athletics Track', icon: '🏃'),
+    (id: 'multi-sport', label: 'Multi-Sport Arena', icon: '🏟️'),
   ];
 
   @override

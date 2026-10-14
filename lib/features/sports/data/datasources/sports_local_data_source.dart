@@ -121,6 +121,50 @@ class SportsLocalDataSourceImpl implements SportsLocalDataSource {
       popularityScore: 7.5,
     ),
     SportModel(
+      id: 'kabaddi',
+      name: 'Kabaddi',
+      slug: 'kabaddi',
+      iconName: 'sports_kabaddi_rounded',
+      description:
+          'High-intensity contact team sport played on standard mat or circular field.',
+      categories: ['INDOOR', 'OUTDOOR', 'TEAM', 'COMBAT'],
+      isPopular: true,
+      popularityScore: 9.3,
+    ),
+    SportModel(
+      id: 'kho_kho',
+      name: 'Kho-Kho',
+      slug: 'kho-kho',
+      iconName: 'directions_run_rounded',
+      description:
+          'Traditional tag team sport played between two teams of 12 players (9 on field, 3 runners/chasers).',
+      categories: ['OUTDOOR', 'INDOOR', 'TEAM'],
+      isPopular: true,
+      popularityScore: 9.0,
+    ),
+    SportModel(
+      id: 'hockey',
+      name: 'Hockey',
+      slug: 'hockey',
+      iconName: 'sports_hockey_rounded',
+      description:
+          'Field hockey played with sticks and ball on synthetic water-based turf.',
+      categories: ['OUTDOOR', 'TEAM'],
+      isPopular: true,
+      popularityScore: 8.5,
+    ),
+    SportModel(
+      id: 'chess',
+      name: 'Chess',
+      slug: 'chess',
+      iconName: 'games_rounded',
+      description:
+          'Strategic board game of tactics, Classical, Rapid and Blitz chess.',
+      categories: ['INDOOR', 'INDIVIDUAL'],
+      isPopular: false,
+      popularityScore: 8.1,
+    ),
+    SportModel(
       id: 'squash',
       name: 'Squash',
       slug: 'squash',

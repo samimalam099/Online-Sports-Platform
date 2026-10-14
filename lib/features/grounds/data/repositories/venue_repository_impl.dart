@@ -74,6 +74,11 @@ class VenueRepositoryImpl implements VenueRepository {
             final facilityLower = v.facilityType.toLowerCase();
             final nameLower = v.name.toLowerCase();
             return targetSports.any((ts) {
+              if (ts == 'kho-kho' || ts == 'khokho') {
+                return facilityLower.contains('kho') ||
+                    nameLower.contains('kho') ||
+                    v.sports.any((s) => s.toLowerCase().contains('kho'));
+              }
               if (ts == 'kabaddi') {
                 return facilityLower.contains('kabaddi') ||
                     nameLower.contains('kabaddi') ||
@@ -112,6 +117,11 @@ class VenueRepositoryImpl implements VenueRepository {
         list = list.where((v) {
           final facilityLower = v.facilityType.toLowerCase();
           final nameLower = v.name.toLowerCase();
+          if (targetSport == 'kho-kho' || targetSport == 'khokho') {
+            return facilityLower.contains('kho') ||
+                nameLower.contains('kho') ||
+                v.sports.any((s) => s.toLowerCase().contains('kho'));
+          }
           if (targetSport == 'kabaddi') {
             return facilityLower.contains('kabaddi') ||
                 nameLower.contains('kabaddi') ||
