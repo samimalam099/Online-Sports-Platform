@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/tournament_registration_price_calculator.dart';
-import '../../../academies/presentation/providers/booking_providers.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../providers/tournament_providers.dart';
 
@@ -87,18 +88,126 @@ class _TournamentRegistrationSummaryPageState
                 AppSpacing.gapLg,
 
                 // Payment Method Card
-                Text('Payment Gateway', style: AppTypography.h2),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Payment Method', style: AppTypography.h2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(20),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bolt_rounded,
+                              size: 14, color: AppColors.primary),
+                          SizedBox(width: 4),
+                          Text(
+                            '1-Tap Fast Pay',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
                 AppSpacing.gapSm,
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.payment_rounded,
-                        color: AppColors.primary),
-                    title: const Text('Razorpay / UPI / NetBanking'),
-                    subtitle:
-                        const Text('Secured server-authoritative checkout'),
-                    trailing: const Icon(Icons.verified_user_rounded,
-                        color: Colors.green),
-                  ),
+                Builder(
+                  builder: (context) {
+                    final walletAsync = ref.watch(userWalletProvider);
+                    final totalRupees = priceBreakdown.totalInPaise / 100.0;
+
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.primary, width: 1.5),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(25),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_wallet_rounded,
+                              color: AppColors.primary,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Playxera Wallet',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold, fontSize: 14),
+                                ),
+                                const SizedBox(height: 2),
+                                walletAsync.when(
+                                  data: (w) {
+                                    final hasEnough = w.balance >= totalRupees;
+                                    return Text(
+                                      hasEnough
+                                          ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
+                                          : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(totalRupees - w.balance).toStringAsFixed(2)} more)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: hasEnough
+                                            ? AppColors.primaryGreen
+                                            : AppColors.error,
+                                      ),
+                                    );
+                                  },
+                                  loading: () => const Text(
+                                    'Loading balance...',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                  error: (_, __) => const Text(
+                                    'Wallet available',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (walletAsync.asData != null &&
+                              walletAsync.asData!.value.balance < totalRupees)
+                            ElevatedButton.icon(
+                              onPressed: () => context.push(AppRoutes.wallet),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                visualDensity: VisualDensity.compact,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              icon: const Icon(Icons.add_rounded, size: 14),
+                              label: const Text('Add Money',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11)),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 AppSpacing.gapLg,
 
@@ -126,82 +235,127 @@ class _TournamentRegistrationSummaryPageState
                 AppSpacing.gapLg,
 
                 // Pay Now Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    onPressed: _isProcessing
-                        ? null
-                        : () async {
-                            setState(() => _isProcessing = true);
+                Consumer(
+                  builder: (_, ref, __) {
+                    final walletAsync = ref.watch(userWalletProvider);
+                    final totalRupees = priceBreakdown.totalInPaise / 100.0;
+                    final currentWallet = walletAsync.asData?.value;
+                    final hasEnough = currentWallet != null &&
+                        currentWallet.balance >= totalRupees;
+                    final shortfall = (currentWallet != null && !hasEnough)
+                        ? totalRupees - currentWallet.balance
+                        : 0.0;
 
-                            // Execute idempotent Payment Order via PaymentRepository
-                            final paymentRepo =
-                                ref.read(paymentRepositoryProvider);
-                            final orderResult =
-                                await paymentRepo.createPaymentOrder(
-                              bookingId: widget.tournamentId,
-                              amountInPaise: priceBreakdown.totalInPaise,
-                              idempotencyKey:
-                                  'REG-${DateTime.now().millisecondsSinceEpoch}',
-                            );
-
-                            if (orderResult.isSuccess) {
-                              final order = orderResult.dataOrNull!;
-                              final verifyResult =
-                                  await paymentRepo.verifyPayment(
-                                orderId: order.id,
-                                transactionId: 'PAY-TXN-TEST',
-                              );
-
-                              if (verifyResult.isSuccess) {
-                                final regRepo =
-                                    ref.read(tournamentRepositoryProvider);
-                                final registration =
-                                    await regRepo.registerTournament(
-                                  tournamentId: widget.tournamentId,
-                                  userId: 'current_user_id',
-                                  teamId: widget.teamId,
-                                  registrationType: regType,
-                                  paymentId: order.id,
-                                  amountInPaise:
-                                      priceBreakdown.baseEntryFeeInPaise,
-                                  platformFeeInPaise:
-                                      priceBreakdown.platformFeeInPaise,
-                                  taxInPaise: priceBreakdown.taxInPaise,
-                                  totalAmountInPaise:
-                                      priceBreakdown.totalInPaise,
-                                );
-
-                                ref.invalidate(myRegistrationsProvider);
-
-                                if (mounted) {
-                                  context.go(
-                                    '/tournament/${widget.tournamentId}/register/confirmation?regId=${registration.id}',
-                                  );
+                    return SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: (currentWallet != null && !hasEnough)
+                              ? AppColors.primary.withAlpha(220)
+                              : AppColors.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onPressed: _isProcessing
+                            ? null
+                            : () async {
+                                if (!hasEnough && currentWallet != null) {
+                                  context.push(AppRoutes.wallet);
+                                  return;
                                 }
-                              }
-                            }
-                          },
-                    child: _isProcessing
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.darkBackground),
-                          )
-                        : Text(
-                            'Pay ${priceBreakdown.totalRupees} & Complete Registration',
-                            style: const TextStyle(
-                              color: AppColors.darkBackground,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
+
+                                setState(() => _isProcessing = true);
+                                try {
+                                  // Pay directly from wallet ledger
+                                  final walletTxn = await ref
+                                      .read(walletActionsProvider)
+                                      .payFromWallet(
+                                        amount: totalRupees,
+                                        referenceId: widget.tournamentId,
+                                        referenceType: 'TOURNAMENT_PAYMENT',
+                                        description:
+                                            'Tournament Registration - ${tourn.name}',
+                                      );
+
+                                  final txnId = walletTxn['transactionId']
+                                          ?.toString() ??
+                                      'txn_wallet_tourn_${widget.tournamentId}';
+
+                                  final regRepo =
+                                      ref.read(tournamentRepositoryProvider);
+                                  final registration =
+                                      await regRepo.registerTournament(
+                                    tournamentId: widget.tournamentId,
+                                    userId: 'current_user_id',
+                                    teamId: widget.teamId,
+                                    registrationType: regType,
+                                    paymentId: txnId,
+                                    amountInPaise:
+                                        priceBreakdown.baseEntryFeeInPaise,
+                                    platformFeeInPaise:
+                                        priceBreakdown.platformFeeInPaise,
+                                    taxInPaise: priceBreakdown.taxInPaise,
+                                    totalAmountInPaise:
+                                        priceBreakdown.totalInPaise,
+                                  );
+
+                                  ref.invalidate(myRegistrationsProvider);
+                                  ref.invalidate(userWalletProvider);
+
+                                  if (context.mounted) {
+                                    context.go(
+                                      '/tournament/${widget.tournamentId}/register/confirmation?regId=${registration.id}',
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                            'Payment failed: $e'),
+                                        backgroundColor: AppColors.error,
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _isProcessing = false);
+                                  }
+                                }
+                              },
+                        child: _isProcessing
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.darkBackground),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    hasEnough
+                                        ? Icons.account_balance_wallet_rounded
+                                        : Icons.add_circle_outline_rounded,
+                                    size: 18,
+                                    color: AppColors.darkBackground,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    hasEnough
+                                        ? 'Pay ${priceBreakdown.totalRupees} via Wallet & Register'
+                                        : 'Add ₹${shortfall.toStringAsFixed(2)} to Wallet to Register',
+                                    style: const TextStyle(
+                                      color: AppColors.darkBackground,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

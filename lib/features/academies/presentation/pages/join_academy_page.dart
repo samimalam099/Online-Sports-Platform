@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_month_strip.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../providers/academy_providers.dart';
 import '../providers/academy_system_providers.dart';
 
@@ -27,7 +29,6 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
   Set<String> _selectedMonths = {'2026-09'};
   String _selectedBatchId = 'batch_101';
   String _selectedPlanId = 'plan_101_monthly';
-  String _paymentMethod = 'UPI';
   bool _isLoading = false;
 
   final List<Map<String, dynamic>> _mockBatches = [
@@ -107,9 +108,38 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     }
   }
 
-  Future<void> _handleJoin() async {
+  Future<void> _handleJoin(int netTotal) async {
+    final wallet = await ref.read(userWalletProvider.future);
+    if (wallet.balance < netTotal) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Insufficient wallet balance (₹${wallet.balance.toStringAsFixed(2)}). Total payable is ₹$netTotal. Please add money.',
+            ),
+            backgroundColor: AppColors.error,
+            action: SnackBarAction(
+              label: 'Add Money',
+              textColor: Colors.white,
+              onPressed: () => context.push(AppRoutes.wallet),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
     setState(() => _isLoading = true);
     try {
+      // 1. Pay directly from wallet ledger
+      await ref.read(walletActionsProvider).payFromWallet(
+            amount: netTotal.toDouble(),
+            referenceId: widget.academyId,
+            referenceType: 'ACADEMY_MEMBERSHIP',
+            description: 'Academy Membership Enrollment',
+          );
+      ref.invalidate(userWalletProvider);
+
       final repo = ref.read(academyMembershipRepoProvider);
       final res = await repo.joinAcademy(
         userId: 'usr_101',
@@ -117,7 +147,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
         sportId: _selectedSports.isNotEmpty ? _selectedSports.first : 'cricket',
         batchId: _selectedBatchId,
         planId: _selectedPlanId,
-        paymentMethod: _paymentMethod,
+        paymentMethod: 'WALLET',
       );
 
       if (!mounted) return;
@@ -125,14 +155,17 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
 
       if (res.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Academy enrollment completed successfully!')),
+          const SnackBar(
+              content: Text(
+                  'Academy enrollment completed successfully via Playxera Wallet!')),
         );
         context.go('/academies');
       } else {
         final msg = res.failureOrNull?.message ?? 'Failed to join academy';
         if (msg.contains('401') || msg.contains('Unauthorized')) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Please log in to enroll in this academy.')),
+            const SnackBar(
+                content: Text('Please log in to enroll in this academy.')),
           );
           context.push('/login');
         } else {
@@ -147,7 +180,8 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
       final errStr = e.toString();
       if (errStr.contains('401') || errStr.contains('Unauthorized')) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please log in to enroll in this academy.')),
+          const SnackBar(
+              content: Text('Please log in to enroll in this academy.')),
         );
         context.push('/login');
       } else {
@@ -454,29 +488,127 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
             ),
             const SizedBox(height: 22),
 
-            // Step 4: Payment Method
-            Text('Step 4: Select Payment Method',
-                style:
-                    AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(
-                    value: 'UPI',
-                    label: Text('UPI / GPay'),
-                    icon: Icon(Icons.qr_code_rounded)),
-                ButtonSegment(
-                    value: 'Card',
-                    label: Text('Card'),
-                    icon: Icon(Icons.credit_card_rounded)),
-                ButtonSegment(
-                    value: 'NetBanking',
-                    label: Text('NetBanking'),
-                    icon: Icon(Icons.account_balance_rounded)),
+            // Step 4: Payment Method (Playxera Wallet)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Step 4: Payment Method',
+                    style:
+                        AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(20),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.bolt_rounded,
+                          size: 14, color: AppColors.primary),
+                      SizedBox(width: 4),
+                      Text(
+                        '1-Tap Fast Pay',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-              selected: {_paymentMethod},
-              onSelectionChanged: (set) =>
-                  setState(() => _paymentMethod = set.first),
+            ),
+            const SizedBox(height: 10),
+            Builder(
+              builder: (context) {
+                final walletAsync = ref.watch(userWalletProvider);
+
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.primary, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(25),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: AppColors.primary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Playxera Wallet',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            const SizedBox(height: 2),
+                            walletAsync.when(
+                              data: (w) {
+                                final hasEnough = w.balance >= netTotal;
+                                return Text(
+                                  hasEnough
+                                      ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
+                                      : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(netTotal - w.balance).toStringAsFixed(2)} more)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: hasEnough
+                                        ? AppColors.primaryGreen
+                                        : AppColors.error,
+                                  ),
+                                );
+                              },
+                              loading: () => const Text(
+                                'Loading balance...',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              error: (_, __) => const Text(
+                                'Wallet available',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (walletAsync.asData != null &&
+                          walletAsync.asData!.value.balance < netTotal)
+                        ElevatedButton.icon(
+                          onPressed: () => context.push(AppRoutes.wallet),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 14),
+                          label: const Text('Add Money',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 11)),
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 22),
 
@@ -552,26 +684,62 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
             const SizedBox(height: AppSpacing.xl),
 
             // Submit Button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: _isLoading ? null : _handleJoin,
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text(
-                        'PROCEED TO PAY & JOIN ($monthsCount Month(s) - ₹$netTotal)',
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.bold),
+            Consumer(
+              builder: (context, ref, _) {
+                final walletAsync = ref.watch(userWalletProvider);
+                final currentWallet = walletAsync.asData?.value;
+                final hasEnough =
+                    currentWallet != null && currentWallet.balance >= netTotal;
+                final shortfall = (currentWallet != null && !hasEnough)
+                    ? netTotal - currentWallet.balance
+                    : 0.0;
+
+                return SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: (currentWallet != null && !hasEnough)
+                          ? AppColors.primary.withAlpha(220)
+                          : AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-              ),
+                    ),
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            if (!hasEnough && currentWallet != null) {
+                              context.push(AppRoutes.wallet);
+                            } else {
+                              _handleJoin(netTotal);
+                            }
+                          },
+                    child: _isLoading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                hasEnough
+                                    ? Icons.account_balance_wallet_rounded
+                                    : Icons.add_circle_outline_rounded,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                hasEnough
+                                    ? 'PAY ₹$netTotal VIA WALLET & JOIN ($monthsCount Mo)'
+                                    : 'ADD ₹${shortfall.toStringAsFixed(2)} TO WALLET TO JOIN',
+                                style: const TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                  ),
+                );
+              },
             ),
           ],
         ),

@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/coach_booking_price_calculator.dart';
-import '../../../academies/presentation/providers/booking_providers.dart';
 import '../../../grounds/domain/entities/time_slot.dart';
 import '../../../grounds/presentation/widgets/reservation_countdown_timer.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/coach.dart';
 import '../../domain/entities/coach_pricing_plan.dart';
 import '../providers/coach_providers.dart';
@@ -134,109 +135,271 @@ class _CoachBookingSummaryPageState
                 ),
               ),
             ),
+            const SizedBox(height: AppSpacing.md),
+
+            // Payment Method (Playxera Wallet)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Payment Method',
+                    style:
+                        AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(20),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.bolt_rounded,
+                          size: 14, color: AppColors.primary),
+                      SizedBox(width: 4),
+                      Text(
+                        '1-Tap Fast Pay',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Builder(
+              builder: (context) {
+                final walletAsync = ref.watch(userWalletProvider);
+                final totalRupees = breakdown.totalInPaise / 100.0;
+
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.primary, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(25),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: AppColors.primary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Playxera Wallet',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            const SizedBox(height: 2),
+                            walletAsync.when(
+                              data: (w) {
+                                final hasEnough = w.balance >= totalRupees;
+                                return Text(
+                                  hasEnough
+                                      ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
+                                      : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(totalRupees - w.balance).toStringAsFixed(2)} more)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: hasEnough
+                                        ? AppColors.primaryGreen
+                                        : AppColors.error,
+                                  ),
+                                );
+                              },
+                              loading: () => const Text(
+                                'Loading balance...',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              error: (_, __) => const Text(
+                                'Wallet available',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (walletAsync.asData != null &&
+                          walletAsync.asData!.value.balance < totalRupees)
+                        ElevatedButton.icon(
+                          onPressed: () => context.push(AppRoutes.wallet),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 14),
+                          label: const Text('Add Money',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 11)),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: AppSpacing.xl),
 
             // Pay & Confirm Button
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _isProcessingPayment
-                    ? null
-                    : () async {
-                        if (reservation == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'Reservation expired. Please reselect slot.')),
-                          );
-                          return;
-                        }
+            Consumer(
+              builder: (_, ref, __) {
+                final walletAsync = ref.watch(userWalletProvider);
+                final totalRupees = breakdown.totalInPaise / 100.0;
+                final currentWallet = walletAsync.asData?.value;
+                final hasEnough = currentWallet != null &&
+                    currentWallet.balance >= totalRupees;
+                final shortfall = (currentWallet != null && !hasEnough)
+                    ? totalRupees - currentWallet.balance
+                    : 0.0;
 
-                        setState(() => _isProcessingPayment = true);
+                return SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: (currentWallet != null && !hasEnough)
+                          ? AppColors.primary.withAlpha(220)
+                          : AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: _isProcessingPayment
+                        ? null
+                        : () async {
+                            if (reservation == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        'Reservation expired. Please reselect slot.')),
+                              );
+                              return;
+                            }
 
-                        try {
-                          final paymentRepo =
-                              ref.read(paymentRepositoryProvider);
-                          final bookingRepo =
-                              ref.read(coachBookingRepositoryProvider);
+                            if (!hasEnough && currentWallet != null) {
+                              context.push(AppRoutes.wallet);
+                              return;
+                            }
 
-                          // 1. Create Payment Order
-                          final orderResult =
-                              await paymentRepo.createPaymentOrder(
-                            bookingId: reservation.id,
-                            amountInPaise: breakdown.totalInPaise,
-                            idempotencyKey: 'idem_${reservation.id}',
-                          );
-                          final order = orderResult.dataOrNull;
-                          if (order == null) {
-                            throw Exception('Failed to create payment order');
-                          }
+                            setState(() => _isProcessingPayment = true);
 
-                          // 2. Mock payment verification
-                          final verifyResult = await paymentRepo.verifyPayment(
-                            orderId: order.orderId,
-                            transactionId:
-                                'txn_mock_${DateTime.now().millisecondsSinceEpoch}',
-                          );
-                          final verifiedOrder = verifyResult.dataOrNull;
+                            try {
+                              // 1. Pay directly from wallet ledger
+                              final walletTxn = await ref
+                                  .read(walletActionsProvider)
+                                  .payFromWallet(
+                                    amount: totalRupees,
+                                    referenceId: reservation.id,
+                                    referenceType: 'COACH_BOOKING',
+                                    description:
+                                        'Coach Booking - ${coach.name} (${pricingPlan.description})',
+                                  );
 
-                          if (verifiedOrder == null) {
-                            throw Exception('Payment verification failed');
-                          }
+                              final paymentTransactionId = walletTxn[
+                                          'transactionId']
+                                      ?.toString() ??
+                                  'txn_wallet_coach_${reservation.id}';
+                              ref.invalidate(userWalletProvider);
 
-                          // 3. Confirm Coach Booking
-                          final confirmedBooking =
-                              await bookingRepo.createCoachBooking(
-                            reservationId: reservation.id,
-                            userId: 'current_user',
-                            coachId: coach.id,
-                            coachName: coach.name,
-                            pricingPlanId: pricingPlan.id,
-                            coachingType: pricingPlan.coachingType,
-                            sportId: coach.sports.first,
-                            sportName: coach.sports.first.toUpperCase(),
-                            date: date,
-                            startTime: slot.startTime,
-                            endTime: slot.endTime,
-                            paymentId: verifiedOrder.id,
-                            amountInPaise: breakdown.basePriceInPaise,
-                            platformFeeInPaise: breakdown.platformFeeInPaise,
-                            taxInPaise: breakdown.taxInPaise,
-                            totalAmountInPaise: breakdown.totalInPaise,
-                            locationNotes: locationNotes,
-                          );
+                              final bookingRepo =
+                                  ref.read(coachBookingRepositoryProvider);
 
-                          // Add to my coach bookings provider state
-                          await ref
-                              .read(myCoachBookingsProvider.notifier)
-                              .addBooking(confirmedBooking);
+                              // 2. Confirm Coach Booking
+                              final confirmedBooking =
+                                  await bookingRepo.createCoachBooking(
+                                reservationId: reservation.id,
+                                userId: 'current_user',
+                                coachId: coach.id,
+                                coachName: coach.name,
+                                pricingPlanId: pricingPlan.id,
+                                coachingType: pricingPlan.coachingType,
+                                sportId: coach.sports.first,
+                                sportName: coach.sports.first.toUpperCase(),
+                                date: date,
+                                startTime: slot.startTime,
+                                endTime: slot.endTime,
+                                paymentId: paymentTransactionId,
+                                amountInPaise: breakdown.basePriceInPaise,
+                                platformFeeInPaise:
+                                    breakdown.platformFeeInPaise,
+                                taxInPaise: breakdown.taxInPaise,
+                                totalAmountInPaise: breakdown.totalInPaise,
+                                locationNotes: locationNotes,
+                              );
 
-                          if (mounted) {
-                            context.go('/coach/${coach.id}/book/confirmation',
-                                extra: confirmedBooking);
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            setState(() => _isProcessingPayment = false);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Error completing payment: $e'),
-                                backgroundColor: AppColors.error,
+                              // Add to my coach bookings provider state
+                              await ref
+                                  .read(myCoachBookingsProvider.notifier)
+                                  .addBooking(confirmedBooking);
+
+                              if (context.mounted) {
+                                context.go(
+                                    '/coach/${coach.id}/book/confirmation',
+                                    extra: confirmedBooking);
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                setState(() => _isProcessingPayment = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content:
+                                        Text('Error completing payment: $e'),
+                                    backgroundColor: AppColors.error,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                    child: _isProcessingPayment
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                hasEnough
+                                    ? Icons.account_balance_wallet_rounded
+                                    : Icons.add_circle_outline_rounded,
+                                size: 18,
                               ),
-                            );
-                          }
-                        }
-                      },
-                child: _isProcessingPayment
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text('Pay ${breakdown.totalRupees} & Confirm',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                hasEnough
+                                    ? 'Pay ${breakdown.totalRupees} via Wallet & Confirm'
+                                    : 'Add ₹${shortfall.toStringAsFixed(2)} to Wallet to Book',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                            ],
+                          ),
+                  ),
+                );
+              },
             ),
           ],
         ),

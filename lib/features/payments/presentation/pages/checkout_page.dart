@@ -29,7 +29,7 @@ class CheckoutPage extends ConsumerStatefulWidget {
 class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final TextEditingController _couponController = TextEditingController();
   bool _isProcessing = false;
-  String _selectedMethod = 'gateway'; // 'gateway' or 'wallet'
+  final String _selectedMethod = 'wallet';
 
   @override
   void dispose() {
@@ -56,7 +56,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'Insufficient wallet balance (₹${wallet.balance.toStringAsFixed(2)}). Total payable is ₹${feeBreakdown.grossAmount.toStringAsFixed(2)}. Please choose Online Payment or add funds.',
+                  'Insufficient wallet balance (₹${wallet.balance.toStringAsFixed(2)}). Total payable is ₹${feeBreakdown.grossAmount.toStringAsFixed(2)}. Please add funds to your wallet.',
                 ),
                 backgroundColor: AppColors.error,
                 action: SnackBarAction(
@@ -423,41 +423,121 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Select Payment Method',
-                        style: AppTypography.heading3),
-                    AppSpacing.gapSm,
-                    RadioListTile<String>(
-                      value: 'gateway',
-                      groupValue: _selectedMethod,
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedMethod = val);
-                      },
-                      title: const Text(
-                          'Online Payment (UPI, Cards, NetBanking)'),
-                      subtitle: const Text(
-                          'Instant, secured server-authoritative checkout via Razorpay'),
-                      secondary: const Icon(Icons.payment_rounded,
-                          color: AppColors.primary),
-                      contentPadding: EdgeInsets.zero,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Payment Method', style: AppTypography.heading3),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withAlpha(20),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bolt_rounded,
+                                  size: 14, color: AppColors.primary),
+                              SizedBox(width: 4),
+                              Text(
+                                '1-Tap Fast Pay',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const Divider(height: 16),
-                    RadioListTile<String>(
-                      value: 'wallet',
-                      groupValue: _selectedMethod,
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedMethod = val);
-                      },
-                      title: const Text('Playxera Wallet'),
-                      subtitle: walletAsync.when(
-                        data: (w) => Text(
-                            'Available Balance: ₹${w.balance.toStringAsFixed(2)}'),
-                        loading: () => const Text('Loading balance...'),
-                        error: (_, __) => const Text('Wallet available'),
+                    AppSpacing.gapSm,
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.primary, width: 1.5),
                       ),
-                      secondary: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: AppColors.secondary),
-                      contentPadding: EdgeInsets.zero,
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(25),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_wallet_rounded,
+                              color: AppColors.primary,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Playxera Wallet',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold, fontSize: 14),
+                                ),
+                                const SizedBox(height: 2),
+                                walletAsync.when(
+                                  data: (w) {
+                                    final hasEnough =
+                                        w.balance >= feeBreakdown.grossAmount;
+                                    return Text(
+                                      hasEnough
+                                          ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
+                                          : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(feeBreakdown.grossAmount - w.balance).toStringAsFixed(2)} more)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: hasEnough
+                                            ? AppColors.primaryGreen
+                                            : AppColors.error,
+                                      ),
+                                    );
+                                  },
+                                  loading: () => const Text(
+                                    'Loading balance...',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                  error: (_, __) => const Text(
+                                    'Wallet available',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (walletAsync.asData != null &&
+                              walletAsync.asData!.value.balance <
+                                  feeBreakdown.grossAmount)
+                            ElevatedButton.icon(
+                              onPressed: () => context.push(AppRoutes.wallet),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                visualDensity: VisualDensity.compact,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              icon: const Icon(Icons.add_rounded, size: 14),
+                              label: const Text('Add Money',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11)),
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -482,40 +562,63 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             AppSpacing.gapLg,
 
             // Pay Button
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+            Builder(
+              builder: (context) {
+                final currentWallet = walletAsync.asData?.value;
+                final hasEnough = currentWallet != null &&
+                    currentWallet.balance >= feeBreakdown.grossAmount;
+                final shortfall = (currentWallet != null && !hasEnough)
+                    ? feeBreakdown.grossAmount - currentWallet.balance
+                    : 0.0;
+
+                return SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: (currentWallet != null && !hasEnough)
+                          ? AppColors.primary.withAlpha(220)
+                          : AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: _isProcessing
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(hasEnough
+                            ? Icons.account_balance_wallet_rounded
+                            : Icons.add_circle_outline_rounded),
+                    label: Text(
+                      _isProcessing
+                          ? 'Processing Secure Payment...'
+                          : hasEnough
+                              ? 'PAY ₹${feeBreakdown.grossAmount.toStringAsFixed(2)} VIA WALLET'
+                              : 'ADD ₹${shortfall.toStringAsFixed(2)} TO WALLET TO PAY',
+                      style: AppTypography.subtitle1.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    onPressed: _isProcessing
+                        ? null
+                        : () {
+                            if (!hasEnough && currentWallet != null) {
+                              context.push(AppRoutes.wallet);
+                            } else {
+                              _processPayment(feeBreakdown);
+                            }
+                          },
                   ),
-                ),
-                icon: _isProcessing
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.lock_rounded),
-                label: Text(
-                  _isProcessing
-                      ? 'Processing Secure Payment...'
-                      : 'PAY ₹${feeBreakdown.grossAmount.toStringAsFixed(2)}',
-                  style: AppTypography.subtitle1.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                onPressed: _isProcessing
-                    ? null
-                    : () => _processPayment(feeBreakdown),
-              ),
+                );
+              },
             ),
           ],
         ),
