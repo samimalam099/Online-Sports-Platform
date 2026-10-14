@@ -466,6 +466,8 @@ class _GroundBookingSummaryPageState
                               );
 
                               ref.invalidate(myGroundBookingsProvider);
+                              ref.invalidate(multiDateResourceAvailabilityProvider);
+                              ref.invalidate(resourceAvailabilityProvider);
 
                               if (context.mounted) {
                                 context.go(

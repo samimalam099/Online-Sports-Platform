@@ -253,7 +253,7 @@ export class GroundsService {
     const isPastDate = dStr < todayStr;
     const isToday = dStr === todayStr;
 
-    const slots: { id: string; startTime: string; endTime: string; price: number; isAvailable: boolean }[] = [];
+    const slots: { id: string; startTime: string; endTime: string; price: number; isAvailable: boolean; isBooked: boolean; isPast: boolean; status: string }[] = [];
     for (let hour = startHour; hour < endHour; hour++) {
       const slotStartMins = hour * 60;
       const slotEndMins = (hour + 1) * 60;
@@ -266,10 +266,8 @@ export class GroundsService {
         return bStart < slotEndMins && bEnd > slotStartMins;
       });
 
-      let isAvailable = !isBooked;
-      if (isPastDate || (isToday && slotStartMins <= currentMins)) {
-        isAvailable = false;
-      }
+      const isPast = isPastDate || (isToday && slotStartMins <= currentMins);
+      const isAvailable = !isBooked && !isPast;
 
       let price = baseHourPrice;
       if (hour >= 18 && hour < 22 && ground.peakHourPrice) {
@@ -282,6 +280,9 @@ export class GroundsService {
         endTime,
         price,
         isAvailable,
+        isBooked,
+        isPast,
+        status: isBooked ? 'BOOKED' : (isPast ? 'EXPIRED' : 'AVAILABLE'),
       });
     }
 

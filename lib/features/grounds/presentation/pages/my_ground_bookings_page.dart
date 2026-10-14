@@ -143,6 +143,8 @@ class MyGroundBookingsPage extends ConsumerWidget {
                 await ref
                     .read(myGroundBookingsProvider.notifier)
                     .cancelBooking(booking.id, 'User requested cancellation');
+                ref.invalidate(multiDateResourceAvailabilityProvider);
+                ref.invalidate(resourceAvailabilityProvider);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(

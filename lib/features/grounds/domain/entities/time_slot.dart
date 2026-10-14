@@ -7,6 +7,8 @@ class TimeSlot {
   final String endTime; // e.g. "07:00"
   final SlotStatus status;
   final int priceInPaise;
+  final bool isBooked;
+  final bool isPast;
 
   const TimeSlot({
     required this.id,
@@ -15,6 +17,8 @@ class TimeSlot {
     required this.endTime,
     required this.status,
     required this.priceInPaise,
+    this.isBooked = false,
+    this.isPast = false,
   });
 
   String get label => '$startTime – $endTime';
@@ -26,6 +30,8 @@ class TimeSlot {
     String? endTime,
     SlotStatus? status,
     int? priceInPaise,
+    bool? isBooked,
+    bool? isPast,
   }) {
     return TimeSlot(
       id: id ?? this.id,
@@ -34,6 +40,8 @@ class TimeSlot {
       endTime: endTime ?? this.endTime,
       status: status ?? this.status,
       priceInPaise: priceInPaise ?? this.priceInPaise,
+      isBooked: isBooked ?? this.isBooked,
+      isPast: isPast ?? this.isPast,
     );
   }
 }

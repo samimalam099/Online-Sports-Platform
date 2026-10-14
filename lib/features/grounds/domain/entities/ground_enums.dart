@@ -69,7 +69,8 @@ enum SlotStatus {
   selected,
   booked,
   blocked,
-  closed;
+  closed,
+  expired;
 
   bool get isBookable => this == SlotStatus.available;
 }

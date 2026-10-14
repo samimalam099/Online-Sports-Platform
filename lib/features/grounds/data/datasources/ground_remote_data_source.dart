@@ -329,14 +329,28 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         final start = s['startTime']?.toString() ?? '06:00';
         final end = s['endTime']?.toString() ?? '07:00';
         final isAvail = s['isAvailable'] == true;
+        final isBooked = s['isBooked'] == true || s['status'] == 'BOOKED';
+        final isPast = s['isPast'] == true || s['status'] == 'EXPIRED' || s['status'] == 'PAST';
         final price = (s['price'] as num?)?.toDouble() ?? 500.0;
+
+        SlotStatus status;
+        if (isBooked) {
+          status = SlotStatus.booked;
+        } else if (isPast || !isAvail) {
+          status = SlotStatus.expired;
+        } else {
+          status = SlotStatus.available;
+        }
+
         return TimeSlot(
           id: (s['id'] ?? 'slot_${start}_$end').toString(),
           resourceId: resourceId,
           startTime: start,
           endTime: end,
-          status: isAvail ? SlotStatus.available : SlotStatus.booked,
+          status: status,
           priceInPaise: (price * 100).toInt(),
+          isBooked: isBooked,
+          isPast: isPast || (!isAvail && !isBooked),
         );
       }).toList();
     } catch (e) {

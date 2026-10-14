@@ -114,10 +114,16 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
         _selectedDuration = -1; // Custom
       }
     } else {
-      // Default to initial window
+      // Default to initial window: prefer first AVAILABLE slot
+      final firstAvail = widget.slots.firstWhere(
+        (s) => s.status == SlotStatus.available,
+        orElse: () => widget.slots.first,
+      );
+      final sMins = _parseMins(firstAvail.startTime);
       final target = _selectedDuration > 0 ? _selectedDuration : 1;
-      final defaultEnd = (minH + target).clamp(minH, maxH);
-      _sliderValues = RangeValues(minH, defaultEnd);
+      final startH = (sMins / 60.0).clamp(minH, maxH);
+      final defaultEnd = (startH + target).clamp(minH, maxH);
+      _sliderValues = RangeValues(startH, defaultEnd <= startH ? startH + 1.0 : defaultEnd);
     }
   }
 
@@ -160,9 +166,11 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
           final candidate = widget.slots.sublist(startIndex, startIndex + durationHours);
           final bookedIndex = candidate.indexWhere((s) => s.status != SlotStatus.available);
           if (bookedIndex != -1) {
+            final isRealBooked = candidate[bookedIndex].status == SlotStatus.booked;
             setState(() {
-              _conflictWarning =
-                  'Cannot book $durationHours hours: Slot ${candidate[bookedIndex].startTime} is booked.';
+              _conflictWarning = isRealBooked
+                  ? 'Cannot book $durationHours hours: Slot ${candidate[bookedIndex].startTime} is booked.'
+                  : 'Cannot book $durationHours hours: Slot ${candidate[bookedIndex].startTime} has already passed.';
             });
             return;
           }
@@ -211,9 +219,11 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
     );
 
     if (bookedSlot.status != SlotStatus.available) {
+      final isRealBooked = bookedSlot.status == SlotStatus.booked;
       setState(() {
-        _conflictWarning =
-            'Range ($startH:00 - $endH:00) contains booked slot (${bookedSlot.startTime}). Please choose another range.';
+        _conflictWarning = isRealBooked
+            ? 'Range ($startH:00 - $endH:00) contains booked slot (${bookedSlot.startTime}). Please choose another range.'
+            : 'Range ($startH:00 - $endH:00) contains closed/past slot (${bookedSlot.startTime}). Please choose another range.';
       });
       return;
     }
@@ -225,8 +235,11 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
 
   void _onSlotCardTapped(TimeSlot slot) {
     if (slot.status != SlotStatus.available) {
+      final isRealBooked = slot.status == SlotStatus.booked;
       setState(() {
-        _conflictWarning = 'Slot ${slot.startTime} – ${slot.endTime} is already booked.';
+        _conflictWarning = isRealBooked
+            ? 'Slot ${slot.startTime} – ${slot.endTime} is already booked.'
+            : 'Slot ${slot.startTime} – ${slot.endTime} has already passed for today.';
       });
       return;
     }
@@ -598,13 +611,14 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                 ],
               ),
             ),
-            Row(
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
               children: [
                 _buildLegendItem(selectedBlue, 'Selected'),
-                const SizedBox(width: 8),
                 _buildLegendItem(AppColors.success, 'Available'),
-                const SizedBox(width: 8),
                 _buildLegendItem(bookedRed, 'Booked'),
+                _buildLegendItem(const Color(0xFF94A3B8), 'Closed'),
               ],
             ),
           ],
@@ -634,6 +648,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
               final slot = widget.slots[index];
               final isSelected = widget.selectedSlots.any((s) => s.id == slot.id);
               final isAvailable = slot.status == SlotStatus.available;
+              final isBooked = slot.status == SlotStatus.booked;
               final priceText = GroundBookingPriceCalculator.formatPaiseToRupees(slot.priceInPaise);
 
               Color bgColor;
@@ -654,12 +669,19 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                 textColor = isDark ? Colors.white : AppColors.textPrimary;
                 subTextColor = AppColors.success;
                 statusLabel = 'AVAILABLE';
-              } else {
+              } else if (isBooked) {
                 bgColor = bookedRed;
                 borderColor = bookedRed;
                 textColor = Colors.white;
                 subTextColor = Colors.white.withAlpha(220);
                 statusLabel = 'BOOKED';
+              } else {
+                // Closed / Passed slot (time has passed, NOT booked by anyone)
+                bgColor = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+                borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+                textColor = isDark ? Colors.grey.shade400 : const Color(0xFF64748B);
+                subTextColor = isDark ? Colors.grey.shade400 : const Color(0xFF64748B);
+                statusLabel = 'CLOSED';
               }
 
               final displayTime = '${slot.startTime} – ${slot.endTime}';
@@ -721,7 +743,13 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : (isAvailable ? AppColors.primary : Colors.white),
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isAvailable
+                                      ? AppColors.primary
+                                      : (isBooked
+                                          ? Colors.white
+                                          : (isDark ? Colors.grey.shade500 : const Color(0xFF94A3B8)))),
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -730,7 +758,11 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? Colors.white.withAlpha(50)
-                                  : (isAvailable ? AppColors.success.withAlpha(25) : Colors.black.withAlpha(50)),
+                                  : (isAvailable
+                                      ? AppColors.success.withAlpha(25)
+                                      : (isBooked
+                                          ? Colors.black.withAlpha(50)
+                                          : (isDark ? Colors.white.withAlpha(15) : const Color(0xFFE2E8F0)))),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
