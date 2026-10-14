@@ -29,7 +29,7 @@ final sportsPlaceRepositoryProvider = Provider<SportsPlaceRepository>((ref) {
 final mapDisplayModeProvider =
     StateProvider<MapDisplayMode>((ref) => MapDisplayMode.map);
 
-final selectedRadiusProvider = StateProvider<double>((ref) => 10.0);
+final selectedRadiusProvider = StateProvider<double>((ref) => 50.0);
 
 final selectedPlaceTypeFilterProvider =
     StateProvider<PlaceType>((ref) => PlaceType.all);

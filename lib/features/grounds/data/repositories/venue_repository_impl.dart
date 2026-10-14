@@ -223,7 +223,15 @@ class VenueRepositoryImpl implements VenueRepository {
       final single = activeSortOptions.first;
       switch (single) {
         case VenueSortOption.recommended:
-          list.sort((a, b) => b.rating.compareTo(a.rating));
+          list.sort((a, b) {
+            final cmp = b.rating.compareTo(a.rating);
+            if (cmp != 0 || userLat == null || userLng == null) return cmp;
+            final distA = DistanceCalculator.calculateDistanceInKm(
+                userLat, userLng, a.latitude, a.longitude);
+            final distB = DistanceCalculator.calculateDistanceInKm(
+                userLat, userLng, b.latitude, b.longitude);
+            return distA.compareTo(distB);
+          });
           break;
         case VenueSortOption.highestRated:
           list.sort((a, b) => b.rating.compareTo(a.rating));

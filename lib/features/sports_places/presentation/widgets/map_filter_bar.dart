@@ -8,10 +8,9 @@ class RadiusSelectorChip extends ConsumerWidget {
   const RadiusSelectorChip({super.key});
 
   static const List<({double value, String label})> _radiusOptions = [
-    (value: 5.0, label: '5 km radius'),
     (value: 10.0, label: '10 km radius'),
     (value: 25.0, label: '25 km radius'),
-    (value: 50.0, label: '50 km radius'),
+    (value: 50.0, label: '50 km radius (Default)'),
     (value: 100.0, label: '100 km radius'),
     (value: double.infinity, label: 'All Grounds (Any Distance)'),
   ];
