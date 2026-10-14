@@ -194,7 +194,23 @@ class PaymentLocalDataSource {
       createdAt: DateTime.now(),
       completedAt: DateTime.now(),
     );
-    _transactions.add(txn);
+    _transactions.insert(0, txn);
+
+    final invoice = Invoice(
+      id: 'inv_${DateTime.now().millisecondsSinceEpoch}',
+      invoiceNumber:
+          'INV-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      userId: intent.userId,
+      referenceType: intent.referenceType,
+      referenceId: intent.referenceId,
+      amount: intent.amountPaise / 100.0,
+      tax: ((intent.amountPaise / 100.0) * 0.18).roundToDouble(),
+      currency: intent.currency,
+      status: 'paid',
+      issuedAt: DateTime.now(),
+    );
+    _invoices.insert(0, invoice);
+
     return txn;
   }
 
@@ -229,6 +245,19 @@ class PaymentLocalDataSource {
     return _wallets[userId] ??
         UserWallet(
             id: 'w_$userId', userId: userId, balance: 0.0, currency: 'INR');
+  }
+
+  Future<void> debitWallet(String userId, double amount) async {
+    final current = await getWallet(userId);
+    final newBalance =
+        (current.balance - amount) > 0 ? (current.balance - amount) : 0.0;
+    _wallets[userId] = UserWallet(
+      id: current.id,
+      userId: userId,
+      balance: newBalance,
+      currency: current.currency,
+      status: current.status,
+    );
   }
 
   Future<List<PartnerEarning>> getPartnerEarnings(String partnerId) async {

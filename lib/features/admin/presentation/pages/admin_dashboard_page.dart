@@ -129,6 +129,22 @@ class AdminDashboardPage extends ConsumerWidget {
                           context.push(AppRoutes.adminAnalytics);
                         },
                       ),
+                    ListTile(
+                      leading: const Icon(Icons.currency_rupee_rounded),
+                      title: const Text('Refund & Claims Review'),
+                      onTap: () {
+                        Navigator.pop(context);
+                        context.push(AppRoutes.adminRefunds);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.policy_rounded),
+                      title: const Text('Policy Governance'),
+                      onTap: () {
+                        Navigator.pop(context);
+                        context.push(AppRoutes.policies);
+                      },
+                    ),
                   ],
                 );
               },
@@ -292,6 +308,18 @@ class AdminDashboardPage extends ConsumerWidget {
                   onPressed: () => context.push(AppRoutes.adminAnalytics),
                   icon: const Icon(Icons.analytics_rounded),
                   label: const Text('Analytics'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+                  onPressed: () => context.push(AppRoutes.adminRefunds),
+                  icon: const Icon(Icons.currency_rupee_rounded),
+                  label: const Text('Refund & Claims Review'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, foregroundColor: Colors.white),
+                  onPressed: () => context.push(AppRoutes.policies),
+                  icon: const Icon(Icons.policy_rounded),
+                  label: const Text('Policy Governance'),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),

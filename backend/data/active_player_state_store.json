@@ -1,0 +1,14 @@
+{
+  "ab410e68-f09a-4558-89dc-9ffbe1049f0a": {
+    "strikerId": "1b8a33a0-afe3-4306-92ca-a8f0bf3c8d74",
+    "nonStrikerId": "386d85e2-4cf1-405b-946a-f2c475252af3",
+    "bowlerId": "da13cea2-245b-47b5-8b88-8eb19a4cbc1a",
+    "innings": "INNINGS_1"
+  },
+  "e7d331cb-1e4f-4d07-bf1a-d0be0d355c7d": {
+    "strikerId": "da13cea2-245b-47b5-8b88-8eb19a4cbc1a",
+    "nonStrikerId": "c68cd90e-76b3-4c2d-b198-8aea7dd47fe0",
+    "bowlerId": "386d85e2-4cf1-405b-946a-f2c475252af3",
+    "innings": "INNINGS_2"
+  }
+}

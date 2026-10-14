@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../../academies/presentation/providers/booking_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/reservation_countdown_timer.dart';
 
@@ -22,6 +25,7 @@ class GroundBookingSummaryPage extends ConsumerStatefulWidget {
 class _GroundBookingSummaryPageState
     extends ConsumerState<GroundBookingSummaryPage> {
   bool _isProcessingPayment = false;
+  bool _hasAcceptedPolicy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -81,8 +85,9 @@ class _GroundBookingSummaryPageState
       ),
       body: venueAsync.when(
         data: (venue) {
-          if (venue == null)
+          if (venue == null) {
             return const Center(child: Text('Venue not found'));
+          }
 
           return Padding(
             padding: AppSpacing.insetAllMd,
@@ -240,18 +245,130 @@ class _GroundBookingSummaryPageState
                           ),
                         ],
                       ),
+                      const SizedBox(height: AppSpacing.lg),
+
+                      // Legal & Cancellation Policy Disclosure Card
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.primary.withAlpha(60),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.shield_outlined,
+                                    size: 18, color: AppColors.primary),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Cancellation & Refund Policy',
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            _buildPolicyBullet(
+                              '≥ 24 hours prior to slot:',
+                              '100% full refund',
+                              AppColors.primaryGreen,
+                            ),
+                            _buildPolicyBullet(
+                              '12 to 24 hours prior to slot:',
+                              '50% refund (50% retained)',
+                              Colors.orange,
+                            ),
+                            _buildPolicyBullet(
+                              '< 12 hours prior to slot:',
+                              'Non-refundable (0%)',
+                              AppColors.error,
+                            ),
+                            _buildPolicyBullet(
+                              'Ground owner/unforeseen cancellation:',
+                              '100% full refund',
+                              AppColors.primaryGreen,
+                            ),
+                            const SizedBox(height: 8),
+                            InkWell(
+                              onTap: () => context.push('/policies/REFUND_CANCELLATION'),
+                              child: Text(
+                                'Read full Refund Policy & Legal Terms →',
+                                style: AppTypography.caption.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+
+                      // Mandatory Explicit Unselected Policy Checkbox
+                      Container(
+                        decoration: BoxDecoration(
+                          color: _hasAcceptedPolicy
+                              ? AppColors.primary.withAlpha(15)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _hasAcceptedPolicy
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: CheckboxListTile(
+                          value: _hasAcceptedPolicy,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 0),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          activeColor: AppColors.primary,
+                          title: Text(
+                            'I have read and agree to the Playxera Terms & Conditions, Ground Booking Policy, and Refund Policy.',
+                            style: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          onChanged: (val) {
+                            setState(() => _hasAcceptedPolicy = val ?? false);
+                          },
+                        ),
+                      ),
                     ],
                   ),
                 ),
 
-                // Pay Now Button
+                const SizedBox(height: AppSpacing.sm),
+
+                // Pay Now Button (Disabled until policy is explicitly accepted)
                 SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: _isProcessingPayment
+                    onPressed: (!_hasAcceptedPolicy || _isProcessingPayment)
                         ? null
                         : () async {
+                            final currentUser = ref.read(currentUserProvider);
+                            if (currentUser == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please log in to complete your booking.'),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                              context.push(AppRoutes.login);
+                              return;
+                            }
+
                             setState(() => _isProcessingPayment = true);
                             try {
                               // Reuse Phase 6 Payment Repository Architecture
@@ -288,9 +405,13 @@ class _GroundBookingSummaryPageState
 
                               // Build per-date slots payload for multi-date per-slot booking
                               final dateSlotsPayload = <Map<String, String>>[];
+                              final activeDatesSet = selectedDates.isNotEmpty
+                                  ? selectedDates.toSet()
+                                  : {date};
                               if (dateSlotsMap.isNotEmpty) {
                                 for (final entry in dateSlotsMap.entries) {
-                                  if (entry.value.isNotEmpty) {
+                                  if (activeDatesSet.contains(entry.key) &&
+                                      entry.value.isNotEmpty) {
                                     dateSlotsPayload.add({
                                       'bookingDate': entry.key,
                                       'startTime': entry.value.first.startTime,
@@ -304,7 +425,7 @@ class _GroundBookingSummaryPageState
                               final confirmedBookings =
                                   await bookingRepo.createBooking(
                                 reservationId: reservation.id,
-                                userId: 'current_user',
+                                userId: currentUser.id,
                                 venueId: venue.id,
                                 venueName: venue.name,
                                 resourceId: resource.id,
@@ -325,28 +446,51 @@ class _GroundBookingSummaryPageState
                                 dateSlots: dateSlotsPayload,
                               );
 
-                              // Add all created bookings to state
-                              for (final b in confirmedBookings) {
-                                await ref
-                                    .read(myGroundBookingsProvider.notifier)
-                                    .addBooking(b);
-                              }
                               ref.invalidate(myGroundBookingsProvider);
 
-                              if (mounted) {
+                              if (context.mounted) {
                                 context.go(
                                     '/ground/${venue.id}/book/confirmation',
                                     extra: confirmedBookings.first);
                               }
                             } catch (e) {
-                              if (mounted) {
+                              if (context.mounted) {
+                                if (e is UnauthorizedError ||
+                                    (e is AppException && e.statusCode == 401) ||
+                                    e.toString().contains('401') ||
+                                    e.toString().contains('Unauthorized')) {
+                                  await ref
+                                      .read(authNotifierProvider.notifier)
+                                      .signOut();
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                            'Session expired. Please sign in to confirm your booking.'),
+                                        backgroundColor: AppColors.error,
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                    context.push(AppRoutes.login);
+                                  }
+                                  return;
+                                }
+
+                                final message = e is AppException
+                                    ? e.message
+                                    : e.toString().replaceFirst('Exception: ', '');
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Payment failed: $e')),
+                                  SnackBar(
+                                    content: Text(message),
+                                    backgroundColor: AppColors.error,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
                                 );
                               }
                             } finally {
-                              if (mounted)
+                              if (mounted) {
                                 setState(() => _isProcessingPayment = false);
+                              }
                             }
                           },
                     style: ElevatedButton.styleFrom(
@@ -389,6 +533,49 @@ class _GroundBookingSummaryPageState
           Text(value,
               style: AppTypography.bodySmall
                   .copyWith(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPolicyBullet(String timeFrame, String refundRule, Color ruleColor) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 6, right: 6),
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: ruleColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textPrimary,
+                  fontSize: 12,
+                ),
+                children: [
+                  TextSpan(
+                    text: '$timeFrame ',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(
+                    text: refundRule,
+                    style: TextStyle(
+                      color: ruleColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

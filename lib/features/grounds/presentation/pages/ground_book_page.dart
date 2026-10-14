@@ -265,13 +265,6 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                 _selectedSlots.add(slot);
                               }
                               _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
-
-                              final activeDates = selectedDates.isNotEmpty ? selectedDates : [selectedDate];
-                              for (final d in activeDates) {
-                                if (!_dateSlotsMap.containsKey(d) || _dateSlotsMap[d]!.isEmpty) {
-                                  _dateSlotsMap[d] = List<TimeSlot>.from(_selectedSlots);
-                                }
-                              }
                             });
                           },
                         );
@@ -432,6 +425,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       .state = _selectedEquipments;
 
                                   final activeDates = selectedDates.isNotEmpty ? selectedDates : [selectedDate];
+                                  _dateSlotsMap.removeWhere((k, _) => !activeDates.contains(k));
                                   for (final d in activeDates) {
                                     if (!_dateSlotsMap.containsKey(d) || _dateSlotsMap[d]!.isEmpty) {
                                       _dateSlotsMap[d] = List<TimeSlot>.from(_selectedSlots);

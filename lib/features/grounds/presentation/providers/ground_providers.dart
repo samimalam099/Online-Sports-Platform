@@ -200,21 +200,32 @@ class MyGroundBookingsNotifier
     fetchBookings();
   }
 
+  @override
+  set state(AsyncValue<List<GroundBooking>> value) {
+    if (!mounted) return;
+    super.state = value;
+  }
+
   Future<void> fetchBookings() async {
     try {
+      if (!mounted) return;
       state = const AsyncValue.loading();
       if (_userId.isEmpty) {
+        if (!mounted) return;
         state = const AsyncValue.data([]);
         return;
       }
       final bookings = await _repo.getMyBookings(_userId);
+      if (!mounted) return;
       state = AsyncValue.data(bookings);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
 
   Future<void> addBooking(GroundBooking booking) async {
+    if (!mounted) return;
     final current = state.value ?? [];
     state = AsyncValue.data([booking, ...current]);
   }
@@ -223,11 +234,13 @@ class MyGroundBookingsNotifier
     try {
       final cancelled =
           await _repo.cancelBooking(bookingId: bookingId, reason: reason);
+      if (!mounted) return;
       final current = state.value ?? [];
       final updated =
           current.map((b) => b.id == bookingId ? cancelled : b).toList();
       state = AsyncValue.data(updated);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }

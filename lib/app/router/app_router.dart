@@ -54,7 +54,6 @@ import '../../features/admin/presentation/pages/report_center_page.dart';
 import '../../features/admin/presentation/pages/verification_center_page.dart';
 import '../../features/partner_dashboards/academy/presentation/pages/academy_attendance_page.dart';
 import '../../features/partner_dashboards/academy/presentation/pages/academy_batches_page.dart';
-import '../../features/partner_dashboards/academy/presentation/pages/academy_dashboard_page.dart';
 import '../../features/partner_dashboards/academy/presentation/pages/academy_players_page.dart';
 import '../../features/partner_dashboards/coach/presentation/pages/coach_availability_page.dart';
 import '../../features/partner_dashboards/coach/presentation/pages/coach_dashboard_page.dart';
@@ -66,7 +65,6 @@ import '../../features/organizer/presentation/pages/organizer_team_registrations
 import '../../features/organizer/presentation/pages/create_event_stepper_page.dart';
 import '../../features/partner_dashboards/coach/presentation/pages/coach_notes_page.dart';
 import '../../features/grounds/presentation/pages/venue_map_page.dart';
-import '../../features/grounds/presentation/pages/venue_owner_dashboard_page.dart';
 import '../../features/tournaments/presentation/pages/organizer_tournament_dashboard_page.dart';
 import '../../features/tournaments/presentation/pages/player_tournament_dashboard_page.dart';
 import '../../features/partner_dashboards/presentation/pages/workspace_selection_page.dart';
@@ -121,7 +119,6 @@ import '../../features/grounds/presentation/pages/grounds_page.dart';
 import '../../features/grounds/presentation/pages/my_ground_bookings_page.dart';
 import '../../features/grounds/presentation/pages/add_edit_ground_page.dart';
 import '../../features/grounds/domain/entities/sports_venue.dart';
-import '../../features/auth/presentation/pages/dashboards/ground_owner_dashboard_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/marketplace/presentation/pages/cart_page.dart';
 import '../../features/marketplace/presentation/pages/marketplace_page.dart';
@@ -177,6 +174,10 @@ import '../../features/video_analysis/presentation/pages/video_record_page.dart'
 import '../../features/video_analysis/presentation/pages/video_upload_page.dart';
 import '../../features/video_analysis/presentation/pages/video_processing_page.dart';
 import '../../features/video_analysis/presentation/pages/video_upload_preview_page.dart';
+import '../../features/policies/presentation/pages/policy_center_page.dart';
+import '../../features/policies/presentation/pages/policy_detail_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/admin/presentation/pages/admin_refund_review_page.dart';
 import 'app_routes.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -1033,7 +1034,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.settings,
-        builder: (context, state) => const Placeholder(),
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.policies,
+        builder: (context, state) => const PolicyCenterPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.policyDetail,
+        builder: (context, state) {
+          final type = state.pathParameters['type'] ?? 'TERMS_AND_CONDITIONS';
+          return PolicyDetailPage(policyType: type);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.adminRefunds,
+        builder: (context, state) => const AdminRefundReviewPage(),
       ),
       GoRoute(
         path: AppRoutes.playerPerformance,

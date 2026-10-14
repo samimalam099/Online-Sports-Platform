@@ -28,17 +28,13 @@ class AuthInterceptor extends Interceptor {
       final refreshToken = await _secureStorage.read(AppConstants.refreshTokenKey);
       if (refreshToken != null && refreshToken.isNotEmpty) {
         try {
-          var base = err.requestOptions.baseUrl;
-          if (!base.endsWith('/')) {
-            base = '$base/';
-          }
+          final rawBase = err.requestOptions.baseUrl.replaceAll(RegExp(r'/+$'), '');
           final refreshDio = Dio(BaseOptions(
-            baseUrl: base,
             headers: {'Content-Type': 'application/json'},
           ));
 
           final response = await refreshDio.post(
-            'auth/refresh',
+            '$rawBase/auth/refresh',
             data: {'refreshToken': refreshToken},
           );
 
@@ -63,10 +59,28 @@ class AuthInterceptor extends Interceptor {
               }
 
               final retryOptions = err.requestOptions;
-              retryOptions.headers['Authorization'] = 'Bearer $newAccessToken';
-              retryOptions.extra['isRetry'] = true;
+              final cleanPath = retryOptions.path.startsWith('/')
+                  ? retryOptions.path.substring(1)
+                  : retryOptions.path;
+              final fullRetryUrl = retryOptions.path.startsWith('http')
+                  ? retryOptions.path
+                  : '$rawBase/$cleanPath';
 
-              final retryResponse = await refreshDio.fetch(retryOptions);
+              final retryResponse = await refreshDio.request(
+                fullRetryUrl,
+                data: retryOptions.data,
+                queryParameters: retryOptions.queryParameters,
+                options: Options(
+                  method: retryOptions.method,
+                  headers: {
+                    ...retryOptions.headers,
+                    'Authorization': 'Bearer $newAccessToken',
+                  },
+                  extra: {...retryOptions.extra, 'isRetry': true},
+                  contentType: retryOptions.contentType,
+                  responseType: retryOptions.responseType,
+                ),
+              );
               return handler.resolve(retryResponse);
             }
           }

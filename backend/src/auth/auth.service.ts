@@ -71,8 +71,8 @@ export class AuthService {
 
   private generateTokens(userId: string, email: string | null, role: Role) {
     const { accessSecret, refreshSecret } = this.getSecrets();
-    const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m');
-    const refreshExpiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '7d');
+    const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '7d');
+    const refreshExpiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '30d');
 
     const payload = { sub: userId, email: email || '', role };
 

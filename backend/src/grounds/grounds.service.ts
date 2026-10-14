@@ -12,12 +12,14 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '@prisma/client';
 
 import { GroundVerificationStatus } from '@prisma/client';
+import { CancellationRefundService } from '../cancellation/cancellation-refund.service';
 
 @Injectable()
 export class GroundsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly cancellationService: CancellationRefundService,
   ) {}
 
   async findAll(query?: {
@@ -193,8 +195,11 @@ export class GroundsService {
   async getSlots(groundId: string, dateStr?: string) {
     const ground = await this.findOne(groundId);
 
-    const targetDate = dateStr ? new Date(dateStr) : new Date();
-    targetDate.setHours(0, 0, 0, 0);
+    const dStr = (dateStr || new Date().toISOString().split('T')[0]).split('T')[0];
+    const startWindow = new Date(`${dStr}T00:00:00.000Z`);
+    startWindow.setHours(startWindow.getHours() - 12);
+    const endWindow = new Date(`${dStr}T23:59:59.999Z`);
+    endWindow.setHours(endWindow.getHours() + 12);
 
     const existingBookings = await this.prisma.booking.findMany({
       where: {
@@ -203,9 +208,15 @@ export class GroundsService {
           { groundId: ground.id },
           { venueName: ground.name },
         ],
-        bookingDate: targetDate,
+        bookingDate: { gte: startWindow, lte: endWindow },
         status: { in: ['PENDING', 'CONFIRMED'] },
       },
+    });
+
+    const dayBookings = existingBookings.filter((b) => {
+      const bDateStr = b.bookingDate.toISOString().split('T')[0];
+      const bLocalStr = new Date(b.bookingDate.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+      return bDateStr === dStr || bLocalStr === dStr;
     });
 
     const parseMins = (str: string) => {
@@ -229,7 +240,7 @@ export class GroundsService {
       const startTime = `${hour.toString().padStart(2, '0')}:00`;
       const endTime = `${(hour + 1).toString().padStart(2, '0')}:00`;
 
-      const isBooked = existingBookings.some((b) => {
+      const isBooked = dayBookings.some((b) => {
         const bStart = parseMins(b.startTime);
         const bEnd = parseMins(b.endTime);
         return bStart < slotEndMins && bEnd > slotStartMins;
@@ -285,11 +296,11 @@ export class GroundsService {
     // If per-date slots specified in dto.dateSlots
     if (dto.dateSlots && dto.dateSlots.length > 0) {
       const itemsToBook = dto.dateSlots.map((ds) => {
-        const bDate = new Date(ds.bookingDate);
+        const dStr = (ds.bookingDate || '').split('T')[0];
+        const bDate = new Date(`${dStr}T00:00:00.000Z`);
         if (isNaN(bDate.getTime())) {
           throw new BadRequestException(`Invalid bookingDate format: '${ds.bookingDate}'`);
         }
-        bDate.setHours(0, 0, 0, 0);
 
         const sMins = parseMins(ds.startTime);
         const eMins = parseMins(ds.endTime);
@@ -303,6 +314,7 @@ export class GroundsService {
         const total = Math.round((basePrice + pFee + txFee) * 100) / 100;
 
         return {
+          dStr,
           bDate,
           startTime: ds.startTime,
           endTime: ds.endTime,
@@ -315,25 +327,35 @@ export class GroundsService {
       return await this.prisma.$transaction(async (tx) => {
         const results = [];
         for (const item of itemsToBook) {
+          const startWindow = new Date(`${item.dStr}T00:00:00.000Z`);
+          startWindow.setHours(startWindow.getHours() - 12);
+          const endWindow = new Date(`${item.dStr}T23:59:59.999Z`);
+          endWindow.setHours(endWindow.getHours() + 12);
+
           const existingBookings = await tx.booking.findMany({
             where: {
               bookingType: 'GROUND',
               OR: [{ groundId: ground.id }, { venueName: ground.name }],
-              bookingDate: item.bDate,
+              bookingDate: { gte: startWindow, lte: endWindow },
               status: { in: ['PENDING', 'CONFIRMED'] },
             },
           });
 
-          const isOverlap = existingBookings.some((b) => {
+          const dayBookings = existingBookings.filter((b) => {
+            const bDateStr = b.bookingDate.toISOString().split('T')[0];
+            const bLocalStr = new Date(b.bookingDate.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+            return bDateStr === item.dStr || bLocalStr === item.dStr;
+          });
+
+          const isOverlap = dayBookings.some((b) => {
             const bStart = parseMins(b.startTime);
             const bEnd = parseMins(b.endTime);
             return bStart < item.eMins && bEnd > item.sMins;
           });
 
           if (isOverlap) {
-            const dateLabel = item.bDate.toISOString().split('T')[0];
             throw new BadRequestException(
-              `Selected time slot (${item.startTime}-${item.endTime}) overlaps with an existing booking on ${dateLabel}`,
+              `Selected time slot (${item.startTime}-${item.endTime}) overlaps with an existing booking on ${item.dStr}`,
             );
           }
 
@@ -367,14 +389,14 @@ export class GroundsService {
       ? dto.bookingDates
       : [dto.bookingDate || new Date().toISOString().split('T')[0]];
 
-    const parsedDates: Date[] = [];
-    for (const dStr of rawDates) {
-      const bDate = new Date(dStr);
+    const parsedDates: { dStr: string; bDate: Date }[] = [];
+    for (const raw of rawDates) {
+      const dStr = (raw || '').split('T')[0];
+      const bDate = new Date(`${dStr}T00:00:00.000Z`);
       if (isNaN(bDate.getTime())) {
-        throw new BadRequestException(`Invalid bookingDate format: '${dStr}'`);
+        throw new BadRequestException(`Invalid bookingDate format: '${raw}'`);
       }
-      bDate.setHours(0, 0, 0, 0);
-      parsedDates.push(bDate);
+      parsedDates.push({ dStr, bDate });
     }
 
     const startMins = parseMins(dto.startTime || '06:00');
@@ -394,7 +416,12 @@ export class GroundsService {
     // Transaction to create bookings for all selected dates while checking overlap
     const createdBookings = await this.prisma.$transaction(async (tx) => {
       const results = [];
-      for (const bDate of parsedDates) {
+      for (const item of parsedDates) {
+        const startWindow = new Date(`${item.dStr}T00:00:00.000Z`);
+        startWindow.setHours(startWindow.getHours() - 12);
+        const endWindow = new Date(`${item.dStr}T23:59:59.999Z`);
+        endWindow.setHours(endWindow.getHours() + 12);
+
         const existingBookings = await tx.booking.findMany({
           where: {
             bookingType: 'GROUND',
@@ -402,12 +429,18 @@ export class GroundsService {
               { groundId: ground.id },
               { venueName: ground.name },
             ],
-            bookingDate: bDate,
+            bookingDate: { gte: startWindow, lte: endWindow },
             status: { in: ['PENDING', 'CONFIRMED'] },
           },
         });
 
-        const isOverlap = existingBookings.some(
+        const dayBookings = existingBookings.filter((b) => {
+          const bDateStr = b.bookingDate.toISOString().split('T')[0];
+          const bLocalStr = new Date(b.bookingDate.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
+          return bDateStr === item.dStr || bLocalStr === item.dStr;
+        });
+
+        const isOverlap = dayBookings.some(
           (b) => {
             const bStart = parseMins(b.startTime);
             const bEnd = parseMins(b.endTime);
@@ -416,9 +449,8 @@ export class GroundsService {
         );
 
         if (isOverlap) {
-          const dateLabel = bDate.toISOString().split('T')[0];
           throw new BadRequestException(
-            `Selected time slot (${dto.startTime}-${dto.endTime}) overlaps with an existing booking on ${dateLabel}`,
+            `Selected time slot (${dto.startTime}-${dto.endTime}) overlaps with an existing booking on ${item.dStr}`,
           );
         }
 
@@ -430,7 +462,7 @@ export class GroundsService {
             title: `${ground.name} Booking`,
             venueName: ground.name,
             city: ground.city,
-            bookingDate: bDate,
+            bookingDate: item.bDate,
             startTime: dto.startTime || '06:00 AM',
             endTime: dto.endTime || '07:00 AM',
             amount: totalAmountPerDate,
@@ -495,54 +527,13 @@ export class GroundsService {
   }
 
   async cancelBooking(userId: string, userRole: Role, bookingId: string) {
-    const booking = await this.prisma.booking.findUnique({
-      where: { id: bookingId },
-    });
-
-    if (!booking) {
-      throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
-    }
-
-    if (userRole !== Role.ADMIN && booking.userId !== userId) {
-      throw new ForbiddenException('You do not have permission to cancel this booking');
-    }
-
-    if ((booking.status as string) === 'CANCELLED') {
-      throw new BadRequestException('Booking is already cancelled');
-    }
-
-    if ((booking.status as string) === 'COMPLETED') {
-      throw new BadRequestException('Cannot cancel a completed booking');
-    }
-
-    // Enforce 6-hour advance cancellation policy for non-admin users
-    if (userRole !== Role.ADMIN) {
-      const slotStartTime = new Date(booking.bookingDate);
-      const [h, m] = booking.startTime.split(':');
-      slotStartTime.setHours(parseInt(h, 10), parseInt(m || '0', 10), 0, 0);
-
-      const hoursUntilSlot = (slotStartTime.getTime() - Date.now()) / (1000 * 60 * 60);
-      if (hoursUntilSlot < 6) {
-        throw new BadRequestException(
-          'Cancellations are only allowed up to 6 hours before slot start time',
-        );
-      }
-    }
-
-    const cancelledBooking = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: { status: 'CANCELLED' },
-    });
-
-    await this.notificationsService.createNotification({
-      userId: booking.userId,
-      title: 'Ground Booking Cancelled',
-      message: `Your booking for ${booking.venueName} has been cancelled.`,
-      type: 'GROUND_BOOKING',
-      metadata: { bookingId },
-    }).catch(() => null);
-
-    return cancelledBooking;
+    const result = await this.cancellationService.cancelBooking(
+      bookingId,
+      userId,
+      userRole,
+      'Cancelled via grounds booking interface',
+    );
+    return result.booking;
   }
 
   async deleteBooking(bookingId: string) {
@@ -594,11 +585,18 @@ export class GroundsService {
     return {
       id: `pol_${groundId}`,
       venueId: groundId,
-      minimumCancellationHours: 6,
-      refundPercentage: 80.0,
+      tier1Hours: 24,
+      tier1RefundPercentage: 100.0,
+      tier2Hours: 12,
+      tier2RefundPercentage: 50.0,
+      tier3Hours: 0,
+      tier3RefundPercentage: 0.0,
+      minimumCancellationHours: 12,
+      refundPercentage: 100.0,
       allowCancellation: true,
       allowReschedule: true,
-      description: 'Cancellations allowed up to 6 hours before slot start time for an 80% refund.',
+      description:
+        'Cancellations at least 24 hours prior receive 100% refund. Cancellations between 12 and 24 hours receive 50% refund. Cancellations less than 12 hours prior receive 0% refund.',
     };
   }
 

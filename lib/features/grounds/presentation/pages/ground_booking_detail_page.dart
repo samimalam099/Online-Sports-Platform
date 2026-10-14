@@ -7,6 +7,7 @@ import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../domain/entities/ground_booking.dart';
 import '../../domain/entities/ground_enums.dart';
 import '../providers/ground_providers.dart';
+import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
 class GroundBookingDetailPage extends ConsumerWidget {
   final String bookingId;
@@ -142,7 +143,7 @@ class GroundBookingDetailPage extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Cancellation is available up to 12 hours before slot start time for an 80% refund.',
+                        'Cancellation Policy: Rule A: 100% refund (>= 24h) • Rule B: 50% refund (12–24h) • Rule C: 0% refund (< 12h before slot).',
                         style: AppTypography.caption
                             .copyWith(color: Colors.brown.shade900),
                       ),
@@ -186,34 +187,12 @@ class GroundBookingDetailPage extends ConsumerWidget {
 
   void _confirmCancel(
       BuildContext context, WidgetRef ref, GroundBooking booking) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cancel Ground Booking'),
-        content: Text(
-            'Cancel booking ${booking.bookingNumber}? Refund will be processed as per venue cancellation policy.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Back')),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await ref.read(myGroundBookingsProvider.notifier).cancelBooking(
-                  booking.id, 'User cancelled from details page');
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('Booking cancelled successfully.')),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: const Text('Confirm Cancel'),
-          ),
-        ],
-      ),
+    CancellationQuoteModal.show(
+      context,
+      bookingId: booking.id,
+      onCancelledSuccess: () {
+        ref.invalidate(myGroundBookingsProvider);
+      },
     );
   }
 

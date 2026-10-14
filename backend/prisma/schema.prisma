@@ -43,6 +43,11 @@ model User {
   trainingAttendances    Attendance[]              @relation("PlayerAttendances")
   performances           PlayerPerformance[]       @relation("PlayerPerformances")
   assignedTrainingPlans  TrainingPlan[]            @relation("PlayerTrainingPlans")
+  policyAcceptances      UserPolicyAcceptance[]
+  cancellationRequests   CancellationRequest[]     @relation("UserCancellations")
+  initiatedCancellations CancellationRequest[]     @relation("InitiatedCancellations")
+  refundTransactions     RefundTransaction[]
+  policyAuditLogs        PolicyAuditLog[]
 
   @@index([email])
   @@index([mobile])
@@ -789,8 +794,9 @@ model Booking {
   status      BookingStatus @default(CONFIRMED)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  ground      Ground?       @relation(fields: [groundId], references: [id], onDelete: SetNull)
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ground               Ground?               @relation(fields: [groundId], references: [id], onDelete: SetNull)
+  cancellationRequests CancellationRequest[]
 
   @@unique([groundId, bookingDate, startTime])
   @@index([userId])
@@ -1301,3 +1307,163 @@ model TrainingPlan {
   @@index([assignedPlayerId])
   @@map("training_plans")
 }
+
+enum PolicyType {
+  TERMS_AND_CONDITIONS
+  PRIVACY_POLICY
+  REFUND_CANCELLATION
+  BOOKING_POLICY
+  GROUND_ACADEMY_POLICY
+  ORGANIZER_EVENT_POLICY
+  SPORTS_COACH_POLICY
+  PAYMENT_WALLET_POLICY
+  COMMUNITY_GUIDELINES
+  MARKETPLACE_POLICY
+  PLAYER_ACCOUNT_POLICY
+}
+
+enum CancellationStatus {
+  PENDING_REVIEW
+  APPROVED
+  PROCESSED
+  REJECTED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+model PolicyDocument {
+  id          String          @id @default(uuid())
+  type        PolicyType      @unique
+  title       String
+  description String?         @db.Text
+  isMandatory Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  versions    PolicyVersion[]
+
+  @@map("policy_documents")
+}
+
+model PolicyVersion {
+  id               String                 @id @default(uuid())
+  policyDocumentId String
+  version          String
+  content          String                 @db.LongText
+  contentHindi     String?                @db.LongText
+  summary          String?                @db.Text
+  isPublished      Boolean                @default(false)
+  effectiveDate    DateTime               @default(now())
+  changelog        String?                @db.Text
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  document         PolicyDocument         @relation(fields: [policyDocumentId], references: [id], onDelete: Cascade)
+  acceptances      UserPolicyAcceptance[]
+  cancellations    CancellationRequest[]
+
+  @@unique([policyDocumentId, version])
+  @@index([policyDocumentId])
+  @@index([isPublished])
+  @@map("policy_versions")
+}
+
+model UserPolicyAcceptance {
+  id              String        @id @default(uuid())
+  userId          String
+  policyVersionId String
+  ipAddress       String?
+  userAgent       String?
+  acceptedAt      DateTime      @default(now())
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  policyVersion   PolicyVersion @relation(fields: [policyVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, policyVersionId])
+  @@index([userId])
+  @@index([policyVersionId])
+  @@map("user_policy_acceptances")
+}
+
+model CancellationRequest {
+  id                    String              @id @default(uuid())
+  bookingId             String?
+  bookingType           String              @default("GROUND")
+  userId                String
+  initiatorId           String
+  initiatorRole         Role                @default(PLAYER)
+  reason                String              @db.Text
+  policyVersionId       String?
+  scheduledStartTime    DateTime
+  cancelledAt           DateTime            @default(now())
+  hoursBeforeStart      Float
+  originalAmountPaise   Int
+  eligibleAmountPaise   Int
+  refundPercentage      Float
+  refundAmountPaise     Int
+  retainedAmountPaise   Int
+  nonRefundableFeePaise Int                 @default(0)
+  applicableRule        String              @default("RULE_C_LESS_THAN_12_HOURS")
+  status                CancellationStatus  @default(PROCESSED)
+  reviewNotes           String?             @db.Text
+  reviewedByAdminId     String?
+  reviewedAt            DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  user                  User                @relation("UserCancellations", fields: [userId], references: [id], onDelete: Cascade)
+  initiator             User                @relation("InitiatedCancellations", fields: [initiatorId], references: [id], onDelete: Cascade)
+  booking               Booking?            @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  policyVersion         PolicyVersion?      @relation(fields: [policyVersionId], references: [id], onDelete: SetNull)
+  refundTransactions    RefundTransaction[]
+
+  @@index([bookingId])
+  @@index([userId])
+  @@index([initiatorId])
+  @@index([status])
+  @@map("cancellation_requests")
+}
+
+model RefundTransaction {
+  id                    String              @id @default(uuid())
+  cancellationRequestId String
+  userId                String
+  amountPaise           Int
+  currency              String              @default("INR")
+  provider              String              @default("MANUAL_OR_WALLET")
+  providerReference     String?
+  idempotencyKey        String              @unique
+  status                RefundStatus        @default(PENDING)
+  failureReason         String?             @db.Text
+  processedAt           DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  cancellationRequest   CancellationRequest @relation(fields: [cancellationRequestId], references: [id], onDelete: Cascade)
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([cancellationRequestId])
+  @@index([userId])
+  @@index([status])
+  @@map("refund_transactions")
+}
+
+model PolicyAuditLog {
+  id            String   @id @default(uuid())
+  actorId       String
+  action        String
+  entityType    String
+  entityId      String
+  previousState Json?
+  newState      Json?
+  reason        String?  @db.Text
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+  actor         User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@map("policy_audit_logs")
+}
+

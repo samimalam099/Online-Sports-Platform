@@ -206,6 +206,12 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
                 onTap: isBooked
                     ? null
                     : () {
+                        widget.onDateSelected?.call(date);
+                        widget.onDatesSelected?.call([date]);
+                      },
+                onLongPress: isBooked
+                    ? null
+                    : () {
                         if (widget.onDatesSelected != null) {
                           final currentList = List<DateTime>.from(
                               widget.selectedDates ?? [widget.selectedDate]);

@@ -180,6 +180,11 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Result<UserEntity?>> getCurrentUser() async {
     try {
+      final token = await _localDataSource.getAccessToken();
+      if (token == null || token.isEmpty) {
+        await _localDataSource.clearUser();
+        return Result.success(null);
+      }
       final cachedUser = await _localDataSource.getCachedUser();
       if (cachedUser == null) {
         return Result.success(null);

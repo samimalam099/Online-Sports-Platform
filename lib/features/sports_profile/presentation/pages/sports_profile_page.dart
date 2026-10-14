@@ -491,6 +491,11 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
         title: const Text('Sports Identity'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings & Legal',
+            onPressed: () => context.push(AppRoutes.settings),
+          ),
+          IconButton(
             icon: const Icon(Icons.share_rounded),
             tooltip: 'Share Player Card',
             onPressed: () => context.push('/players/$userId'),

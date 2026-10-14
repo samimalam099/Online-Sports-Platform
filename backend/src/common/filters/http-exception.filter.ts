@@ -30,6 +30,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         const resObj = res as Record<string, any>;
         message = resObj.message || exception.message || 'Error occurred';
       }
+      this.logger.warn(`[HTTP ${status}] ${request.method} ${request.url} - ${JSON.stringify(message)}`);
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       // Handle known Prisma DB errors gracefully
       if (exception.code === 'P2002') {

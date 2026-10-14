@@ -130,6 +130,11 @@ abstract class AppRoutes {
   static const String adminAuditLogs = '/admin/audit-logs';
   static const String adminAnalytics = '/admin/analytics';
   static const String adminMarketplace = '/admin/marketplace';
+  static const String adminRefunds = '/admin/refunds';
+
+  // Legal Policies & Compliance
+  static const String policies = '/policies';
+  static const String policyDetail = '/policies/:type';
 
   // Partner Dashboards
   static const String workspaceSelection = '/workspace-selection';
