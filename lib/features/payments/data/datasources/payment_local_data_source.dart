@@ -4,17 +4,14 @@ import '../../domain/entities/invoice.dart';
 import '../../domain/entities/partner_earning.dart';
 import '../../domain/entities/payment_intent.dart';
 import '../../domain/entities/payment_webhook_event.dart';
-import '../../domain/entities/refund_request.dart';
 import '../../domain/entities/subscription.dart';
 import '../../domain/entities/user_wallet.dart';
 
 class PaymentLocalDataSource {
   final List<PaymentIntent> _intents = [];
   final List<FinancialTransaction> _transactions = [];
-  final List<RefundRequest> _refunds = [];
   final List<Invoice> _invoices = [];
   final Map<String, UserWallet> _wallets = {};
-  final List<WalletTransaction> _walletTxns = [];
   final List<PartnerEarning> _partnerEarnings = [];
   final Set<String> _processedWebhookEventIds = {};
 

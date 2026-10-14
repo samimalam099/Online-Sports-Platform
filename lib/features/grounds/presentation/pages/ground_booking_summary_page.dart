@@ -9,6 +9,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../../academies/presentation/providers/booking_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/reservation_countdown_timer.dart';
 
@@ -26,6 +27,7 @@ class _GroundBookingSummaryPageState
     extends ConsumerState<GroundBookingSummaryPage> {
   bool _isProcessingPayment = false;
   bool _hasAcceptedPolicy = false;
+  String _paymentMethod = 'WALLET'; // 'WALLET' or 'ONLINE'
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +90,9 @@ class _GroundBookingSummaryPageState
           if (venue == null) {
             return const Center(child: Text('Venue not found'));
           }
+
+          final walletAsync = ref.watch(userWalletProvider);
+          final totalRupees = breakdown.totalInPaise / 100.0;
 
           return Padding(
             padding: AppSpacing.insetAllMd,
@@ -324,6 +329,189 @@ class _GroundBookingSummaryPageState
                       ),
                       const SizedBox(height: AppSpacing.sm),
 
+                      // Payment Method Selector
+                      Container(
+                        padding: AppSpacing.insetAllMd,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Payment Method',
+                              style: AppTypography.bodyMedium.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            // Wallet option
+                            InkWell(
+                              onTap: () => setState(() => _paymentMethod = 'WALLET'),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: _paymentMethod == 'WALLET'
+                                        ? AppColors.primary
+                                        : AppColors.border,
+                                    width: _paymentMethod == 'WALLET' ? 2 : 1,
+                                  ),
+                                  color: _paymentMethod == 'WALLET'
+                                      ? AppColors.primary.withAlpha(12)
+                                      : null,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Radio<String>(
+                                      value: 'WALLET',
+                                      groupValue: _paymentMethod,
+                                      onChanged: (val) =>
+                                          setState(() => _paymentMethod = val!),
+                                      activeColor: AppColors.primary,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Icon(
+                                      Icons.account_balance_wallet_rounded,
+                                      color: AppColors.primary,
+                                      size: 22,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Playxera Wallet (1-Tap Fast Pay)',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          walletAsync.when(
+                                            data: (w) {
+                                              final hasEnough =
+                                                  w.balance >= totalRupees;
+                                              return Text(
+                                                hasEnough
+                                                    ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
+                                                    : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(totalRupees - w.balance).toStringAsFixed(2)} more)',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: hasEnough
+                                                      ? AppColors.primaryGreen
+                                                      : AppColors.error,
+                                                ),
+                                              );
+                                            },
+                                            loading: () => const Text(
+                                              'Checking wallet balance...',
+                                              style: TextStyle(fontSize: 11),
+                                            ),
+                                            error: (_, __) => const Text(
+                                              'Wallet available',
+                                              style: TextStyle(fontSize: 11),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (walletAsync.asData != null &&
+                                        walletAsync.asData!.value.balance <
+                                            totalRupees)
+                                      TextButton(
+                                        onPressed: () =>
+                                            context.push(AppRoutes.wallet),
+                                        style: TextButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 4),
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                        child: const Text('Add Money',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12)),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            // Online Payment option
+                            InkWell(
+                              onTap: () => setState(() => _paymentMethod = 'ONLINE'),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: _paymentMethod == 'ONLINE'
+                                        ? AppColors.primary
+                                        : AppColors.border,
+                                    width: _paymentMethod == 'ONLINE' ? 2 : 1,
+                                  ),
+                                  color: _paymentMethod == 'ONLINE'
+                                      ? AppColors.primary.withAlpha(12)
+                                      : null,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Radio<String>(
+                                      value: 'ONLINE',
+                                      groupValue: _paymentMethod,
+                                      onChanged: (val) =>
+                                          setState(() => _paymentMethod = val!),
+                                      activeColor: AppColors.primary,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Icon(
+                                      Icons.payment_rounded,
+                                      color: AppColors.secondary,
+                                      size: 22,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Online Payment (UPI, Cards, NetBanking)',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13),
+                                          ),
+                                          SizedBox(height: 2),
+                                          Text(
+                                            'Razorpay secure gateway checkout',
+                                            style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.grey),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+
                       // Mandatory Explicit Unselected Policy Checkbox
                       Container(
                         decoration: BoxDecoration(
@@ -383,36 +571,67 @@ class _GroundBookingSummaryPageState
 
                             setState(() => _isProcessingPayment = true);
                             try {
-                              // Reuse Phase 6 Payment Repository Architecture
-                              final paymentRepo =
-                                  ref.read(paymentRepositoryProvider);
                               final bookingRepo =
                                   ref.read(groundBookingRepositoryProvider);
 
-                              // 1. Create Payment Order
-                              final orderResult =
-                                  await paymentRepo.createPaymentOrder(
-                                bookingId: reservation.id,
-                                amountInPaise: breakdown.totalInPaise,
-                                idempotencyKey: 'idem_${reservation.id}',
-                              );
-                              final order = orderResult.dataOrNull;
-                              if (order == null) {
-                                throw Exception(
-                                    'Failed to create payment order');
-                              }
+                              String paymentTransactionId;
 
-                              // 2. Mock payment verification
-                              final verifyResult =
-                                  await paymentRepo.verifyPayment(
-                                orderId: order.orderId,
-                                transactionId:
-                                    'txn_mock_${DateTime.now().millisecondsSinceEpoch}',
-                              );
-                              final verifiedOrder = verifyResult.dataOrNull;
+                              if (_paymentMethod == 'WALLET') {
+                                final currentWallet = walletAsync.asData?.value;
+                                if (currentWallet != null && currentWallet.balance < totalRupees) {
+                                  final shortfall = totalRupees - currentWallet.balance;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Insufficient wallet balance (₹${currentWallet.balance.toStringAsFixed(2)}). Need ₹${shortfall.toStringAsFixed(2)} more. Please add money.',
+                                      ),
+                                      backgroundColor: AppColors.error,
+                                      action: SnackBarAction(
+                                        label: 'Add Money',
+                                        textColor: Colors.white,
+                                        onPressed: () => context.push(AppRoutes.wallet),
+                                      ),
+                                    ),
+                                  );
+                                  setState(() => _isProcessingPayment = false);
+                                  return;
+                                }
 
-                              if (verifiedOrder == null) {
-                                throw Exception('Payment verification failed');
+                                // Pay directly from wallet ledger
+                                final walletTxn = await ref.read(walletActionsProvider).payFromWallet(
+                                  amount: totalRupees,
+                                  referenceId: reservation.id,
+                                  referenceType: 'GROUND_BOOKING',
+                                  description: 'Ground Booking - ${venue.name} (${resource.name})',
+                                );
+                                paymentTransactionId = walletTxn['transactionId']?.toString() ?? 'txn_wallet_${reservation.id}';
+                              } else {
+                                // Online Payment via Gateway
+                                final paymentRepo =
+                                    ref.read(paymentRepositoryProvider);
+                                final orderResult =
+                                    await paymentRepo.createPaymentOrder(
+                                  bookingId: reservation.id,
+                                  amountInPaise: breakdown.totalInPaise,
+                                  idempotencyKey: 'idem_${reservation.id}',
+                                );
+                                final order = orderResult.dataOrNull;
+                                if (order == null) {
+                                  throw Exception(
+                                      'Failed to create payment order');
+                                }
+
+                                final verifyResult =
+                                    await paymentRepo.verifyPayment(
+                                  orderId: order.orderId,
+                                  transactionId:
+                                      'txn_mock_${DateTime.now().millisecondsSinceEpoch}',
+                                );
+                                final verifiedOrder = verifyResult.dataOrNull;
+                                if (verifiedOrder == null) {
+                                  throw Exception('Payment verification failed');
+                                }
+                                paymentTransactionId = verifiedOrder.id;
                               }
 
                               // Build per-date slots payload for multi-date per-slot booking
@@ -454,7 +673,7 @@ class _GroundBookingSummaryPageState
                                 date: date,
                                 startTime: effectiveStartTime,
                                 endTime: effectiveEndTime,
-                                paymentId: verifiedOrder.id,
+                                paymentId: paymentTransactionId,
                                 amountInPaise: breakdown.baseSlotPriceInPaise,
                                 platformFeeInPaise:
                                     breakdown.platformFeeInPaise,

@@ -8,12 +8,16 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Role, CancellationStatus, RefundStatus } from '@prisma/client';
 import { AdminReviewRefundDto } from './dto/admin-review-refund.dto';
+import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class CancellationRefundService {
   private readonly logger = new Logger(CancellationRefundService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly walletService: WalletService,
+  ) {}
 
   async calculateCancellationQuote(
     bookingId: string,
@@ -250,6 +254,19 @@ export class CancellationRefundService {
       };
     });
 
+    if (result.quote.refundAmountPaise > 0) {
+      try {
+        await this.walletService.processRefundToWallet(
+          booking.userId,
+          result.cancellation.id,
+          result.quote.refundAmountPaise,
+          result.quote.ruleDescription || result.quote.applicableRule,
+        );
+      } catch (err: any) {
+        this.logger.error(`Failed to credit refund to wallet: ${err.message}`);
+      }
+    }
+
     return {
       message: 'Booking cancelled and refund processed per policy',
       booking: result.booking,
@@ -435,6 +452,19 @@ export class CancellationRefundService {
           processedAt: new Date(),
         },
       });
+
+      if (overrideAmountPaise > 0) {
+        try {
+          await this.walletService.processRefundToWallet(
+            cancellation.userId,
+            `override_${cancellation.id}`,
+            overrideAmountPaise,
+            dto.reason || 'Admin override refund',
+          );
+        } catch (err: any) {
+          this.logger.error(`Failed to credit override refund: ${err.message}`);
+        }
+      }
     }
 
     const updated = await this.prisma.cancellationRequest.update({

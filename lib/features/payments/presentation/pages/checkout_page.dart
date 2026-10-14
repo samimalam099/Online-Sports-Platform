@@ -37,6 +37,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     super.dispose();
   }
 
+  String _lastTxnId = '';
+
   Future<void> _processPayment(FeeBreakdown feeBreakdown) async {
     setState(() => _isProcessing = true);
     try {
@@ -48,7 +50,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       final dataSource = ref.read(paymentDataSourceProvider);
 
       if (_selectedMethod == 'wallet') {
-        final wallet = await dataSource.getWallet(effectiveUserId);
+        final wallet = await ref.read(userWalletProvider.future);
         if (wallet.balance < feeBreakdown.grossAmount) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -57,41 +59,52 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   'Insufficient wallet balance (₹${wallet.balance.toStringAsFixed(2)}). Total payable is ₹${feeBreakdown.grossAmount.toStringAsFixed(2)}. Please choose Online Payment or add funds.',
                 ),
                 backgroundColor: AppColors.error,
+                action: SnackBarAction(
+                  label: 'Add Money',
+                  textColor: Colors.white,
+                  onPressed: () => context.push(AppRoutes.wallet),
+                ),
               ),
             );
           }
           return;
         }
-      }
 
-      PaymentPurpose purposeEnum = PaymentPurpose.groundBooking;
-      for (final p in PaymentPurpose.values) {
-        if (p.name.toLowerCase() == widget.purpose.toLowerCase()) {
-          purposeEnum = p;
-          break;
+        // Pay directly from backend wallet ledger
+        final res = await ref.read(walletActionsProvider).payFromWallet(
+          amount: feeBreakdown.grossAmount,
+          referenceId: widget.referenceId,
+          referenceType: widget.purpose,
+          description: 'Payment for ${widget.purpose} (${widget.referenceId})',
+        );
+        _lastTxnId = res['transactionId']?.toString() ??
+            'WLT_${DateTime.now().millisecondsSinceEpoch}';
+      } else {
+        PaymentPurpose purposeEnum = PaymentPurpose.groundBooking;
+        for (final p in PaymentPurpose.values) {
+          if (p.name.toLowerCase() == widget.purpose.toLowerCase()) {
+            purposeEnum = p;
+            break;
+          }
         }
-      }
 
-      // 1. Create Payment Intent
-      final intent = await dataSource.createPaymentIntent(
-        userId: effectiveUserId,
-        purpose: purposeEnum,
-        referenceType: widget.purpose,
-        referenceId: widget.referenceId,
-        amountRupees: feeBreakdown.grossAmount,
-        provider: _selectedMethod == 'wallet' ? 'wallet' : 'razorpay',
-      );
+        // 1. Create Payment Intent
+        final intent = await dataSource.createPaymentIntent(
+          userId: effectiveUserId,
+          purpose: purposeEnum,
+          referenceType: widget.purpose,
+          referenceId: widget.referenceId,
+          amountRupees: feeBreakdown.grossAmount,
+          provider: 'razorpay',
+        );
 
-      // 2. Verify and Complete Payment
-      final txnId = 'PAY_${DateTime.now().millisecondsSinceEpoch}';
-      final txn = await dataSource.verifyAndCompletePayment(
-        paymentIntentId: intent.id,
-        providerTransactionId: txnId,
-      );
-
-      // 3. Debit wallet if wallet was used
-      if (_selectedMethod == 'wallet') {
-        await dataSource.debitWallet(effectiveUserId, feeBreakdown.grossAmount);
+        // 2. Verify and Complete Payment
+        final txnId = 'PAY_${DateTime.now().millisecondsSinceEpoch}';
+        final txn = await dataSource.verifyAndCompletePayment(
+          paymentIntentId: intent.id,
+          providerTransactionId: txnId,
+        );
+        _lastTxnId = txn.providerTransactionId;
       }
 
       // 4. Invalidate providers to refresh UI everywhere
@@ -151,7 +164,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       children: [
                         const Text('Transaction ID:',
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text(txn.providerTransactionId,
+                        Text(_lastTxnId,
                             style: const TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.bold)),
                       ],

@@ -23,6 +23,8 @@ import { MatchesModule } from '../matches/matches.module';
 import { TournamentsModule } from '../tournaments/tournaments.module';
 import { SportsModule } from '../sports/sports.module';
 import { AchievementsModule } from '../achievements/achievements.module';
+import { WalletModule } from '../wallet/wallet.module';
+import { AdminWalletController } from './admin-wallet.controller';
 
 @Module({
   imports: [
@@ -33,6 +35,7 @@ import { AchievementsModule } from '../achievements/achievements.module';
     TournamentsModule,
     SportsModule,
     AchievementsModule,
+    WalletModule,
   ],
   controllers: [
     AdminDashboardController,
@@ -48,6 +51,7 @@ import { AchievementsModule } from '../achievements/achievements.module';
     AdminTournamentsController,
     AdminSportsController,
     AdminAchievementsController,
+    AdminWalletController,
   ],
   providers: [
     AdminDashboardService,

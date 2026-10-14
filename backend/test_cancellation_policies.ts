@@ -10,7 +10,8 @@ async function runTests() {
   console.log('Connected to MySQL playxera_db.');
 
   const policiesService = new PoliciesService(prisma as any);
-  const cancellationService = new CancellationRefundService(prisma as any);
+  const mockWalletService = { processRefundToWallet: async () => ({}) };
+  const cancellationService = new CancellationRefundService(prisma as any, mockWalletService as any);
 
   // 0. Seed initial policies if not already present
   await policiesService.seedInitialPolicies();

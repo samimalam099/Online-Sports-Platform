@@ -35,6 +35,9 @@ model User {
   verifiedGrounds        Ground[]                  @relation("AdminGroundVerifier")
   wallet                 Wallet?
   walletTransactions     WalletTransaction[]
+  withdrawalRequests     WithdrawalRequest[]
+  bankAccounts           BankAccount[]
+  topupOrders            TopupOrder[]
   coachBookings          CoachBooking[]            @relation("PlayerCoachBookings")
   coachReviews           CoachReview[]             @relation("PlayerCoachReviews")
   coachRequests          CoachRequest[]            @relation("PlayerCoachRequests")
@@ -936,35 +939,119 @@ model DeviceToken {
 }
 
 model Wallet {
-  id           String              @id @default(uuid())
-  userId       String              @unique
-  balance      Float               @default(0)
-  currency     String              @default("INR")
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions WalletTransaction[]
+  id             String              @id @default(uuid())
+  userId         String              @unique
+  balance        Float               @default(0)
+  lockedAmount   Float               @default(0)
+  currency       String              @default("INR")
+  totalAdded     Float               @default(0)
+  totalSpent     Float               @default(0)
+  totalRefunded  Float               @default(0)
+  totalWithdrawn Float               @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   WalletTransaction[]
+  withdrawals    WithdrawalRequest[]
+  topupOrders    TopupOrder[]
 
   @@map("wallets")
 }
 
 model WalletTransaction {
-  id          String            @id @default(uuid())
-  walletId    String
-  userId      String
-  type        TransactionType   @default(CREDIT)
-  amount      Float
-  description String?           @db.Text
-  referenceId String?
-  status      TransactionStatus @default(SUCCESS)
-  createdAt   DateTime          @default(now())
-  wallet      Wallet            @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String                     @id @default(uuid())
+  walletId      String
+  userId        String
+  type          TransactionType            @default(CREDIT)
+  category      WalletTransactionCategory? @default(ADD_FUNDS)
+  amount        Float
+  amountPaise   Int?
+  balanceAfter  Float?
+  description   String?                    @db.Text
+  referenceId   String?
+  referenceType String?
+  status        TransactionStatus          @default(SUCCESS)
+  metadata      String?                    @db.Text
+  createdAt     DateTime                   @default(now())
+  wallet        Wallet                     @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user          User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([walletId])
   @@index([userId])
   @@index([type])
+  @@index([category])
+  @@index([referenceId])
   @@map("wallet_transactions")
+}
+
+model WithdrawalRequest {
+  id                String           @id @default(uuid())
+  walletId          String
+  userId            String
+  bankAccountId     String?
+  accountHolderName String
+  accountNumber     String
+  ifscCode          String
+  bankName          String?
+  upiId             String?
+  amount            Float
+  fee               Float            @default(0)
+  netAmount         Float
+  status            WithdrawalStatus @default(PENDING)
+  payoutReference   String?
+  failureReason     String?          @db.Text
+  adminNotes        String?          @db.Text
+  processedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  wallet            Wallet           @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([walletId])
+  @@index([userId])
+  @@index([status])
+  @@map("withdrawal_requests")
+}
+
+model BankAccount {
+  id                String   @id @default(uuid())
+  userId            String
+  accountHolderName String
+  accountNumber     String
+  ifscCode          String
+  bankName          String
+  upiId             String?
+  isDefault         Boolean  @default(false)
+  isVerified        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("bank_accounts")
+}
+
+model TopupOrder {
+  id             String      @id @default(uuid())
+  userId         String
+  walletId       String
+  orderId        String      @unique
+  amount         Float
+  currency       String      @default("INR")
+  paymentId      String?
+  signature      String?
+  paymentMethod  String?
+  status         TopupStatus @default(PENDING)
+  idempotencyKey String?     @unique
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  wallet         Wallet      @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([walletId])
+  @@index([status])
+  @@map("topup_orders")
 }
 
 enum Role {
@@ -1115,6 +1202,33 @@ enum TransactionStatus {
   PENDING
   FAILED
 }
+
+enum WalletTransactionCategory {
+  ADD_FUNDS
+  BOOKING_PAYMENT
+  TOURNAMENT_PAYMENT
+  COACH_PAYMENT
+  REFUND
+  WITHDRAWAL
+  WITHDRAWAL_REVERSAL
+  ADJUSTMENT
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+enum TopupStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
 
 model CoachRequest {
   id        String             @id @default(uuid())

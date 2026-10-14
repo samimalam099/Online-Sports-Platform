@@ -12,6 +12,7 @@ import '../../../auth/domain/entities/player_profile_entity.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 
 class PlayerProfilePage extends ConsumerWidget {
   const PlayerProfilePage({super.key});
@@ -273,6 +274,82 @@ class PlayerProfilePage extends ConsumerWidget {
               ),
               AppSpacing.gapLg,
             ],
+
+            // Playxera Wallet Card
+            Consumer(
+              builder: (context, ref, _) {
+                final walletAsync = ref.watch(userWalletProvider);
+                return AppCard(
+                  child: InkWell(
+                    onTap: () => context.push(AppRoutes.wallet),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(25),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_wallet_rounded,
+                              color: AppColors.primary,
+                              size: 26,
+                            ),
+                          ),
+                          AppSpacing.gapMd,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Playxera Wallet',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                walletAsync.when(
+                                  data: (w) => Text(
+                                    'Available: ₹${w.balance.toStringAsFixed(2)}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primaryGreen,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  loading: () => const Text('Loading balance...'),
+                                  error: (_, __) =>
+                                      const Text('Tap to view wallet'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () => context.push(AppRoutes.wallet),
+                            child: const Text('Open Wallet',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            AppSpacing.gapLg,
 
             // Player Profile Details Card
             Row(

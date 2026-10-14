@@ -20,6 +20,7 @@ import '../../../recommendations/domain/entities/recommendation_score.dart';
 import '../../../recommendations/presentation/providers/recommendation_providers.dart';
 import '../../../recommendations/presentation/widgets/recommendation_card_widget.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -69,7 +70,98 @@ class HomePage extends ConsumerWidget {
                   context.push(AppRoutes.sports);
                 },
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+
+              // Playxera Wallet Fast Bar
+              Consumer(
+                builder: (context, ref, _) {
+                  final walletAsync = ref.watch(userWalletProvider);
+                  return InkWell(
+                    onTap: () => context.push(AppRoutes.wallet),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.primary.withAlpha(25),
+                            AppColors.secondary.withAlpha(15),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border:
+                            Border.all(color: AppColors.primary.withAlpha(50)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                                Icons.account_balance_wallet_rounded,
+                                color: Colors.white,
+                                size: 16),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Playxera Wallet',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                walletAsync.when(
+                                  data: (w) => Text(
+                                    '₹${w.balance.toStringAsFixed(2)} available',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primaryGreen,
+                                    ),
+                                  ),
+                                  loading: () => const Text(
+                                      'Loading balance...',
+                                      style: TextStyle(fontSize: 12)),
+                                  error: (_, __) => const Text(
+                                      'Tap to view wallet',
+                                      style: TextStyle(fontSize: 12)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryGreen,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () => context.push(AppRoutes.wallet),
+                            child: const Text('Add Money',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
 
               // Active Search Results Overlay Mode
               if (query.isNotEmpty) ...[
