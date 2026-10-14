@@ -25,7 +25,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
   BookableResource? _selectedResource;
   final List<TimeSlot> _selectedSlots = [];
   final Map<String, List<TimeSlot>> _dateSlotsMap = {};
-  List<VenueEquipment> _selectedEquipments = [];
+  final List<VenueEquipment> _selectedEquipments = [];
   bool _isReserving = false;
 
   @override
@@ -77,11 +77,84 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Venue Cover Image Banner
+                    if (venue.coverImage.isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          height: 150,
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: const BoxDecoration(
+                            color: AppColors.surfaceContainerHigh,
+                          ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.network(
+                                venue.coverImage,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Center(
+                                  child: Icon(Icons.sports_soccer_rounded,
+                                      size: 48, color: AppColors.textSecondary),
+                                ),
+                              ),
+                              Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.black.withOpacity(0.65),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 10,
+                                left: 12,
+                                right: 12,
+                                child: Text(
+                                  venue.name,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
                     // Venue Header Info
                     Text(venue.name,
                         style: AppTypography.h2
                             .copyWith(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
+                    if (venue.formattedAddress.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          const Icon(Icons.location_on_outlined,
+                              size: 14, color: AppColors.textSecondary),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              venue.formattedAddress,
+                              style: AppTypography.caption
+                                  .copyWith(color: AppColors.textSecondary),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -208,6 +281,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                     _selectedResource = res;
                                     _selectedSlots.clear();
                                   });
+                                  ref.invalidate(multiDateResourceAvailabilityProvider);
                                 }
                               },
                             ),
@@ -256,6 +330,13 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               });
                             }
                           },
+                          onSlotsChanged: (newSlots) {
+                            setState(() {
+                              _selectedSlots.clear();
+                              _selectedSlots.addAll(newSlots);
+                              _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
+                            });
+                          },
                           onSlotToggled: (slot) {
                             setState(() {
                               if (_selectedSlots.any((s) => s.id == slot.id)) {
@@ -266,6 +347,9 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               }
                               _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
                             });
+                          },
+                          onRefreshAvailability: () {
+                            ref.invalidate(multiDateResourceAvailabilityProvider);
                           },
                         );
                       },
@@ -435,18 +519,16 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       .read(selectedDateSlotsMapProvider.notifier)
                                       .state = Map<String, List<TimeSlot>>.from(_dateSlotsMap);
 
-                                  if (mounted) {
-                                    context.push(
-                                        '/ground/${venue.id}/book/summary');
-                                  }
+                                  if (!mounted) return;
+                                  context.push(
+                                      '/ground/${venue.id}/book/summary');
                                 } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                          content:
-                                              Text('Reservation failed: $e')),
-                                    );
-                                  }
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content:
+                                            Text('Reservation failed: $e')),
+                                  );
                                 } finally {
                                   if (mounted) {
                                     setState(() => _isReserving = false);

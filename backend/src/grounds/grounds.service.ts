@@ -192,7 +192,7 @@ export class GroundsService {
     }
   }
 
-  async getSlots(groundId: string, dateStr?: string) {
+  async getSlots(groundId: string, dateStr?: string, resourceId?: string) {
     const ground = await this.findOne(groundId);
 
     const dStr = (dateStr || new Date().toISOString().split('T')[0]).split('T')[0];
@@ -233,8 +233,28 @@ export class GroundsService {
       return hours * 60 + minutes;
     };
 
+    // Ground configured operating hours
+    const openMins = parseMins(ground.openingTime || '06:00');
+    const closeMins = parseMins(ground.closingTime || '23:00');
+    const startHour = Math.max(0, Math.floor(openMins / 60));
+    const endHour = Math.min(24, Math.ceil(closeMins / 60));
+
+    // Pricing rules: weekend & peak hours
+    const bDate = new Date(`${dStr}T00:00:00.000Z`);
+    const dayOfWeek = isNaN(bDate.getTime()) ? 1 : bDate.getUTCDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const baseHourPrice = isWeekend && ground.weekendPrice ? ground.weekendPrice : ground.pricePerHour;
+
+    // Check if slot is in the past for today's date in IST
+    const nowUtc = new Date();
+    const nowIst = new Date(nowUtc.getTime() + 5.5 * 3600 * 1000);
+    const todayStr = nowIst.toISOString().split('T')[0];
+    const currentMins = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes();
+    const isPastDate = dStr < todayStr;
+    const isToday = dStr === todayStr;
+
     const slots: { id: string; startTime: string; endTime: string; price: number; isAvailable: boolean }[] = [];
-    for (let hour = 6; hour < 22; hour++) {
+    for (let hour = startHour; hour < endHour; hour++) {
       const slotStartMins = hour * 60;
       const slotEndMins = (hour + 1) * 60;
       const startTime = `${hour.toString().padStart(2, '0')}:00`;
@@ -246,12 +266,22 @@ export class GroundsService {
         return bStart < slotEndMins && bEnd > slotStartMins;
       });
 
+      let isAvailable = !isBooked;
+      if (isPastDate || (isToday && slotStartMins <= currentMins)) {
+        isAvailable = false;
+      }
+
+      let price = baseHourPrice;
+      if (hour >= 18 && hour < 22 && ground.peakHourPrice) {
+        price = ground.peakHourPrice;
+      }
+
       slots.push({
         id: `slot_${groundId}_${hour}`,
         startTime,
         endTime,
-        price: ground.pricePerHour,
-        isAvailable: !isBooked,
+        price,
+        isAvailable,
       });
     }
 
@@ -293,6 +323,15 @@ export class GroundsService {
       return hours * 60 + minutes;
     };
 
+    const openMins = parseMins(ground.openingTime || '06:00');
+    const closeMins = parseMins(ground.closingTime || '23:00');
+
+    // Current time in IST (local timezone)
+    const nowUtc = new Date();
+    const nowIst = new Date(nowUtc.getTime() + 5.5 * 3600 * 1000);
+    const todayStr = nowIst.toISOString().split('T')[0];
+    const currentMins = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes();
+
     // If per-date slots specified in dto.dateSlots
     if (dto.dateSlots && dto.dateSlots.length > 0) {
       const itemsToBook = dto.dateSlots.map((ds) => {
@@ -307,6 +346,17 @@ export class GroundsService {
         if (eMins <= sMins) {
           throw new BadRequestException(`End time (${ds.endTime}) must be after start time (${ds.startTime})`);
         }
+
+        if (sMins < openMins || eMins > closeMins) {
+          throw new BadRequestException(
+            `Booking time (${ds.startTime} - ${ds.endTime}) must be within ground operating hours (${ground.openingTime || '06:00'} - ${ground.closingTime || '23:00'})`,
+          );
+        }
+
+        if (dStr < todayStr || (dStr === todayStr && sMins <= currentMins)) {
+          throw new BadRequestException(`Cannot book a time slot in the past (${dStr} ${ds.startTime})`);
+        }
+
         const duration = Math.max(0.5, (eMins - sMins) / 60);
         const basePrice = duration * ground.pricePerHour;
         const pFee = Math.round(basePrice * 0.02 * 100) / 100;
@@ -324,7 +374,7 @@ export class GroundsService {
         };
       });
 
-      return await this.prisma.$transaction(async (tx) => {
+      const createdBookings = await this.prisma.$transaction(async (tx) => {
         const results = [];
         for (const item of itemsToBook) {
           const startWindow = new Date(`${item.dStr}T00:00:00.000Z`);
@@ -359,12 +409,16 @@ export class GroundsService {
             );
           }
 
+          const courtTitle = dto.courtName
+            ? `${ground.name} (${dto.courtName}) Booking`
+            : `${ground.name} Booking`;
+
           const b = await tx.booking.create({
             data: {
               userId: validUserId,
               groundId: ground.id,
               bookingType: 'GROUND',
-              title: `${ground.name} Booking`,
+              title: courtTitle,
               venueName: ground.name,
               city: ground.city,
               bookingDate: item.bDate,
@@ -383,6 +437,12 @@ export class GroundsService {
         }
         return results;
       });
+
+      return {
+        message: `${createdBookings.length} ground booking(s) created successfully`,
+        primaryBooking: createdBookings[0],
+        bookings: createdBookings,
+      };
     }
 
     const rawDates = (dto.bookingDates && dto.bookingDates.length > 0)
@@ -404,6 +464,18 @@ export class GroundsService {
 
     if (endMins <= startMins) {
       throw new BadRequestException('End time must be after start time');
+    }
+
+    if (startMins < openMins || endMins > closeMins) {
+      throw new BadRequestException(
+        `Booking time (${dto.startTime} - ${dto.endTime}) must be within ground operating hours (${ground.openingTime || '06:00'} - ${ground.closingTime || '23:00'})`,
+      );
+    }
+
+    for (const item of parsedDates) {
+      if (item.dStr < todayStr || (item.dStr === todayStr && startMins <= currentMins)) {
+        throw new BadRequestException(`Cannot book a time slot in the past (${item.dStr} ${dto.startTime || '06:00 AM'})`);
+      }
     }
 
     const duration = Math.max(0.5, (endMins - startMins) / 60);
@@ -454,12 +526,16 @@ export class GroundsService {
           );
         }
 
+        const courtTitle = dto.courtName
+          ? `${ground.name} (${dto.courtName}) Booking`
+          : `${ground.name} Booking`;
+
         const b = await tx.booking.create({
           data: {
             userId: validUserId,
             groundId: ground.id,
             bookingType: 'GROUND',
-            title: `${ground.name} Booking`,
+            title: courtTitle,
             venueName: ground.name,
             city: ground.city,
             bookingDate: item.bDate,

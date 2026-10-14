@@ -43,4 +43,20 @@ export class CreateGroundBookingDto {
   @IsOptional()
   @IsString()
   endTime?: string;
+
+  @ApiProperty({ example: 'res_123', description: 'Court/resource identifier', required: false })
+  @IsOptional()
+  @IsString()
+  resourceId?: string;
+
+  @ApiProperty({ example: 'Main Turf', description: 'Court/resource name', required: false })
+  @IsOptional()
+  @IsString()
+  courtName?: string;
+
+  @ApiProperty({ example: 'Cricket', description: 'Sport name', required: false })
+  @IsOptional()
+  @IsString()
+  sport?: string;
 }
+

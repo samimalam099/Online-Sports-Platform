@@ -301,7 +301,11 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final parts = resourceId.split('_');
       final groundId = parts.length >= 2 ? parts[1] : resourceId;
 
-      final res = await _apiClient.get('/grounds/$groundId/slots', queryParameters: {'date': date});
+      final query = <String, dynamic>{'date': date};
+      if (resourceId.isNotEmpty) {
+        query['resourceId'] = resourceId;
+      }
+      final res = await _apiClient.get('/grounds/$groundId/slots', queryParameters: query);
       final rawList = _unwrapList(res);
 
       if (rawList.isEmpty) {
@@ -393,6 +397,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         'endTime': endTime,
         'slotId': reservationId,
         'bookingDates': datesToBook,
+        'resourceId': resourceId,
+        'courtName': resourceName,
+        'sport': sportName,
       };
       if (dateSlots.isNotEmpty) {
         payload['dateSlots'] = dateSlots;
@@ -406,6 +413,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         backendBookings = res['bookings'] as List;
       } else if (res is Map && res['data'] is Map && (res['data'] as Map)['bookings'] is List) {
         backendBookings = (res['data'] as Map)['bookings'] as List;
+      } else if (res is Map && res['data'] is List) {
+        backendBookings = res['data'] as List;
       }
 
       if (backendBookings.isNotEmpty) {

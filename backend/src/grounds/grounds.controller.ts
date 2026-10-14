@@ -129,8 +129,13 @@ export class GroundsController {
   @Get(':id/slots')
   @ApiOperation({ summary: 'Get available time slots for a ground on a given date' })
   @ApiQuery({ name: 'date', required: false, example: '2026-10-15' })
-  async getSlots(@Param('id') id: string, @Query('date') date?: string) {
-    const slots = await this.groundsService.getSlots(id, date);
+  @ApiQuery({ name: 'resourceId', required: false, example: 'res_123' })
+  async getSlots(
+    @Param('id') id: string,
+    @Query('date') date?: string,
+    @Query('resourceId') resourceId?: string,
+  ) {
+    const slots = await this.groundsService.getSlots(id, date, resourceId);
     return {
       data: slots,
     };

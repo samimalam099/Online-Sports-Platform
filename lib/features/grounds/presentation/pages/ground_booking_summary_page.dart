@@ -164,17 +164,29 @@ class _GroundBookingSummaryPageState
                                 );
                               }),
                             ] else ...[
-                              Row(
-                                children: [
-                                  const Icon(Icons.access_time,
-                                      size: 16, color: AppColors.textSecondary),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                      'Slot Time: ${slot.startTime} – ${slot.endTime}',
-                                      style: AppTypography.bodySmall
-                                          .copyWith(fontWeight: FontWeight.w600)),
-                                ],
-                              ),
+                              Builder(builder: (context) {
+                                final dSlots = dateSlotsMap[date];
+                                final sStart = (dSlots != null && dSlots.isNotEmpty)
+                                    ? dSlots.first.startTime
+                                    : slot.startTime;
+                                final sEnd = (dSlots != null && dSlots.isNotEmpty)
+                                    ? dSlots.last.endTime
+                                    : slot.endTime;
+                                final dur = (dSlots != null && dSlots.isNotEmpty)
+                                    ? dSlots.length
+                                    : 1;
+                                return Row(
+                                  children: [
+                                    const Icon(Icons.access_time,
+                                        size: 16, color: AppColors.textSecondary),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                        'Slot Time: $sStart – $sEnd ($dur ${dur == 1 ? "Hour" : "Hours"})',
+                                        style: AppTypography.bodySmall
+                                            .copyWith(fontWeight: FontWeight.w600)),
+                                  ],
+                                );
+                              }),
                             ],
                             const SizedBox(height: 6),
                             Row(
@@ -421,6 +433,13 @@ class _GroundBookingSummaryPageState
                                 }
                               }
 
+                              final effectiveStartTime = (dateSlotsMap[date]?.isNotEmpty == true)
+                                  ? dateSlotsMap[date]!.first.startTime
+                                  : slot.startTime;
+                              final effectiveEndTime = (dateSlotsMap[date]?.isNotEmpty == true)
+                                  ? dateSlotsMap[date]!.last.endTime
+                                  : slot.endTime;
+
                               // 3. Confirm Ground Booking
                               final confirmedBookings =
                                   await bookingRepo.createBooking(
@@ -433,8 +452,8 @@ class _GroundBookingSummaryPageState
                                 sportId: resource.sportId,
                                 sportName: resource.sportId.toUpperCase(),
                                 date: date,
-                                startTime: slot.startTime,
-                                endTime: slot.endTime,
+                                startTime: effectiveStartTime,
+                                endTime: effectiveEndTime,
                                 paymentId: verifiedOrder.id,
                                 amountInPaise: breakdown.baseSlotPriceInPaise,
                                 platformFeeInPaise:
