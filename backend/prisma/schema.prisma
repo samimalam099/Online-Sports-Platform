@@ -798,7 +798,7 @@ model Booking {
   ground               Ground?               @relation(fields: [groundId], references: [id], onDelete: SetNull)
   cancellationRequests CancellationRequest[]
 
-  @@unique([groundId, bookingDate, startTime])
+  @@index([groundId, bookingDate, startTime])
   @@index([userId])
   @@index([groundId])
   @@index([bookingType])
