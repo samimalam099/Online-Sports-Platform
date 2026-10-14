@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../../features/payments/presentation/providers/payment_providers.dart';
 
 class LocationHeader extends StatelessWidget {
   final String userName;
@@ -44,6 +46,55 @@ class LocationHeader extends StatelessWidget {
         ),
 
         const Spacer(),
+
+        // Wallet Pill Button (Beside Notifications)
+        Consumer(
+          builder: (context, ref, _) {
+            final walletAsync = ref.watch(userWalletProvider);
+            final balanceStr = walletAsync.when(
+              data: (w) {
+                final b = w.balance;
+                return '₹${b % 1 == 0 ? b.toInt().toString() : b.toStringAsFixed(2)}';
+              },
+              loading: () => '...',
+              error: (_, __) => '₹0',
+            );
+
+            return InkWell(
+              onTap: () => context.push(AppRoutes.wallet),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryGreen.withAlpha(20),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.primaryGreen.withAlpha(60)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      size: 16,
+                      color: AppColors.primaryGreen,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      balanceStr,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
+        const SizedBox(width: 4),
 
         // Notification Icon with Badge
         Stack(

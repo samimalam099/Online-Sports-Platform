@@ -73,6 +73,13 @@ class LocationHeaderWidget extends ConsumerWidget {
           ),
         ),
 
+        // Wallet Button
+        IconButton(
+          icon: const Icon(Icons.account_balance_wallet_outlined, size: 24),
+          tooltip: 'Wallet',
+          onPressed: () => context.push(AppRoutes.wallet),
+        ),
+
         // Notification Bell Icon with Badge
         IconButton(
           icon: Stack(
