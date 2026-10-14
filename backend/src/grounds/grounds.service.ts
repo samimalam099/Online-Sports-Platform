@@ -487,6 +487,8 @@ export class GroundsService {
 
     // Transaction to create bookings for all selected dates while checking overlap
     const createdBookings = await this.prisma.$transaction(async (tx) => {
+      // Row lock on ground to cleanly serialize concurrent booking requests on the same venue
+      await tx.$queryRaw`SELECT id FROM grounds WHERE id = ${ground.id} FOR UPDATE`;
       const results = [];
       for (const item of parsedDates) {
         const startWindow = new Date(`${item.dStr}T00:00:00.000Z`);
@@ -602,12 +604,12 @@ export class GroundsService {
     });
   }
 
-  async cancelBooking(userId: string, userRole: Role, bookingId: string) {
+  async cancelBooking(userId: string, userRole: Role, bookingId: string, reason?: string) {
     const result = await this.cancellationService.cancelBooking(
       bookingId,
       userId,
       userRole,
-      'Cancelled via grounds booking interface',
+      reason || 'Cancelled via grounds booking interface',
     );
     return result.booking;
   }

@@ -129,7 +129,10 @@ class CancellationQuote {
     this.allowExceptionalReview = false,
   });
 
-  factory CancellationQuote.fromJson(Map<String, dynamic> json) {
+  factory CancellationQuote.fromJson(Map<String, dynamic> rawJson) {
+    final json = (rawJson['data'] is Map)
+        ? Map<String, dynamic>.from(rawJson['data'] as Map)
+        : rawJson;
     return CancellationQuote(
       bookingId: (json['bookingId'] ?? '').toString(),
       bookingNumber: (json['bookingNumber'] ?? '').toString(),

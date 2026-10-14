@@ -22,6 +22,8 @@ import '../widgets/sports_stats_widget.dart';
 
 import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../grounds/domain/entities/ground_booking.dart';
+import '../../../grounds/domain/entities/ground_enums.dart';
+import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 import '../../../academies/presentation/providers/booking_providers.dart';
 import '../../../academies/domain/entities/academy_booking.dart';
 import '../../../academies/domain/entities/academy_membership.dart';
@@ -836,6 +838,7 @@ class __MyActivityBookingsSectionState
     required IconData icon,
     required Color color,
     VoidCallback? onOpenPage,
+    VoidCallback? onCancel,
   }) {
     final controller = TextEditingController(text: _customNames[id] ?? currentName);
     showModalBottomSheet(
@@ -954,10 +957,44 @@ class __MyActivityBookingsSectionState
                     ),
                   ],
                 ),
+                if (onCancel != null) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red.shade700,
+                        side: BorderSide(color: Colors.red.shade300),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        onCancel();
+                      },
+                      icon: const Icon(Icons.cancel_outlined, size: 16),
+                      label: const Text('Cancel Booking (View Policy & Refund)'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         );
+      },
+    );
+  }
+
+  void _handleCancelGroundBooking(GroundBooking gb) {
+    CancellationQuoteModal.show(
+      context,
+      bookingId: gb.id,
+      onCancelledSuccess: () {
+        ref.read(myGroundBookingsProvider.notifier).fetchBookings();
+        ref.invalidate(multiDateResourceAvailabilityProvider);
+        ref.invalidate(resourceAvailabilityProvider);
+        ref.invalidate(selectedDateSlotsMapProvider);
       },
     );
   }
@@ -1112,6 +1149,16 @@ class __MyActivityBookingsSectionState
   Widget _buildGroundCard(GroundBooking gb) {
     final amount = (gb.totalAmountInPaise / 100).toStringAsFixed(0);
     final displayName = _customNames[gb.id] ?? gb.venueName;
+    final isCancelled = gb.status == GroundBookingStatus.cancelled;
+    final isConfirmed = gb.status == GroundBookingStatus.confirmed;
+
+    final statusBgColor = isCancelled
+        ? Colors.red.shade100
+        : (isConfirmed ? Colors.green.shade100 : Colors.amber.shade100);
+    final statusTextColor = isCancelled
+        ? Colors.red.shade800
+        : (isConfirmed ? Colors.green.shade800 : Colors.amber.shade900);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1123,20 +1170,30 @@ class __MyActivityBookingsSectionState
           subtitle: '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
           currentName: displayName,
           status: gb.status.name.toUpperCase(),
-          icon: Icons.stadium_rounded,
-          color: Colors.green,
+          icon: isCancelled ? Icons.event_busy_rounded : Icons.stadium_rounded,
+          color: isCancelled ? Colors.red : Colors.green,
           onOpenPage: () => context.push('/ground/${gb.venueId}'),
+          onCancel: isConfirmed ? () => _handleCancelGroundBooking(gb) : null,
         ),
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Colors.green.withAlpha(25),
+            color: (isCancelled ? Colors.red : Colors.green).withAlpha(25),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.stadium_rounded, color: Colors.green),
+          child: Icon(
+            isCancelled ? Icons.event_busy_rounded : Icons.stadium_rounded,
+            color: isCancelled ? Colors.red : Colors.green,
+          ),
         ),
-        title: Text(displayName,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+        title: Text(
+          displayName,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            decoration: isCancelled ? TextDecoration.lineThrough : null,
+          ),
+        ),
         subtitle: Text(
           '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
           style: const TextStyle(fontSize: 12),
@@ -1149,39 +1206,52 @@ class __MyActivityBookingsSectionState
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('₹$amount',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                        fontSize: 14)),
+                Text(
+                  '₹$amount',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isCancelled ? Colors.grey : AppColors.primary,
+                    fontSize: 14,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.green.shade100,
+                    color: statusBgColor,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     gb.status.name.toUpperCase(),
                     style: TextStyle(
-                        color: Colors.green.shade800,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold),
+                      color: statusTextColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
             ),
+            const SizedBox(width: 4),
+            if (isConfirmed)
+              IconButton(
+                icon: const Icon(Icons.cancel_outlined, size: 20, color: Colors.red),
+                tooltip: 'Cancel Booking',
+                onPressed: () => _handleCancelGroundBooking(gb),
+              ),
             IconButton(
               icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+              tooltip: 'Edit / Details',
               onPressed: () => _showBookingDetailAndEditModal(
                 id: gb.id,
                 title: displayName,
                 subtitle: '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
                 currentName: displayName,
                 status: gb.status.name.toUpperCase(),
-                icon: Icons.stadium_rounded,
-                color: Colors.green,
+                icon: isCancelled ? Icons.event_busy_rounded : Icons.stadium_rounded,
+                color: isCancelled ? Colors.red : Colors.green,
                 onOpenPage: () => context.push('/ground/${gb.venueId}'),
+                onCancel: isConfirmed ? () => _handleCancelGroundBooking(gb) : null,
               ),
             ),
           ],

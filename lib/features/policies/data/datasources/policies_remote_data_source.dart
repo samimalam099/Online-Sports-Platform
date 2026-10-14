@@ -70,7 +70,9 @@ class PoliciesRemoteDataSourceImpl implements PoliciesRemoteDataSource {
   Future<CancellationQuote> getCancellationQuote(String bookingId) async {
     final res = await _apiClient.post('/bookings/$bookingId/cancellation-quote');
     if (res is Map) {
-      return CancellationQuote.fromJson(Map<String, dynamic>.from(res));
+      final map = Map<String, dynamic>.from(res);
+      final data = map['data'] is Map ? Map<String, dynamic>.from(map['data'] as Map) : map;
+      return CancellationQuote.fromJson(data);
     }
     throw Exception('Failed to obtain cancellation quote');
   }

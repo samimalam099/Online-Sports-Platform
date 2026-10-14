@@ -194,8 +194,9 @@ export class GroundsController {
     @Param('bookingId') bookingId: string,
     @CurrentUser('id') userId: string,
     @CurrentUser('role') role: Role,
+    @Body() body?: any,
   ) {
-    const booking = await this.groundsService.cancelBooking(userId, role, bookingId);
+    const booking = await this.groundsService.cancelBooking(userId, role, bookingId, body?.reason);
     return {
       message: 'Booking cancelled successfully',
       data: booking,
