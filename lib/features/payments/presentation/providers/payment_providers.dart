@@ -39,15 +39,32 @@ final userInvoicesProvider = FutureProvider<List<Invoice>>((ref) async {
   return dataSource.getInvoices(userId);
 });
 
+Map<String, dynamic> _unwrapData(dynamic res) {
+  if (res is! Map) return {};
+  var map = Map<String, dynamic>.from(res);
+  while (map.containsKey('data') && map['data'] is Map) {
+    map = Map<String, dynamic>.from(map['data'] as Map);
+  }
+  return map;
+}
+
+dynamic _unwrapList(dynamic res) {
+  if (res is List) return res;
+  if (res is Map && res.containsKey('data')) {
+    return _unwrapList(res['data']);
+  }
+  return [];
+}
+
 final userWalletProvider = FutureProvider<UserWallet>((ref) async {
   final dataSource = ref.watch(paymentDataSourceProvider);
   final userId = ref.watch(activeUserIdProvider);
   try {
     final apiClient = ref.watch(apiClientProvider);
     final res = await apiClient.get('/wallet');
-    final data = res is Map && res.containsKey('data') ? res['data'] : res;
-    if (data is Map) {
-      return UserWallet.fromJson(Map<String, dynamic>.from(data), userId);
+    final data = _unwrapData(res);
+    if (data.isNotEmpty) {
+      return UserWallet.fromJson(data, userId);
     }
   } catch (_) {
     // Fallback to local data source if backend fails or offline
@@ -71,9 +88,7 @@ class WalletActions {
         'paymentMethod': paymentMethod,
       },
     );
-    return res is Map && res.containsKey('data')
-        ? Map<String, dynamic>.from(res['data'])
-        : Map<String, dynamic>.from(res as Map);
+    return _unwrapData(res);
   }
 
   Future<Map<String, dynamic>> verifyTopup({
@@ -91,9 +106,7 @@ class WalletActions {
       },
     );
     ref.invalidate(userWalletProvider);
-    return res is Map && res.containsKey('data')
-        ? Map<String, dynamic>.from(res['data'])
-        : Map<String, dynamic>.from(res as Map);
+    return _unwrapData(res);
   }
 
   Future<Map<String, dynamic>> payFromWallet({
@@ -113,9 +126,7 @@ class WalletActions {
       },
     );
     ref.invalidate(userWalletProvider);
-    return res is Map && res.containsKey('data')
-        ? Map<String, dynamic>.from(res['data'])
-        : Map<String, dynamic>.from(res as Map);
+    return _unwrapData(res);
   }
 
   Future<Map<String, dynamic>> requestWithdrawal({
@@ -141,9 +152,7 @@ class WalletActions {
       },
     );
     ref.invalidate(userWalletProvider);
-    return res is Map && res.containsKey('data')
-        ? Map<String, dynamic>.from(res['data'])
-        : Map<String, dynamic>.from(res as Map);
+    return _unwrapData(res);
   }
 
   Future<UserBankAccount> addBankAccount({
@@ -167,8 +176,8 @@ class WalletActions {
       },
     );
     ref.invalidate(userBankAccountsProvider);
-    final data = res is Map && res.containsKey('data') ? res['data'] : res;
-    return UserBankAccount.fromJson(Map<String, dynamic>.from(data as Map));
+    final data = _unwrapData(res);
+    return UserBankAccount.fromJson(data);
   }
 
   Future<void> deleteBankAccount(String accountId) async {
@@ -187,9 +196,9 @@ final userBankAccountsProvider =
   try {
     final apiClient = ref.watch(apiClientProvider);
     final res = await apiClient.get('/wallet/bank-accounts');
-    final data = res is Map && res.containsKey('data') ? res['data'] : res;
-    if (data is List) {
-      return data
+    final list = _unwrapList(res);
+    if (list is List) {
+      return list
           .map((e) =>
               UserBankAccount.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();

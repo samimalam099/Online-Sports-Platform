@@ -31,8 +31,7 @@ export class WalletController {
   @ApiOperation({ summary: 'Get current user wallet balance, stats, and recent transactions' })
   async getWallet(@CurrentUser('id') currentUserId?: string) {
     const userId = currentUserId || 'system-user-id';
-    const wallet = await this.walletService.getWallet(userId);
-    return { data: wallet };
+    return await this.walletService.getWallet(userId);
   }
 
   @Get('transactions')
@@ -51,13 +50,12 @@ export class WalletController {
     @Query('limit') limit?: string,
   ) {
     const userId = currentUserId || 'system-user-id';
-    const history = await this.walletService.getTransactionHistory(userId, {
+    return await this.walletService.getTransactionHistory(userId, {
       category,
       type,
       page: page ? parseInt(page, 10) : 1,
       limit: limit ? parseInt(limit, 10) : 20,
     });
-    return { data: history };
   }
 
   @Post('topup/initiate')
@@ -69,8 +67,7 @@ export class WalletController {
     @Body() dto: InitiateTopupDto,
   ) {
     const userId = currentUserId || 'system-user-id';
-    const order = await this.walletService.initiateTopup(userId, dto);
-    return { data: order };
+    return await this.walletService.initiateTopup(userId, dto);
   }
 
   @Post('topup/verify')
@@ -82,8 +79,7 @@ export class WalletController {
     @Body() dto: VerifyTopupDto,
   ) {
     const userId = currentUserId || 'system-user-id';
-    const result = await this.walletService.verifyTopup(userId, dto);
-    return result;
+    return await this.walletService.verifyTopup(userId, dto);
   }
 
   @Post('pay')
@@ -95,8 +91,7 @@ export class WalletController {
     @Body() dto: PayFromWalletDto,
   ) {
     const userId = currentUserId || 'system-user-id';
-    const result = await this.walletService.payFromWallet(userId, dto);
-    return result;
+    return await this.walletService.payFromWallet(userId, dto);
   }
 
   @Post('withdraw')
@@ -108,8 +103,7 @@ export class WalletController {
     @Body() dto: CreateWithdrawalDto,
   ) {
     const userId = currentUserId || 'system-user-id';
-    const result = await this.walletService.requestWithdrawal(userId, dto);
-    return result;
+    return await this.walletService.requestWithdrawal(userId, dto);
   }
 
   @Get('withdrawals')
@@ -118,8 +112,7 @@ export class WalletController {
   @ApiOperation({ summary: 'Get user withdrawal requests and status history' })
   async getWithdrawals(@CurrentUser('id') currentUserId?: string) {
     const userId = currentUserId || 'system-user-id';
-    const list = await this.walletService.getWithdrawals(userId);
-    return { data: list };
+    return await this.walletService.getWithdrawals(userId);
   }
 
   @Get('bank-accounts')
@@ -128,8 +121,7 @@ export class WalletController {
   @ApiOperation({ summary: 'Get saved bank accounts and UPI payout destinations' })
   async getBankAccounts(@CurrentUser('id') currentUserId?: string) {
     const userId = currentUserId || 'system-user-id';
-    const accounts = await this.walletService.getBankAccounts(userId);
-    return { data: accounts };
+    return await this.walletService.getBankAccounts(userId);
   }
 
   @Post('bank-accounts')

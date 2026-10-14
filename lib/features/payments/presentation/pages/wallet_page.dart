@@ -830,7 +830,10 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                                 amount: entered,
                                 paymentMethod: selectedMethod,
                               );
-                              final orderId = initRes['orderId']?.toString() ??
+                              final rawData = initRes['data'] is Map
+                                  ? Map<String, dynamic>.from(initRes['data'])
+                                  : initRes;
+                              final orderId = (rawData['orderId'] ?? initRes['orderId'])?.toString() ??
                                   'order_${DateTime.now().millisecondsSinceEpoch}';
 
                               // 2. Server-side payment verification
