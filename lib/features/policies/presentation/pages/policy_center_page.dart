@@ -7,98 +7,181 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/policies_providers.dart';
 import '../../domain/entities/policy_item.dart';
 
-class PolicyCenterPage extends ConsumerWidget {
+class PolicyCenterPage extends ConsumerStatefulWidget {
   const PolicyCenterPage({super.key});
+
+  @override
+  ConsumerState<PolicyCenterPage> createState() => _PolicyCenterPageState();
+}
+
+class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
+  int _selectedCategoryIndex = 0;
+
+  final List<String> _categories = [
+    'All Policies',
+    'Booking & Refunds',
+    'Legal & Privacy',
+    'Partners & Venues',
+  ];
 
   IconData _getIconForPolicy(String type) {
     switch (type.toUpperCase()) {
-      case 'TERMS_AND_CONDITIONS':
-        return Icons.description_outlined;
-      case 'PRIVACY_POLICY':
-        return Icons.privacy_tip_outlined;
       case 'REFUND_CANCELLATION':
-        return Icons.assignment_return_outlined;
+        return Icons.assignment_return_rounded;
+      case 'TERMS_AND_CONDITIONS':
+        return Icons.description_rounded;
+      case 'PRIVACY_POLICY':
+        return Icons.privacy_tip_rounded;
       case 'BOOKING_POLICY':
-        return Icons.calendar_month_outlined;
+        return Icons.calendar_month_rounded;
       case 'GROUND_ACADEMY_POLICY':
-        return Icons.stadium_outlined;
+        return Icons.stadium_rounded;
       case 'ORGANIZER_EVENT_POLICY':
-        return Icons.emoji_events_outlined;
+        return Icons.emoji_events_rounded;
       case 'SPORTS_COACH_POLICY':
-        return Icons.sports_outlined;
+        return Icons.sports_rounded;
       case 'PAYMENT_WALLET_POLICY':
-        return Icons.account_balance_wallet_outlined;
+        return Icons.account_balance_wallet_rounded;
       case 'COMMUNITY_GUIDELINES':
-        return Icons.groups_outlined;
+        return Icons.groups_rounded;
       case 'MARKETPLACE_POLICY':
-        return Icons.storefront_outlined;
+        return Icons.storefront_rounded;
       case 'PLAYER_ACCOUNT_POLICY':
-        return Icons.badge_outlined;
+        return Icons.badge_rounded;
       default:
-        return Icons.gavel_outlined;
+        return Icons.gavel_rounded;
     }
   }
 
+  Color _getColorForPolicy(String type) {
+    switch (type.toUpperCase()) {
+      case 'REFUND_CANCELLATION':
+        return const Color(0xFF0D9488); // Teal
+      case 'TERMS_AND_CONDITIONS':
+        return const Color(0xFF2563EB); // Indigo/Blue
+      case 'PRIVACY_POLICY':
+        return const Color(0xFF7C3AED); // Purple
+      case 'BOOKING_POLICY':
+        return const Color(0xFFEA580C); // Orange
+      case 'GROUND_ACADEMY_POLICY':
+        return const Color(0xFF16A34A); // Green
+      case 'ORGANIZER_EVENT_POLICY':
+        return const Color(0xFFD97706); // Amber
+      case 'SPORTS_COACH_POLICY':
+        return const Color(0xFF0284C7); // Sky
+      case 'PAYMENT_WALLET_POLICY':
+        return const Color(0xFF059669); // Emerald
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  bool _matchesCategory(PolicyItem policy, int categoryIndex) {
+    if (categoryIndex == 0) return true;
+    final t = policy.type.toUpperCase();
+    if (categoryIndex == 1) {
+      return t == 'REFUND_CANCELLATION' || t == 'BOOKING_POLICY' || t == 'PAYMENT_WALLET_POLICY';
+    } else if (categoryIndex == 2) {
+      return t == 'TERMS_AND_CONDITIONS' || t == 'PRIVACY_POLICY' || t == 'COMMUNITY_GUIDELINES' || t == 'PLAYER_ACCOUNT_POLICY';
+    } else if (categoryIndex == 3) {
+      return t == 'GROUND_ACADEMY_POLICY' || t == 'ORGANIZER_EVENT_POLICY' || t == 'SPORTS_COACH_POLICY' || t == 'MARKETPLACE_POLICY';
+    }
+    return true;
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final policiesAsync = ref.watch(publishedPoliciesProvider);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Legal & Policy Center'),
+        title: const Text(
+          'Legal & Policy Center',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        elevation: 0,
+        backgroundColor: Colors.white,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh Policies',
             onPressed: () => ref.invalidate(publishedPoliciesProvider),
           ),
         ],
       ),
       body: policiesAsync.when(
         data: (policies) {
-          if (policies.isEmpty) {
-            return const Center(child: Text('No policies currently published.'));
-          }
+          final filteredPolicies = policies.where((p) => _matchesCategory(p, _selectedCategoryIndex)).toList();
 
           return RefreshIndicator(
             onRefresh: () async => ref.refresh(publishedPoliciesProvider),
             child: ListView(
               padding: AppSpacing.insetAllMd,
               children: [
-                // Header Banner
+                // Top Hero Card
                 Container(
                   padding: AppSpacing.insetAllLg,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
+                    gradient: const LinearGradient(
                       colors: [
-                        AppColors.primary,
-                        AppColors.primary.withAlpha(200),
+                        Color(0xFF0F172A),
+                        Color(0xFF1E293B),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(20),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.shield_rounded, color: Colors.white, size: 28),
-                          SizedBox(width: 8),
-                          Text(
-                            'Playxera Trust & Safety',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withAlpha(25),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.shield_rounded, color: Colors.white, size: 22),
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'Playxera Trust & Governance',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF10B981).withAlpha(35),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFF10B981)),
+                            ),
+                            child: const Text(
+                              'Verified v2.5.0',
+                              style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold),
                             ),
                           ),
                         ],
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Transparent guidelines, fair refund timelines, and consumer protections governing all players, venues, coaches, and organizers.',
-                        style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Clear platform rules, 100%/50%/0% refund schedules, DPDP data protection, and dispute resolution governing all players and sports venues.',
+                        style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12, height: 1.4),
                       ),
                     ],
                   ),
@@ -109,13 +192,69 @@ class PolicyCenterPage extends ConsumerWidget {
                 _buildRefundQuickHighlight(context),
                 const SizedBox(height: AppSpacing.md),
 
-                Text(
-                  'Official Platform Policies',
-                  style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
+                // Category Filter Bar
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: List.generate(_categories.length, (idx) {
+                      final isSelected = _selectedCategoryIndex == idx;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8.0),
+                        child: ChoiceChip(
+                          label: Text(_categories[idx]),
+                          selected: isSelected,
+                          selectedColor: AppColors.primary,
+                          backgroundColor: Colors.white,
+                          labelStyle: TextStyle(
+                            color: isSelected ? Colors.white : Colors.grey.shade800,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            fontSize: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: BorderSide(
+                              color: isSelected ? AppColors.primary : Colors.grey.shade300,
+                            ),
+                          ),
+                          onSelected: (val) {
+                            if (val) setState(() => _selectedCategoryIndex = idx);
+                          },
+                        ),
+                      );
+                    }),
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.md),
 
-                ...policies.map((policy) => _buildPolicyCard(context, policy)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Platform Agreements (${filteredPolicies.length})',
+                      style: AppTypography.subtitle1.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      'Tap to review',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+
+                if (filteredPolicies.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: const Center(
+                      child: Text('No policies found in this category.'),
+                    ),
+                  )
+                else
+                  ...filteredPolicies.map((policy) => _buildPolicyCard(context, policy)),
 
                 const SizedBox(height: AppSpacing.lg),
 
@@ -123,21 +262,27 @@ class PolicyCenterPage extends ConsumerWidget {
                 Container(
                   padding: AppSpacing.insetAllMd,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: Colors.grey.shade200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Legal Compliance Notice',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      Row(
+                        children: [
+                          Icon(Icons.gavel_rounded, size: 16, color: Colors.grey.shade700),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'Statutory Legal Notice',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
-                        'These policies represent the operating agreements of Playxera under applicable Indian law, including the Information Technology Act, 2000 and Digital Personal Data Protection Act, 2023. Grievance Officer: grievance@playxera.com.',
-                        style: TextStyle(color: Colors.grey.shade700, fontSize: 11, height: 1.3),
+                        'These operational policies are governed under the Information Technology Act, 2000, Digital Personal Data Protection Act, 2023, and Consumer Protection (E-Commerce) Rules, 2020. Official Grievance Officer: grievance@playxera.com.',
+                        style: TextStyle(color: Colors.grey.shade700, fontSize: 11, height: 1.35),
                       ),
                     ],
                   ),
@@ -147,20 +292,32 @@ class PolicyCenterPage extends ConsumerWidget {
             ),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(
+        loading: () => const Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 12),
-              Text('Failed to load policies: $err'),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () => ref.refresh(publishedPoliciesProvider),
-                child: const Text('Retry'),
-              ),
+              CircularProgressIndicator(),
+              SizedBox(height: 12),
+              Text('Loading policy agreements...'),
             ],
+          ),
+        ),
+        error: (err, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline_rounded, size: 48, color: Colors.red),
+                const SizedBox(height: 12),
+                Text('Failed to load policies: $err', textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => ref.refresh(publishedPoliciesProvider),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -168,83 +325,101 @@ class PolicyCenterPage extends ConsumerWidget {
   }
 
   Widget _buildRefundQuickHighlight(BuildContext context) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.amber, width: 1.5),
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFBBF7D0), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withAlpha(12),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      color: Colors.amber.shade50,
-      child: Padding(
-        padding: AppSpacing.insetAllMd,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.currency_rupee_rounded, color: Colors.brown, size: 22),
-                const SizedBox(width: 6),
-                Text(
-                  'Ground Booking Refund Rules',
-                  style: AppTypography.subtitle1.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.brown.shade900,
+      padding: AppSpacing.insetAllMd,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A).withAlpha(25),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.assignment_return_rounded, color: Color(0xFF16A34A), size: 18),
                   ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Refund & Cancellation Schedule',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: Color(0xFF14532D),
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF16A34A),
+                  borderRadius: BorderRadius.circular(10),
                 ),
+                child: const Text(
+                  'Automated',
+                  style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _buildRuleRow('Rule A (≥ 24 Hours Notice)', '100% Full Refund', Colors.green.shade800),
+          const SizedBox(height: 4),
+          _buildRuleRow('Rule B (12 to 24 Hours Notice)', '50% Refund (50% retained)', Colors.orange.shade800),
+          const SizedBox(height: 4),
+          _buildRuleRow('Rule C (< 12 Hours Notice)', '0% Standard Refund (Emergency review)', Colors.red.shade800),
+          const SizedBox(height: 4),
+          _buildRuleRow('Rule D (Owner / Platform Cancel)', '100% Full Refund unconditionally', Colors.blue.shade800),
+          const Divider(height: 16),
+          InkWell(
+            onTap: () => context.push('/policies/REFUND_CANCELLATION'),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Read complete refund terms & bank timelines',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+                ),
+                Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFF16A34A)),
               ],
             ),
-            const SizedBox(height: 8),
-            _buildRulePill(
-              'Rule A (>= 24 Hours)',
-              '100% Full Refund',
-              Colors.green.shade700,
-            ),
-            const SizedBox(height: 4),
-            _buildRulePill(
-              'Rule B (12 to 24 Hours)',
-              '50% Refund (50% retained)',
-              Colors.orange.shade800,
-            ),
-            const SizedBox(height: 4),
-            _buildRulePill(
-              'Rule C (< 12 Hours)',
-              '0% Standard Refund (Admin review for emergencies)',
-              Colors.red.shade800,
-            ),
-            const SizedBox(height: 4),
-            _buildRulePill(
-              'Rule D (Owner / Organizer Cancel)',
-              '100% Full Refund unconditionally',
-              Colors.blue.shade800,
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                label: const Text('Read Full Refund Policy'),
-                onPressed: () => context.push('/policies/REFUND_CANCELLATION'),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildRulePill(String title, String subtitle, Color color) {
+  Widget _buildRuleRow(String rule, String outcome, Color color) {
     return Row(
       children: [
-        Icon(Icons.check_circle_outline_rounded, size: 16, color: color),
+        Icon(Icons.check_circle_outline_rounded, size: 14, color: color),
         const SizedBox(width: 6),
         Text(
-          '$title: ',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: color),
+          '$rule: ',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: color),
         ),
         Expanded(
           child: Text(
-            subtitle,
+            outcome,
             style: const TextStyle(fontSize: 12, color: Colors.black87),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -252,13 +427,33 @@ class PolicyCenterPage extends ConsumerWidget {
   }
 
   Widget _buildPolicyCard(BuildContext context, PolicyItem policy) {
-    return Card(
+    final color = _getColorForPolicy(policy.type);
+    final icon = _getIconForPolicy(policy.type);
+
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(5),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withAlpha(25),
-          child: Icon(_getIconForPolicy(policy.type), color: AppColors.primary),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        onTap: () => context.push('/policies/${policy.type}'),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: color.withAlpha(25),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: color, size: 20),
         ),
         title: Row(
           children: [
@@ -266,22 +461,35 @@ class PolicyCenterPage extends ConsumerWidget {
               child: Text(
                 policy.title,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 6),
             if (policy.hasAccepted)
-              const Chip(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                label: Text('Accepted', style: TextStyle(fontSize: 10, color: Colors.green)),
-                backgroundColor: Color(0xFFE8F5E9),
-                side: BorderSide.none,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.green.shade200),
+                ),
+                child: Text(
+                  'Accepted',
+                  style: TextStyle(fontSize: 10, color: Colors.green.shade800, fontWeight: FontWeight.bold),
+                ),
               )
             else
-              Chip(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                label: Text('v${policy.version}', style: const TextStyle(fontSize: 10)),
-                side: BorderSide.none,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'v${policy.version}',
+                  style: TextStyle(fontSize: 10, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                ),
               ),
           ],
         ),
@@ -291,11 +499,10 @@ class PolicyCenterPage extends ConsumerWidget {
             policy.summary.isNotEmpty ? policy.summary : policy.description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12),
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.3),
           ),
         ),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => context.push('/policies/${policy.type}'),
+        trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
       ),
     );
   }

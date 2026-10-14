@@ -27,7 +27,10 @@ class PolicyItem {
     this.hasAccepted = false,
   });
 
-  factory PolicyItem.fromJson(Map<String, dynamic> json) {
+  factory PolicyItem.fromJson(Map<String, dynamic> rawJson) {
+    final json = (rawJson['data'] is Map)
+        ? Map<String, dynamic>.from(rawJson['data'] as Map)
+        : rawJson;
     final latestVer = json['latestVersion'] as Map<String, dynamic>?;
     final dateStr = latestVer?['effectiveDate'] ?? json['effectiveDate'];
     DateTime effective = DateTime.now();

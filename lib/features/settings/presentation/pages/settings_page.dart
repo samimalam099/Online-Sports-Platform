@@ -15,101 +15,144 @@ class SettingsPage extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Settings & Preferences'),
-        centerTitle: false,
+        title: const Text(
+          'Settings & Preferences',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        elevation: 0,
+        backgroundColor: Colors.white,
       ),
       body: ListView(
         padding: AppSpacing.insetAllMd,
         children: [
           // User quick info tile if logged in
           if (user != null)
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppColors.border),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(5),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: Padding(
-                padding: AppSpacing.insetAllMd,
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppColors.primary.withAlpha(30),
-                      child: Text(
-                        (user.name.isNotEmpty ? user.name[0] : 'U').toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+              padding: AppSpacing.insetAllMd,
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: AppColors.primary.withAlpha(25),
+                    child: Text(
+                      (user.name.isNotEmpty ? user.name[0] : 'U').toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.name.isNotEmpty ? user.name : 'Playxera User',
+                          style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          user.phone.isNotEmpty ? user.phone : (user.email ?? ''),
+                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.blue.shade200),
+                    ),
+                    child: Text(
+                      user.activeRole.name.toUpperCase(),
+                      style: TextStyle(
+                        color: Colors.blue.shade800,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user.name.isNotEmpty ? user.name : 'Playxera User',
-                            style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            user.phone.isNotEmpty ? user.phone : (user.email ?? ''),
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
 
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
 
           // Section 1: Legal & Compliance (Centralized Policy System)
           _buildSectionHeader('LEGAL & POLICIES'),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColors.border),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(5),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Column(
               children: [
                 _buildSettingsTile(
-                  icon: Icons.policy_rounded,
+                  icon: Icons.shield_rounded,
                   iconColor: AppColors.primary,
                   title: 'Legal & Policy Center',
                   subtitle: 'Review all 11 user, booking, organizer, coach & refund policies',
                   badge: 'Full Suite',
                   onTap: () => context.push(AppRoutes.policies),
                 ),
-                const Divider(height: 1, indent: 56),
+                Divider(height: 1, indent: 56, color: Colors.grey.shade200),
                 _buildSettingsTile(
-                  icon: Icons.currency_rupee_rounded,
-                  iconColor: Colors.teal,
+                  icon: Icons.assignment_return_rounded,
+                  iconColor: const Color(0xFF0D9488),
                   title: 'Refund & Cancellation Policy',
                   subtitle: 'Fair 100%, 50%, 0% time-based refund schedule & dispute rules',
+                  badge: '100% / 50%',
                   onTap: () => context.push('/policies/REFUND_CANCELLATION'),
                 ),
-                const Divider(height: 1, indent: 56),
+                Divider(height: 1, indent: 56, color: Colors.grey.shade200),
                 _buildSettingsTile(
-                  icon: Icons.description_outlined,
-                  iconColor: Colors.indigo,
+                  icon: Icons.description_rounded,
+                  iconColor: const Color(0xFF2563EB),
                   title: 'Terms & Conditions',
                   subtitle: 'User service agreement, liability, and platform operations',
                   onTap: () => context.push('/policies/TERMS_AND_CONDITIONS'),
                 ),
-                const Divider(height: 1, indent: 56),
+                Divider(height: 1, indent: 56, color: Colors.grey.shade200),
                 _buildSettingsTile(
-                  icon: Icons.security_rounded,
-                  iconColor: Colors.deepPurple,
+                  icon: Icons.privacy_tip_rounded,
+                  iconColor: const Color(0xFF7C3AED),
                   title: 'Privacy Policy & Consent',
                   subtitle: 'Data governance, DPDP compliance, and cookie safeguards',
                   onTap: () => context.push('/policies/PRIVACY_POLICY'),
+                ),
+                Divider(height: 1, indent: 56, color: Colors.grey.shade200),
+                _buildSettingsTile(
+                  icon: Icons.stadium_rounded,
+                  iconColor: const Color(0xFFEA580C),
+                  title: 'Ground & Booking Policy',
+                  subtitle: 'Reservation holds, slot timing, check-in QR & turf regulations',
+                  onTap: () => context.push('/policies/BOOKING_POLICY'),
                 ),
               ],
             ),
@@ -119,11 +162,18 @@ class SettingsPage extends ConsumerWidget {
 
           // Section 2: Account & Preferences
           _buildSectionHeader('PREFERENCES & NOTIFICATIONS'),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColors.border),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(5),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Column(
               children: [
@@ -134,10 +184,10 @@ class SettingsPage extends ConsumerWidget {
                   subtitle: 'Match updates, booking alerts, and promo reminders',
                   onTap: () => context.push(AppRoutes.notificationSettings),
                 ),
-                const Divider(height: 1, indent: 56),
+                Divider(height: 1, indent: 56, color: Colors.grey.shade200),
                 _buildSettingsTile(
                   icon: Icons.language_rounded,
-                  iconColor: Colors.blue,
+                  iconColor: Colors.blue.shade700,
                   title: 'Language / भाषा',
                   subtitle: 'English / हिंदी policy & interface toggle',
                   onTap: () => context.push(AppRoutes.policies),
@@ -150,26 +200,27 @@ class SettingsPage extends ConsumerWidget {
 
           // Section 3: Help & Dispute Resolution
           _buildSectionHeader('SUPPORT & DISPUTE REVIEW'),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColors.border),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(5),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Column(
               children: [
                 _buildSettingsTile(
                   icon: Icons.support_agent_rounded,
-                  iconColor: Colors.green,
+                  iconColor: const Color(0xFF16A34A),
                   title: 'Customer Support & Grievance',
                   subtitle: 'Reach out for refund inquiries or grievance redressal',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Contact support at support@playxera.com or via Policy Center'),
-                      ),
-                    );
-                  },
+                  onTap: () => _showGrievanceBottomSheet(context),
                 ),
               ],
             ),
@@ -215,6 +266,7 @@ class SettingsPage extends ConsumerWidget {
           fontWeight: FontWeight.bold,
           color: AppColors.textSecondary,
           letterSpacing: 1.1,
+          fontSize: 11,
         ),
       ),
     );
@@ -229,10 +281,11 @@ class SettingsPage extends ConsumerWidget {
     required VoidCallback onTap,
   }) {
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: iconColor.withAlpha(25),
+          color: iconColor.withAlpha(22),
           shape: BoxShape.circle,
         ),
         child: Icon(icon, color: iconColor, size: 20),
@@ -249,15 +302,16 @@ class SettingsPage extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.primary.withAlpha(20),
+                color: iconColor.withAlpha(20),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: iconColor.withAlpha(50)),
               ),
               child: Text(
                 badge,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+                  color: iconColor,
                 ),
               ),
             ),
@@ -265,10 +319,113 @@ class SettingsPage extends ConsumerWidget {
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
       ),
       trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textSecondary),
       onTap: onTap,
+    );
+  }
+
+  void _showGrievanceBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: AppSpacing.insetAllLg,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.support_agent_rounded, color: AppColors.primary, size: 24),
+                      SizedBox(width: 8),
+                      Text(
+                        'Customer Support & Grievance',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const Divider(height: 20),
+              const Text(
+                'Playxera Grievance Redressal Officer',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Designated under the Information Technology Act, 2000 and Digital Personal Data Protection Act, 2023.',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: AppSpacing.insetAllMd,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  children: [
+                    _buildGrievanceRow(Icons.email_outlined, 'Grievance Email', 'grievance@playxera.com'),
+                    const Divider(height: 16),
+                    _buildGrievanceRow(Icons.phone_outlined, 'Helpline Phone', '+91 9999999999'),
+                    const Divider(height: 16),
+                    _buildGrievanceRow(Icons.access_time_rounded, 'Resolution SLA', '24h Acknowledgment, 15 days resolution'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: const Icon(Icons.policy_rounded, size: 18),
+                  label: const Text('Open Legal & Policy Center'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push(AppRoutes.policies);
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGrievanceRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.primary),
+        const SizedBox(width: 10),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ],
     );
   }
 }
