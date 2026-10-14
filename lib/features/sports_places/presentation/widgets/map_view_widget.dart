@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/maps/playxera_unified_map.dart';
 import '../../domain/entities/place_type.dart';
 import '../../domain/entities/sports_place.dart';
 import '../providers/sports_place_providers.dart';
@@ -37,6 +38,19 @@ class _MapViewWidgetState extends ConsumerState<MapViewWidget> {
     }
   }
 
+  IconData _getIconForType(PlaceType type) {
+    switch (type) {
+      case PlaceType.academy:
+        return Icons.school_rounded;
+      case PlaceType.ground:
+        return Icons.sports_soccer_rounded;
+      case PlaceType.coach:
+        return Icons.person_rounded;
+      case PlaceType.all:
+        return Icons.location_on_rounded;
+    }
+  }
+
   List<Marker> _buildMarkers() {
     return widget.places.map((place) {
       final color = _getColorForType(place.type);
@@ -62,13 +76,7 @@ class _MapViewWidgetState extends ConsumerState<MapViewWidget> {
               border: Border.all(color: Colors.white, width: 2),
             ),
             child: Icon(
-              place.type == PlaceType.academy
-                  ? Icons.school_rounded
-                  : place.type == PlaceType.ground
-                      ? Icons.sports_soccer_rounded
-                      : place.type == PlaceType.coach
-                          ? Icons.person_rounded
-                          : Icons.location_on_rounded,
+              _getIconForType(place.type),
               color: Colors.white,
               size: 22,
             ),
@@ -78,60 +86,29 @@ class _MapViewWidgetState extends ConsumerState<MapViewWidget> {
     }).toList();
   }
 
-  void _recenterMap() {
-    if (widget.places.isNotEmpty) {
-      final first = widget.places.first;
-      _mapController.move(
-        LatLng(first.latitude, first.longitude),
-        13.5,
-      );
-    } else {
-      _mapController.move(_initialCenter, 13.0);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        FlutterMap(
-          mapController: _mapController,
-          options: const MapOptions(
-            initialCenter: _initialCenter,
-            initialZoom: 13.0,
-          ),
-          children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.sports_platform',
-            ),
-            RichAttributionWidget(
-              attributions: [
-                TextSourceAttribution(
-                  'OpenStreetMap contributors',
-                  onTap: () {},
-                ),
-              ],
-            ),
-            MarkerLayer(
-              markers: _buildMarkers(),
-            ),
-          ],
-        ),
+    final center = widget.places.isNotEmpty
+        ? LatLng(widget.places.first.latitude, widget.places.first.longitude)
+        : _initialCenter;
 
-        // Floating Recenter Button
-        Positioned(
-          right: 16,
-          bottom: 24,
-          child: FloatingActionButton.small(
-            heroTag: 'recenter_map',
-            backgroundColor: Theme.of(context).cardTheme.color,
-            foregroundColor: AppColors.primary,
-            onPressed: _recenterMap,
-            child: const Icon(Icons.my_location_rounded),
-          ),
-        ),
-      ],
+    return PlayxeraUnifiedMap(
+      controller: _mapController,
+      initialCenter: center,
+      initialZoom: 13.0,
+      markers: _buildMarkers(),
+      showControls: true,
+      showLayerToggle: true,
+      onRecenterUser: () {
+        if (widget.places.isNotEmpty) {
+          _mapController.move(
+            LatLng(widget.places.first.latitude, widget.places.first.longitude),
+            13.5,
+          );
+        } else {
+          _mapController.move(_initialCenter, 13.0);
+        }
+      },
     );
   }
 }

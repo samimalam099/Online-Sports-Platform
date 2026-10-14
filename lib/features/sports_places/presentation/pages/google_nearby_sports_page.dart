@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/maps/playxera_unified_map.dart';
+import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../data/datasources/google_places_remote_data_source.dart';
 import '../providers/google_places_providers.dart';
@@ -188,12 +190,12 @@ class _GoogleNearbySportsPageState
                   if (place.isPlayxeraVerified) {
                     context.push(AppRoutes.grounds);
                   } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'This venue is discovered on Google Maps. Contact details and venue directions opened for ${place.name}.',
-                        ),
-                      ),
+                    DirectionsLauncher.openRideHailingDirections(
+                      context,
+                      destinationLat: place.latitude,
+                      destinationLng: place.longitude,
+                      destinationTitle: place.name,
+                      destinationAddress: place.address,
                     );
                   }
                 },
@@ -243,68 +245,51 @@ class _GoogleNearbySportsPageState
           // Map Layer
           placesAsync.when(
             data: (places) {
-              return FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: currentCenter,
-                  initialZoom: 13.0,
-                ),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.sports_platform',
-                  ),
-                  RichAttributionWidget(
-                    attributions: [
-                      TextSourceAttribution(
-                        'OpenStreetMap & Google Places',
-                        onTap: () {},
-                      ),
-                    ],
-                  ),
-                  MarkerLayer(
-                    markers: places.map((place) {
-                      final isVerified = place.isPlayxeraVerified;
-                      return Marker(
-                        point: LatLng(place.latitude, place.longitude),
-                        width: 44,
-                        height: 44,
-                        child: GestureDetector(
-                          onTap: () =>
-                              _showPlaceDetailsBottomSheet(context, place),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: isVerified
-                                  ? AppColors.primary
-                                  : Colors.blue.shade700,
-                              shape: BoxShape.circle,
-                              border:
-                                  Border.all(color: Colors.white, width: 2.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (isVerified
-                                          ? AppColors.primary
-                                          : Colors.blue)
-                                      .withAlpha(100),
-                                  blurRadius: 8,
-                                  spreadRadius: 2,
-                                ),
-                              ],
+              return PlayxeraUnifiedMap(
+                controller: _mapController,
+                initialCenter: currentCenter,
+                initialZoom: 13.0,
+                showControls: true,
+                showLayerToggle: true,
+                markers: places.map((place) {
+                  final isVerified = place.isPlayxeraVerified;
+                  return Marker(
+                    point: LatLng(place.latitude, place.longitude),
+                    width: 44,
+                    height: 44,
+                    child: GestureDetector(
+                      onTap: () =>
+                          _showPlaceDetailsBottomSheet(context, place),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isVerified
+                              ? AppColors.primary
+                              : Colors.blue.shade700,
+                          shape: BoxShape.circle,
+                          border:
+                              Border.all(color: Colors.white, width: 2.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: (isVerified
+                                      ? AppColors.primary
+                                      : Colors.blue)
+                                  .withAlpha(100),
+                              blurRadius: 8,
+                              spreadRadius: 2,
                             ),
-                            child: Icon(
-                              isVerified
-                                  ? Icons.verified_rounded
-                                  : Icons.location_on_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
+                          ],
                         ),
-                      );
-                    }).toList(),
-                  ),
-                ],
+                        child: Icon(
+                          isVerified
+                              ? Icons.verified_rounded
+                              : Icons.location_on_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),

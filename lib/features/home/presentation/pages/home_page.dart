@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,6 +7,8 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/maps/playxera_map_markers.dart';
+import '../../../../core/maps/playxera_unified_map.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/widgets/location_header.dart';
@@ -685,65 +686,30 @@ class HomePage extends ConsumerWidget {
                                           venues.first.longitude)
                                       : const LatLng(26.8920, 75.8050);
 
-                                  return FlutterMap(
-                                    options: MapOptions(
-                                      initialCenter: initialCenter,
-                                      initialZoom: 12.0,
-                                      onTap: (_, __) {
-                                        context.push(AppRoutes.venueMap);
-                                      },
-                                    ),
+                                  final validVenues = venues.where((v) => v.latitude != 0.0 && v.longitude != 0.0).toList();
+                                  return Stack(
                                     children: [
-                                      TileLayer(
-                                        urlTemplate:
-                                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                        userAgentPackageName:
-                                            'com.example.sports_platform',
-                                      ),
-                                      RichAttributionWidget(
-                                        attributions: [
-                                          TextSourceAttribution(
-                                            'OpenStreetMap contributors',
-                                            onTap: () {},
-                                          ),
-                                        ],
-                                      ),
-                                      MarkerLayer(
-                                        markers: venues.map((venue) {
-                                          return Marker(
-                                            point: LatLng(venue.latitude,
-                                                venue.longitude),
-                                            width: 36,
-                                            height: 36,
-                                            child: GestureDetector(
-                                              onTap: () {
-                                                context.push(AppRoutes.venueMap);
-                                              },
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.primary,
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                      color: Colors.white,
-                                                      width: 2),
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: AppColors.primary
-                                                          .withAlpha(100),
-                                                      blurRadius: 6,
-                                                      spreadRadius: 1,
-                                                    ),
-                                                  ],
-                                                ),
-                                                child: const Icon(
-                                                  Icons.sports_soccer_rounded,
-                                                  color: Colors.white,
-                                                  size: 18,
-                                                ),
-                                              ),
-                                            ),
+                                      PlayxeraUnifiedMap(
+                                        initialCenter: initialCenter,
+                                        initialZoom: 12.0,
+                                        showControls: false,
+                                        showLayerToggle: false,
+                                        markers: validVenues.map((venue) {
+                                          return PlayxeraMapMarkers.groundMarker(
+                                            point: LatLng(venue.latitude, venue.longitude),
+                                            title: venue.name,
                                           );
                                         }).toList(),
+                                      ),
+                                      Positioned.fill(
+                                        child: Material(
+                                          color: Colors.transparent,
+                                          child: InkWell(
+                                            onTap: () {
+                                              context.push(AppRoutes.venueMap);
+                                            },
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   );

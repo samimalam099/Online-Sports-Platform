@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../app/config/env_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/maps/playxera_map_markers.dart';
+import '../../../../core/maps/playxera_unified_map.dart';
 import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../domain/entities/sports_venue.dart';
@@ -273,9 +276,10 @@ class GroundDetailPage extends ConsumerWidget {
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Icon(Icons.location_on,
-                              color: AppColors.primary),
+                              color: AppColors.primary, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -285,18 +289,136 @@ class GroundDetailPage extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.directions),
-                        label: const Text('Get Directions on Google Maps'),
-                        onPressed: () {
-                          DirectionsLauncher.launchDirections(
-                            destinationLat: venue.latitude,
-                            destinationLng: venue.longitude,
-                            destinationTitle: venue.name,
-                          );
-                        },
-                      ),
+                      const SizedBox(height: 12),
+                      if (venue.latitude != 0.0 && venue.longitude != 0.0) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            height: 170,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.lightBorder),
+                            ),
+                            child: Stack(
+                              children: [
+                                AbsorbPointer(
+                                  absorbing: true,
+                                  child: PlayxeraUnifiedMap(
+                                    initialCenter: LatLng(venue.latitude, venue.longitude),
+                                    initialZoom: 15.0,
+                                    showControls: false,
+                                    showLayerToggle: false,
+                                    markers: [
+                                      PlayxeraMapMarkers.groundMarker(
+                                        point: LatLng(venue.latitude, venue.longitude),
+                                        title: venue.name,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Positioned.fill(
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () {
+                                        DirectionsLauncher.openRideHailingDirections(
+                                          context,
+                                          destinationLat: venue.latitude,
+                                          destinationLng: venue.longitude,
+                                          destinationTitle: venue.name,
+                                          destinationAddress: venue.formattedAddress,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  bottom: 8,
+                                  right: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.75),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.touch_app_rounded, color: Colors.white, size: 14),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Tap to view route',
+                                          style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                icon: const Icon(Icons.navigation_rounded, size: 18),
+                                label: const Text('Get Directions'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  DirectionsLauncher.openRideHailingDirections(
+                                    context,
+                                    destinationLat: venue.latitude,
+                                    destinationLng: venue.longitude,
+                                    destinationTitle: venue.name,
+                                    destinationAddress: venue.formattedAddress,
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            IconButton.outlined(
+                              tooltip: 'Open in Google Maps',
+                              icon: const Icon(Icons.open_in_new, color: AppColors.primary),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: AppColors.primary),
+                                padding: const EdgeInsets.all(12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: () {
+                                DirectionsLauncher.launchDirections(
+                                  destinationLat: venue.latitude,
+                                  destinationLng: venue.longitude,
+                                  destinationTitle: venue.name,
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ] else ...[
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.directions),
+                          label: const Text('Get Directions on Google Maps'),
+                          onPressed: () {
+                            DirectionsLauncher.launchDirections(
+                              destinationLat: venue.latitude,
+                              destinationLng: venue.longitude,
+                              destinationTitle: venue.name,
+                            );
+                          },
+                        ),
+                      ],
                       const Divider(height: AppSpacing.lg),
 
                       // Operating Hours

@@ -52,4 +52,31 @@ export class LocationsController {
     const data = await this.locationsService.getDistricts(state);
     return { data };
   }
+
+  @Get('route')
+  @ApiOperation({ summary: 'Calculate route distance, duration, and polyline between coordinates' })
+  @ApiQuery({ name: 'originLat', required: true })
+  @ApiQuery({ name: 'originLng', required: true })
+  @ApiQuery({ name: 'destLat', required: true })
+  @ApiQuery({ name: 'destLng', required: true })
+  @ApiQuery({ name: 'mode', required: false, enum: ['driving', 'two_wheeler', 'walking'] })
+  getRoute(
+    @Query('originLat') originLat: string,
+    @Query('originLng') originLng: string,
+    @Query('destLat') destLat: string,
+    @Query('destLng') destLng: string,
+    @Query('mode') mode?: 'driving' | 'two_wheeler' | 'walking',
+  ) {
+    const oLat = parseFloat(originLat);
+    const oLng = parseFloat(originLng);
+    const dLat = parseFloat(destLat);
+    const dLng = parseFloat(destLng);
+
+    if (isNaN(oLat) || isNaN(oLng) || isNaN(dLat) || isNaN(dLng)) {
+      throw new BadRequestException('Valid origin and destination coordinates are required');
+    }
+
+    const data = this.locationsService.calculateRoute(oLat, oLng, dLat, dLng, mode || 'driving');
+    return { data };
+  }
 }

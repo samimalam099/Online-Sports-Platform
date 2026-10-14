@@ -3,6 +3,7 @@ import '../../../../app/config/env_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../domain/entities/sports_venue.dart';
 
@@ -521,18 +522,49 @@ class _GroundCardState extends State<GroundCard> {
                           ),
                         ],
                       ),
-                      ElevatedButton.icon(
-                        onPressed: onTap,
-                        icon: const Icon(Icons.calendar_month_outlined, size: 15),
-                        label: const Text('Book Ground'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (venue.latitude != 0.0 && venue.longitude != 0.0)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  DirectionsLauncher.openRideHailingDirections(
+                                    context,
+                                    destinationLat: venue.latitude,
+                                    destinationLng: venue.longitude,
+                                    destinationTitle: venue.name,
+                                    destinationAddress: venue.formattedAddress,
+                                  );
+                                },
+                                icon: const Icon(Icons.directions, size: 15),
+                                label: const Text('Directions'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.primary,
+                                  side: const BorderSide(color: AppColors.primary),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  visualDensity: VisualDensity.compact,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ElevatedButton.icon(
+                            onPressed: onTap,
+                            icon: const Icon(Icons.calendar_month_outlined, size: 15),
+                            label: const Text('Book'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ],
                   ),

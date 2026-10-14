@@ -11,6 +11,8 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/data/india_locations_data.dart';
+import '../../../../core/maps/playxera_map_markers.dart';
+import '../../../../core/maps/playxera_unified_map.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
@@ -985,73 +987,28 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                   ),
                 ),
                 SizedBox(
-                  height: 240,
-                  child: Stack(
-                    children: [
-                      FlutterMap(
-                        mapController: _mapController,
-                        options: MapOptions(
-                          initialCenter: LatLng(_latitude, _longitude),
-                          initialZoom: 13.0,
-                          onTap: (tapPosition, point) {
-                            setState(() {
-                              _latitude = point.latitude;
-                              _longitude = point.longitude;
-                            });
-                          },
+                  height: 260,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                    child: PlayxeraUnifiedMap(
+                      controller: _mapController,
+                      initialCenter: LatLng(_latitude, _longitude),
+                      initialZoom: 14.0,
+                      showControls: true,
+                      showLayerToggle: true,
+                      onTap: (point) {
+                        setState(() {
+                          _latitude = point.latitude;
+                          _longitude = point.longitude;
+                        });
+                      },
+                      markers: [
+                        PlayxeraMapMarkers.locationPickerMarker(
+                          position: LatLng(_latitude, _longitude),
+                          coordinatesText: '${_latitude.toStringAsFixed(4)}, ${_longitude.toStringAsFixed(4)}',
                         ),
-                        children: [
-                          TileLayer(
-                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                            userAgentPackageName: 'com.playxera.app',
-                          ),
-                          MarkerLayer(
-                            markers: [
-                              Marker(
-                                point: LatLng(_latitude, _longitude),
-                                width: 44,
-                                height: 44,
-                                child: const Icon(
-                                  Icons.location_on,
-                                  color: Colors.red,
-                                  size: 40,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      // Zoom in & out controls on map
-                      Positioned(
-                        right: 8,
-                        bottom: 8,
-                        child: Column(
-                          children: [
-                            FloatingActionButton.small(
-                              heroTag: 'map_zoom_in',
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black87,
-                              onPressed: () {
-                                final z = _mapController.camera.zoom;
-                                _mapController.move(_mapController.camera.center, z + 1);
-                              },
-                              child: const Icon(Icons.add),
-                            ),
-                            const SizedBox(height: 6),
-                            FloatingActionButton.small(
-                              heroTag: 'map_zoom_out',
-                              backgroundColor: Colors.white,
-                              foregroundColor: Colors.black87,
-                              onPressed: () {
-                                final z = _mapController.camera.zoom;
-                                _mapController.move(_mapController.camera.center, z - 1);
-                              },
-                              child: const Icon(Icons.remove),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
