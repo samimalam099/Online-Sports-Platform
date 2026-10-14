@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/config/env_config.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -296,7 +297,9 @@ class _GroundAndAcademiesDashboardPageState
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.network(
-                    venue.coverImage,
+                    venue.coverImage.startsWith('/uploads')
+                        ? '${EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '')}${venue.coverImage}'
+                        : venue.coverImage,
                     width: 76,
                     height: 76,
                     fit: BoxFit.cover,

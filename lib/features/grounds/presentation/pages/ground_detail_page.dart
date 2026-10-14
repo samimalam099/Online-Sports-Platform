@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/config/env_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
+import '../../domain/entities/sports_venue.dart';
 import '../providers/ground_providers.dart';
 
 class GroundDetailPage extends ConsumerWidget {
@@ -37,7 +39,7 @@ class GroundDetailPage extends ConsumerWidget {
         return Scaffold(
           body: CustomScrollView(
             slivers: [
-              // Cover Image Header AppBar
+              // Cover Image Header AppBar with Multi-Image Support
               SliverAppBar(
                 expandedHeight: 250,
                 pinned: true,
@@ -63,33 +65,7 @@ class GroundDetailPage extends ConsumerWidget {
                   ),
                 ],
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.network(
-                        venue.coverImage,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: AppColors.surfaceContainerHigh,
-                          child: const Icon(Icons.sports_soccer,
-                              size: 64, color: AppColors.textSecondary),
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withOpacity(0.4),
-                              Colors.transparent,
-                              Colors.black.withOpacity(0.7),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  background: _DetailImageCarousel(venue: venue),
                 ),
               ),
 
@@ -345,6 +321,58 @@ class GroundDetailPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.md),
 
+                      // Venue Photo Gallery Section
+                      if (venue.gallery.length > 1) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Ground Photos (${venue.gallery.length})',
+                              style: AppTypography.h3
+                                  .copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              'Swipe to view',
+                              style: AppTypography.caption
+                                  .copyWith(color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        SizedBox(
+                          height: 90,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: venue.gallery.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, idx) {
+                              final img = venue.gallery[idx];
+                              final resolved = img.startsWith('/uploads')
+                                  ? '${EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '')}$img'
+                                  : img;
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  resolved,
+                                  width: 120,
+                                  height: 90,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(
+                                    width: 120,
+                                    height: 90,
+                                    color: AppColors.surfaceContainerHigh,
+                                    child: const Icon(Icons.sports_soccer,
+                                        color: AppColors.textSecondary),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+
                       // Facilities List
                       Text('Amenities & Facilities',
                           style: AppTypography.h3
@@ -543,6 +571,160 @@ class GroundDetailPage extends ConsumerWidget {
         appBar: AppBar(title: const Text('Ground Details')),
         body: Center(child: Text('Error: $err')),
       ),
+    );
+  }
+}
+
+class _DetailImageCarousel extends StatefulWidget {
+  final SportsVenue venue;
+
+  const _DetailImageCarousel({required this.venue});
+
+  @override
+  State<_DetailImageCarousel> createState() => _DetailImageCarouselState();
+}
+
+class _DetailImageCarouselState extends State<_DetailImageCarousel> {
+  int _currentIndex = 0;
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  List<String> _resolveImages(SportsVenue venue) {
+    final List<String> rawList = [];
+    if (venue.gallery.isNotEmpty) {
+      rawList.addAll(venue.gallery);
+    } else if (venue.coverImage.isNotEmpty) {
+      rawList.add(venue.coverImage);
+    }
+    if (rawList.isEmpty) {
+      rawList.add('https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80');
+    }
+
+    final serverBase = EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '');
+    return rawList.map((img) {
+      if (img.startsWith('/uploads')) {
+        return '$serverBase$img';
+      }
+      return img;
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final images = _resolveImages(widget.venue);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (images.length > 1)
+          PageView.builder(
+            controller: _pageController,
+            itemCount: images.length,
+            onPageChanged: (idx) => setState(() => _currentIndex = idx),
+            itemBuilder: (context, idx) {
+              return Image.network(
+                images[idx],
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.surfaceContainerHigh,
+                  child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
+                ),
+              );
+            },
+          )
+        else
+          Image.network(
+            images.first,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              color: AppColors.surfaceContainerHigh,
+              child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
+            ),
+          ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withOpacity(0.4),
+                Colors.transparent,
+                Colors.black.withOpacity(0.7),
+              ],
+            ),
+          ),
+        ),
+        if (images.length > 1) ...[
+          Positioned(
+            bottom: 16,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(images.length, (idx) {
+                    final isSelected = idx == _currentIndex;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      width: isSelected ? 16 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: isSelected ? Colors.white : Colors.white.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 16,
+            right: 16,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.65),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white24, width: 0.5),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.photo_library_outlined, size: 13, color: Colors.white),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${_currentIndex + 1}/${images.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

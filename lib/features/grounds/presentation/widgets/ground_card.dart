@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../../app/config/env_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../domain/entities/sports_venue.dart';
 
-class GroundCard extends StatelessWidget {
+class GroundCard extends StatefulWidget {
   final SportsVenue venue;
   final String? distanceText;
   final VoidCallback onTap;
@@ -22,9 +23,86 @@ class GroundCard extends StatelessWidget {
   });
 
   @override
+  State<GroundCard> createState() => _GroundCardState();
+}
+
+class _GroundCardState extends State<GroundCard> {
+  int _currentImageIndex = 0;
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  List<String> _resolveImages(SportsVenue venue) {
+    final List<String> rawList = [];
+    if (venue.gallery.isNotEmpty) {
+      rawList.addAll(venue.gallery);
+    } else if (venue.coverImage.isNotEmpty) {
+      rawList.add(venue.coverImage);
+    }
+    if (rawList.isEmpty) {
+      rawList.add('https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80');
+    }
+
+    final serverBase = EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '');
+    return rawList.map((img) {
+      if (img.startsWith('/uploads')) {
+        return '$serverBase$img';
+      }
+      return img;
+    }).toList();
+  }
+
+  Widget _buildImageItem(String url) {
+    return Image.network(
+      url,
+      height: 160,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return Container(
+          height: 160,
+          color: AppColors.surfaceContainerHigh,
+          child: const Center(
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+            ),
+          ),
+        );
+      },
+      errorBuilder: (_, __, ___) => Container(
+        height: 160,
+        color: AppColors.surfaceContainerHigh,
+        child: const Center(
+          child: Icon(Icons.sports_soccer, size: 48, color: AppColors.textSecondary),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final venue = widget.venue;
+    final distanceText = widget.distanceText;
+    final onTap = widget.onTap;
+    final onFavoriteToggle = widget.onFavoriteToggle;
+    final isFavorite = widget.isFavorite;
+
     final startingPriceText = GroundBookingPriceCalculator.formatPaiseToRupees(
         venue.startingPriceInPaise);
+    final images = _resolveImages(venue);
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -46,25 +124,33 @@ class GroundCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Cover Image Header with Badges
+            // Cover Image Header with Badges & Multi-Image Carousel
             Stack(
               children: [
                 ClipRRect(
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: Image.network(
-                    venue.coverImage,
+                  child: SizedBox(
                     height: 160,
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      height: 160,
-                      color: AppColors.surfaceContainerHigh,
-                      child: const Center(
-                        child: Icon(Icons.sports_soccer,
-                            size: 48, color: AppColors.textSecondary),
-                      ),
-                    ),
+                    child: images.length > 1
+                        ? PageView.builder(
+                            controller: _pageController,
+                            itemCount: images.length,
+                            onPageChanged: (idx) {
+                              setState(() => _currentImageIndex = idx);
+                            },
+                            itemBuilder: (context, idx) {
+                              return GestureDetector(
+                                onTap: onTap,
+                                child: _buildImageItem(images[idx]),
+                              );
+                            },
+                          )
+                        : GestureDetector(
+                            onTap: onTap,
+                            child: _buildImageItem(images.first),
+                          ),
                   ),
                 ),
                 // Indoor / Outdoor Tag
@@ -87,6 +173,113 @@ class GroundCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Multi-Image Dots Indicator (Centered at bottom)
+                if (images.length > 1)
+                  Positioned(
+                    bottom: 10,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.45),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(images.length, (idx) {
+                            final isSelected = idx == _currentImageIndex;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                              width: isSelected ? 14 : 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.white : Colors.white.withOpacity(0.5),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                    ),
+                  ),
+                // Multi-Image Counter Pill (Bottom Right)
+                if (images.length > 1)
+                  Positioned(
+                    bottom: 10,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.65),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.white24, width: 0.5),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.photo_library_outlined, size: 12, color: Colors.white),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${_currentImageIndex + 1}/${images.length}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                // Left Navigation Arrow (when not on first photo)
+                if (images.length > 1 && _currentImageIndex > 0)
+                  Positioned(
+                    left: 8,
+                    top: 66,
+                    child: GestureDetector(
+                      onTap: () {
+                        _pageController.previousPage(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeInOut,
+                        );
+                      },
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.chevron_left, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ),
+                // Right Navigation Arrow (when not on last photo)
+                if (images.length > 1 && _currentImageIndex < images.length - 1)
+                  Positioned(
+                    right: 8,
+                    top: 66,
+                    child: GestureDetector(
+                      onTap: () {
+                        _pageController.nextPage(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeInOut,
+                        );
+                      },
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.chevron_right, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ),
                 // Verified Badge
                 if (venue.isVerified)
                   Positioned(
@@ -251,8 +444,8 @@ class GroundCard extends StatelessWidget {
                         child: Text(
                           [
                             venue.shortLocation,
-                            if (distanceText != null && distanceText!.isNotEmpty)
-                              distanceText!,
+                            if (distanceText != null && distanceText.isNotEmpty)
+                              distanceText,
                           ].join(' • '),
                           style: AppTypography.caption.copyWith(
                             color: AppColors.textPrimary,
