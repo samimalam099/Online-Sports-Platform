@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../app/config/env_config.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/navigation_utils.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../academies/data/models/academy_model.dart';
 import '../../../grounds/domain/entities/sports_venue.dart';
@@ -297,9 +297,7 @@ class _GroundAndAcademiesDashboardPageState
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.network(
-                    venue.coverImage.startsWith('/uploads')
-                        ? '${EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '')}${venue.coverImage}'
-                        : venue.coverImage,
+                    ImageUrlHelper.normalize(venue.coverImage),
                     width: 76,
                     height: 76,
                     fit: BoxFit.cover,

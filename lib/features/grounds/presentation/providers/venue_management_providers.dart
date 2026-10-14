@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/venue_local_data_source.dart';
 import '../../data/repositories/mock_maps_service.dart';
 import '../../domain/entities/booking_hold.dart';
+import '../../domain/entities/ground_enums.dart' show IndoorOutdoorType;
 import '../../domain/entities/venue_analytics.dart';
 import '../../domain/entities/venue_facility.dart';
 import '../../domain/entities/venue_owner_profile.dart';
@@ -9,6 +10,7 @@ import '../../domain/entities/venue_profile.dart';
 import '../../domain/entities/venue_review.dart';
 import '../../domain/entities/venue_slot.dart';
 import '../../domain/services/maps_service.dart';
+import 'ground_providers.dart';
 
 final mapsServiceProvider = Provider<MapsService>((ref) {
   return MockMapsService();
@@ -26,13 +28,49 @@ final venueCityFilterProvider = StateProvider<String?>((ref) => null);
 final venueStateFilterProvider = StateProvider<String?>((ref) => null);
 
 final searchedVenuesProvider = FutureProvider<List<VenueProfile>>((ref) async {
-  final dataSource = ref.watch(venueDataSourceProvider);
   final query = ref.watch(venueSearchQueryProvider);
   final sport = ref.watch(venueSportFilterProvider);
   final env = ref.watch(venueEnvironmentFilterProvider);
   final city = ref.watch(venueCityFilterProvider);
   final state = ref.watch(venueStateFilterProvider);
 
+  try {
+    final remoteDS = ref.watch(groundRemoteDataSourceProvider);
+    final remoteGrounds = await remoteDS.getVenues(
+      city: city,
+      search: query,
+    );
+    if (remoteGrounds.isNotEmpty) {
+      return remoteGrounds.map((v) {
+        VenueEnvironment vEnv = VenueEnvironment.outdoor;
+        if (v.indoorOutdoor == IndoorOutdoorType.indoor) {
+          vEnv = VenueEnvironment.indoor;
+        } else if (v.indoorOutdoor == IndoorOutdoorType.both) {
+          vEnv = VenueEnvironment.both;
+        }
+        return VenueProfile(
+          venueId: v.id,
+          name: v.name,
+          description: v.description,
+          type: VenueType.ground,
+          environment: vEnv,
+          sports: v.sports,
+          address: v.address,
+          city: v.city,
+          state: v.state,
+          latitude: v.latitude,
+          longitude: v.longitude,
+          images: v.gallery,
+          verificationStatus: v.verificationStatus,
+          rating: v.rating,
+          reviewCount: v.reviewCount,
+          ownerId: v.ownerId ?? '',
+        );
+      }).toList();
+    }
+  } catch (_) {}
+
+  final dataSource = ref.watch(venueDataSourceProvider);
   return dataSource.searchVenues(
     query: query,
     sport: sport,

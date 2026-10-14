@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../domain/entities/sports_venue.dart';
 
 class GroundCard extends StatefulWidget {
@@ -54,13 +55,7 @@ class _GroundCardState extends State<GroundCard> {
       rawList.add('https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80');
     }
 
-    final serverBase = EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '');
-    return rawList.map((img) {
-      if (img.startsWith('/uploads')) {
-        return '$serverBase$img';
-      }
-      return img;
-    }).toList();
+    return rawList.map((img) => ImageUrlHelper.normalize(img)).toList();
   }
 
   Widget _buildImageItem(String url) {

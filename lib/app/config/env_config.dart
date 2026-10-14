@@ -4,13 +4,13 @@ import 'app_environment.dart';
 
 class EnvConfig {
   final AppEnvironment environment;
-  final String apiBaseUrl;
+  String apiBaseUrl;
   final String googleMapsApiKey;
   final String firebaseProjectId;
   final int connectTimeoutMs;
   final int receiveTimeoutMs;
 
-  const EnvConfig._({
+  EnvConfig._({
     required this.environment,
     required this.apiBaseUrl,
     required this.googleMapsApiKey,
@@ -23,6 +23,17 @@ class EnvConfig {
 
   static EnvConfig get instance => _instance;
 
+  static void setApiBaseUrl(String newUrl) {
+    _instance.apiBaseUrl = newUrl;
+  }
+
+  static const List<String> devFallbackUrls = [
+    'http://172.16.219.185:3000/api/v1',
+    'http://127.0.0.1:3000/api/v1',
+    'http://10.0.2.2:3000/api/v1',
+    'http://localhost:3000/api/v1',
+  ];
+
   static void initialize({required AppEnvironment environment}) {
     const String envApiBaseUrl = String.fromEnvironment(
       'API_BASE_URL',
@@ -32,7 +43,7 @@ class EnvConfig {
     switch (environment) {
       case AppEnvironment.dev:
         final defaultDevUrl = (!kIsWeb && (Platform.isAndroid || Platform.isIOS))
-            ? 'http://127.0.0.1:3000/api/v1'
+            ? 'http://172.16.219.185:3000/api/v1'
             : 'http://localhost:3000/api/v1';
 
         _instance = EnvConfig._(

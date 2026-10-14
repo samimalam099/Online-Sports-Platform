@@ -12,6 +12,7 @@ import '../../domain/entities/time_slot.dart';
 import '../../domain/entities/venue_cancellation_policy.dart';
 import '../../domain/entities/venue_equipment.dart';
 import '../../domain/entities/venue_review.dart';
+import '../../../../core/utils/image_url_helper.dart';
 
 abstract class GroundRemoteDataSource {
   Future<String> uploadPhoto(String filePath);
@@ -115,14 +116,10 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
 
     List<String> images = [];
     if (json['images'] is List) {
-      final serverBase = EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '');
-      images = (json['images'] as List).map((e) {
-        final str = e.toString();
-        if (str.startsWith('/uploads')) {
-          return '$serverBase$str';
-        }
-        return str;
-      }).toList();
+      images = (json['images'] as List)
+          .map((e) => ImageUrlHelper.normalize(e.toString()))
+          .where((s) => s.isNotEmpty)
+          .toList();
     }
     final cover = images.isNotEmpty
         ? images.first

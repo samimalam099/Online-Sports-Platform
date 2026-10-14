@@ -15,6 +15,7 @@ import '../../../../core/widgets/location_header.dart';
 import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/widgets/smart_search_bar.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../grounds/presentation/providers/venue_management_providers.dart';
 import '../../../recommendations/domain/entities/recommendation_score.dart';
 import '../../../recommendations/presentation/providers/recommendation_providers.dart';
@@ -32,7 +33,7 @@ class HomePage extends ConsumerWidget {
     final query = ref.watch(sportSearchQueryProvider);
     final filteredSportsAsync = ref.watch(filteredSportsProvider);
     final personalizedFeedAsync = ref.watch(personalizedHomeFeedProvider);
-    final searchedVenuesProviderAsync = ref.watch(searchedVenuesProvider);
+    final venuesAsync = ref.watch(venuesListProvider);
 
     final preferredSports = ref.watch(userPreferredSportsProvider);
     final primarySport =
@@ -45,6 +46,7 @@ class HomePage extends ConsumerWidget {
             ref.invalidate(personalizedHomeFeedProvider);
             ref.invalidate(filteredSportsProvider);
             ref.invalidate(userPreferredSportsProvider);
+            ref.invalidate(venuesListProvider);
             ref.invalidate(searchedVenuesProvider);
           },
           child: SingleChildScrollView(
@@ -679,7 +681,7 @@ class HomePage extends ConsumerWidget {
                               top: Radius.circular(AppRadius.md)),
                           child: Stack(
                             children: [
-                              searchedVenuesProviderAsync.when(
+                              venuesAsync.when(
                                 data: (venues) {
                                   final initialCenter = venues.isNotEmpty
                                       ? LatLng(venues.first.latitude,
@@ -765,7 +767,7 @@ class HomePage extends ConsumerWidget {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        '${searchedVenuesProviderAsync.valueOrNull?.length ?? 12} GROUNDS NEARBY',
+                                        '${venuesAsync.valueOrNull?.length ?? 0} GROUNDS NEARBY',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 10,

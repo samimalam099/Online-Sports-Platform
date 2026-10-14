@@ -7,6 +7,7 @@ import '../../domain/entities/invoice.dart';
 import '../../domain/entities/partner_earning.dart';
 import '../../domain/entities/subscription.dart';
 import '../../domain/entities/user_wallet.dart';
+import '../../domain/entities/payment_intent.dart';
 import '../../domain/services/payment_provider.dart';
 
 import '../../../auth/presentation/providers/auth_notifier.dart';
@@ -28,8 +29,50 @@ final activePartnerIdProvider = StateProvider<String>((ref) => 'coach_1');
 
 final paymentHistoryProvider =
     FutureProvider<List<FinancialTransaction>>((ref) async {
-  final dataSource = ref.watch(paymentDataSourceProvider);
   final userId = ref.watch(activeUserIdProvider);
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/wallet/transactions');
+    final data = _unwrapData(res);
+    List items = [];
+    if (data.containsKey('items') && data['items'] is List) {
+      items = data['items'] as List;
+    } else if (res is Map &&
+        res['data'] is Map &&
+        (res['data'] as Map)['items'] is List) {
+      items = (res['data'] as Map)['items'] as List;
+    }
+    if (items.isNotEmpty) {
+      return items.map((item) {
+        final m = Map<String, dynamic>.from(item as Map);
+        final statusStr = (m['status'] ?? 'SUCCESS').toString().toUpperCase();
+        PaymentStatus status;
+        if (statusStr == 'SUCCESS') {
+          status = PaymentStatus.success;
+        } else if (statusStr == 'FAILED') {
+          status = PaymentStatus.failed;
+        } else {
+          status = PaymentStatus.pending;
+        }
+        final paise = m['amountPaise'] as int? ??
+            (((m['amount'] as num?)?.toDouble() ?? 0.0) * 100).toInt();
+        return FinancialTransaction(
+          id: (m['id'] ?? '').toString(),
+          userId: (m['userId'] ?? userId).toString(),
+          paymentIntentId: (m['referenceId'] ?? m['id'] ?? '').toString(),
+          referenceType: (m['referenceType'] ?? m['category'] ?? 'WALLET').toString(),
+          referenceId: (m['referenceId'] ?? m['id'] ?? '').toString(),
+          amountPaise: paise,
+          status: status,
+          providerTransactionId: (m['walletId'] ?? '').toString(),
+          createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ??
+              DateTime.now(),
+        );
+      }).toList();
+    }
+  } catch (_) {}
+
+  final dataSource = ref.watch(paymentDataSourceProvider);
   return dataSource.getTransactions(userId);
 });
 

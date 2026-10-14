@@ -21,7 +21,7 @@ class VenueFilter {
     this.selectedSportIds = const [],
     this.facilityType,
     this.indoorOutdoor,
-    this.maxDistanceKm = 50.0,
+    this.maxDistanceKm = double.infinity,
     this.minPrice,
     this.maxPrice,
     this.minRating,

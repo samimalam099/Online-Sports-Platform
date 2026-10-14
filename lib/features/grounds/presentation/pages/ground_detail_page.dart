@@ -10,6 +10,7 @@ import '../../../../core/maps/playxera_map_markers.dart';
 import '../../../../core/maps/playxera_unified_map.dart';
 import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../domain/entities/sports_venue.dart';
 import '../providers/ground_providers.dart';
 
@@ -470,9 +471,7 @@ class GroundDetailPage extends ConsumerWidget {
                                 const SizedBox(width: 8),
                             itemBuilder: (context, idx) {
                               final img = venue.gallery[idx];
-                              final resolved = img.startsWith('/uploads')
-                                  ? '${EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '')}$img'
-                                  : img;
+                              final resolved = ImageUrlHelper.normalize(img);
                               return ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
                                 child: Image.network(
@@ -733,13 +732,7 @@ class _DetailImageCarouselState extends State<_DetailImageCarousel> {
       rawList.add('https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80');
     }
 
-    final serverBase = EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '');
-    return rawList.map((img) {
-      if (img.startsWith('/uploads')) {
-        return '$serverBase$img';
-      }
-      return img;
-    }).toList();
+    return rawList.map((img) => ImageUrlHelper.normalize(img)).toList();
   }
 
   @override

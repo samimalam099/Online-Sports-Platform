@@ -1,4 +1,3 @@
-import '../../../../core/errors/app_exception.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/sport_category.dart';

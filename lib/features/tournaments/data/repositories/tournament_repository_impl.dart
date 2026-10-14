@@ -57,21 +57,14 @@ class TournamentRepositoryImpl implements TournamentRepository {
         );
       } catch (_) {}
 
-      final localList = _localDataSource?.getTournaments(
-            level: level, participantType: participantType) ??
-          [];
-
-      final Map<String, Tournament> map = {};
-      for (var t in remoteList) {
-        map[t.id] = t;
+      if (remoteList.isNotEmpty) {
+        list = remoteList;
+      } else {
+        final localList = _localDataSource?.getTournaments(
+              level: level, participantType: participantType) ??
+            [];
+        list = localList;
       }
-      for (var t in localList) {
-        if (!map.containsKey(t.id)) {
-          map[t.id] = t;
-        }
-      }
-
-      list = map.values.toList();
       if (level != null) {
         list = list.where((t) => t.level == level).toList();
       }
