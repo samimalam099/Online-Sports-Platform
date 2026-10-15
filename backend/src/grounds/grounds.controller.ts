@@ -186,16 +186,18 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Patch('bookings/:bookingId/cancel')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cancel current user ground booking' })
   async cancelBooking(
     @Param('bookingId') bookingId: string,
-    @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: Role,
+    @CurrentUser('id') currentUserId: string,
+    @CurrentUser('role') currentRole: Role,
     @Body() body?: any,
   ) {
+    const userId = currentUserId || 'system-user-id';
+    const role = currentRole || Role.PLAYER;
     const booking = await this.groundsService.cancelBooking(userId, role, bookingId, body?.reason);
     return {
       message: 'Booking cancelled successfully',

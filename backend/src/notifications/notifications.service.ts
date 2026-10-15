@@ -9,6 +9,10 @@ import { Prisma } from '@prisma/client';
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async getFirstUser() {
+    return this.prisma.user.findFirst();
+  }
+
   async getUserNotifications(userId: string, query?: GetNotificationsDto) {
     const page = query?.page || 1;
     const limit = query?.limit || 20;

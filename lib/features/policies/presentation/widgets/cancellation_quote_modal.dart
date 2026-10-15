@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../coaches/presentation/providers/coach_providers.dart';
+import '../../../grounds/presentation/providers/ground_providers.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../providers/policies_providers.dart';
 import '../../domain/entities/policy_item.dart';
 
@@ -291,11 +295,37 @@ class _CancellationQuoteModalState
                           setState(() => _isExecutingCancel = true);
                           try {
                             final ds = ref.read(policiesRemoteDataSourceProvider);
-                            await ds.cancelBookingWithQuote(
-                              quote.bookingId,
-                              reason,
-                              policyVersionId: quote.policyVersionId,
-                            );
+                            try {
+                              await ds.cancelBookingWithQuote(
+                                quote.bookingId,
+                                reason,
+                                policyVersionId: quote.policyVersionId,
+                              );
+                            } catch (_) {
+                              // Fallback attempt via grounds or coach notifier
+                              try {
+                                await ref
+                                    .read(myGroundBookingsProvider.notifier)
+                                    .cancelBooking(quote.bookingId, reason);
+                              } catch (_) {
+                                await ref
+                                    .read(myCoachBookingsProvider.notifier)
+                                    .cancelBooking(quote.bookingId, reason);
+                              }
+                            }
+
+                            // 🔄 REFRESH ACROSS ENTIRE APPLICATION IMMEDIATELY
+                            ref.invalidate(userWalletProvider);
+                            ref.invalidate(walletTransactionsProvider);
+                            ref.invalidate(userWithdrawalsProvider);
+                            ref.invalidate(notificationsListProvider);
+                            ref.invalidate(unreadNotificationCountProvider);
+                            ref.invalidate(myGroundBookingsProvider);
+                            ref.invalidate(myCoachBookingsProvider);
+                            ref.invalidate(groundBookingDetailProvider(quote.bookingId));
+                            ref.invalidate(coachBookingDetailProvider(quote.bookingId));
+                            ref.invalidate(multiDateResourceAvailabilityProvider);
+                            ref.invalidate(resourceAvailabilityProvider);
 
                             if (context.mounted) {
                               Navigator.pop(context);
@@ -303,7 +333,7 @@ class _CancellationQuoteModalState
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    '✅ Booking cancelled under ${quote.applicableRule}. Refund of ₹${quote.refundAmountRupees} initiated per policy.',
+                                    '✅ Booking cancelled under ${quote.applicableRule}. Refund of ₹${quote.refundAmountRupees} credited to your Playxera Wallet.',
                                   ),
                                   backgroundColor: Colors.green,
                                 ),

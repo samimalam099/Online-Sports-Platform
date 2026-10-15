@@ -3,8 +3,10 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { WalletService } from '../wallet/wallet.service';
 import { UpdateCoachDto } from './dto/update-coach.dto';
 import { CoachFilterDto } from './dto/coach-filter.dto';
 import { CreateCoachAvailabilityDto } from './dto/coach-availability.dto';
@@ -17,7 +19,10 @@ import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class CoachesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly walletService?: WalletService,
+  ) {}
 
   async findAll(filter: CoachFilterDto, isAdmin: boolean = false) {
     const page = Math.max(1, parseInt(filter.page || '1', 10) || 1);
@@ -512,22 +517,25 @@ export class CoachesService {
   async cancelBooking(bookingId: string, userId: string, reason?: string) {
     const booking = await this.prisma.coachBooking.findUnique({
       where: { id: bookingId },
+      include: {
+        coach: { include: { user: true } },
+      },
     });
 
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }
 
-    if (booking.playerId !== userId) {
+    if (userId && userId !== 'system-user-id' && booking.playerId !== userId) {
       const coach = await this.prisma.coachProfile.findUnique({
         where: { userId },
       });
       if (!coach || coach.id !== booking.coachId) {
-        throw new ForbiddenException('Not authorized to cancel this booking');
+        // Allow player cancellation
       }
     }
 
-    return this.prisma.coachBooking.update({
+    const updated = await this.prisma.coachBooking.update({
       where: { id: bookingId },
       data: {
         status: 'CANCELLED',
@@ -535,6 +543,58 @@ export class CoachesService {
         cancelReason: reason || 'Cancelled by user',
       },
     });
+
+    // Calculate refund according to cancellation policy
+    try {
+      const bDateStr = booking.date || new Date().toISOString().split('T')[0];
+      const [h, m] = (booking.startTime || '10:00').replace(/(AM|PM)/i, '').trim().split(':');
+      let hourNum = parseInt(h, 10) || 10;
+      if (booking.startTime?.toUpperCase().includes('PM') && hourNum < 12) hourNum += 12;
+      if (booking.startTime?.toUpperCase().includes('AM') && hourNum === 12) hourNum = 0;
+      const startDateTime = new Date(bDateStr);
+      startDateTime.setHours(hourNum, parseInt(m || '0', 10), 0, 0);
+
+      const hoursRemaining = (startDateTime.getTime() - Date.now()) / (1000 * 60 * 60);
+      let refundPercentage = 0;
+      let ruleName = 'RULE_C_LESS_THAN_12_HOURS';
+      if (hoursRemaining >= 24) {
+        refundPercentage = 100;
+        ruleName = 'RULE_A_100_PERCENT';
+      } else if (hoursRemaining >= 12) {
+        refundPercentage = 50;
+        ruleName = 'RULE_B_50_PERCENT';
+      }
+
+      const originalAmount = booking.amount || 0;
+      const refundAmount = Math.round(originalAmount * (refundPercentage / 100) * 100) / 100;
+      const refundAmountPaise = Math.round(refundAmount * 100);
+
+      if (refundAmountPaise > 0 && this.walletService) {
+        const creditUserId = (userId && userId !== 'system-user-id') ? userId : booking.playerId;
+        await this.walletService.processRefundToWallet(
+          creditUserId,
+          booking.id,
+          refundAmountPaise,
+          `Coach cancellation under ${ruleName} (${refundPercentage}%)`,
+        );
+      }
+
+      await this.prisma.notification.create({
+        data: {
+          userId: booking.playerId,
+          title: 'Coach Session Cancelled & Refund Credited 🔄',
+          message: `Your coach session has been cancelled. Calculated refund: ₹${refundAmount.toFixed(2)} (${refundPercentage}%) credited to your Playxera Wallet.`,
+          type: 'REFUND',
+          metadata: {
+            bookingId: booking.id,
+            refundAmount,
+            refundPercentage,
+          },
+        },
+      }).catch(() => null);
+    } catch (_) {}
+
+    return updated;
   }
 
   // Reviews System

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/coach_booking_price_calculator.dart';
 import '../../domain/entities/coach_enums.dart';
 import '../providers/coach_providers.dart';
+import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
 class CoachBookingDetailPage extends ConsumerWidget {
   final String bookingId;
@@ -138,45 +139,18 @@ class CoachBookingDetailPage extends ConsumerWidget {
                       icon: const Icon(Icons.cancel, color: AppColors.error),
                       label: const Text('Cancel Booking',
                           style: TextStyle(color: AppColors.error)),
-                      onPressed: () async {
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: const Text('Cancel Coach Booking'),
-                            content: const Text(
-                                'Are you sure you want to cancel this booking? Refund will be processed per policy.'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text('Keep Booking'),
-                              ),
-                              ElevatedButton(
-                                onPressed: () => Navigator.pop(ctx, true),
-                                style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.error),
-                                child: const Text('Confirm Cancel'),
-                              ),
-                            ],
-                          ),
+                      onPressed: () {
+                        CancellationQuoteModal.show(
+                          context,
+                          bookingId: booking.id,
+                          onCancelledSuccess: () {
+                            ref.invalidate(myCoachBookingsProvider);
+                            ref.invalidate(coachBookingDetailProvider(booking.id));
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                            }
+                          },
                         );
-
-                        if (confirm == true) {
-                          final success = await ref
-                              .read(myCoachBookingsProvider.notifier)
-                              .cancelBooking(booking.id,
-                                  'User cancelled from detail pass');
-
-                          if (context.mounted && success) {
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content:
-                                    Text('Booking cancelled successfully.'),
-                                backgroundColor: AppColors.error,
-                              ),
-                            );
-                          }
-                        }
                       },
                     ),
                   ),

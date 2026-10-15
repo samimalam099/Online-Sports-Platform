@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/coach_enums.dart';
 import '../providers/coach_providers.dart';
 import '../widgets/coach_booking_card.dart';
+import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
 class MyCoachBookingsPage extends ConsumerWidget {
   const MyCoachBookingsPage({super.key});
@@ -80,42 +81,14 @@ class MyCoachBookingsPage extends ConsumerWidget {
         final booking = list[index];
         return CoachBookingCard(
           booking: booking,
-          onCancel: () async {
-            final confirm = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Cancel Coach Booking'),
-                content: const Text(
-                    'Are you sure you want to cancel this booking? Cancellation policy applies.'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Keep Booking'),
-                  ),
-                  ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.error),
-                    child: const Text('Confirm Cancel'),
-                  ),
-                ],
-              ),
+          onCancel: () {
+            CancellationQuoteModal.show(
+              context,
+              bookingId: booking.id,
+              onCancelledSuccess: () {
+                ref.invalidate(myCoachBookingsProvider);
+              },
             );
-
-            if (confirm == true) {
-              final success = await ref
-                  .read(myCoachBookingsProvider.notifier)
-                  .cancelBooking(booking.id, 'User requested cancellation');
-
-              if (context.mounted && success) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Coach booking cancelled successfully.'),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
-              }
-            }
           },
         );
       },

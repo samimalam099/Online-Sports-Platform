@@ -253,6 +253,22 @@ final myGroundBookingsProvider = StateNotifierProvider<MyGroundBookingsNotifier,
   return MyGroundBookingsNotifier(repo, userId: user?.id ?? '');
 });
 
+final groundBookingDetailProvider =
+    FutureProvider.family<GroundBooking?, String>((ref, bookingId) async {
+  final bookingsAsync = ref.watch(myGroundBookingsProvider);
+  return bookingsAsync.when(
+    data: (list) {
+      try {
+        return list.firstWhere((b) => b.id == bookingId);
+      } catch (_) {
+        return null;
+      }
+    },
+    loading: () => null,
+    error: (_, __) => null,
+  );
+});
+
 // Favorite Venues Notifier
 class FavoriteVenuesNotifier extends StateNotifier<Set<String>> {
   FavoriteVenuesNotifier() : super({'venue_1'});

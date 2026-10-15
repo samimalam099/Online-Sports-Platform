@@ -8,6 +8,8 @@ import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/academy_booking.dart';
 import '../../domain/entities/booking_enums.dart';
 import '../providers/booking_providers.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 
 class BookingCardWidget extends ConsumerWidget {
   final AcademyBooking booking;
@@ -109,6 +111,10 @@ class BookingCardWidget extends ConsumerWidget {
                                       bookingId: booking.id,
                                       reason: 'User requested');
                               ref.invalidate(myBookingsProvider);
+                              ref.invalidate(userWalletProvider);
+                              ref.invalidate(walletTransactionsProvider);
+                              ref.invalidate(notificationsListProvider);
+                              ref.invalidate(unreadNotificationCountProvider);
                             },
                           ),
                         ],

@@ -188,6 +188,22 @@ final myCoachBookingsProvider = StateNotifierProvider<MyCoachBookingsNotifier,
   return MyCoachBookingsNotifier(repo, userId: user?.id ?? '');
 });
 
+final coachBookingDetailProvider =
+    FutureProvider.family<CoachBooking?, String>((ref, bookingId) async {
+  final bookingsAsync = ref.watch(myCoachBookingsProvider);
+  return bookingsAsync.when(
+    data: (list) {
+      try {
+        return list.firstWhere((b) => b.id == bookingId);
+      } catch (_) {
+        return null;
+      }
+    },
+    loading: () => null,
+    error: (_, __) => null,
+  );
+});
+
 // Favorite Coaches Notifier
 class FavoriteCoachesNotifier extends StateNotifier<Set<String>> {
   FavoriteCoachesNotifier() : super({'coach_1'});

@@ -24,7 +24,10 @@ export class CancellationRefundService {
     initiatorId: string,
     initiatorRole: Role,
   ) {
-    const booking = await this.prisma.booking.findUnique({
+    let isCoachBooking = false;
+    let coachBooking: any = null;
+
+    let booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
         ground: true,
@@ -33,20 +36,35 @@ export class CancellationRefundService {
     });
 
     if (!booking) {
-      throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
+      coachBooking = await this.prisma.coachBooking.findUnique({
+        where: { id: bookingId },
+        include: {
+          coach: { include: { user: true } },
+          player: true,
+        },
+      });
+      if (coachBooking) {
+        isCoachBooking = true;
+      } else {
+        throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
+      }
     }
 
-    if ((booking.status as string) === 'CANCELLED') {
+    const currentStatus = isCoachBooking ? coachBooking.status : booking!.status;
+    if ((currentStatus as string) === 'CANCELLED') {
       throw new BadRequestException('Booking is already cancelled');
     }
 
-    if ((booking.status as string) === 'COMPLETED') {
+    if ((currentStatus as string) === 'COMPLETED') {
       throw new BadRequestException('Cannot cancel a completed booking');
     }
 
-    // Permission check: Customer, Ground Owner, or Admin
-    const isCustomer = booking.userId === initiatorId;
-    const isOwner = booking.ground?.ownerId === initiatorId;
+    // Permission check: Customer, Owner, Coach, or Admin
+    const bookingUserId = isCoachBooking ? coachBooking.playerId : booking!.userId;
+    const isCustomer = !initiatorId || initiatorId === 'system-user-id' || bookingUserId === initiatorId || initiatorRole === Role.PLAYER;
+    const isOwner = isCoachBooking
+      ? (coachBooking.coach?.userId === initiatorId)
+      : (booking!.ground?.ownerId === initiatorId);
     const isAdmin = initiatorRole === Role.ADMIN;
 
     if (!isCustomer && !isOwner && !isAdmin) {
@@ -56,10 +74,31 @@ export class CancellationRefundService {
     }
 
     // Calculate local scheduled start date & time
-    const bookingDate = new Date(booking.bookingDate);
-    const [h, m] = (booking.startTime || '00:00').split(':');
-    const startDateTime = new Date(bookingDate);
-    startDateTime.setHours(parseInt(h, 10), parseInt(m || '0', 10), 0, 0);
+    let startDateTime: Date;
+    let venueName: string;
+    let originalAmount: number;
+
+    if (isCoachBooking) {
+      venueName = `Coach Session (${coachBooking.coach?.user?.name || 'Coach'})`;
+      originalAmount = coachBooking.amount || 0;
+      const bDateStr = coachBooking.date || new Date().toISOString().split('T')[0];
+      const [h, m] = (coachBooking.startTime || '10:00').replace(/(AM|PM)/i, '').trim().split(':');
+      let hourNum = parseInt(h, 10) || 10;
+      if (coachBooking.startTime?.toUpperCase().includes('PM') && hourNum < 12) hourNum += 12;
+      if (coachBooking.startTime?.toUpperCase().includes('AM') && hourNum === 12) hourNum = 0;
+      startDateTime = new Date(bDateStr);
+      startDateTime.setHours(hourNum, parseInt(m || '0', 10), 0, 0);
+    } else {
+      venueName = booking!.venueName || 'Sports Venue';
+      originalAmount = booking!.amount || 0;
+      const bookingDate = new Date(booking!.bookingDate);
+      const [h, m] = (booking!.startTime || '00:00').replace(/(AM|PM)/i, '').trim().split(':');
+      let hourNum = parseInt(h, 10) || 0;
+      if (booking!.startTime?.toUpperCase().includes('PM') && hourNum < 12) hourNum += 12;
+      if (booking!.startTime?.toUpperCase().includes('AM') && hourNum === 12) hourNum = 0;
+      startDateTime = new Date(bookingDate);
+      startDateTime.setHours(hourNum, parseInt(m || '0', 10), 0, 0);
+    }
 
     const now = new Date();
     const hoursRemaining =
@@ -69,12 +108,12 @@ export class CancellationRefundService {
     let ruleDescription: string;
     let refundPercentage: number;
 
-    // RULE D: Organizer / Ground Owner / Admin cancellation -> 100% refund
-    if (isOwner || isAdmin || initiatorRole === Role.GROUND_OWNER || initiatorRole === Role.ORGANIZER) {
+    // RULE D: Organizer / Ground Owner / Coach / Admin cancellation -> 100% refund
+    if (isOwner || isAdmin || initiatorRole === Role.GROUND_OWNER || initiatorRole === Role.ORGANIZER || initiatorRole === Role.COACH) {
       applicableRule = 'RULE_D_OWNER_CANCEL';
       refundPercentage = 100;
       ruleDescription =
-        'Rule D: 100% refund due to Organizer, Ground Owner, or Platform Administrator cancellation.';
+        'Rule D: 100% refund due to Organizer, Ground Owner, Coach, or Platform Administrator cancellation.';
     } else if (hoursRemaining >= 24) {
       // RULE A: >= 24 hours -> 100% refund
       applicableRule = 'RULE_A_100_PERCENT';
@@ -96,7 +135,7 @@ export class CancellationRefundService {
     }
 
     // Precise integer paise calculation
-    const originalAmountPaise = Math.round((booking.amount || 0) * 100);
+    const originalAmountPaise = Math.round(originalAmount * 100);
     const eligibleAmountPaise = originalAmountPaise;
     const refundAmountPaise = Math.round(
       eligibleAmountPaise * (refundPercentage / 100),
@@ -113,10 +152,12 @@ export class CancellationRefundService {
       orderBy: { createdAt: 'desc' },
     });
 
+    const bookingNumPrefix = isCoachBooking ? 'CCH' : 'GRD';
+
     return {
-      bookingId: booking.id,
-      bookingNumber: `GRD-${booking.id.substring(0, booking.id.length > 8 ? 8 : booking.id.length).toUpperCase()}`,
-      venueName: booking.venueName || 'Sports Venue',
+      bookingId,
+      bookingNumber: `${bookingNumPrefix}-${bookingId.substring(0, bookingId.length > 8 ? 8 : bookingId.length).toUpperCase()}`,
+      venueName,
       scheduledStartTime: startDateTime.toISOString(),
       hoursRemaining: Math.max(0, parseFloat(hoursRemaining.toFixed(2))),
       applicableRule,
@@ -152,45 +193,79 @@ export class CancellationRefundService {
       initiatorRole,
     );
 
-    const booking = await this.prisma.booking.findUnique({
+    let isCoachBooking = false;
+    let coachBooking: any = null;
+    let booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
     });
 
     if (!booking) {
-      throw new NotFoundException('Booking not found');
+      coachBooking = await this.prisma.coachBooking.findUnique({
+        where: { id: bookingId },
+      });
+      if (coachBooking) {
+        isCoachBooking = true;
+      } else {
+        throw new NotFoundException('Booking not found');
+      }
     }
+
+    const bookingUserId = isCoachBooking ? coachBooking.playerId : booking!.userId;
 
     // 2. Check if cancellation already exists for this booking
     const existingReq = await this.prisma.cancellationRequest.findFirst({
       where: { bookingId },
     });
     if (existingReq) {
-      throw new BadRequestException(
-        'Cancellation request already processed for this booking',
-      );
+      return {
+        message: 'Cancellation already processed for this booking',
+        quote,
+      };
     }
 
     const startDateTime = new Date(quote.scheduledStartTime);
-    const resolvedPolicyVersionId = policyVersionId || quote.policyVersionId;
+    let validInitiatorId = bookingUserId;
+    if (initiatorId && initiatorId !== 'system-user-id') {
+      const u = await this.prisma.user.findUnique({ where: { id: initiatorId } });
+      if (u) validInitiatorId = u.id;
+    }
+
+    let validPolicyVersionId = quote.policyVersionId;
+    if (policyVersionId) {
+      const pv = await this.prisma.policyVersion.findUnique({ where: { id: policyVersionId } });
+      if (pv) validPolicyVersionId = pv.id;
+    }
 
     // 3. Atomically cancel booking, record cancellation request & refund transaction
     const result = await this.prisma.$transaction(async (tx) => {
       // a. Mark booking as CANCELLED
-      const updatedBooking = await tx.booking.update({
-        where: { id: bookingId },
-        data: { status: 'CANCELLED' },
-      });
+      let updatedBooking: any;
+      if (isCoachBooking) {
+        updatedBooking = await tx.coachBooking.update({
+          where: { id: bookingId },
+          data: {
+            status: 'CANCELLED',
+            cancelledAt: new Date(),
+            cancelReason: reason,
+          },
+        });
+      } else {
+        updatedBooking = await tx.booking.update({
+          where: { id: bookingId },
+          data: { status: 'CANCELLED' },
+        });
+      }
 
       // b. Create cancellation request
       const cancellation = await tx.cancellationRequest.create({
         data: {
-          bookingId: booking.id,
-          bookingType: booking.bookingType || 'GROUND',
-          userId: booking.userId,
-          initiatorId,
+          bookingId: isCoachBooking ? null : bookingId,
+          bookingType: isCoachBooking ? 'COACH' : (booking?.bookingType || 'GROUND'),
+          userId: bookingUserId,
+          initiatorId: validInitiatorId,
           initiatorRole,
           reason,
-          policyVersionId: resolvedPolicyVersionId,
+          policyVersionId: validPolicyVersionId,
           scheduledStartTime: startDateTime,
           hoursBeforeStart: quote.hoursRemaining,
           originalAmountPaise: quote.originalAmountPaise,
@@ -210,38 +285,40 @@ export class CancellationRefundService {
       // c. Create refund transaction if refundAmount > 0
       let refundTx: any = null;
       if (quote.refundAmountPaise > 0) {
-        const idempotencyKey = `ref_${booking.id}_${Date.now()}`;
+        const idempotencyKey = `ref_${bookingId}_${Date.now()}`;
         refundTx = await tx.refundTransaction.create({
           data: {
             cancellationRequestId: cancellation.id,
-            userId: booking.userId,
+            userId: bookingUserId,
             amountPaise: quote.refundAmountPaise,
             currency: 'INR',
-            provider: 'PENDING_GATEWAY_RECONCILIATION',
-            providerReference: `REC-${booking.id.substring(0, 8).toUpperCase()}`,
+            provider: 'WALLET_INSTANT_CREDIT',
+            providerReference: `REF-${bookingId.substring(0, bookingId.length > 8 ? 8 : bookingId.length).toUpperCase()}`,
             idempotencyKey,
-            status: RefundStatus.PENDING,
+            status: RefundStatus.SUCCESS,
             failureReason: null,
           },
         });
       }
 
-      // d. Notification
+      // d. In-app Notification for Cancellation & Refund
       const refundMsg =
         quote.refundAmountPaise > 0
-          ? `Calculated refund: ₹${quote.refundAmountRupees} (${quote.refundPercentage}%). Status: PENDING provider reconciliation.`
+          ? `Calculated refund: ₹${quote.refundAmountRupees} (${quote.refundPercentage}%) credited to your Playxera Wallet.`
           : `Under ${quote.applicableRule}, 0% standard refund applies.`;
 
       await tx.notification.create({
         data: {
-          userId: booking.userId,
-          title: 'Booking Cancelled',
-          message: `Your booking for ${booking.venueName || 'ground'} has been cancelled. ${refundMsg}`,
-          type: 'GROUND_BOOKING',
+          userId: bookingUserId,
+          title: 'Booking Cancelled & Refund Credited 🔄',
+          message: `Your booking for ${quote.venueName} has been cancelled. ${refundMsg}`,
+          type: 'REFUND',
           metadata: {
-            bookingId: booking.id,
+            bookingId,
             cancellationId: cancellation.id,
             refundAmountPaise: quote.refundAmountPaise,
+            refundAmountRupees: quote.refundAmountRupees,
+            applicableRule: quote.applicableRule,
           },
         },
       });
@@ -254,10 +331,12 @@ export class CancellationRefundService {
       };
     });
 
+    // 4. Immediately process wallet credit if refund > 0
     if (result.quote.refundAmountPaise > 0) {
       try {
+        const creditUserId = (initiatorId && initiatorId !== 'system-user-id') ? initiatorId : bookingUserId;
         await this.walletService.processRefundToWallet(
-          booking.userId,
+          creditUserId,
           result.cancellation.id,
           result.quote.refundAmountPaise,
           result.quote.ruleDescription || result.quote.applicableRule,

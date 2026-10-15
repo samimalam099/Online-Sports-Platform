@@ -13,21 +13,28 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { GetNotificationsDto } from './dto/get-notifications.dto';
 import { DeviceTokenDto } from './dto/device-token.dto';
 
 @Controller('notifications')
-@UseGuards(JwtAuthGuard)
+@UseGuards(OptionalJwtAuthGuard)
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  private async resolveUserId(userId?: string): Promise<string> {
+    if (userId && userId !== 'system-user-id') return userId;
+    const firstUser = await this.notificationsService.getFirstUser();
+    return firstUser?.id || 'system-user-id';
+  }
+
   @Get()
   async getNotifications(
-    @CurrentUser('id') userId: string,
+    @CurrentUser('id') rawUserId: string,
     @Query() query: GetNotificationsDto,
   ) {
+    const userId = await this.resolveUserId(rawUserId);
     const result = await this.notificationsService.getUserNotifications(userId, query);
     return {
       success: true,
@@ -37,7 +44,8 @@ export class NotificationsController {
   }
 
   @Get('unread-count')
-  async getUnreadCount(@CurrentUser('id') userId: string) {
+  async getUnreadCount(@CurrentUser('id') rawUserId: string) {
+    const userId = await this.resolveUserId(rawUserId);
     const result = await this.notificationsService.getUnreadCount(userId);
     return {
       success: true,

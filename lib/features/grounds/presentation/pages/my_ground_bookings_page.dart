@@ -8,6 +8,7 @@ import '../../domain/entities/ground_booking.dart';
 import '../../domain/entities/ground_enums.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/ground_booking_card.dart';
+import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
 class MyGroundBookingsPage extends ConsumerWidget {
   const MyGroundBookingsPage({super.key});
@@ -124,40 +125,11 @@ class MyGroundBookingsPage extends ConsumerWidget {
 
   void _showCancelDialog(
       BuildContext context, WidgetRef ref, GroundBooking booking) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('Cancel Booking'),
-          content: Text(
-            'Are you sure you want to cancel booking ${booking.bookingNumber} at ${booking.venueName}?\n\nCancellation policy applies.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Keep Booking'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.of(ctx).pop();
-                await ref
-                    .read(myGroundBookingsProvider.notifier)
-                    .cancelBooking(booking.id, 'User requested cancellation');
-                ref.invalidate(multiDateResourceAvailabilityProvider);
-                ref.invalidate(resourceAvailabilityProvider);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('Booking cancelled successfully.')),
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red, foregroundColor: Colors.white),
-              child: const Text('Confirm Cancel'),
-            ),
-          ],
-        );
+    CancellationQuoteModal.show(
+      context,
+      bookingId: booking.id,
+      onCancelledSuccess: () {
+        ref.invalidate(myGroundBookingsProvider);
       },
     );
   }

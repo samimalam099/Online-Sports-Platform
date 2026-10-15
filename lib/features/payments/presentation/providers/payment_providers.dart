@@ -76,6 +76,8 @@ final paymentHistoryProvider =
   return dataSource.getTransactions(userId);
 });
 
+final walletTransactionsProvider = paymentHistoryProvider;
+
 final userInvoicesProvider = FutureProvider<List<Invoice>>((ref) async {
   final dataSource = ref.watch(paymentDataSourceProvider);
   final userId = ref.watch(activeUserIdProvider);
