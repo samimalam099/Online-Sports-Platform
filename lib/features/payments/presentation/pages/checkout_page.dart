@@ -10,6 +10,7 @@ import '../../domain/entities/fee_breakdown.dart';
 import '../../domain/entities/payment_intent.dart';
 import '../providers/payment_providers.dart';
 import '../widgets/top_up_and_pay_sheet.dart';
+import '../widgets/wallet_pin_dialog.dart';
 
 class CheckoutPage extends ConsumerStatefulWidget {
   final String purpose;
@@ -51,6 +52,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       final dataSource = ref.read(paymentDataSourceProvider);
 
       if (_selectedMethod == 'wallet') {
+        final pinOk = await WalletPinDialog.promptPinIfRequired(
+          context,
+          ref,
+          amount: feeBreakdown.grossAmount,
+          title: 'Authorize Wallet Payment',
+        );
+        if (!pinOk) return;
+
         final wallet = await ref.read(userWalletProvider.future);
         if (wallet.balance < feeBreakdown.grossAmount) {
           if (mounted) {

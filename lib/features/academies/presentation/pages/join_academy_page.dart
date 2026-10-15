@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_month_strip.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
+import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 import '../providers/academy_providers.dart';
 import '../providers/academy_system_providers.dart';
@@ -112,6 +113,17 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
   }
 
   Future<void> _handleJoin(int netTotal) async {
+    if (netTotal > 0) {
+      final pinOk = await WalletPinDialog.promptPinIfRequired(
+        context,
+        ref,
+        amount: netTotal.toDouble(),
+        title: 'Authorize Academy Enrollment',
+        subtitle: 'Enter your 4-digit PIN to confirm academy enrollment',
+      );
+      if (!pinOk) return;
+    }
+
     final wallet = await ref.read(userWalletProvider.future);
     if (!mounted) return;
     if (wallet.balance < netTotal) {

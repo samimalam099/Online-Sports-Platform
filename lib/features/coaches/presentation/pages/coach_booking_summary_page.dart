@@ -10,6 +10,7 @@ import '../../../grounds/domain/entities/time_slot.dart';
 import '../../../grounds/presentation/widgets/reservation_countdown_timer.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
+import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 import '../../domain/entities/coach.dart';
 import '../../domain/entities/coach_pricing_plan.dart';
 import '../providers/coach_providers.dart';
@@ -299,6 +300,15 @@ class _CoachBookingSummaryPageState
                               );
                               return;
                             }
+
+                            final pinOk = await WalletPinDialog.promptPinIfRequired(
+                              context,
+                              ref,
+                              amount: totalRupees,
+                              title: 'Authorize Coach Booking',
+                              subtitle: 'Enter your 4-digit PIN to book session with ${coach.name}',
+                            );
+                            if (!pinOk) return;
 
                             final bookingRepo =
                                 ref.read(coachBookingRepositoryProvider);

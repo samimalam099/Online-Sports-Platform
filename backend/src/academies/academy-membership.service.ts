@@ -8,12 +8,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JoinAcademyDto } from './dto/academy-membership.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '@prisma/client';
+import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class AcademyMembershipService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly walletService: WalletService,
   ) {}
 
   async joinAcademy(academyId: string, currentUserId: string | null | undefined, dto: JoinAcademyDto) {
@@ -158,16 +160,29 @@ export class AcademyMembershipService {
       metadata: { academyId, membershipId: membership.id },
     }).catch(() => null);
 
-    if (academy.ownerId && academy.ownerId !== userId) {
+    if (academy.ownerId) {
       const studentUser = await this.prisma.user.findUnique({ where: { id: userId } });
       const studentName = studentUser?.name || 'A student';
-      await this.notificationsService.createNotification({
-        userId: academy.ownerId,
-        title: 'New Academy Enrollment Just Now! 🎓',
-        message: `${studentName} has enrolled in '${academy.academyName}' (${dto.planName || 'Standard Plan'}).`,
-        type: 'ACADEMY_ENROLLMENT',
-        metadata: { academyId, membershipId: membership.id, studentId: userId },
-      }).catch(() => null);
+      if (academy.ownerId !== userId) {
+        await this.notificationsService.createNotification({
+          userId: academy.ownerId,
+          title: 'New Academy Enrollment Just Now! 🎓',
+          message: `${studentName} has enrolled in '${academy.academyName}' (${dto.planName || 'Standard Plan'}).`,
+          type: 'ACADEMY_ENROLLMENT',
+          metadata: { academyId, membershipId: membership.id, studentId: userId },
+        }).catch(() => null);
+      }
+
+      if (dto.fee && dto.fee > 0) {
+        await this.walletService.creditPartnerBookingEarnings({
+          ownerId: academy.ownerId,
+          amount: dto.fee,
+          bookingId: membership.id,
+          bookingType: 'ACADEMY',
+          itemName: `${academy.academyName} (${dto.planName || 'Standard Plan'})`,
+          customerName: studentName,
+        }).catch(() => null);
+      }
     }
 
     return membership;

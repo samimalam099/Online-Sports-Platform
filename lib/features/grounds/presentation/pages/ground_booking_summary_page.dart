@@ -10,6 +10,7 @@ import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
+import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/reservation_countdown_timer.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
@@ -530,6 +531,17 @@ class _GroundBookingSummaryPageState
                                 ),
                               );
                               context.push(AppRoutes.login);
+                              return;
+                            }
+
+                            final pinOk = await WalletPinDialog.promptPinIfRequired(
+                              context,
+                              ref,
+                              amount: totalRupees,
+                              title: 'Authorize Ground Booking',
+                              subtitle: 'Enter your 4-digit PIN to pay for ${venue.name}',
+                            );
+                            if (!pinOk) {
                               return;
                             }
 

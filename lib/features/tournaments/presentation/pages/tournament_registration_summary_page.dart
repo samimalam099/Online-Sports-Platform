@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/tournament_registration_price_calculator.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
+import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../providers/tournament_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
@@ -261,6 +262,15 @@ class _TournamentRegistrationSummaryPageState
                         onPressed: _isProcessing
                             ? null
                             : () async {
+                                final pinOk = await WalletPinDialog.promptPinIfRequired(
+                                  context,
+                                  ref,
+                                  amount: totalRupees,
+                                  title: 'Authorize Tournament Registration',
+                                  subtitle: 'Enter your 4-digit PIN to register for ${tourn.name}',
+                                );
+                                if (!pinOk) return;
+
                                 if (!hasEnough && currentWallet != null) {
                                   await TopUpAndPaySheet.show(
                                     context,

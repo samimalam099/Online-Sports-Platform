@@ -372,6 +372,15 @@ export class CancellationRefundService {
           result.quote.refundAmountPaise,
           result.quote.ruleDescription || result.quote.applicableRule,
         );
+
+        if (!isCoachBooking && booking?.ground?.ownerId) {
+          await this.walletService.debitPartnerCancellationRefund({
+            ownerId: booking.ground.ownerId,
+            refundAmountRupees: Number(result.quote.refundAmountRupees),
+            cancellationId: result.cancellation.id,
+            itemName: result.quote.venueName || 'Ground Booking',
+          }).catch(() => null);
+        }
       } catch (err: any) {
         this.logger.error(`Failed to credit refund to wallet: ${err.message}`);
       }

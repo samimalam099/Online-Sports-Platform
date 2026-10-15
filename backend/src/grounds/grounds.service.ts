@@ -13,6 +13,7 @@ import { Role } from '@prisma/client';
 
 import { GroundVerificationStatus } from '@prisma/client';
 import { CancellationRefundService } from '../cancellation/cancellation-refund.service';
+import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class GroundsService {
@@ -20,6 +21,7 @@ export class GroundsService {
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly cancellationService: CancellationRefundService,
+    private readonly walletService: WalletService,
   ) {}
 
   async findAll(query?: {
@@ -489,6 +491,16 @@ export class GroundsService {
 
       for (const b of createdBookings) {
         await this.sendGroundBookingNotifications(ground, userExists, b);
+        if (ground.ownerId) {
+          await this.walletService.creditPartnerBookingEarnings({
+            ownerId: ground.ownerId,
+            amount: b.amount,
+            bookingId: b.id,
+            bookingType: 'GROUND',
+            itemName: b.title || ground.name,
+            customerName: userExists?.name || 'Customer',
+          }).catch(() => null);
+        }
       }
 
       return {
@@ -610,6 +622,16 @@ export class GroundsService {
 
     for (const b of createdBookings) {
       await this.sendGroundBookingNotifications(ground, userExists, b);
+      if (ground.ownerId) {
+        await this.walletService.creditPartnerBookingEarnings({
+          ownerId: ground.ownerId,
+          amount: b.amount,
+          bookingId: b.id,
+          bookingType: 'GROUND',
+          itemName: b.title || ground.name,
+          customerName: userExists?.name || 'Customer',
+        }).catch(() => null);
+      }
     }
 
     return {

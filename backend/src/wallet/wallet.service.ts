@@ -682,6 +682,154 @@ export class WalletService {
     });
   }
 
+  // 9b. Credit Partner Booking Earnings (Ground Owner, Academy Owner, Coach)
+  async creditPartnerBookingEarnings(data: {
+    ownerId: string;
+    amount: number;
+    bookingId: string;
+    bookingType: 'GROUND' | 'ACADEMY' | 'COACH';
+    itemName: string;
+    customerName?: string;
+  }) {
+    if (!data.ownerId || data.amount <= 0) return null;
+
+    // Idempotency check: don't double-credit the same booking to the partner
+    const existing = await this.prisma.walletTransaction.findFirst({
+      where: {
+        userId: data.ownerId,
+        referenceId: data.bookingId,
+        type: TransactionType.CREDIT,
+      },
+    });
+
+    if (existing) {
+      return existing;
+    }
+
+    return await this.prisma.$transaction(async (tx) => {
+      let wallet = await tx.wallet.findUnique({ where: { userId: data.ownerId } });
+      if (!wallet) {
+        wallet = await tx.wallet.create({
+          data: {
+            userId: data.ownerId,
+            balance: 0,
+            currency: 'INR',
+          },
+        });
+      }
+
+      const updatedWallet = await tx.wallet.update({
+        where: { id: wallet.id },
+        data: {
+          balance: { increment: data.amount },
+          totalAdded: { increment: data.amount },
+        },
+      });
+
+      const refType = data.bookingType === 'GROUND'
+        ? 'GROUND_BOOKING'
+        : (data.bookingType === 'ACADEMY' ? 'ACADEMY_ENROLLMENT' : 'COACH_BOOKING');
+
+      const txn = await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          userId: data.ownerId,
+          type: TransactionType.CREDIT,
+          category: WalletTransactionCategory.BOOKING_PAYMENT,
+          amount: data.amount,
+          amountPaise: Math.round(data.amount * 100),
+          balanceAfter: updatedWallet.balance,
+          description: `Booking Earnings: ${data.itemName}${data.customerName ? ` booked by ${data.customerName}` : ''}`,
+          referenceId: data.bookingId,
+          referenceType: refType,
+          status: TransactionStatus.SUCCESS,
+        },
+      });
+
+      try {
+        await tx.notification.create({
+          data: {
+            userId: data.ownerId,
+            title: 'Booking Payment Received! 💰',
+            message: `₹${data.amount.toFixed(2)} earnings for ${data.itemName} credited to your wallet. New balance: ₹${updatedWallet.balance.toFixed(2)}.`,
+            type: 'PAYMENT',
+            metadata: {
+              bookingId: data.bookingId,
+              bookingType: data.bookingType,
+              amount: data.amount,
+            },
+          },
+        });
+      } catch (_) {}
+
+      this.clearUserWalletCache(data.ownerId);
+      return txn;
+    });
+  }
+
+  // 9c. Debit Partner Cancellation Refund (Adjust partner balance when customer receives refund)
+  async debitPartnerCancellationRefund(data: {
+    ownerId: string;
+    refundAmountRupees: number;
+    cancellationId: string;
+    itemName: string;
+  }) {
+    if (!data.ownerId || data.refundAmountRupees <= 0) return null;
+
+    const existing = await this.prisma.walletTransaction.findFirst({
+      where: {
+        userId: data.ownerId,
+        referenceId: data.cancellationId,
+        type: TransactionType.DEBIT,
+        category: WalletTransactionCategory.REFUND,
+      },
+    });
+    if (existing) return existing;
+
+    return await this.prisma.$transaction(async (tx) => {
+      let wallet = await tx.wallet.findUnique({ where: { userId: data.ownerId } });
+      if (!wallet) return null;
+
+      const updatedWallet = await tx.wallet.update({
+        where: { id: wallet.id },
+        data: {
+          balance: { decrement: data.refundAmountRupees },
+          totalSpent: { increment: data.refundAmountRupees },
+        },
+      });
+
+      const txn = await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          userId: data.ownerId,
+          type: TransactionType.DEBIT,
+          category: WalletTransactionCategory.REFUND,
+          amount: data.refundAmountRupees,
+          amountPaise: Math.round(data.refundAmountRupees * 100),
+          balanceAfter: updatedWallet.balance,
+          description: `Booking Cancellation Refund Deduction: ${data.itemName}`,
+          referenceId: data.cancellationId,
+          referenceType: 'CANCELLATION_REFUND_DEDUCTION',
+          status: TransactionStatus.SUCCESS,
+        },
+      });
+
+      try {
+        await tx.notification.create({
+          data: {
+            userId: data.ownerId,
+            title: 'Booking Refund Adjusted 🔄',
+            message: `₹${data.refundAmountRupees.toFixed(2)} refunded to customer for cancelled booking of ${data.itemName}. New wallet balance: ₹${updatedWallet.balance.toFixed(2)}.`,
+            type: 'REFUND',
+          },
+        });
+      } catch (_) {}
+
+      this.clearUserWalletCache(data.ownerId);
+      return txn;
+    });
+  }
+
   // 10. Admin: Platform Wallet Summary
   async adminGetSummary() {
     const [wallets, pendingWithdrawals, totalTransactions] = await Promise.all([
