@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/tournament_registration_price_calculator.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
+import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../providers/tournament_providers.dart';
 
@@ -259,7 +260,38 @@ class _TournamentRegistrationSummaryPageState
                             ? null
                             : () async {
                                 if (!hasEnough && currentWallet != null) {
-                                  context.push(AppRoutes.wallet);
+                                  await TopUpAndPaySheet.show(
+                                    context,
+                                    requiredAmount: totalRupees,
+                                    currentBalance: currentWallet.balance,
+                                    referenceId: widget.tournamentId,
+                                    referenceType: 'TOURNAMENT_PAYMENT',
+                                    description:
+                                        'Tournament Registration - ${tourn.name}',
+                                    onSuccess: (txnId) async {
+                                      setState(() => _isProcessing = true);
+                                      try {
+                                        await _finalizeTournamentRegistration(
+                                          txnId: txnId,
+                                          regType: regType,
+                                          priceBreakdown: priceBreakdown,
+                                        );
+                                      } catch (e) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text('Payment failed: $e'),
+                                              backgroundColor: AppColors.error,
+                                            ),
+                                          );
+                                        }
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() => _isProcessing = false);
+                                        }
+                                      }
+                                    },
+                                  );
                                   return;
                                 }
 
@@ -280,38 +312,16 @@ class _TournamentRegistrationSummaryPageState
                                           ?.toString() ??
                                       'txn_wallet_tourn_${widget.tournamentId}';
 
-                                  final regRepo =
-                                      ref.read(tournamentRepositoryProvider);
-                                  final registration =
-                                      await regRepo.registerTournament(
-                                    tournamentId: widget.tournamentId,
-                                    userId: 'current_user_id',
-                                    teamId: widget.teamId,
-                                    registrationType: regType,
-                                    paymentId: txnId,
-                                    amountInPaise:
-                                        priceBreakdown.baseEntryFeeInPaise,
-                                    platformFeeInPaise:
-                                        priceBreakdown.platformFeeInPaise,
-                                    taxInPaise: priceBreakdown.taxInPaise,
-                                    totalAmountInPaise:
-                                        priceBreakdown.totalInPaise,
+                                  await _finalizeTournamentRegistration(
+                                    txnId: txnId,
+                                    regType: regType,
+                                    priceBreakdown: priceBreakdown,
                                   );
-
-                                  ref.invalidate(myRegistrationsProvider);
-                                  ref.invalidate(userWalletProvider);
-
-                                  if (context.mounted) {
-                                    context.go(
-                                      '/tournament/${widget.tournamentId}/register/confirmation?regId=${registration.id}',
-                                    );
-                                  }
                                 } catch (e) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(
-                                            'Payment failed: $e'),
+                                        content: Text('Payment failed: $e'),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
@@ -365,5 +375,33 @@ class _TournamentRegistrationSummaryPageState
         error: (err, _) => Center(child: Text('Error: $err')),
       ),
     );
+  }
+
+  Future<void> _finalizeTournamentRegistration({
+    required String txnId,
+    required RegistrationType regType,
+    required TournamentRegistrationPriceBreakdown priceBreakdown,
+  }) async {
+    final regRepo = ref.read(tournamentRepositoryProvider);
+    final registration = await regRepo.registerTournament(
+      tournamentId: widget.tournamentId,
+      userId: 'current_user_id',
+      teamId: widget.teamId,
+      registrationType: regType,
+      paymentId: txnId,
+      amountInPaise: priceBreakdown.baseEntryFeeInPaise,
+      platformFeeInPaise: priceBreakdown.platformFeeInPaise,
+      taxInPaise: priceBreakdown.taxInPaise,
+      totalAmountInPaise: priceBreakdown.totalInPaise,
+    );
+
+    ref.invalidate(myRegistrationsProvider);
+    ref.invalidate(userWalletProvider);
+
+    if (mounted) {
+      context.go(
+        '/tournament/${widget.tournamentId}/register/confirmation?regId=${registration.id}',
+      );
+    }
   }
 }

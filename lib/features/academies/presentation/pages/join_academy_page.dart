@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_month_strip.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
+import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
 import '../providers/academy_providers.dart';
 import '../providers/academy_system_providers.dart';
 
@@ -110,22 +111,19 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
 
   Future<void> _handleJoin(int netTotal) async {
     final wallet = await ref.read(userWalletProvider.future);
+    if (!mounted) return;
     if (wallet.balance < netTotal) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Insufficient wallet balance (₹${wallet.balance.toStringAsFixed(2)}). Total payable is ₹$netTotal. Please add money.',
-            ),
-            backgroundColor: AppColors.error,
-            action: SnackBarAction(
-              label: 'Add Money',
-              textColor: Colors.white,
-              onPressed: () => context.push(AppRoutes.wallet),
-            ),
-          ),
-        );
-      }
+      await TopUpAndPaySheet.show(
+        context,
+        requiredAmount: netTotal.toDouble(),
+        currentBalance: wallet.balance,
+        referenceId: widget.academyId,
+        referenceType: 'ACADEMY_MEMBERSHIP',
+        description: 'Academy Membership Enrollment',
+        onSuccess: (paymentTxnId) async {
+          await _executeAcademyAdmission();
+        },
+      );
       return;
     }
 
@@ -140,40 +138,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
           );
       ref.invalidate(userWalletProvider);
 
-      final repo = ref.read(academyMembershipRepoProvider);
-      final res = await repo.joinAcademy(
-        userId: 'usr_101',
-        academyId: widget.academyId,
-        sportId: _selectedSports.isNotEmpty ? _selectedSports.first : 'cricket',
-        batchId: _selectedBatchId,
-        planId: _selectedPlanId,
-        paymentMethod: 'WALLET',
-      );
-
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      if (res.isSuccess) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text(
-                  'Academy enrollment completed successfully via Playxera Wallet!')),
-        );
-        context.go('/academies');
-      } else {
-        final msg = res.failureOrNull?.message ?? 'Failed to join academy';
-        if (msg.contains('401') || msg.contains('Unauthorized')) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('Please log in to enroll in this academy.')),
-          );
-          context.push('/login');
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(msg)),
-          );
-        }
-      }
+      await _executeAcademyAdmission();
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -187,6 +152,44 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $errStr')),
+        );
+      }
+    }
+  }
+
+  Future<void> _executeAcademyAdmission() async {
+    setState(() => _isLoading = true);
+    final repo = ref.read(academyMembershipRepoProvider);
+    final res = await repo.joinAcademy(
+      userId: 'usr_101',
+      academyId: widget.academyId,
+      sportId: _selectedSports.isNotEmpty ? _selectedSports.first : 'cricket',
+      batchId: _selectedBatchId,
+      planId: _selectedPlanId,
+      paymentMethod: 'WALLET',
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res.isSuccess) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text(
+                'Academy enrollment completed successfully via Playxera Wallet!')),
+      );
+      context.go('/academies');
+    } else {
+      final msg = res.failureOrNull?.message ?? 'Failed to join academy';
+      if (msg.contains('401') || msg.contains('Unauthorized')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Please log in to enroll in this academy.')),
+        );
+        context.push('/login');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg)),
         );
       }
     }

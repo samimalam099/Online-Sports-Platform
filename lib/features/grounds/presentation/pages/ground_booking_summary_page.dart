@@ -9,6 +9,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
+import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/reservation_countdown_timer.dart';
 
@@ -538,23 +539,41 @@ class _GroundBookingSummaryPageState
                               final currentWallet = walletAsync.asData?.value;
                               if (currentWallet != null &&
                                   currentWallet.balance < totalRupees) {
-                                final shortfall =
-                                    totalRupees - currentWallet.balance;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Insufficient wallet balance (₹${currentWallet.balance.toStringAsFixed(2)}). Need ₹${shortfall.toStringAsFixed(2)} more. Please add money.',
-                                    ),
-                                    backgroundColor: AppColors.error,
-                                    action: SnackBarAction(
-                                      label: 'Add Money',
-                                      textColor: Colors.white,
-                                      onPressed: () =>
-                                          context.push(AppRoutes.wallet),
-                                    ),
-                                  ),
-                                );
                                 setState(() => _isProcessingPayment = false);
+                                await TopUpAndPaySheet.show(
+                                  context,
+                                  requiredAmount: totalRupees,
+                                  currentBalance: currentWallet.balance,
+                                  referenceId: reservation.id,
+                                  referenceType: 'GROUND_BOOKING',
+                                  description:
+                                      'Ground Booking - ${venue.name} (${resource.name})',
+                                  onSuccess: (paymentTransactionId) async {
+                                    setState(() => _isProcessingPayment = true);
+                                    try {
+                                      await _finalizeGroundBooking(
+                                        bookingRepo: bookingRepo,
+                                        reservation: reservation,
+                                        currentUser: currentUser,
+                                        venue: venue,
+                                        resource: resource,
+                                        date: date,
+                                        slot: slot,
+                                        paymentTransactionId: paymentTransactionId,
+                                        breakdown: breakdown,
+                                        selectedEquipments: selectedEquipments,
+                                        selectedDates: selectedDates,
+                                        dateSlotsMap: dateSlotsMap,
+                                      );
+                                    } catch (e) {
+                                      if (mounted) _handleBookingError(e);
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() => _isProcessingPayment = false);
+                                      }
+                                    }
+                                  },
+                                );
                                 return;
                               }
 
@@ -573,98 +592,23 @@ class _GroundBookingSummaryPageState
                                       'txn_wallet_${reservation.id}';
                               ref.invalidate(userWalletProvider);
 
-                              // Build per-date slots payload for multi-date per-slot booking
-                              final dateSlotsPayload = <Map<String, String>>[];
-                              final activeDatesSet = selectedDates.isNotEmpty
-                                  ? selectedDates.toSet()
-                                  : {date};
-                              if (dateSlotsMap.isNotEmpty) {
-                                for (final entry in dateSlotsMap.entries) {
-                                  if (activeDatesSet.contains(entry.key) &&
-                                      entry.value.isNotEmpty) {
-                                    dateSlotsPayload.add({
-                                      'bookingDate': entry.key,
-                                      'startTime': entry.value.first.startTime,
-                                      'endTime': entry.value.last.endTime,
-                                    });
-                                  }
-                                }
-                              }
-
-                              final effectiveStartTime = (dateSlotsMap[date]?.isNotEmpty == true)
-                                  ? dateSlotsMap[date]!.first.startTime
-                                  : slot.startTime;
-                              final effectiveEndTime = (dateSlotsMap[date]?.isNotEmpty == true)
-                                  ? dateSlotsMap[date]!.last.endTime
-                                  : slot.endTime;
-
-                              // 3. Confirm Ground Booking
-                              final confirmedBookings =
-                                  await bookingRepo.createBooking(
-                                reservationId: reservation.id,
-                                userId: currentUser.id,
-                                venueId: venue.id,
-                                venueName: venue.name,
-                                resourceId: resource.id,
-                                resourceName: resource.name,
-                                sportId: resource.sportId,
-                                sportName: resource.sportId.toUpperCase(),
+                              await _finalizeGroundBooking(
+                                bookingRepo: bookingRepo,
+                                reservation: reservation,
+                                currentUser: currentUser,
+                                venue: venue,
+                                resource: resource,
                                 date: date,
-                                startTime: effectiveStartTime,
-                                endTime: effectiveEndTime,
-                                paymentId: paymentTransactionId,
-                                amountInPaise: breakdown.baseSlotPriceInPaise,
-                                platformFeeInPaise:
-                                    breakdown.platformFeeInPaise,
-                                taxInPaise: breakdown.taxInPaise,
-                                totalAmountInPaise: breakdown.totalInPaise,
+                                slot: slot,
+                                paymentTransactionId: paymentTransactionId,
+                                breakdown: breakdown,
                                 selectedEquipments: selectedEquipments,
                                 selectedDates: selectedDates,
-                                dateSlots: dateSlotsPayload,
+                                dateSlotsMap: dateSlotsMap,
                               );
-
-                              ref.invalidate(myGroundBookingsProvider);
-                              ref.invalidate(multiDateResourceAvailabilityProvider);
-                              ref.invalidate(resourceAvailabilityProvider);
-
-                              if (context.mounted) {
-                                context.go(
-                                    '/ground/${venue.id}/book/confirmation',
-                                    extra: confirmedBookings.first);
-                              }
                             } catch (e) {
                               if (context.mounted) {
-                                if (e is UnauthorizedError ||
-                                    (e is AppException && e.statusCode == 401) ||
-                                    e.toString().contains('401') ||
-                                    e.toString().contains('Unauthorized')) {
-                                  await ref
-                                      .read(authNotifierProvider.notifier)
-                                      .signOut();
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'Session expired. Please sign in to confirm your booking.'),
-                                        backgroundColor: AppColors.error,
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                    context.push(AppRoutes.login);
-                                  }
-                                  return;
-                                }
-
-                                final message = e is AppException
-                                    ? e.message
-                                    : e.toString().replaceFirst('Exception: ', '');
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(message),
-                                    backgroundColor: AppColors.error,
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
+                                _handleBookingError(e);
                               }
                             } finally {
                               if (mounted) {
@@ -789,5 +733,106 @@ class _GroundBookingSummaryPageState
         ],
       ),
     );
+  }
+
+  Future<void> _handleBookingError(Object e) async {
+    if (!mounted) return;
+    if (e is UnauthorizedError ||
+        (e is AppException && e.statusCode == 401) ||
+        e.toString().contains('401') ||
+        e.toString().contains('Unauthorized')) {
+      await ref.read(authNotifierProvider.notifier).signOut();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Session expired. Please sign in to confirm your booking.'),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        context.push(AppRoutes.login);
+      }
+      return;
+    }
+
+    final message = e is AppException
+        ? e.message
+        : e.toString().replaceFirst('Exception: ', '');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _finalizeGroundBooking({
+    required dynamic bookingRepo,
+    required dynamic reservation,
+    required dynamic currentUser,
+    required dynamic venue,
+    required dynamic resource,
+    required String date,
+    required dynamic slot,
+    required String paymentTransactionId,
+    required dynamic breakdown,
+    required List<dynamic> selectedEquipments,
+    required List<String> selectedDates,
+    required Map<String, List<dynamic>> dateSlotsMap,
+  }) async {
+    final dateSlotsPayload = <Map<String, String>>[];
+    final activeDatesSet = selectedDates.isNotEmpty ? selectedDates.toSet() : {date};
+    if (dateSlotsMap.isNotEmpty) {
+      for (final entry in dateSlotsMap.entries) {
+        if (activeDatesSet.contains(entry.key) && entry.value.isNotEmpty) {
+          dateSlotsPayload.add({
+            'bookingDate': entry.key,
+            'startTime': entry.value.first.startTime,
+            'endTime': entry.value.last.endTime,
+          });
+        }
+      }
+    }
+
+    final effectiveStartTime = (dateSlotsMap[date]?.isNotEmpty == true)
+        ? dateSlotsMap[date]!.first.startTime
+        : slot.startTime;
+    final effectiveEndTime = (dateSlotsMap[date]?.isNotEmpty == true)
+        ? dateSlotsMap[date]!.last.endTime
+        : slot.endTime;
+
+    final confirmedBookings = await bookingRepo.createBooking(
+      reservationId: reservation.id,
+      userId: currentUser.id,
+      venueId: venue.id,
+      venueName: venue.name,
+      resourceId: resource.id,
+      resourceName: resource.name,
+      sportId: resource.sportId,
+      sportName: resource.sportId.toUpperCase(),
+      date: date,
+      startTime: effectiveStartTime,
+      endTime: effectiveEndTime,
+      paymentId: paymentTransactionId,
+      amountInPaise: breakdown.baseSlotPriceInPaise,
+      platformFeeInPaise: breakdown.platformFeeInPaise,
+      taxInPaise: breakdown.taxInPaise,
+      totalAmountInPaise: breakdown.totalInPaise,
+      selectedEquipments: selectedEquipments,
+      selectedDates: selectedDates,
+      dateSlots: dateSlotsPayload,
+    );
+
+    ref.invalidate(myGroundBookingsProvider);
+    ref.invalidate(multiDateResourceAvailabilityProvider);
+    ref.invalidate(resourceAvailabilityProvider);
+
+    if (mounted) {
+      context.go(
+        '/ground/${venue.id}/book/confirmation',
+        extra: confirmedBookings.first,
+      );
+    }
   }
 }

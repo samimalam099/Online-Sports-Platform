@@ -9,6 +9,7 @@ import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../domain/entities/fee_breakdown.dart';
 import '../../domain/entities/payment_intent.dart';
 import '../providers/payment_providers.dart';
+import '../widgets/top_up_and_pay_sheet.dart';
 
 class CheckoutPage extends ConsumerStatefulWidget {
   final String purpose;
@@ -53,18 +54,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         final wallet = await ref.read(userWalletProvider.future);
         if (wallet.balance < feeBreakdown.grossAmount) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Insufficient wallet balance (₹${wallet.balance.toStringAsFixed(2)}). Total payable is ₹${feeBreakdown.grossAmount.toStringAsFixed(2)}. Please add funds to your wallet.',
-                ),
-                backgroundColor: AppColors.error,
-                action: SnackBarAction(
-                  label: 'Add Money',
-                  textColor: Colors.white,
-                  onPressed: () => context.push(AppRoutes.wallet),
-                ),
-              ),
+            await TopUpAndPaySheet.show(
+              context,
+              requiredAmount: feeBreakdown.grossAmount,
+              currentBalance: wallet.balance,
+              referenceId: widget.referenceId,
+              referenceType: widget.purpose,
+              description: 'Payment for ${widget.purpose} (${widget.referenceId})',
+              onSuccess: (txnId) async {
+                _lastTxnId = txnId;
+                await _showPaymentSuccessDialog(feeBreakdown);
+              },
             );
           }
           return;
@@ -107,17 +107,33 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         _lastTxnId = txn.providerTransactionId;
       }
 
-      // 4. Invalidate providers to refresh UI everywhere
-      ref.invalidate(paymentHistoryProvider);
-      ref.invalidate(userInvoicesProvider);
-      ref.invalidate(userWalletProvider);
+      await _showPaymentSuccessDialog(feeBreakdown);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Payment processing failed: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
+  }
 
-      // 5. Display Payment Success Confirmation
-      if (!mounted) return;
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
+  Future<void> _showPaymentSuccessDialog(FeeBreakdown feeBreakdown) async {
+    ref.invalidate(paymentHistoryProvider);
+    ref.invalidate(userInvoicesProvider);
+    ref.invalidate(userWalletProvider);
+
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           contentPadding: const EdgeInsets.all(24),
@@ -251,20 +267,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           ),
         ),
       );
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Payment processing failed: $e'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isProcessing = false);
-      }
-    }
   }
 
   @override

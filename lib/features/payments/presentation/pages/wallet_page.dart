@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../data/services/wallet_security_service.dart';
 import '../../domain/entities/user_wallet.dart';
 import '../providers/payment_providers.dart';
 
@@ -43,6 +45,16 @@ class _WalletPageState extends ConsumerState<WalletPage> {
         elevation: 0,
         actions: [
           IconButton(
+            icon: const Icon(Icons.history_edu_rounded),
+            tooltip: 'Withdrawal Requests',
+            onPressed: () => _showWithdrawalsHistorySheet(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.shield_outlined),
+            tooltip: 'Wallet Security PIN',
+            onPressed: () => _showSecuritySettingsSheet(context),
+          ),
+          IconButton(
             icon: const Icon(Icons.account_balance_rounded),
             tooltip: 'Saved Bank Accounts',
             onPressed: () => _showBankAccountsSheet(context),
@@ -53,6 +65,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
             onPressed: () {
               ref.invalidate(userWalletProvider);
               ref.invalidate(userBankAccountsProvider);
+              ref.invalidate(userWithdrawalsProvider);
             },
           ),
         ],
@@ -107,8 +120,18 @@ class _WalletPageState extends ConsumerState<WalletPage> {
         _buildBalanceCard(context, wallet),
         AppSpacing.gapMd,
 
+        // Low Balance Warning Banner
+        if (wallet.balance < 200) ...[
+          _buildLowBalanceBanner(context, wallet.balance, isDark),
+          AppSpacing.gapMd,
+        ],
+
         // 2. Action Buttons Row
         _buildActionButtons(context, wallet),
+        AppSpacing.gapMd,
+
+        // Quick shortcut row: My Withdrawals & Security PIN
+        _buildQuickUtilityRow(context, isDark),
         AppSpacing.gapLg,
 
         // 3. Financial Metrics Summary Row
@@ -507,92 +530,96 @@ class _WalletPageState extends ConsumerState<WalletPage> {
     final color = isCredit ? AppColors.primaryGreen : Colors.redAccent;
     final icon = _getTransactionIcon(tx.category, isCredit);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withAlpha(20),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 20),
+    return InkWell(
+      onTap: () => _showTransactionDetailsModal(context, tx, isDark),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withAlpha(20),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _getTransactionTitle(tx),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    _formatDate(tx.createdAt),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
+                    ),
+                  ),
+                  if (tx.referenceId.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Ref: ${tx.referenceId}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: Colors.grey,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  _getTransactionTitle(tx),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                  '${isCredit ? "+" : "-"} ₹${tx.amount.toStringAsFixed(2)}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                    color: color,
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  _formatDate(tx.createdAt),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.lightTextSecondary,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withAlpha(30),
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                ),
-                if (tx.referenceId.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Ref: ${tx.referenceId}',
+                  child: Text(
+                    'Bal: ₹${tx.balanceAfter.toStringAsFixed(2)}',
                     style: const TextStyle(
                       fontSize: 10,
+                      fontWeight: FontWeight.w600,
                       color: Colors.grey,
-                      fontFamily: 'monospace',
                     ),
                   ),
-                ],
+                ),
               ],
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${isCredit ? "+" : "-"} ₹${tx.amount.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
-                  color: color,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.grey.withAlpha(30),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'Bal: ₹${tx.balanceAfter.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1191,6 +1218,32 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                                 return;
                               }
 
+                              // Check Wallet PIN security if enabled
+                              final secService =
+                                  ref.read(walletSecurityServiceProvider);
+                              if (await secService.isPinEnabled() &&
+                                  await secService.requirePinForWithdrawals()) {
+                                if (!context.mounted) return;
+                                final verified = await _promptWalletPin(
+                                  context,
+                                  title: 'Authorize Withdrawal',
+                                  subtitle:
+                                      'Enter your 4-digit Wallet PIN to proceed with ₹${amt.toStringAsFixed(2)} withdrawal',
+                                );
+                                if (!verified) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                            'Withdrawal cancelled: PIN verification failed'),
+                                        backgroundColor: AppColors.error,
+                                      ),
+                                    );
+                                  }
+                                  return;
+                                }
+                              }
+
                               setModalState(() => isSubmitting = true);
                               try {
                                 final actions = ref.read(walletActionsProvider);
@@ -1423,6 +1476,861 @@ class _WalletPageState extends ConsumerState<WalletPage> {
               if (dialogCtx.mounted) Navigator.pop(dialogCtx);
             },
             child: const Text('Save Account'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLowBalanceBanner(
+      BuildContext context, double balance, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.amber.withAlpha(isDark ? 25 : 35),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.amber.withAlpha(120)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.amber.withAlpha(40),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.warning_amber_rounded,
+                color: Colors.orange, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Low Wallet Balance',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Current balance: ₹${balance.toStringAsFixed(2)}. Top up to book smoothly.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () => _showAddMoneySheet(context),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text('Top Up',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickUtilityRow(BuildContext context, bool isDark) {
+    final withdrawalsAsync = ref.watch(userWithdrawalsProvider);
+    final pendingCount = withdrawalsAsync.asData?.value
+            .where((w) => w.status.toUpperCase() == 'PENDING')
+            .length ??
+        0;
+
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () => _showWithdrawalsHistorySheet(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.history_edu_rounded,
+                      color: AppColors.primary, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      pendingCount > 0
+                          ? 'Withdrawals ($pendingCount pending)'
+                          : 'Withdrawals Tracker',
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: InkWell(
+            onTap: () => _showSecuritySettingsSheet(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.shield_outlined,
+                      color: AppColors.primaryGreen, size: 18),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Wallet PIN Security',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showTransactionDetailsModal(
+      BuildContext context, WalletTransaction tx, bool isDark) {
+    final isCredit = tx.type == WalletTransactionType.credit;
+    final color = isCredit ? AppColors.primaryGreen : Colors.redAccent;
+    final icon = _getTransactionIcon(tx.category, isCredit);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withAlpha(100),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: color.withAlpha(25),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, color: color, size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isCredit ? 'Money Received' : 'Payment Made',
+                            style: AppTypography.heading3,
+                          ),
+                          Text(
+                            _formatDate(tx.createdAt),
+                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryGreen.withAlpha(20),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.primaryGreen.withAlpha(80)),
+                    ),
+                    child: Text(
+                      tx.status.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Center(
+                child: Text(
+                  '${isCredit ? "+" : "-"} ₹${tx.amount.toStringAsFixed(2)}',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w900,
+                    color: color,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkBackground : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    _buildReceiptRow('Category', _getTransactionTitle(tx)),
+                    const Divider(height: 18),
+                    _buildReceiptRow('Transaction ID', tx.id, canCopy: true, context: context),
+                    if (tx.referenceId.isNotEmpty) ...[
+                      const Divider(height: 18),
+                      _buildReceiptRow(
+                        tx.referenceType.isNotEmpty ? tx.referenceType : 'Reference ID',
+                        tx.referenceId,
+                        canCopy: true,
+                        context: context,
+                      ),
+                    ],
+                    const Divider(height: 18),
+                    _buildReceiptRow('Balance After', '₹${tx.balanceAfter.toStringAsFixed(2)}'),
+                    if (tx.description.isNotEmpty) ...[
+                      const Divider(height: 18),
+                      _buildReceiptRow('Description', tx.description),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Close Receipt', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildReceiptRow(String label, String value,
+      {bool canCopy = false, BuildContext? context}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (canCopy && context != null) ...[
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: value));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('$label copied to clipboard!'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: const Icon(Icons.copy_rounded, size: 14, color: AppColors.primary),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showWithdrawalsHistorySheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Consumer(
+          builder: (consumerCtx, ref, _) {
+            final withdrawalsAsync = ref.watch(userWithdrawalsProvider);
+            final isDark = Theme.of(consumerCtx).brightness == Brightness.dark;
+
+            return Container(
+              padding: const EdgeInsets.all(20),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(consumerCtx).size.height * 0.75,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withAlpha(100),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.history_edu_rounded,
+                              color: AppColors.primary, size: 24),
+                          const SizedBox(width: 8),
+                          Text('Withdrawals Tracker',
+                              style: AppTypography.heading2),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded),
+                        onPressed: () => ref.invalidate(userWithdrawalsProvider),
+                      ),
+                    ],
+                  ),
+                  const Text(
+                    'Track the live status of your bank payout requests',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: withdrawalsAsync.when(
+                      data: (list) {
+                        if (list.isEmpty) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 32.0),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.account_balance_outlined,
+                                      size: 48,
+                                      color: Colors.grey.withAlpha(120)),
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    'No withdrawal requests yet',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  const Text(
+                                    'When you request a payout from your wallet balance, tracking will appear here.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                        fontSize: 12, color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        return ListView.separated(
+                          itemCount: list.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (c, idx) {
+                            final w = list[idx];
+                            final status = w.status.toUpperCase();
+                            Color statusColor = Colors.orange;
+                            String statusLabel = 'In Verification';
+                            IconData statusIcon = Icons.access_time_rounded;
+
+                            if (status == 'APPROVED') {
+                              statusColor = Colors.blue;
+                              statusLabel = 'Approved • Processing Payout';
+                              statusIcon = Icons.check_circle_outline_rounded;
+                            } else if (status == 'PROCESSED') {
+                              statusColor = AppColors.primaryGreen;
+                              statusLabel = 'Completed • Transferred';
+                              statusIcon = Icons.verified_rounded;
+                            } else if (status == 'REJECTED') {
+                              statusColor = AppColors.error;
+                              statusLabel = 'Rejected';
+                              statusIcon = Icons.cancel_outlined;
+                            }
+
+                            final target = w.upiId != null && w.upiId!.isNotEmpty
+                                ? 'UPI: ${w.upiId}'
+                                : '${w.bankName ?? "Bank"} (•••• ${w.accountNumber.length > 4 ? w.accountNumber.substring(w.accountNumber.length - 4) : w.accountNumber})';
+
+                            return Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AppColors.darkSurface
+                                    : AppColors.lightSurface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isDark
+                                      ? AppColors.darkBorder
+                                      : AppColors.lightBorder,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '₹${w.amount.toStringAsFixed(2)}',
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: statusColor.withAlpha(25),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                              color: statusColor.withAlpha(100)),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(statusIcon,
+                                                size: 13, color: statusColor),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              statusLabel,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                                color: statusColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    target,
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _formatDate(w.createdAt),
+                                    style: const TextStyle(
+                                        fontSize: 11, color: Colors.grey),
+                                  ),
+                                  if (w.failureReason != null &&
+                                      w.failureReason!.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.error.withAlpha(20),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        'Reason: ${w.failureReason}',
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.error),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      },
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (err, _) => Center(
+                        child: Text('Failed to load withdrawals: $err'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showSecuritySettingsSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            final secService = ref.read(walletSecurityServiceProvider);
+
+            return FutureBuilder<Map<String, dynamic>>(
+              future: Future.wait([
+                secService.isPinSet(),
+                secService.isPinEnabled(),
+                secService.requirePinForWithdrawals(),
+                secService.requirePinForHighValue(),
+              ]).then((results) => {
+                    'isPinSet': results[0],
+                    'isPinEnabled': results[1],
+                    'requireWithdraw': results[2],
+                    'requireHighValue': results[3],
+                  }),
+              builder: (bCtx, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Padding(
+                    padding: EdgeInsets.all(40),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+
+                final data = snapshot.data!;
+                final isPinSet = data['isPinSet'] as bool;
+                final requireWithdraw = data['requireWithdraw'] as bool;
+                final requireHighValue = data['requireHighValue'] as bool;
+
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.withAlpha(100),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          const Icon(Icons.shield_rounded,
+                              color: AppColors.primary, size: 26),
+                          const SizedBox(width: 10),
+                          Text('Wallet PIN Security',
+                              style: AppTypography.heading2),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Hardware-encrypted PIN protection for withdrawals and high-value wallet debits.',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 20),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          isPinSet ? Icons.lock_rounded : Icons.lock_open_rounded,
+                          color: isPinSet ? AppColors.primaryGreen : Colors.grey,
+                        ),
+                        title: Text(
+                          isPinSet ? '4-Digit PIN Configured' : 'No PIN Set',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          isPinSet
+                              ? 'Your wallet is protected on this device'
+                              : 'Set a PIN to secure your wallet funds',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: OutlinedButton(
+                          onPressed: () async {
+                            final success = await _promptSetNewPin(context);
+                            if (success == true) {
+                              setModalState(() {});
+                            }
+                          },
+                          child: Text(isPinSet ? 'Change PIN' : 'Set PIN'),
+                        ),
+                      ),
+                      if (isPinSet) ...[
+                        const Divider(height: 24),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Require PIN for Withdrawals',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                              'Requires 4-digit PIN authorization for bank payouts',
+                              style: TextStyle(fontSize: 11)),
+                          value: requireWithdraw,
+                          onChanged: (val) async {
+                            await secService.setRequirePinForWithdrawals(val);
+                            setModalState(() {});
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Require PIN for Large Spends (> ₹1,000)',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          subtitle: const Text(
+                              'Requires authorization for booking payments over ₹1,000',
+                              style: TextStyle(fontSize: 11)),
+                          value: requireHighValue,
+                          onChanged: (val) async {
+                            await secService.setRequirePinForHighValue(val);
+                            setModalState(() {});
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: Colors.red),
+                          onPressed: () async {
+                            await secService.removePin();
+                            setModalState(() {});
+                          },
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text('Remove Security PIN'),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<bool> _promptWalletPin(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+  }) async {
+    final pinController = TextEditingController();
+    final secService = ref.read(walletSecurityServiceProvider);
+    bool? result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: pinController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              autofocus: true,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
+              decoration: InputDecoration(
+                counterText: '',
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                hintText: '••••',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final pin = pinController.text.trim();
+              if (pin.length != 4) return;
+              final isValid = await secService.verifyPin(pin);
+              if (ctx.mounted) {
+                Navigator.pop(ctx, isValid);
+              }
+            },
+            child: const Text('Verify'),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
+
+  Future<bool?> _promptSetNewPin(BuildContext context) async {
+    final pinController = TextEditingController();
+    final confirmController = TextEditingController();
+    final secService = ref.read(walletSecurityServiceProvider);
+
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Set 4-Digit Wallet PIN',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Choose a 4-digit security PIN to authorize transactions.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: pinController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 22, letterSpacing: 8, fontWeight: FontWeight.bold),
+              decoration: InputDecoration(
+                counterText: '',
+                labelText: 'Enter 4-Digit PIN',
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: confirmController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 22, letterSpacing: 8, fontWeight: FontWeight.bold),
+              decoration: InputDecoration(
+                counterText: '',
+                labelText: 'Confirm 4-Digit PIN',
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final p1 = pinController.text.trim();
+              final p2 = confirmController.text.trim();
+              if (p1.length != 4 || p1 != p2) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('PINs do not match or are not 4 digits'),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+                return;
+              }
+              await secService.setPin(p1);
+              if (ctx.mounted) Navigator.pop(ctx, true);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Wallet PIN configured successfully! 🔒'),
+                    backgroundColor: AppColors.primaryGreen,
+                  ),
+                );
+              }
+            },
+            child: const Text('Save PIN'),
           ),
         ],
       ),

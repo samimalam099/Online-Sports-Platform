@@ -9,6 +9,7 @@ import '../../../../core/utils/coach_booking_price_calculator.dart';
 import '../../../grounds/domain/entities/time_slot.dart';
 import '../../../grounds/presentation/widgets/reservation_countdown_timer.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
+import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
 import '../../domain/entities/coach.dart';
 import '../../domain/entities/coach_pricing_plan.dart';
 import '../providers/coach_providers.dart';
@@ -299,8 +300,49 @@ class _CoachBookingSummaryPageState
                               return;
                             }
 
+                            final bookingRepo =
+                                ref.read(coachBookingRepositoryProvider);
+
                             if (!hasEnough && currentWallet != null) {
-                              context.push(AppRoutes.wallet);
+                              await TopUpAndPaySheet.show(
+                                context,
+                                requiredAmount: totalRupees,
+                                currentBalance: currentWallet.balance,
+                                referenceId: reservation.id,
+                                referenceType: 'COACH_BOOKING',
+                                description:
+                                    'Coach Booking - ${coach.name} (${pricingPlan.description})',
+                                onSuccess: (paymentTransactionId) async {
+                                  setState(() => _isProcessingPayment = true);
+                                  try {
+                                    await _finalizeCoachBooking(
+                                      bookingRepo: bookingRepo,
+                                      reservation: reservation,
+                                      coach: coach,
+                                      pricingPlan: pricingPlan,
+                                      date: date,
+                                      slot: slot,
+                                      paymentTransactionId:
+                                          paymentTransactionId,
+                                      breakdown: breakdown,
+                                      locationNotes: locationNotes,
+                                    );
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Payment failed: $e'),
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isProcessingPayment = false);
+                                    }
+                                  }
+                                },
+                              );
                               return;
                             }
 
@@ -324,42 +366,17 @@ class _CoachBookingSummaryPageState
                                   'txn_wallet_coach_${reservation.id}';
                               ref.invalidate(userWalletProvider);
 
-                              final bookingRepo =
-                                  ref.read(coachBookingRepositoryProvider);
-
-                              // 2. Confirm Coach Booking
-                              final confirmedBooking =
-                                  await bookingRepo.createCoachBooking(
-                                reservationId: reservation.id,
-                                userId: 'current_user',
-                                coachId: coach.id,
-                                coachName: coach.name,
-                                pricingPlanId: pricingPlan.id,
-                                coachingType: pricingPlan.coachingType,
-                                sportId: coach.sports.first,
-                                sportName: coach.sports.first.toUpperCase(),
+                              await _finalizeCoachBooking(
+                                bookingRepo: bookingRepo,
+                                reservation: reservation,
+                                coach: coach,
+                                pricingPlan: pricingPlan,
                                 date: date,
-                                startTime: slot.startTime,
-                                endTime: slot.endTime,
-                                paymentId: paymentTransactionId,
-                                amountInPaise: breakdown.basePriceInPaise,
-                                platformFeeInPaise:
-                                    breakdown.platformFeeInPaise,
-                                taxInPaise: breakdown.taxInPaise,
-                                totalAmountInPaise: breakdown.totalInPaise,
+                                slot: slot,
+                                paymentTransactionId: paymentTransactionId,
+                                breakdown: breakdown,
                                 locationNotes: locationNotes,
                               );
-
-                              // Add to my coach bookings provider state
-                              await ref
-                                  .read(myCoachBookingsProvider.notifier)
-                                  .addBooking(confirmedBooking);
-
-                              if (context.mounted) {
-                                context.go(
-                                    '/coach/${coach.id}/book/confirmation',
-                                    extra: confirmedBooking);
-                              }
                             } catch (e) {
                               if (context.mounted) {
                                 setState(() => _isProcessingPayment = false);
@@ -427,5 +444,48 @@ class _CoachBookingSummaryPageState
         ],
       ),
     );
+  }
+
+  Future<void> _finalizeCoachBooking({
+    required dynamic bookingRepo,
+    required dynamic reservation,
+    required Coach coach,
+    required CoachPricingPlan pricingPlan,
+    required String date,
+    required TimeSlot slot,
+    required String paymentTransactionId,
+    required CoachBookingPriceBreakdown breakdown,
+    required String? locationNotes,
+  }) async {
+    final confirmedBooking = await bookingRepo.createCoachBooking(
+      reservationId: reservation.id,
+      userId: 'current_user',
+      coachId: coach.id,
+      coachName: coach.name,
+      pricingPlanId: pricingPlan.id,
+      coachingType: pricingPlan.coachingType,
+      sportId: coach.sports.first,
+      sportName: coach.sports.first.toUpperCase(),
+      date: date,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      paymentId: paymentTransactionId,
+      amountInPaise: breakdown.basePriceInPaise,
+      platformFeeInPaise: breakdown.platformFeeInPaise,
+      taxInPaise: breakdown.taxInPaise,
+      totalAmountInPaise: breakdown.totalInPaise,
+      locationNotes: locationNotes,
+    );
+
+    await ref
+        .read(myCoachBookingsProvider.notifier)
+        .addBooking(confirmedBooking);
+
+    if (mounted) {
+      context.go(
+        '/coach/${coach.id}/book/confirmation',
+        extra: confirmedBooking,
+      );
+    }
   }
 }

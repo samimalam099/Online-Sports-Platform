@@ -195,6 +195,7 @@ class WalletActions {
       },
     );
     ref.invalidate(userWalletProvider);
+    ref.invalidate(userWithdrawalsProvider);
     return _unwrapData(res);
   }
 
@@ -232,6 +233,22 @@ class WalletActions {
 
 final walletActionsProvider = Provider<WalletActions>((ref) {
   return WalletActions(ref);
+});
+
+final userWithdrawalsProvider =
+    FutureProvider<List<WithdrawalItem>>((ref) async {
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/wallet/withdrawals');
+    final list = _unwrapList(res);
+    if (list is List) {
+      return list
+          .map((e) =>
+              WithdrawalItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+  } catch (_) {}
+  return [];
 });
 
 final userBankAccountsProvider =
