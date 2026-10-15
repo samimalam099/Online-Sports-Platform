@@ -60,20 +60,10 @@ export class AcademyMembershipService {
       }).catch(() => {});
     }
 
-    // Ensure sport link exists for academy
-    let academySport = await this.prisma.academySport.findFirst({
-      where: {
-        academyId,
-        OR: [
-          { sportId: dto.sportId },
-          { sport: { name: { contains: dto.sportId } } },
-          { sport: { slug: { equals: dto.sportId.toLowerCase() } } },
-        ],
-      },
-    });
-
-    if (!academySport) {
-      const sport = await this.prisma.sport.findFirst({
+    // Ensure valid sport resolution
+    let targetSport: any = null;
+    if (dto.sportId) {
+      targetSport = await this.prisma.sport.findFirst({
         where: {
           OR: [
             { id: dto.sportId },
@@ -81,42 +71,49 @@ export class AcademyMembershipService {
             { name: { contains: dto.sportId } },
           ],
         },
-      });
-      if (sport) {
-        academySport = await this.prisma.academySport.create({
-          data: { academyId, sportId: sport.id },
-        }).catch(() => null);
-      }
+      }).catch(() => null);
     }
 
-    let targetSportId = academySport ? academySport.sportId : null;
-    if (!targetSportId) {
-      const fallbackAcademySport = await this.prisma.academySport.findFirst({
+    if (!targetSport) {
+      const existingAcSport = await this.prisma.academySport.findFirst({
         where: { academyId },
-      });
-      if (fallbackAcademySport) {
-        targetSportId = fallbackAcademySport.sportId;
-      } else {
-        const fallbackSport = await this.prisma.sport.findFirst({
-          where: {
-            OR: [
-              { slug: { equals: dto.sportId.toLowerCase() } },
-              { name: { contains: dto.sportId } },
-            ],
-          },
-        }) || await this.prisma.sport.findFirst();
-        if (fallbackSport) {
-          targetSportId = fallbackSport.id;
-          await this.prisma.academySport.create({
-            data: { academyId, sportId: fallbackSport.id },
-          }).catch(() => null);
-        }
+        include: { sport: true },
+      }).catch(() => null);
+      if (existingAcSport?.sport) {
+        targetSport = existingAcSport.sport;
       }
     }
 
-    if (!targetSportId) {
-      targetSportId = dto.sportId;
+    if (!targetSport) {
+      targetSport = await this.prisma.sport.findFirst().catch(() => null);
     }
+
+    if (!targetSport) {
+      const sportName = dto.sportId || 'General Sports';
+      targetSport = await this.prisma.sport.create({
+        data: {
+          name: sportName,
+          slug: sportName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        },
+      }).catch(() => null);
+    }
+
+    const targetSportId = targetSport?.id;
+    if (!targetSportId) {
+      throw new BadRequestException('Could not resolve valid sport for academy enrollment');
+    }
+
+    // Ensure academySport link exists
+    await this.prisma.academySport.upsert({
+      where: {
+        academyId_sportId: {
+          academyId,
+          sportId: targetSportId,
+        },
+      },
+      create: { academyId, sportId: targetSportId },
+      update: {},
+    }).catch(() => null);
 
     const existing = await this.prisma.academyMembership.findFirst({
       where: {
@@ -176,15 +173,13 @@ export class AcademyMembershipService {
     if (academy.ownerId) {
       const studentUser = await this.prisma.user.findUnique({ where: { id: userId } });
       const studentName = studentUser?.name || 'A student';
-      if (academy.ownerId !== userId) {
-        await this.notificationsService.createNotification({
-          userId: academy.ownerId,
-          title: 'New Academy Enrollment Just Now! 🎓',
-          message: `${studentName} has enrolled in '${academy.academyName}' (${dto.planName || 'Standard Plan'}).`,
-          type: 'ACADEMY_ENROLLMENT',
-          metadata: { academyId, membershipId: membership.id, studentId: userId },
-        }).catch(() => null);
-      }
+      await this.notificationsService.createNotification({
+        userId: academy.ownerId,
+        title: 'New Academy Enrollment Just Now! 🎓',
+        message: `${studentName} has enrolled in '${academy.academyName}' (${dto.planName || 'Standard Plan'}).`,
+        type: 'ACADEMY_ENROLLMENT',
+        metadata: { academyId, membershipId: membership.id, studentId: userId },
+      }).catch((err) => console.error('Failed to notify owner:', err));
 
       if (dto.fee && dto.fee > 0) {
         await this.walletService.creditPartnerBookingEarnings({
@@ -194,7 +189,9 @@ export class AcademyMembershipService {
           bookingType: 'ACADEMY',
           itemName: `${academy.academyName} (${dto.planName || 'Standard Plan'})`,
           customerName: studentName,
-        }).catch(() => null);
+        }).catch((err) => {
+          console.error('Failed to credit partner academy earnings:', err);
+        });
       }
     }
 

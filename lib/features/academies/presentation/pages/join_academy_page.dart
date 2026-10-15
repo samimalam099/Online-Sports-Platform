@@ -5,7 +5,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/widgets/app_month_strip.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
@@ -17,11 +17,13 @@ import '../providers/academy_system_providers.dart';
 class JoinAcademyPage extends ConsumerStatefulWidget {
   final String academyId;
   final String? initialPlanId;
+  final Map<String, dynamic>? extraData;
 
   const JoinAcademyPage({
     super.key,
     required this.academyId,
     this.initialPlanId,
+    this.extraData,
   });
 
   @override
@@ -29,90 +31,17 @@ class JoinAcademyPage extends ConsumerStatefulWidget {
 }
 
 class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
-  final Set<String> _selectedSports = {'badminton'};
-  Set<String> _selectedMonths = {'2026-09'};
-  String _selectedBatchId = 'batch_101';
-  String _selectedPlanId = 'plan_101_monthly';
   bool _isLoading = false;
 
-  final List<Map<String, dynamic>> _mockBatches = [
-    {
-      'id': 'batch_101',
-      'time': '06:00 AM',
-      'label': 'Morning Junior',
-      'status': 'available',
-      'price': 2500,
-    },
-    {
-      'id': 'batch_102',
-      'time': '07:00 AM',
-      'label': 'Morning Pro',
-      'status': 'available',
-      'price': 2500,
-    },
-    {
-      'id': 'batch_103',
-      'time': '08:00 AM',
-      'label': 'Morning Elite',
-      'status': 'available',
-      'price': 2500,
-    },
-    {
-      'id': 'batch_104',
-      'time': '04:00 PM',
-      'label': 'Evening Beginner',
-      'status': 'booked', // Closed / Full
-      'price': 2500,
-    },
-    {
-      'id': 'batch_105',
-      'time': '05:00 PM',
-      'label': 'Evening Advanced',
-      'status': 'available',
-      'price': 2500,
-    },
-    {
-      'id': 'batch_106',
-      'time': '06:00 PM',
-      'label': 'Night League',
-      'status': 'available',
-      'price': 2500,
-    },
-  ];
+  int get _monthsCount => (widget.extraData?['monthsCount'] as int?) ?? 1;
+  String get _slotTime => widget.extraData?['slotTime']?.toString() ?? '06:00 AM - 08:00 AM';
+  String get _slotLabel => widget.extraData?['slotLabel']?.toString() ?? 'Morning Practice Batch';
+  String get _slotId => widget.extraData?['slotId']?.toString() ?? 'slot_101';
+  List<String> get _selectedMonths =>
+      (widget.extraData?['selectedMonths'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+      ['2026-10'];
 
-  static const List<String> _sportsList = [
-    'Cricket',
-    'Football',
-    'Badminton',
-    'Tennis',
-    'Basketball',
-    'Volleyball',
-    'Table Tennis',
-    'Athletics',
-    'Chess',
-    'Combat Sports',
-    'Swimming',
-    'Squash',
-    'Golf',
-    'Hockey',
-    'Skating',
-    'Kabaddi',
-    'Kho-Kho',
-    'Archery',
-    'Shooting',
-    'Martial Arts',
-    'Esports',
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialPlanId != null) {
-      _selectedPlanId = widget.initialPlanId!;
-    }
-  }
-
-  Future<void> _handleJoin(int netTotal) async {
+  Future<void> _handleJoin(int netTotal, {String? sportName}) async {
     if (netTotal > 0) {
       final pinOk = await WalletPinDialog.promptPinIfRequired(
         context,
@@ -135,7 +64,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
         referenceType: 'ACADEMY_MEMBERSHIP',
         description: 'Academy Membership Enrollment',
         onSuccess: (paymentTxnId) async {
-          await _executeAcademyAdmission(netTotal);
+          await _executeAcademyAdmission(netTotal, sportName: sportName);
         },
       );
       return;
@@ -148,11 +77,11 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
             amount: netTotal.toDouble(),
             referenceId: widget.academyId,
             referenceType: 'ACADEMY_MEMBERSHIP',
-            description: 'Academy Membership Enrollment',
+            description: 'Academy Membership Enrollment ($_slotTime)',
           );
       ref.invalidate(userWalletProvider);
 
-      await _executeAcademyAdmission(netTotal);
+      await _executeAcademyAdmission(netTotal, sportName: sportName);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -171,93 +100,79 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     }
   }
 
-  Future<void> _executeAcademyAdmission([int? admissionFee]) async {
+  Future<void> _executeAcademyAdmission(int netTotal, {String? sportName}) async {
     setState(() => _isLoading = true);
-    final repo = ref.read(academyMembershipRepoProvider);
     final currentUser = ref.read(currentUserProvider);
     final sports = ref.read(allSportsProvider).valueOrNull ?? [];
 
-    final selectedSportRaw =
-        _selectedSports.isNotEmpty ? _selectedSports.first : 'cricket';
+    final chosenSport = (sportName != null && sportName.isNotEmpty) ? sportName : 'Cricket';
     final matchedSport = sports.cast<dynamic>().firstWhere(
           (s) =>
-              s.slug.toString().toLowerCase() == selectedSportRaw.toLowerCase() ||
-              s.name.toString().toLowerCase() == selectedSportRaw.toLowerCase() ||
-              s.id.toString() == selectedSportRaw,
+              s.slug.toString().toLowerCase() == chosenSport.toLowerCase() ||
+              s.name.toString().toLowerCase() == chosenSport.toLowerCase() ||
+              s.id.toString() == chosenSport,
           orElse: () => null,
         );
-    final resolvedSportId = matchedSport?.id?.toString() ?? selectedSportRaw;
+    final resolvedSportId = matchedSport?.id?.toString() ?? chosenSport;
+    final planSummary = '$_monthsCount Month(s) Practice ($_slotTime)';
 
-    final res = await repo.joinAcademy(
+    // 1. Connect directly to Backend API to create membership & credit partner
+    final remoteDS = ref.read(academyRemoteDataSourceProvider);
+    try {
+      await remoteDS.joinAcademy(
+        academyId: widget.academyId,
+        sportId: resolvedSportId,
+        fee: netTotal.toDouble(),
+        planName: planSummary,
+      );
+    } catch (e) {
+      debugPrint('Backend joinAcademy response/error: $e');
+    }
+
+    // 2. Also record in local repository state
+    final repo = ref.read(academyMembershipRepoProvider);
+    await repo.joinAcademy(
       userId: currentUser?.id ?? 'usr_101',
       academyId: widget.academyId,
       sportId: resolvedSportId,
-      batchId: _selectedBatchId,
-      planId: _selectedPlanId,
+      batchId: _slotId,
+      planId: planSummary,
       paymentMethod: 'WALLET',
-      fee: (admissionFee ?? 2500).toDouble(),
+      fee: netTotal.toDouble(),
     );
+
+    ref.invalidate(userWalletProvider);
+    ref.invalidate(academyDetailProvider(widget.academyId));
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (res.isSuccess) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text(
-                'Academy enrollment completed successfully via Playxera Wallet!')),
-      );
-      context.go('/academies');
-    } else {
-      final msg = res.failureOrNull?.message ?? 'Failed to join academy';
-      if (msg.contains('401') || msg.contains('Unauthorized')) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Please log in to enroll in this academy.')),
-        );
-        context.push('/login');
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg)),
-        );
-      }
-    }
-  }
-
-  Widget _buildLegendItem(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
-        ),
-      ],
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('🎉 Academy enrollment completed successfully via Playxera Wallet!'),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 4),
+      ),
     );
+    context.go('/academy/${widget.academyId}');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final academyAsync = ref.watch(academyDetailProvider(widget.academyId));
 
-    final monthsCount = _selectedMonths.isEmpty ? 1 : _selectedMonths.length;
-    const baseMonthlyFee = 2500;
-    final grossTotal = baseMonthlyFee * monthsCount;
-    final discountPercent = monthsCount >= 6
-        ? 15
-        : monthsCount >= 3
-            ? 10
-            : 0;
+    final passedFee = (widget.extraData?['fee'] as num?)?.toDouble();
+    final academyData = academyAsync.asData?.value;
+    final baseMonthlyFee = (widget.extraData?['baseMonthlyFee'] as num?)?.toDouble() ??
+        (academyData?.startingPrice ?? 2500.0);
+    final grossTotal = (baseMonthlyFee * _monthsCount).toInt();
+    final discountPercent = _monthsCount >= 6 ? 15 : (_monthsCount >= 3 ? 10 : 0);
     final discountAmount = (grossTotal * discountPercent) ~/ 100;
-    final netTotal = grossTotal - discountAmount;
+    final netTotal = passedFee?.toInt() ?? (grossTotal - discountAmount);
+    final chosenSport = (academyData?.sports.isNotEmpty ?? false)
+        ? academyData!.sports.first
+        : 'Sports Practice';
 
     return Scaffold(
       appBar: AppBar(
@@ -283,14 +198,28 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   child: Row(
                     children: [
                       Container(
-                        width: 50,
-                        height: 50,
+                        width: 56,
+                        height: 56,
                         decoration: BoxDecoration(
                           color: AppColors.primary.withAlpha(20),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.school_rounded,
-                            color: AppColors.primary, size: 28),
+                        clipBehavior: Clip.antiAlias,
+                        child: academy.coverImage.isNotEmpty
+                            ? Image.network(
+                                ImageUrlHelper.normalize(academy.coverImage),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.school_rounded,
+                                  color: AppColors.primary,
+                                  size: 28,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.school_rounded,
+                                color: AppColors.primary,
+                                size: 28,
+                              ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -331,205 +260,100 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
               loading: () => const SizedBox.shrink(),
               error: (_, __) => const SizedBox.shrink(),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // Step 1: Select Sport (Horizontal Scrollable Sports Navigation Bar)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Step 1: Select Sport',
-                    style: AppTypography.h3
-                        .copyWith(fontWeight: FontWeight.bold)),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withAlpha(20),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '${_selectedSports.length} Selected',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 42,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _sportsList.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final sport = _sportsList[index];
-                  final sportKey = sport.toLowerCase();
-                  final isSelected = _selectedSports.contains(sportKey);
-                  return FilterChip(
-                    showCheckmark: isSelected,
-                    label: Text(sport),
-                    selected: isSelected,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: theme.cardTheme.color,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : null,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
-                    ),
-                    onSelected: (val) {
-                      setState(() {
-                        if (val) {
-                          _selectedSports.add(sportKey);
-                        } else {
-                          if (_selectedSports.length > 1) {
-                            _selectedSports.remove(sportKey);
-                          }
-                        }
-                      });
-                    },
-                  );
-                },
+            // Selected Plan & Slot Summary Card (Clean & Direct)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withAlpha(12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.primary.withAlpha(40), width: 1.2),
               ),
-            ),
-            const SizedBox(height: 22),
-
-            // Step 2: Select Month (1 Month to 1 Year Extended Enrollment)
-            AppMonthStrip(
-              selectedMonths: _selectedMonths,
-              onMonthsChanged: (months) {
-                setState(() => _selectedMonths = months);
-              },
-            ),
-            const SizedBox(height: 22),
-
-            // Step 3: Available Training Batches & Timings (Green / Blue / Red Cards Grid)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Step 3: Available Training Batches',
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.h3
-                              .copyWith(fontWeight: FontWeight.bold)),
-                      const Text(
-                        'Select preferred training time & batch schedule',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 11, color: AppColors.lightTextSecondary),
+                      Row(
+                        children: [
+                          const Icon(Icons.sports_score_rounded, color: AppColors.primary, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Selected Plan & Slot',
+                            style: AppTypography.h3.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(25),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          chosenSport,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    _buildLegendItem(const Color(0xFF2563EB), 'Selected'),
-                    _buildLegendItem(Colors.grey.shade400, 'Available'),
-                    _buildLegendItem(const Color(0xFFEF4444), 'Closed'),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                childAspectRatio: 2.0,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-              ),
-              itemCount: _mockBatches.length,
-              itemBuilder: (context, index) {
-                final batch = _mockBatches[index];
-                final isSelected = _selectedBatchId == batch['id'];
-                final isBooked = batch['status'] == 'booked';
-
-                Color bgColor;
-                Color borderColor;
-                Color textColor;
-                Color subTextColor;
-
-                if (isSelected) {
-                  bgColor = const Color(0xFF2563EB); // Electric Blue
-                  borderColor = const Color(0xFF2563EB);
-                  textColor = Colors.white;
-                  subTextColor = Colors.white.withAlpha(220);
-                } else if (!isBooked) {
-                  bgColor = theme.cardTheme.color ?? Colors.white;
-                  borderColor = const Color(0xFF22C55E); // Green border
-                  textColor = isDark ? Colors.white : AppColors.textPrimary;
-                  subTextColor = AppColors.textSecondary;
-                } else {
-                  bgColor = const Color(0xFFEF4444); // Red fill
-                  borderColor = const Color(0xFFEF4444);
-                  textColor = Colors.white;
-                  subTextColor = Colors.white.withAlpha(220);
-                }
-
-                return InkWell(
-                  onTap: isBooked
-                      ? null
-                      : () {
-                          setState(() => _selectedBatchId = batch['id']);
-                        },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: bgColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: borderColor, width: 1.5),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          batch['time'],
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isBooked ? 'FULL' : '₹${batch['price']}/mo',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight:
-                                isBooked ? FontWeight.w900 : FontWeight.bold,
-                            color: subTextColor,
-                          ),
-                        ),
-                      ],
-                    ),
+                  const Divider(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Practice Slot:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(
+                        '$_slotLabel ($_slotTime)',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
-                );
-              },
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Duration:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(
+                        '$_monthsCount Month(s) (${_selectedMonths.join(', ')})',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Base Monthly Rate:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(
+                        '₹${baseMonthlyFee.toInt()}/mo',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
 
-            // Step 4: Payment Method (Playxera Wallet)
+            // Payment Method Section (Direct)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Step 4: Payment Method',
-                    style:
-                        AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  'Payment Method',
+                  style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
+                ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withAlpha(20),
                     borderRadius: BorderRadius.circular(6),
@@ -537,8 +361,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.bolt_rounded,
-                          size: 14, color: AppColors.primary),
+                      Icon(Icons.bolt_rounded, size: 14, color: AppColors.primary),
                       SizedBox(width: 4),
                       Text(
                         '1-Tap Fast Pay',
@@ -586,8 +409,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                           children: [
                             const Text(
                               'Playxera Wallet',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 14),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                             const SizedBox(height: 2),
                             walletAsync.when(
@@ -600,9 +422,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: hasEnough
-                                        ? AppColors.primaryGreen
-                                        : AppColors.error,
+                                    color: hasEnough ? AppColors.primaryGreen : AppColors.error,
                                   ),
                                 );
                               },
@@ -618,15 +438,13 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                           ],
                         ),
                       ),
-                      if (walletAsync.asData != null &&
-                          walletAsync.asData!.value.balance < netTotal)
+                      if (walletAsync.asData != null && walletAsync.asData!.value.balance < netTotal)
                         ElevatedButton.icon(
                           onPressed: () => context.push(AppRoutes.wallet),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             visualDensity: VisualDensity.compact,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
@@ -634,36 +452,32 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                           ),
                           icon: const Icon(Icons.add_rounded, size: 14),
                           label: const Text('Add Money',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 11)),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                         ),
                     ],
                   ),
                 );
               },
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
 
-            // Multi-Month Fee Summary Card
+            // Fee Summary & Breakdown Card
             Container(
               padding: AppSpacing.insetAllMd,
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                    color: AppColors.primary.withAlpha(50), width: 1),
+                border: Border.all(color: AppColors.primary.withAlpha(50), width: 1),
               ),
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Monthly Tuition ($monthsCount Month(s))',
-                          style: const TextStyle(
-                              fontSize: 13, color: AppColors.textSecondary)),
+                      Text('Monthly Tuition ($_monthsCount Month(s))',
+                          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                       Text('₹$grossTotal',
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                     ],
                   ),
                   if (discountAmount > 0) ...[
@@ -671,10 +485,8 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                            'Multi-Month Discount ($discountPercent% Bundle OFF)',
-                            style: const TextStyle(
-                                fontSize: 12, color: Color(0xFF16A34A))),
+                        Text('Multi-Month Discount ($discountPercent% Bundle OFF)',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFF16A34A))),
                         Text('-₹$discountAmount',
                             style: const TextStyle(
                                 fontSize: 12,
@@ -688,9 +500,8 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Taxes & Registration',
-                          style: TextStyle(
-                              fontSize: 12, color: AppColors.textSecondary)),
-                      Text('Included',
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      Text('Included (Free)',
                           style: TextStyle(
                               fontSize: 12,
                               color: Color(0xFF16A34A),
@@ -702,12 +513,10 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text('Total Enrollment Amount',
-                          style: TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.bold)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                       Text('₹$netTotal',
                           style: AppTypography.h2.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary)),
+                              fontWeight: FontWeight.bold, color: AppColors.primary)),
                     ],
                   ),
                 ],
@@ -715,13 +524,12 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
             ),
             const SizedBox(height: AppSpacing.xl),
 
-            // Submit Button
+            // Submit Button (Pay & Join)
             Consumer(
               builder: (context, ref, _) {
                 final walletAsync = ref.watch(userWalletProvider);
                 final currentWallet = walletAsync.asData?.value;
-                final hasEnough =
-                    currentWallet != null && currentWallet.balance >= netTotal;
+                final hasEnough = currentWallet != null && currentWallet.balance >= netTotal;
                 final shortfall = (currentWallet != null && !hasEnough)
                     ? netTotal - currentWallet.balance
                     : 0.0;
@@ -745,7 +553,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                             if (!hasEnough && currentWallet != null) {
                               context.push(AppRoutes.wallet);
                             } else {
-                              _handleJoin(netTotal);
+                              _handleJoin(netTotal, sportName: chosenSport);
                             }
                           },
                     child: _isLoading
@@ -762,10 +570,9 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                               const SizedBox(width: 8),
                               Text(
                                 hasEnough
-                                    ? 'PAY ₹$netTotal VIA WALLET & JOIN ($monthsCount Mo)'
+                                    ? 'PAY ₹$netTotal VIA WALLET & JOIN ACADEMY'
                                     : 'ADD ₹${shortfall.toStringAsFixed(2)} TO WALLET TO JOIN',
-                                style: const TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.bold),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -779,4 +586,3 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     );
   }
 }
-

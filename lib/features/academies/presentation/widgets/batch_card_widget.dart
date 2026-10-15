@@ -132,7 +132,16 @@ class BatchCardWidget extends StatelessWidget {
                 onPressed: isFull
                     ? null
                     : () {
-                        context.push('/academy/${batch.academyId}/join');
+                        context.push(
+                          '/academies/${batch.academyId}/join',
+                          extra: {
+                            'slotTime': '${batch.startTime} - ${batch.endTime}',
+                            'slotLabel': batch.name,
+                            'fee': batch.price,
+                            'slotId': batch.id,
+                            'monthsCount': 1,
+                          },
+                        );
                       },
               ),
             ],

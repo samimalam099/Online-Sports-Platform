@@ -383,7 +383,22 @@ class _AcademyPracticeSlotsWidgetState
                     ),
                   ),
                   onPressed: () {
-                    context.push('/academies/${widget.academyId}/join');
+                    final selectedSlot = _mockPracticeSlots.firstWhere(
+                      (s) => s['id'] == _selectedSlotId,
+                      orElse: () => _mockPracticeSlots.first,
+                    );
+                    context.push(
+                      '/academies/${widget.academyId}/join',
+                      extra: {
+                        'monthsCount': monthsCount,
+                        'selectedMonths': _selectedMonths.toList(),
+                        'slotId': _selectedSlotId,
+                        'slotTime': selectedSlot['time'] ?? '06:00 AM - 08:00 AM',
+                        'slotLabel': selectedSlot['label'] ?? 'Practice Session',
+                        'fee': netTotal.toDouble(),
+                        'baseMonthlyFee': effectiveMonthlyFee,
+                      },
+                    );
                   },
                   icon: const Icon(Icons.school_rounded, size: 16),
                   label: const Text('Join Academy',

@@ -471,7 +471,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.academyJoin,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? 'unknown';
-          return JoinAcademyPage(academyId: id);
+          return JoinAcademyPage(
+            academyId: id,
+            extraData: state.extra as Map<String, dynamic>?,
+          );
         },
       ),
       GoRoute(
@@ -1282,7 +1285,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? 'academy_101';
           final planId = state.uri.queryParameters['planId'];
-          return JoinAcademyPage(academyId: id, initialPlanId: planId);
+          return JoinAcademyPage(
+            academyId: id,
+            initialPlanId: planId,
+            extraData: state.extra as Map<String, dynamic>?,
+          );
         },
       ),
       GoRoute(
