@@ -1292,8 +1292,10 @@ class _GroundAndAcademiesDashboardPageState
                 Expanded(child: Text('Register New Academy')),
               ],
             ),
-            content: SingleChildScrollView(
-              child: Column(
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1500,80 +1502,81 @@ class _GroundAndAcademiesDashboardPageState
                     const SizedBox(height: 10),
                     SizedBox(
                       height: 84,
-                      child: ListView.separated(
+                      child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        itemCount: academyImages.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (ctx, idx) {
-                          final imgPath = academyImages[idx];
-                          final isCover = idx == 0;
-                          return Stack(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  width: 80,
-                                  height: 80,
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: isCover ? Colors.purple : Colors.grey.shade300,
-                                      width: isCover ? 2 : 1,
-                                    ),
+                        child: Row(
+                          children: [
+                            for (int idx = 0; idx < academyImages.length; idx++) ...[
+                              if (idx > 0) const SizedBox(width: 8),
+                              Stack(
+                                children: [
+                                  ClipRRect(
                                     borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: imgPath.startsWith('http')
-                                      ? Image.network(
-                                          ImageUrlHelper.normalize(imgPath),
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 24, color: Colors.grey),
-                                        )
-                                      : Image.file(
-                                          File(imgPath),
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 24, color: Colors.grey),
+                                    child: Container(
+                                      width: 80,
+                                      height: 80,
+                                      decoration: BoxDecoration(
+                                        border: Border.all(
+                                          color: idx == 0 ? Colors.purple : Colors.grey.shade300,
+                                          width: idx == 0 ? 2 : 1,
                                         ),
-                                ),
-                              ),
-                              if (isCover)
-                                Positioned(
-                                  bottom: 4,
-                                  left: 4,
-                                  right: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: Colors.purple.withAlpha(220),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'COVER',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: academyImages[idx].startsWith('http')
+                                          ? Image.network(
+                                              ImageUrlHelper.normalize(academyImages[idx]),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 24, color: Colors.grey),
+                                            )
+                                          : Image.file(
+                                              File(academyImages[idx]),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 24, color: Colors.grey),
+                                            ),
                                     ),
                                   ),
-                                ),
-                              Positioned(
-                                top: 2,
-                                right: 2,
-                                child: GestureDetector(
-                                  onTap: () {
-                                    setDlgState(() {
-                                      academyImages.removeAt(idx);
-                                    });
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.black87,
-                                      shape: BoxShape.circle,
+                                  if (idx == 0)
+                                    Positioned(
+                                      bottom: 4,
+                                      left: 4,
+                                      right: 4,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 1),
+                                        decoration: BoxDecoration(
+                                          color: Colors.purple.withAlpha(220),
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: const Text(
+                                          'COVER',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
                                     ),
-                                    child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                  Positioned(
+                                    top: 2,
+                                    right: 2,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setDlgState(() {
+                                          academyImages.removeAt(idx);
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: const BoxDecoration(
+                                          color: Colors.black87,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
-                          );
-                        },
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -1638,7 +1641,8 @@ class _GroundAndAcademiesDashboardPageState
                 ],
               ),
             ),
-            actions: [
+          ),
+          actions: [
               TextButton(
                 onPressed: isSubmitting ? null : () => Navigator.pop(dialogCtx),
                 child: const Text('Cancel'),
@@ -1802,8 +1806,10 @@ class _GroundAndAcademiesDashboardPageState
                 Expanded(child: Text('Edit ${academy.name}')),
               ],
             ),
-            content: SingleChildScrollView(
-              child: Column(
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -2002,80 +2008,81 @@ class _GroundAndAcademiesDashboardPageState
                     const SizedBox(height: 10),
                     SizedBox(
                       height: 84,
-                      child: ListView.separated(
+                      child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        itemCount: academyImages.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (ctx, idx) {
-                          final imgPath = academyImages[idx];
-                          final isCover = idx == 0;
-                          return Stack(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  width: 80,
-                                  height: 80,
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: isCover ? Colors.purple : Colors.grey.shade300,
-                                      width: isCover ? 2 : 1,
-                                    ),
+                        child: Row(
+                          children: [
+                            for (int idx = 0; idx < academyImages.length; idx++) ...[
+                              if (idx > 0) const SizedBox(width: 8),
+                              Stack(
+                                children: [
+                                  ClipRRect(
                                     borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: (imgPath.startsWith('http') || imgPath.startsWith('/uploads'))
-                                      ? Image.network(
-                                          ImageUrlHelper.normalize(imgPath),
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 24, color: Colors.grey),
-                                        )
-                                      : Image.file(
-                                          File(imgPath),
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 24, color: Colors.grey),
+                                    child: Container(
+                                      width: 80,
+                                      height: 80,
+                                      decoration: BoxDecoration(
+                                        border: Border.all(
+                                          color: idx == 0 ? Colors.purple : Colors.grey.shade300,
+                                          width: idx == 0 ? 2 : 1,
                                         ),
-                                ),
-                              ),
-                              if (isCover)
-                                Positioned(
-                                  bottom: 4,
-                                  left: 4,
-                                  right: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: Colors.purple.withAlpha(220),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'COVER',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: (academyImages[idx].startsWith('http') || academyImages[idx].startsWith('/uploads'))
+                                          ? Image.network(
+                                              ImageUrlHelper.normalize(academyImages[idx]),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 24, color: Colors.grey),
+                                            )
+                                          : Image.file(
+                                              File(academyImages[idx]),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 24, color: Colors.grey),
+                                            ),
                                     ),
                                   ),
-                                ),
-                              Positioned(
-                                top: 2,
-                                right: 2,
-                                child: GestureDetector(
-                                  onTap: () {
-                                    setDlgState(() {
-                                      academyImages.removeAt(idx);
-                                    });
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.black87,
-                                      shape: BoxShape.circle,
+                                  if (idx == 0)
+                                    Positioned(
+                                      bottom: 4,
+                                      left: 4,
+                                      right: 4,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 1),
+                                        decoration: BoxDecoration(
+                                          color: Colors.purple.withAlpha(220),
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: const Text(
+                                          'COVER',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
                                     ),
-                                    child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                  Positioned(
+                                    top: 2,
+                                    right: 2,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setDlgState(() {
+                                          academyImages.removeAt(idx);
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: const BoxDecoration(
+                                          color: Colors.black87,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
-                          );
-                        },
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -2140,7 +2147,8 @@ class _GroundAndAcademiesDashboardPageState
                 ],
               ),
             ),
-            actions: [
+          ),
+          actions: [
               TextButton(
                 onPressed: isSubmitting ? null : () => Navigator.pop(dialogCtx),
                 child: const Text('Cancel'),
