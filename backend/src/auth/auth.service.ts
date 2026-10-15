@@ -228,9 +228,18 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, ipAddress?: string, userAgent?: string) {
+    const cleanIdentifier = (dto.identifier || '').trim();
+    const cleanEmail = cleanIdentifier.toLowerCase();
+    const cleanDigits = cleanIdentifier.replace(/\D/g, '').slice(-10);
+
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [{ email: dto.identifier }, { mobile: dto.identifier }],
+        OR: [
+          { email: cleanEmail },
+          { email: cleanIdentifier },
+          { mobile: cleanIdentifier },
+          ...(cleanDigits.length === 10 ? [{ mobile: cleanDigits }] : []),
+        ],
       },
       include: {
         playerProfile: true,

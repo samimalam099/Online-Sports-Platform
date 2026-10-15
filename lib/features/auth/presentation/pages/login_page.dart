@@ -107,7 +107,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
 
       final success = await ref.read(authNotifierProvider.notifier).loginWithEmail(
-            email: email,
+            email: email.toLowerCase(),
             password: password,
           );
 
