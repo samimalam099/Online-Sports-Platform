@@ -405,7 +405,6 @@ class _AcademyPracticeSlotsWidgetState
     final timeCtrl = TextEditingController(text: slot?['time']?.toString() ?? '06:00 AM - 08:00 AM');
     final currentSlotFee = (slot?['fee'] as num?)?.toDouble() ?? effectiveMonthlyFee;
     final feeCtrl = TextEditingController(text: currentSlotFee.toStringAsFixed(0));
-    bool isSaving = false;
 
     showDialog(
       context: context,
@@ -467,7 +466,7 @@ class _AcademyPracticeSlotsWidgetState
           ),
           actions: [
             TextButton(
-              onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
+              onPressed: () => Navigator.pop(dialogCtx),
               child: const Text('Cancel'),
             ),
             ElevatedButton.icon(
@@ -475,52 +474,43 @@ class _AcademyPracticeSlotsWidgetState
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
               ),
-              onPressed: isSaving
-                  ? null
-                  : () async {
-                      final newTitle = titleCtrl.text.trim();
-                      final newTime = timeCtrl.text.trim();
-                      final newFee = double.tryParse(feeCtrl.text.trim()) ?? currentSlotFee;
+              onPressed: () async {
+                final newTitle = titleCtrl.text.trim();
+                final newTime = timeCtrl.text.trim();
+                final newFee = double.tryParse(feeCtrl.text.trim()) ?? currentSlotFee;
 
-                        setState(() {
-                          if (slot != null) {
-                            slot['label'] = newTitle;
-                            slot['time'] = newTime;
-                            slot['fee'] = newFee;
-                          } else {
-                            _customMonthlyFee = newFee;
-                            for (var s in _mockPracticeSlots) {
-                              s['fee'] = newFee;
-                            }
-                          }
-                        });
+                setState(() {
+                  if (slot != null) {
+                    slot['label'] = newTitle;
+                    slot['time'] = newTime;
+                    slot['fee'] = newFee;
+                  } else {
+                    _customMonthlyFee = newFee;
+                    for (var s in _mockPracticeSlots) {
+                      s['fee'] = newFee;
+                    }
+                  }
+                });
 
-                        try {
-                          final apiClient = ref.read(apiClientProvider);
-                          await apiClient.patch('/academies/${widget.academyId}', data: {
-                            'openingTime': newTime.split(' - ').first,
-                            'closingTime': newTime.contains(' - ') ? newTime.split(' - ').last : newTime,
-                          });
-                        } catch (_) {}
+                try {
+                  final apiClient = ref.read(apiClientProvider);
+                  await apiClient.patch('/academies/${widget.academyId}', data: {
+                    'openingTime': newTime.split(' - ').first,
+                    'closingTime': newTime.contains(' - ') ? newTime.split(' - ').last : newTime,
+                  });
+                } catch (_) {}
 
-                        if (mounted) {
-                          Navigator.pop(dialogCtx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Academy practice slots & monthly fee updated successfully!'),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                        }
-                    },
-              icon: isSaving
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.save_rounded, size: 16),
-              label: Text(isSaving ? 'Saving...' : 'Save Changes'),
+                if (!mounted) return;
+                Navigator.pop(dialogCtx);
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Academy practice slots & monthly fee updated successfully!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              },
+              icon: const Icon(Icons.save_rounded, size: 16),
+              label: const Text('Save Changes'),
             ),
           ],
         ),

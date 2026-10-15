@@ -2309,7 +2309,7 @@ class _GroundAndAcademiesDashboardPageState
                       if (mounted) {
                         Navigator.pop(dialogCtx);
                         setSheetState(() {});
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        ScaffoldMessenger.of(this.context).showSnackBar(
                           SnackBar(
                             content: Text(
                                 targetSlot != null
