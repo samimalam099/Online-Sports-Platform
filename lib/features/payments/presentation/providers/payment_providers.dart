@@ -32,7 +32,10 @@ final paymentHistoryProvider =
   final userId = ref.watch(activeUserIdProvider);
   try {
     final apiClient = ref.watch(apiClientProvider);
-    final res = await apiClient.get('/wallet/transactions');
+    final res = await apiClient.get(
+      '/wallet/transactions',
+      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+    );
     final data = _unwrapData(res);
     List items = [];
     if (data.containsKey('items') && data['items'] is List) {
@@ -106,7 +109,10 @@ final userWalletProvider = FutureProvider<UserWallet>((ref) async {
   final userId = ref.watch(activeUserIdProvider);
   try {
     final apiClient = ref.watch(apiClientProvider);
-    final res = await apiClient.get('/wallet');
+    final res = await apiClient.get(
+      '/wallet',
+      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+    );
     final data = _unwrapData(res);
     if (data.isNotEmpty) {
       return UserWallet.fromJson(data, userId);
@@ -126,11 +132,13 @@ class WalletActions {
     String paymentMethod = 'UPI',
   }) async {
     final apiClient = ref.read(apiClientProvider);
+    final userId = ref.read(activeUserIdProvider);
     final res = await apiClient.post(
       '/wallet/topup/initiate',
       data: {
         'amount': amount,
         'paymentMethod': paymentMethod,
+        if (userId.isNotEmpty) 'userId': userId,
       },
     );
     return _unwrapData(res);
@@ -142,15 +150,18 @@ class WalletActions {
     required String signature,
   }) async {
     final apiClient = ref.read(apiClientProvider);
+    final userId = ref.read(activeUserIdProvider);
     final res = await apiClient.post(
       '/wallet/topup/verify',
       data: {
         'orderId': orderId,
         'paymentId': paymentId,
         'signature': signature,
+        if (userId.isNotEmpty) 'userId': userId,
       },
     );
     ref.invalidate(userWalletProvider);
+    ref.invalidate(walletTransactionsProvider);
     return _unwrapData(res);
   }
 
@@ -161,6 +172,7 @@ class WalletActions {
     String? description,
   }) async {
     final apiClient = ref.read(apiClientProvider);
+    final userId = ref.read(activeUserIdProvider);
     final res = await apiClient.post(
       '/wallet/pay',
       data: {
@@ -168,9 +180,11 @@ class WalletActions {
         'referenceId': referenceId,
         'referenceType': referenceType,
         'description': description,
+        if (userId.isNotEmpty) 'userId': userId,
       },
     );
     ref.invalidate(userWalletProvider);
+    ref.invalidate(walletTransactionsProvider);
     return _unwrapData(res);
   }
 

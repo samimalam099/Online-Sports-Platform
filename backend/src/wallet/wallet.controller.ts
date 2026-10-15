@@ -29,8 +29,12 @@ export class WalletController {
   @ApiBearerAuth()
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get current user wallet balance, stats, and recent transactions' })
-  async getWallet(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || 'system-user-id';
+  @ApiQuery({ name: 'userId', required: false, type: String })
+  async getWallet(
+    @CurrentUser('id') currentUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || queryUserId || 'system-user-id';
     return await this.walletService.getWallet(userId);
   }
 
@@ -42,14 +46,16 @@ export class WalletController {
   @ApiQuery({ name: 'type', required: false, enum: ['CREDIT', 'DEBIT'] })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'userId', required: false, type: String })
   async getTransactions(
     @CurrentUser('id') currentUserId: string | undefined,
+    @Query('userId') queryUserId?: string,
     @Query('category') category?: string,
     @Query('type') type?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = currentUserId || queryUserId || 'system-user-id';
     return await this.walletService.getTransactionHistory(userId, {
       category,
       type,
@@ -64,9 +70,9 @@ export class WalletController {
   @ApiOperation({ summary: 'Initiate a wallet add-money order with payment gateway' })
   async initiateTopup(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: InitiateTopupDto,
+    @Body() dto: InitiateTopupDto & { userId?: string },
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = currentUserId || dto.userId || 'system-user-id';
     return await this.walletService.initiateTopup(userId, dto);
   }
 
@@ -76,9 +82,9 @@ export class WalletController {
   @ApiOperation({ summary: 'Verify payment gateway signature & credit wallet' })
   async verifyTopup(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: VerifyTopupDto,
+    @Body() dto: VerifyTopupDto & { userId?: string },
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = currentUserId || dto.userId || 'system-user-id';
     return await this.walletService.verifyTopup(userId, dto);
   }
 
@@ -88,9 +94,9 @@ export class WalletController {
   @ApiOperation({ summary: 'Pay directly from wallet for ground booking, tournament, or coaching' })
   async payFromWallet(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: PayFromWalletDto,
+    @Body() dto: PayFromWalletDto & { userId?: string },
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = currentUserId || dto.userId || 'system-user-id';
     return await this.walletService.payFromWallet(userId, dto);
   }
 

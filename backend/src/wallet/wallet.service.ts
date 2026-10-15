@@ -29,10 +29,21 @@ export class WalletService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  private readonly walletCache = new Map<string, { data: any; expiry: number }>();
+
+  public clearUserWalletCache(userId?: string) {
+    if (userId) {
+      this.walletCache.delete(userId);
+    } else {
+      this.walletCache.clear();
+    }
+  }
+
   private async resolveValidUserId(userId?: string): Promise<string> {
-    if (userId && userId !== 'system-user-id') {
+    if (userId && userId !== 'system-user-id' && userId !== 'current_user' && userId !== 'guest') {
       const user = await this.prisma.user.findUnique({ where: { id: userId } });
       if (user) return user.id;
+      throw new NotFoundException(`User with ID '${userId}' not found.`);
     }
     const firstUser = await this.prisma.user.findFirst();
     if (firstUser) return firstUser.id;
@@ -42,6 +53,12 @@ export class WalletService {
   // 1. Get Wallet Overview
   async getWallet(rawUserId: string) {
     const userId = await this.resolveValidUserId(rawUserId);
+
+    const now = Date.now();
+    const cached = this.walletCache.get(userId);
+    if (cached && cached.expiry > now) {
+      return cached.data;
+    }
 
     let wallet = await this.prisma.wallet.findUnique({
       where: { userId },
@@ -103,7 +120,7 @@ export class WalletService {
       .filter((w) => w.status === WithdrawalStatus.PENDING || w.status === WithdrawalStatus.PROCESSING)
       .reduce((sum, w) => sum + w.amount, 0);
 
-    return {
+    const result = {
       id: wallet.id,
       userId: wallet.userId,
       balance: Math.round(wallet.balance * 100) / 100,
@@ -118,6 +135,9 @@ export class WalletService {
       transactions: wallet.transactions,
       recentWithdrawals: wallet.withdrawals,
     };
+
+    this.walletCache.set(userId, { data: result, expiry: now + 3000 });
+    return result;
   }
 
   // 2. Paginated & Filtered Transaction History
@@ -301,6 +321,8 @@ export class WalletService {
       };
     });
 
+    this.clearUserWalletCache(userId);
+
     return {
       message: `₹${order.amount} added to your wallet successfully!`,
       walletBalance: result.wallet.balance,
@@ -342,6 +364,12 @@ export class WalletService {
           totalSpent: { increment: dto.amount },
         },
       });
+
+      if (updatedWallet.balance < 0) {
+        throw new BadRequestException(
+          'Concurrent transaction conflict: Insufficient wallet balance.',
+        );
+      }
 
       // Determine category
       let category: WalletTransactionCategory = WalletTransactionCategory.BOOKING_PAYMENT;
@@ -401,6 +429,8 @@ export class WalletService {
           },
         });
       } catch (_) {}
+
+      this.clearUserWalletCache(userId);
 
       return {
         message: 'Payment completed successfully from Playxera Wallet',
@@ -511,6 +541,8 @@ export class WalletService {
           },
         });
       } catch (_) {}
+
+      this.clearUserWalletCache(userId);
 
       return {
         message: 'Withdrawal request submitted successfully',
@@ -645,6 +677,7 @@ export class WalletService {
         });
       } catch (_) {}
 
+      this.clearUserWalletCache(userId);
       return txn;
     });
   }
@@ -717,7 +750,7 @@ export class WalletService {
       throw new BadRequestException(`Withdrawal request is already ${req.status}`);
     }
 
-    return await this.prisma.$transaction(async (tx) => {
+    const res = await this.prisma.$transaction(async (tx) => {
       if (dto.action === 'APPROVE') {
         // Complete payout: release lockedAmount, increment totalWithdrawn
         const updatedWallet = await tx.wallet.update({
@@ -815,6 +848,9 @@ export class WalletService {
         };
       }
     });
+
+    this.clearUserWalletCache(req.userId);
+    return res;
   }
 
   // 12. Admin: Manual Financial Adjustment with Audit
@@ -828,7 +864,7 @@ export class WalletService {
       throw new NotFoundException(`User with ID '${dto.userId}' not found`);
     }
 
-    return await this.prisma.$transaction(async (tx) => {
+    const res = await this.prisma.$transaction(async (tx) => {
       let wallet = user.wallet;
       if (!wallet) {
         wallet = await tx.wallet.create({
@@ -873,5 +909,8 @@ export class WalletService {
         wallet: updatedWallet,
       };
     });
+
+    this.clearUserWalletCache(user.id);
+    return res;
   }
 }
