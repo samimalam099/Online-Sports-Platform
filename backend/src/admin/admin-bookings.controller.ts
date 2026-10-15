@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Delete, Param, Body, Query, UseGuards, NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -215,5 +215,37 @@ export class AdminBookingsController {
         return { data: academyMembership };
       }
     }
+  }
+
+  @Delete(':id')
+  async deleteBooking(@Param('id') id: string) {
+    // 1. Try ground booking
+    try {
+      const b = await this.prisma.booking.findUnique({ where: { id } });
+      if (b) {
+        await this.prisma.booking.delete({ where: { id } });
+        return { message: 'Ground booking deleted successfully' };
+      }
+    } catch {}
+
+    // 2. Try academy membership
+    try {
+      const m = await this.prisma.academyMembership.findUnique({ where: { id } });
+      if (m) {
+        await this.prisma.academyMembership.delete({ where: { id } });
+        return { message: 'Academy membership deleted successfully' };
+      }
+    } catch {}
+
+    // 3. Try coach booking
+    try {
+      const cb = await this.prisma.coachBooking.findUnique({ where: { id } });
+      if (cb) {
+        await this.prisma.coachBooking.delete({ where: { id } });
+        return { message: 'Coach booking deleted successfully' };
+      }
+    } catch {}
+
+    throw new NotFoundException(`Booking with ID '${id}' not found`);
   }
 }

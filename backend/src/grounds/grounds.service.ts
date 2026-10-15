@@ -698,15 +698,36 @@ export class GroundsService {
       where: { id: bookingId },
     });
 
-    if (!booking) {
-      throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
+    if (booking) {
+      await this.prisma.booking.delete({
+        where: { id: bookingId },
+      });
+      return { message: 'Booking deleted successfully' };
     }
 
-    await this.prisma.booking.delete({
+    const membership = await this.prisma.academyMembership.findUnique({
       where: { id: bookingId },
     });
 
-    return { message: 'Booking deleted successfully' };
+    if (membership) {
+      await this.prisma.academyMembership.delete({
+        where: { id: bookingId },
+      });
+      return { message: 'Academy booking deleted successfully' };
+    }
+
+    const coachBooking = await this.prisma.coachBooking.findUnique({
+      where: { id: bookingId },
+    });
+
+    if (coachBooking) {
+      await this.prisma.coachBooking.delete({
+        where: { id: bookingId },
+      });
+      return { message: 'Coach booking deleted successfully' };
+    }
+
+    throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
   }
 
   async getResources(groundId: string) {

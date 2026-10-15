@@ -21,7 +21,12 @@ export const bookingsApi = {
   },
 
   async deleteBooking(id: string) {
-    const res = await api.delete(`/grounds/bookings/${id}`);
-    return res.data;
+    try {
+      const res = await api.delete(`/admin/bookings/${id}`);
+      return res.data;
+    } catch {
+      const res = await api.delete(`/grounds/bookings/${id}`);
+      return res.data;
+    }
   },
 };

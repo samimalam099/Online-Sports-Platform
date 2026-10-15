@@ -27,6 +27,7 @@ import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 import '../../../academies/presentation/providers/booking_providers.dart';
 import '../../../academies/domain/entities/academy_booking.dart';
 import '../../../academies/domain/entities/academy_membership.dart';
+import '../../../academies/domain/entities/booking_enums.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../../tournaments/domain/entities/tournament_registration.dart';
 import '../../../coaches/presentation/providers/coach_providers.dart';
@@ -999,6 +1000,47 @@ class __MyActivityBookingsSectionState
     );
   }
 
+  void _handleCancelAcademyMembership(AcademyMembership m) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel Academy Membership'),
+        content: Text('Are you sure you want to cancel your enrollment in ${m.academyName}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('No, Keep'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Yes, Cancel'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final repo = ref.read(academyMembershipRepositoryProvider);
+      final result = await repo.leaveAcademy(membershipId: m.id);
+      if (mounted) {
+        result.fold(
+          onSuccess: (_) {
+            ref.invalidate(myMembershipsProvider);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Academy enrollment cancelled successfully')),
+            );
+          },
+          onFailure: (f) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Failed to cancel enrollment: ${f.message}')),
+            );
+          },
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final groundBookingsAsync = ref.watch(myGroundBookingsProvider);
@@ -1262,6 +1304,7 @@ class __MyActivityBookingsSectionState
 
   Widget _buildMembershipCard(AcademyMembership m) {
     final displayName = _customNames[m.id] ?? m.academyName;
+    final isActive = m.status == MembershipStatus.active;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1276,6 +1319,7 @@ class __MyActivityBookingsSectionState
           icon: Icons.school_rounded,
           color: Colors.blue,
           onOpenPage: () => context.push('/academy/${m.academyId}'),
+          onCancel: isActive ? () => _handleCancelAcademyMembership(m) : null,
         ),
         leading: Container(
           padding: const EdgeInsets.all(10),
@@ -1309,6 +1353,12 @@ class __MyActivityBookingsSectionState
                     fontWeight: FontWeight.bold),
               ),
             ),
+            if (isActive)
+              IconButton(
+                icon: const Icon(Icons.cancel_outlined, size: 20, color: Colors.red),
+                tooltip: 'Cancel Enrollment',
+                onPressed: () => _handleCancelAcademyMembership(m),
+              ),
             IconButton(
               icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
               onPressed: () => _showBookingDetailAndEditModal(
@@ -1320,6 +1370,7 @@ class __MyActivityBookingsSectionState
                 icon: Icons.school_rounded,
                 color: Colors.blue,
                 onOpenPage: () => context.push('/academy/${m.academyId}'),
+                onCancel: isActive ? () => _handleCancelAcademyMembership(m) : null,
               ),
             ),
           ],

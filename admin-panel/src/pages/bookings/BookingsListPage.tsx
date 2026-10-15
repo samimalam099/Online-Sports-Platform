@@ -59,8 +59,9 @@ export const BookingsListPage: React.FC = () => {
       setDeleteConfirmOpen(false);
       setTargetDeleteBooking(null);
       fetchBookings();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to delete booking:', err);
+      alert(err.response?.data?.message || err.message || 'Failed to delete booking');
     } finally {
       setDeleteLoading(false);
     }
