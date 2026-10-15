@@ -69,33 +69,126 @@ export class AdminBookingsController {
       };
     }
 
-    const where: any = {};
-    if (bookingType && bookingType !== 'ALL') where.bookingType = bookingType as any;
-    if (status) where.status = status as any;
+    if (bookingType === 'ACADEMY' || bookingType === 'ACADEMY_SESSION') {
+      const where: any = {};
+      if (status) {
+        where.status = status === 'CONFIRMED' ? 'ACTIVE' : (status as any);
+      }
 
-    const [bookings, total] = await Promise.all([
+      const [memberships, total] = await Promise.all([
+        this.prisma.academyMembership.findMany({
+          where,
+          include: {
+            player: { include: { user: { select: { id: true, name: true, email: true, mobile: true } } } },
+            academy: true,
+            sport: true,
+          },
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: limitNum,
+        }),
+        this.prisma.academyMembership.count({ where }),
+      ]);
+
+      return {
+        data: memberships.map((m) => this.mapAcademyMembership(m)),
+        meta: {
+          page: pageNum,
+          limit: limitNum,
+          total,
+          totalPages: Math.ceil(total / limitNum) || 1,
+        },
+      };
+    }
+
+    if (bookingType && bookingType !== 'ALL') {
+      const where: any = { bookingType: bookingType as any };
+      if (status) where.status = status as any;
+
+      const [bookings, total] = await Promise.all([
+        this.prisma.booking.findMany({
+          where,
+          include: {
+            user: { select: { id: true, name: true, email: true, mobile: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: limitNum,
+        }),
+        this.prisma.booking.count({ where }),
+      ]);
+
+      return {
+        data: bookings,
+        meta: {
+          page: pageNum,
+          limit: limitNum,
+          total,
+          totalPages: Math.ceil(total / limitNum) || 1,
+        },
+      };
+    }
+
+    // Default or ALL: Combine Ground bookings + Academy session enrollments
+    const [groundBookings, groundTotal, academyMemberships, academyTotal] = await Promise.all([
       this.prisma.booking.findMany({
-        where,
+        where: status ? { status: status as any } : {},
         include: {
           user: {
             select: { id: true, name: true, email: true, mobile: true },
           },
         },
         orderBy: { createdAt: 'desc' },
-        skip,
-        take: limitNum,
+        take: limitNum * pageNum,
       }),
-      this.prisma.booking.count({ where }),
+      this.prisma.booking.count({ where: status ? { status: status as any } : {} }),
+      this.prisma.academyMembership.findMany({
+        where: status ? { status: (status === 'CONFIRMED' ? 'ACTIVE' : status) as any } : {},
+        include: {
+          player: { include: { user: { select: { id: true, name: true, email: true, mobile: true } } } },
+          academy: true,
+          sport: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: limitNum * pageNum,
+      }),
+      this.prisma.academyMembership.count({ where: status ? { status: (status === 'CONFIRMED' ? 'ACTIVE' : status) as any } : {} }),
     ]);
 
+    const combined = [
+      ...groundBookings,
+      ...academyMemberships.map((m) => this.mapAcademyMembership(m)),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    const total = groundTotal + academyTotal;
     return {
-      data: bookings,
+      data: combined.slice(skip, skip + limitNum),
       meta: {
         page: pageNum,
         limit: limitNum,
         total,
         totalPages: Math.ceil(total / limitNum) || 1,
       },
+    };
+  }
+
+  private mapAcademyMembership(m: any) {
+    const bookingDateStr = m.joinedAt ? new Date(m.joinedAt).toISOString().split('T')[0] : (m.createdAt ? new Date(m.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
+    return {
+      id: m.id,
+      userId: m.player?.userId,
+      user: m.player?.user,
+      groundId: m.academyId,
+      bookingType: 'ACADEMY_SESSION',
+      title: `Academy: ${m.academy?.academyName || 'Academy'} (${m.sport?.name || 'Sport'} - ${m.planName || 'Standard'})`,
+      venueName: m.academy?.academyName || 'Sports Academy',
+      city: m.academy?.city || 'Jaipur',
+      bookingDate: bookingDateStr,
+      startTime: m.academy?.openingTime || '06:00 AM',
+      endTime: m.academy?.closingTime || '08:00 AM',
+      amount: m.fee,
+      status: m.status === 'PENDING' ? 'PENDING' : m.status === 'ACTIVE' ? 'CONFIRMED' : m.status,
+      createdAt: m.createdAt,
     };
   }
 
@@ -108,11 +201,19 @@ export class AdminBookingsController {
       });
       return { data: booking };
     } catch {
-      const coachBooking = await this.prisma.coachBooking.update({
-        where: { id },
-        data: { status },
-      });
-      return { data: coachBooking };
+      try {
+        const coachBooking = await this.prisma.coachBooking.update({
+          where: { id },
+          data: { status },
+        });
+        return { data: coachBooking };
+      } catch {
+        const academyMembership = await this.prisma.academyMembership.update({
+          where: { id },
+          data: { status: status === 'CONFIRMED' ? 'ACTIVE' : status },
+        });
+        return { data: academyMembership };
+      }
     }
   }
 }

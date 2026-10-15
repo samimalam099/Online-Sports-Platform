@@ -180,7 +180,13 @@ export const AcademiesListPage: React.FC = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setSelectedAcademy(a)}
+                        onClick={async () => {
+                          setSelectedAcademy(a);
+                          try {
+                            const full = await academiesService.getAcademyById(a.id);
+                            if (full) setSelectedAcademy(full);
+                          } catch (_) {}
+                        }}
                         className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
                       >
                         <Eye className="w-3.5 h-3.5 mr-1 text-indigo-400" /> Details
@@ -313,6 +319,46 @@ export const AcademiesListPage: React.FC = () => {
                 </div>
               </div>
             )}
+
+            {/* Enrolled Students / Memberships */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-slate-300 font-semibold text-xs flex items-center gap-1.5">
+                  🎓 Enrolled Students & Admissions ({selectedAcademy.memberships?.length || 0})
+                </span>
+              </div>
+              {selectedAcademy.memberships && selectedAcademy.memberships.length > 0 ? (
+                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                  {selectedAcademy.memberships.map((m: any) => (
+                    <div
+                      key={m.id}
+                      className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between"
+                    >
+                      <div>
+                        <p className="font-semibold text-slate-200">
+                          {m.player?.user?.name || 'Student Player'}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {m.player?.user?.mobile || m.player?.user?.email || 'N/A'} • {m.sport?.name || 'Sport'} ({m.planName || 'Plan'})
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-emerald-400 font-bold text-xs">₹{m.fee}</span>
+                        <div className="mt-0.5">
+                          <Badge variant={m.status === 'ACTIVE' ? 'success' : 'warning'}>
+                            {m.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 italic text-[11px] bg-slate-950/40 p-2.5 rounded-lg border border-slate-900">
+                  No students currently enrolled in this academy.
+                </p>
+              )}
+            </div>
 
             {/* Action Buttons */}
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">

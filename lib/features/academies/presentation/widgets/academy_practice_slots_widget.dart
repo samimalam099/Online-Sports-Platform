@@ -51,7 +51,7 @@ class _AcademyPracticeSlotsWidgetState
       'id': 'slot_104',
       'time': '04:00 PM - 06:00 PM',
       'label': 'Evening Beginner',
-      'status': 'booked', // Closed / Full
+      'status': 'available',
     },
     {
       'id': 'slot_105',

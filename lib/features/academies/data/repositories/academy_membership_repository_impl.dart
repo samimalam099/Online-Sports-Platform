@@ -58,6 +58,7 @@ class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
     required String batchId,
     required String planId,
     required String paymentMethod,
+    double? fee,
   }) async {
     try {
       final r = _remoteDataSource;
@@ -66,7 +67,7 @@ class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
           await r.joinAcademy(
             academyId: academyId,
             sportId: sportId,
-            fee: 500,
+            fee: fee ?? 500,
             planName: planId,
           );
         } catch (_) {}

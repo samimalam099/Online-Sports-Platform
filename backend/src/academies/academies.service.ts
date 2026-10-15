@@ -231,6 +231,17 @@ export class AcademiesService {
           where: { isActive: true },
           include: { sport: true, coach: { include: { user: { select: { name: true } } } } },
         },
+        memberships: {
+          include: {
+            player: {
+              include: {
+                user: { select: { id: true, name: true, email: true, mobile: true } },
+              },
+            },
+            sport: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        },
       },
     });
 

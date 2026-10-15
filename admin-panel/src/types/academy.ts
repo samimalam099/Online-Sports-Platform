@@ -23,4 +23,5 @@ export interface Academy {
   academySports?: any[];
   coaches?: any[];
   sessions?: any[];
+  memberships?: any[];
 }

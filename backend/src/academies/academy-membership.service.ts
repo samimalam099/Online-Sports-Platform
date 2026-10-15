@@ -118,7 +118,6 @@ export class AcademyMembershipService {
       targetSportId = dto.sportId;
     }
 
-    // Prevent duplicate active/pending membership - return existing if already enrolled
     const existing = await this.prisma.academyMembership.findFirst({
       where: {
         academyId,
@@ -131,26 +130,40 @@ export class AcademyMembershipService {
         sport: true,
       },
     });
+
+    const initialStatus = (dto.fee && dto.fee > 0) ? 'ACTIVE' : (academy.requiresApproval ? 'PENDING' : 'ACTIVE');
+    let membership: any;
+
     if (existing) {
-      return existing;
+      membership = await this.prisma.academyMembership.update({
+        where: { id: existing.id },
+        data: {
+          fee: (existing.fee || 0) + (dto.fee || 0),
+          planName: dto.planName || existing.planName,
+          status: 'ACTIVE' as any,
+          updatedAt: new Date(),
+        },
+        include: {
+          academy: true,
+          sport: true,
+        },
+      });
+    } else {
+      membership = await this.prisma.academyMembership.create({
+        data: {
+          academyId,
+          playerId: playerProfile.id,
+          sportId: targetSportId,
+          status: initialStatus as any,
+          planName: dto.planName || 'Standard Plan',
+          fee: dto.fee || 0.0,
+        },
+        include: {
+          academy: true,
+          sport: true,
+        },
+      });
     }
-
-    const initialStatus = academy.requiresApproval ? 'PENDING' : 'ACTIVE';
-
-    const membership = await this.prisma.academyMembership.create({
-      data: {
-        academyId,
-        playerId: playerProfile.id,
-        sportId: targetSportId,
-        status: initialStatus as any,
-        planName: dto.planName || 'Standard Plan',
-        fee: dto.fee || 0.0,
-      },
-      include: {
-        academy: true,
-        sport: true,
-      },
-    });
 
     await this.notificationsService.createNotification({
       userId,

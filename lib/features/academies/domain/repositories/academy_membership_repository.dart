@@ -11,6 +11,7 @@ abstract class AcademyMembershipRepository {
     required String batchId,
     required String planId,
     required String paymentMethod,
+    double? fee,
   });
   Future<Result<AcademyMembership>> renewMembership({
     required String membershipId,

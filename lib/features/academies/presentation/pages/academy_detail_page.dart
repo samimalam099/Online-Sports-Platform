@@ -342,44 +342,35 @@ class AcademyDetailPage extends ConsumerWidget {
                   ),
                   AppSpacing.gapLg,
 
-                  // Contact Actions (Call, Email, Website)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.call_rounded, size: 18),
-                          label: const Text('Call'),
-                          onPressed: () {
-                            launchUrl(Uri.parse('tel:${academy.contactPhone}'));
-                          },
-                        ),
-                      ),
-                      AppSpacing.gapSm,
-                      if (academy.contactEmail != null) ...[
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.email_rounded, size: 18),
-                            label: const Text('Email'),
-                            onPressed: () {
-                              launchUrl(
-                                  Uri.parse('mailto:${academy.contactEmail}'));
-                            },
+                  // Contact Actions (Email, Website)
+                  if (academy.contactEmail != null || academy.website != null)
+                    Row(
+                      children: [
+                        if (academy.contactEmail != null) ...[
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.email_rounded, size: 18),
+                              label: const Text('Email'),
+                              onPressed: () {
+                                launchUrl(
+                                    Uri.parse('mailto:${academy.contactEmail}'));
+                              },
+                            ),
                           ),
-                        ),
-                        AppSpacing.gapSm,
+                          if (academy.website != null) AppSpacing.gapSm,
+                        ],
+                        if (academy.website != null)
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.language_rounded, size: 18),
+                              label: const Text('Website'),
+                              onPressed: () {
+                                launchUrl(Uri.parse(academy.website!));
+                              },
+                            ),
+                          ),
                       ],
-                      if (academy.website != null)
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.language_rounded, size: 18),
-                            label: const Text('Website'),
-                            onPressed: () {
-                              launchUrl(Uri.parse(academy.website!));
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
+                    ),
                   AppSpacing.gapLg,
                 ],
               ),

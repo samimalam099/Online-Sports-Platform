@@ -135,7 +135,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
         referenceType: 'ACADEMY_MEMBERSHIP',
         description: 'Academy Membership Enrollment',
         onSuccess: (paymentTxnId) async {
-          await _executeAcademyAdmission();
+          await _executeAcademyAdmission(netTotal);
         },
       );
       return;
@@ -152,7 +152,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
           );
       ref.invalidate(userWalletProvider);
 
-      await _executeAcademyAdmission();
+      await _executeAcademyAdmission(netTotal);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -171,7 +171,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     }
   }
 
-  Future<void> _executeAcademyAdmission() async {
+  Future<void> _executeAcademyAdmission([int? admissionFee]) async {
     setState(() => _isLoading = true);
     final repo = ref.read(academyMembershipRepoProvider);
     final currentUser = ref.read(currentUserProvider);
@@ -195,6 +195,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
       batchId: _selectedBatchId,
       planId: _selectedPlanId,
       paymentMethod: 'WALLET',
+      fee: (admissionFee ?? 2500).toDouble(),
     );
 
     if (!mounted) return;
