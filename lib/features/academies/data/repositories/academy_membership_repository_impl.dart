@@ -106,7 +106,7 @@ class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
   @override
   Future<Result<bool>> leaveAcademy({
     required String membershipId,
-    required String reason,
+    String reason = 'Cancelled by user',
   }) async {
     try {
       final r = _remoteDataSource;

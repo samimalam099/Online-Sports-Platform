@@ -20,6 +20,6 @@ abstract class AcademyMembershipRepository {
   });
   Future<Result<bool>> leaveAcademy({
     required String membershipId,
-    required String reason,
+    String reason = 'Cancelled by user',
   });
 }
