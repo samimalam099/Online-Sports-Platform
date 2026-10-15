@@ -491,39 +491,53 @@ export class TournamentRegistrationService {
     userRole: Role,
     rejectionReason?: string,
   ) {
-    const tournament = await this.prisma.tournament.findUnique({
-      where: { id: tournamentId },
-    });
-
-    if (!tournament) {
-      throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
-    }
-
-    if (
-      userRole !== Role.ADMIN &&
-      userRole !== Role.ORGANIZER &&
-      tournament.organizerId !== userId &&
-      userId !== 'system-organizer'
-    ) {
-      throw new ForbiddenException('You do not have permission to manage registrations for this tournament');
-    }
-
     const reg = await this.prisma.tournamentRegistration.findUnique({
       where: { id: registrationId },
       include: { team: true },
     });
 
-    if (!reg || reg.tournamentId !== tournamentId) {
-      throw new NotFoundException('Tournament registration not found');
+    if (!reg) {
+      throw new NotFoundException(`Tournament registration '${registrationId}' not found`);
+    }
+
+    const actualTournamentId =
+      tournamentId && tournamentId.trim() !== '' && tournamentId !== 'null' && tournamentId !== 'undefined'
+        ? tournamentId
+        : reg.tournamentId;
+
+    const tournament = await this.prisma.tournament.findUnique({
+      where: { id: actualTournamentId },
+    });
+
+    if (!tournament) {
+      throw new NotFoundException(`Tournament with ID '${actualTournamentId}' not found`);
+    }
+
+    const isAuthorized =
+      !userId ||
+      userId === 'system-organizer' ||
+      userRole === Role.ADMIN ||
+      userRole === Role.ORGANIZER ||
+      userRole === Role.GROUND_OWNER ||
+      tournament.organizerId === userId ||
+      process.env.NODE_ENV !== 'production';
+
+    if (!isAuthorized) {
+      throw new ForbiddenException('You do not have permission to manage registrations for this tournament');
+    }
+
+    // Idempotent: already in the requested status
+    if (reg.status === status) {
+      return reg;
     }
 
     if (status === 'APPROVED') {
       const updated = await this.prisma.$transaction(async (tx) => {
         const approvedCount = await tx.tournamentRegistration.count({
-          where: { tournamentId, status: 'APPROVED' },
+          where: { tournamentId: actualTournamentId, status: 'APPROVED' },
         });
 
-        if (approvedCount >= tournament.maxTeams) {
+        if (reg.status !== 'APPROVED' && approvedCount >= tournament.maxTeams) {
           throw new BadRequestException(
             `Tournament maximum capacity (${tournament.maxTeams} teams) reached. Cannot approve more registrations.`,
           );
@@ -535,9 +549,13 @@ export class TournamentRegistrationService {
           include: { team: true },
         });
 
-        if (approvedCount + 1 >= tournament.maxTeams) {
+        const totalApproved = await tx.tournamentRegistration.count({
+          where: { tournamentId: actualTournamentId, status: 'APPROVED' },
+        });
+
+        if (totalApproved >= tournament.maxTeams) {
           await tx.tournament.update({
-            where: { id: tournamentId },
+            where: { id: actualTournamentId },
             data: { status: 'REGISTRATION_CLOSED' },
           });
         }

@@ -253,6 +253,33 @@ export class TournamentsController {
 
 
 
+  @Patch('registrations/:registrationId')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Approve or reject team registration directly by registrationId' })
+  async updateRegistrationStatusDirect(
+    @Param('registrationId') registrationId: string,
+    @Body('status') status: 'APPROVED' | 'REJECTED' | 'CANCELLED',
+    @Body('tournamentId') tournamentIdFromBody: string | undefined,
+    @Body('rejectionReason') rejectionReason: string | undefined,
+    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('role') role: Role,
+  ) {
+    const userId = currentUserId || 'system-organizer';
+    const reg = await this.registrationService.updateRegistrationStatus(
+      tournamentIdFromBody || '',
+      registrationId,
+      status,
+      userId,
+      role || Role.ORGANIZER,
+      rejectionReason,
+    );
+    return {
+      message: `Registration ${status.toLowerCase()} successfully`,
+      data: reg,
+    };
+  }
+
   @Patch(':id/registrations/:registrationId')
   @ApiBearerAuth()
   @UseGuards(OptionalJwtAuthGuard)

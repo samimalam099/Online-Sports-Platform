@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import 'event_details_modal.dart';
-import 'live_points_table_modal.dart';
 
 enum StatType {
   totalEvents,
@@ -18,7 +16,7 @@ enum StatType {
   pendingApprovals,
 }
 
-class StatDetailModal extends ConsumerWidget {
+class StatDetailModal extends ConsumerStatefulWidget {
   final StatType type;
   final OrganizerDashboardData data;
 
@@ -41,27 +39,44 @@ class StatDetailModal extends ConsumerWidget {
     );
   }
 
+  @override
+  ConsumerState<StatDetailModal> createState() => _StatDetailModalState();
+}
+
+class _StatDetailModalState extends ConsumerState<StatDetailModal> {
+  final Set<String> _processingKeys = {};
+  final Map<String, String> _resolvedStatuses = {};
+
+  OrganizerDashboardData get data =>
+      ref.watch(organizerDashboardDataProvider).valueOrNull ?? widget.data;
+
   String get _title {
-    switch (type) {
+    final d = data;
+    switch (widget.type) {
       case StatType.totalEvents:
-        return 'Total Events Breakdown (${data.totalEvents})';
+        return 'Total Events Breakdown (${d.totalEvents})';
       case StatType.activeEvents:
-        return 'Currently Active Events (${data.activeEvents})';
+        return 'Currently Active Events (${d.activeEvents})';
       case StatType.upcomingMatches:
-        return 'Upcoming Scheduled Matches (${data.upcomingMatchesCount})';
+        return 'Upcoming Scheduled Matches (${d.upcomingMatchesCount})';
       case StatType.registeredTeams:
-        return 'Registered Teams Roster (${data.registeredTeamsCount})';
+        return 'Registered Teams Roster (${d.registeredTeamsCount})';
       case StatType.registeredPlayers:
-        return 'Registered Active Players (${data.registeredPlayersCount})';
+        return 'Registered Active Players (${d.registeredPlayersCount})';
       case StatType.completedMatches:
-        return 'Completed Matches & Results (${data.completedMatchesCount})';
+        return 'Completed Matches & Results (${d.completedMatchesCount})';
       case StatType.pendingApprovals:
-        return 'Pending Verification Requests (${data.pendingApprovalsCount})';
+        final remaining = d.pendingActions.where((a) {
+          final res = _resolvedStatuses[a.id];
+          if (res != null) return false;
+          return !a.isApproved;
+        }).length;
+        return 'Pending Verification Requests ($remaining)';
     }
   }
 
   IconData get _icon {
-    switch (type) {
+    switch (widget.type) {
       case StatType.totalEvents:
         return Icons.emoji_events_rounded;
       case StatType.activeEvents:
@@ -80,7 +95,7 @@ class StatDetailModal extends ConsumerWidget {
   }
 
   Color get _color {
-    switch (type) {
+    switch (widget.type) {
       case StatType.totalEvents:
         return const Color(0xFF0E395B);
       case StatType.activeEvents:
@@ -99,7 +114,7 @@ class StatDetailModal extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -156,18 +171,18 @@ class StatDetailModal extends ConsumerWidget {
 
           // Body List View
           Expanded(
-            child: _buildBodyContent(context, ref, isDark),
+            child: _buildBodyContent(context, isDark),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBodyContent(BuildContext context, WidgetRef ref, bool isDark) {
-    switch (type) {
+  Widget _buildBodyContent(BuildContext context, bool isDark) {
+    switch (widget.type) {
       case StatType.totalEvents:
       case StatType.activeEvents:
-        final eventsList = type == StatType.activeEvents
+        final eventsList = widget.type == StatType.activeEvents
             ? data.upcomingEvents
                 .where((e) => e.status.toLowerCase() != 'draft')
                 .toList()
@@ -264,7 +279,7 @@ class StatDetailModal extends ConsumerWidget {
           itemCount: actions.length,
           itemBuilder: (ctx, idx) {
             final act = actions[idx];
-            final isApproved = act.isApproved;
+            final isApproved = act.isApproved || _resolvedStatuses[act.id] == 'APPROVED';
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
@@ -350,7 +365,12 @@ class StatDetailModal extends ConsumerWidget {
         );
 
       case StatType.pendingApprovals:
-        final pendingActions = data.pendingActions.where((a) => !a.isApproved).toList();
+        final pendingActions = data.pendingActions.where((a) {
+          final res = _resolvedStatuses[a.id];
+          if (res != null) return false;
+          return !a.isApproved;
+        }).toList();
+
         if (pendingActions.isEmpty) {
           return const Center(
             child: Padding(
@@ -358,11 +378,11 @@ class StatDetailModal extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.pending_actions_rounded, size: 48, color: Colors.grey),
+                  Icon(Icons.check_circle_rounded, size: 48, color: AppColors.primaryGreen),
                   SizedBox(height: 12),
-                  Text('No Pending Approvals', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text('All Verification Requests Handled', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   SizedBox(height: 4),
-                  Text('Pending team verification requests will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text('There are no pending team registration requests awaiting approval.', style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
             ),
@@ -374,16 +394,74 @@ class StatDetailModal extends ConsumerWidget {
           itemCount: pendingActions.length,
           itemBuilder: (ctx, idx) {
             final act = pendingActions[idx];
-            return _buildApprovalCard(context, ref, act);
+            return _buildApprovalCard(context, act);
           },
         );
     }
   }
 
-  Widget _buildApprovalCard(BuildContext context, WidgetRef ref, PendingActionItem act) {
+  Future<void> _handleAction(PendingActionItem act, String status) async {
+    final key = '${act.id}_$status';
+    setState(() => _processingKeys.add(key));
+
+    try {
+      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+
+      String tId = act.tournamentId ?? '';
+      if (tId.isEmpty) {
+        final currentData = data;
+        if (currentData.upcomingEvents.isNotEmpty) {
+          tId = currentData.upcomingEvents.first.id;
+        }
+      }
+
+      await remoteDs.updateRegistrationStatus(
+        tournamentId: tId,
+        registrationId: act.id,
+        status: status,
+      );
+
+      if (mounted) {
+        setState(() {
+          _resolvedStatuses[act.id] = status;
+        });
+
+        final actionWord = status == 'APPROVED' ? 'Approved' : 'Rejected';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$actionWord "${act.teamName ?? act.title}" successfully!'),
+            backgroundColor: status == 'APPROVED' ? AppColors.primaryGreen : Colors.red,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+
+      ref.invalidate(organizerDashboardDataProvider);
+      if (tId.isNotEmpty) {
+        ref.invalidate(approvedTeamsProvider(tId));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _processingKeys.remove(key));
+      }
+    }
+  }
+
+  Widget _buildApprovalCard(BuildContext context, PendingActionItem act) {
     final title = act.teamName ?? act.title;
     final subtitle = act.subtitle;
-    final time = 'Pending';
+    final isApproving = _processingKeys.contains('${act.id}_APPROVED');
+    final isRejecting = _processingKeys.contains('${act.id}_REJECTED');
+    final isBusy = isApproving || isRejecting;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -395,12 +473,35 @@ class StatDetailModal extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                Text(time, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withAlpha(30),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Pending Verification',
+                    style: TextStyle(fontSize: 10, color: Colors.orange, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
             Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            if (act.captainName != null && act.captainName!.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                'Captain: ${act.captainName}${act.captainMobile != null ? " • ${act.captainMobile}" : ""}',
+                style: const TextStyle(fontSize: 11, color: Colors.black54),
+              ),
+            ],
             const SizedBox(height: 10),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -408,33 +509,18 @@ class StatDetailModal extends ConsumerWidget {
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
+                    side: const BorderSide(color: Colors.red),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     minimumSize: Size.zero,
                   ),
-                  onPressed: () async {
-                    try {
-                      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
-                      await remoteDs.updateRegistrationStatus(
-                        tournamentId: act.tournamentId ?? '',
-                        registrationId: act.id,
-                        status: 'REJECTED',
-                      );
-                      ref.invalidate(organizerDashboardDataProvider);
-                      if (act.tournamentId != null && act.tournamentId!.isNotEmpty) {
-                        ref.invalidate(approvedTeamsProvider(act.tournamentId!));
-                      }
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Rejected "$title" entry')),
-                      );
-                    } catch (e) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed to reject: $e'), backgroundColor: Colors.red),
-                      );
-                    }
-                  },
-                  child: const Text('Reject', style: TextStyle(fontSize: 11)),
+                  onPressed: isBusy ? null : () => _handleAction(act, 'REJECTED'),
+                  child: isRejecting
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.red),
+                        )
+                      : const Text('Reject', style: TextStyle(fontSize: 11)),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
@@ -444,30 +530,17 @@ class StatDetailModal extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     minimumSize: Size.zero,
                   ),
-                  onPressed: () async {
-                    try {
-                      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
-                      await remoteDs.updateRegistrationStatus(
-                        tournamentId: act.tournamentId ?? '',
-                        registrationId: act.id,
-                        status: 'APPROVED',
-                      );
-                      ref.invalidate(organizerDashboardDataProvider);
-                      if (act.tournamentId != null && act.tournamentId!.isNotEmpty) {
-                        ref.invalidate(approvedTeamsProvider(act.tournamentId!));
-                      }
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Approved "$title" entry!'), backgroundColor: AppColors.primaryGreen),
-                      );
-                    } catch (e) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed to approve: $e'), backgroundColor: Colors.red),
-                      );
-                    }
-                  },
-                  child: const Text('Approve Entry', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  onPressed: isBusy ? null : () => _handleAction(act, 'APPROVED'),
+                  child: isApproving
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text(
+                          'Approve Entry',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
                 ),
               ],
             ),

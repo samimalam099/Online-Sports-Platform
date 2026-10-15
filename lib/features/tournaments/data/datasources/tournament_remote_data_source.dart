@@ -715,10 +715,14 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     String? rejectionReason,
   }) async {
     try {
+      final endpoint = (tournamentId.isNotEmpty && tournamentId != 'null')
+          ? '/tournaments/$tournamentId/registrations/$registrationId'
+          : '/tournaments/registrations/$registrationId';
       final res = await _apiClient.patch(
-        '/tournaments/$tournamentId/registrations/$registrationId',
+        endpoint,
         data: {
           'status': status,
+          if (tournamentId.isNotEmpty && tournamentId != 'null') 'tournamentId': tournamentId,
           if (rejectionReason != null) 'rejectionReason': rejectionReason,
         },
       );
