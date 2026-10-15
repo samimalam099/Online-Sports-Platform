@@ -466,11 +466,11 @@ export class WalletService {
       }
 
       // Resolve bank details
-      let holder = dto.accountHolderName || 'Account Holder';
-      let accNum = dto.accountNumber || '••••••••1234';
-      let ifsc = dto.ifscCode || 'SBIN0001234';
-      let bankName = dto.bankName || 'Bank of India';
-      let upi = dto.upiId;
+      let holder = dto.accountHolderName?.trim() || (dto.upiId ? 'UPI Beneficiary' : 'Account Holder');
+      let accNum = dto.accountNumber?.trim() || (dto.upiId ? `UPI:${dto.upiId.trim()}` : '••••••••1234');
+      let ifsc = dto.ifscCode?.trim() || (dto.upiId ? 'UPI' : 'SBIN0001234');
+      let bankName = dto.bankName?.trim() || (dto.upiId ? 'UPI Transfer' : 'Bank of India');
+      let upi = dto.upiId?.trim() || null;
 
       if (dto.bankAccountId) {
         const savedBank = await tx.bankAccount.findUnique({
@@ -523,7 +523,9 @@ export class WalletService {
           amount: dto.amount,
           amountPaise: Math.round(dto.amount * 100),
           balanceAfter: updatedWallet.balance,
-          description: `Withdrawal request to ${bankName} (${accNum.slice(-4)})`,
+          description: dto.upiId
+              ? `Withdrawal to UPI (${dto.upiId.trim()})`
+              : `Withdrawal request to ${bankName} (${accNum.slice(-4)})`,
           referenceId: withdrawal.id,
           referenceType: 'WITHDRAWAL',
           status: TransactionStatus.PENDING,

@@ -2197,14 +2197,13 @@ class _GroundAndAcademiesDashboardPageState
                     'facilities': selectedFacilities.toList(),
                   };
 
-                  if (dialogCtx.mounted) {
-                    Navigator.pop(dialogCtx);
-                  }
-
                   try {
                     await ref
                         .read(myAcademiesNotifierProvider.notifier)
                         .updateAcademy(academy.id, data);
+                    if (dialogCtx.mounted) {
+                      Navigator.pop(dialogCtx);
+                    }
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -2214,6 +2213,9 @@ class _GroundAndAcademiesDashboardPageState
                       );
                     }
                   } catch (e) {
+                    if (dialogCtx.mounted) {
+                      setDlgState(() => isSubmitting = false);
+                    }
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Failed to update academy: $e')),

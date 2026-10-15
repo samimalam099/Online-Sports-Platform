@@ -1206,12 +1206,16 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                                 );
                                 return;
                               }
-                              if (accNumController.text.trim().isEmpty ||
-                                  ifscController.text.trim().isEmpty) {
+                              final hasValidBank = accNumController.text.trim().isNotEmpty &&
+                                  ifscController.text.trim().isNotEmpty;
+                              final hasValidUpi = upiController.text.trim().isNotEmpty &&
+                                  upiController.text.contains('@');
+
+                              if (!hasValidBank && !hasValidUpi) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
-                                        'Please enter valid account number and IFSC code'),
+                                        'Please enter Bank Account & IFSC, or a valid UPI ID (e.g. name@upi)'),
                                     backgroundColor: AppColors.error,
                                   ),
                                 );
@@ -1252,11 +1256,16 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                                   accountHolderName:
                                       holderController.text.trim().isNotEmpty
                                           ? holderController.text.trim()
-                                          : 'Player',
-                                  accountNumber: accNumController.text.trim(),
-                                  ifscCode:
-                                      ifscController.text.trim().toUpperCase(),
-                                  bankName: bankNameController.text.trim(),
+                                          : (hasValidUpi ? 'UPI Beneficiary' : 'Player'),
+                                  accountNumber: accNumController.text.trim().isNotEmpty
+                                      ? accNumController.text.trim()
+                                      : null,
+                                  ifscCode: ifscController.text.trim().isNotEmpty
+                                      ? ifscController.text.trim().toUpperCase()
+                                      : null,
+                                  bankName: bankNameController.text.trim().isNotEmpty
+                                      ? bankNameController.text.trim()
+                                      : null,
                                   upiId: upiController.text.trim().isNotEmpty
                                       ? upiController.text.trim()
                                       : null,

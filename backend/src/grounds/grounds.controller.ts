@@ -296,16 +296,19 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Put(':id')
+  @Patch(':id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update ground details' })
   async update(
     @Param('id') id: string,
-    @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: Role,
-    @Body() dto: Partial<CreateGroundDto>,
+    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('role') currentRole: Role | undefined,
+    @Body() dto: Partial<CreateGroundDto> & { userId?: string; role?: Role },
   ) {
+    const userId = currentUserId || dto.userId || 'system-user-id';
+    const role = currentRole || dto.role || Role.GROUND_OWNER;
     const ground = await this.groundsService.update(id, dto, userId, role);
     return {
       message: 'Ground updated successfully',

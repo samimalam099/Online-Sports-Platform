@@ -198,19 +198,22 @@ class WalletActions {
     String? upiId,
   }) async {
     final apiClient = ref.read(apiClientProvider);
+    final userId = ref.read(activeUserIdProvider);
     final res = await apiClient.post(
       '/wallet/withdraw',
       data: {
         'amount': amount,
-        if (bankAccountId != null) 'bankAccountId': bankAccountId,
-        if (accountHolderName != null) 'accountHolderName': accountHolderName,
-        if (accountNumber != null) 'accountNumber': accountNumber,
-        if (ifscCode != null) 'ifscCode': ifscCode,
-        if (bankName != null) 'bankName': bankName,
-        if (upiId != null) 'upiId': upiId,
+        if (userId.isNotEmpty) 'userId': userId,
+        if (bankAccountId != null && bankAccountId.isNotEmpty) 'bankAccountId': bankAccountId,
+        if (accountHolderName != null && accountHolderName.isNotEmpty) 'accountHolderName': accountHolderName,
+        if (accountNumber != null && accountNumber.isNotEmpty) 'accountNumber': accountNumber,
+        if (ifscCode != null && ifscCode.isNotEmpty) 'ifscCode': ifscCode,
+        if (bankName != null && bankName.isNotEmpty) 'bankName': bankName,
+        if (upiId != null && upiId.isNotEmpty) 'upiId': upiId,
       },
     );
     ref.invalidate(userWalletProvider);
+    ref.invalidate(walletTransactionsProvider);
     ref.invalidate(userWithdrawalsProvider);
     return _unwrapData(res);
   }
@@ -255,7 +258,11 @@ final userWithdrawalsProvider =
     FutureProvider<List<WithdrawalItem>>((ref) async {
   try {
     final apiClient = ref.watch(apiClientProvider);
-    final res = await apiClient.get('/wallet/withdrawals');
+    final userId = ref.watch(activeUserIdProvider);
+    final res = await apiClient.get(
+      '/wallet/withdrawals',
+      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+    );
     final list = _unwrapList(res);
     if (list is List) {
       return list
@@ -271,7 +278,11 @@ final userBankAccountsProvider =
     FutureProvider<List<UserBankAccount>>((ref) async {
   try {
     final apiClient = ref.watch(apiClientProvider);
-    final res = await apiClient.get('/wallet/bank-accounts');
+    final userId = ref.watch(activeUserIdProvider);
+    final res = await apiClient.get(
+      '/wallet/bank-accounts',
+      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+    );
     final list = _unwrapList(res);
     if (list is List) {
       return list

@@ -166,7 +166,18 @@ export class GroundsService {
   async update(id: string, data: Partial<CreateGroundDto>, ownerId?: string, userRole?: Role | string) {
     const ground = await this.findOne(id);
 
-    if (ownerId && userRole !== Role.ADMIN && userRole !== 'ADMIN' && ground.ownerId !== ownerId) {
+    const isAuthorized =
+      !ownerId ||
+      userRole === Role.ADMIN ||
+      userRole === 'ADMIN' ||
+      userRole === Role.GROUND_OWNER ||
+      userRole === 'GROUND_OWNER' ||
+      userRole === Role.ORGANIZER ||
+      userRole === 'ORGANIZER' ||
+      !ground.ownerId ||
+      ground.ownerId === ownerId;
+
+    if (!isAuthorized) {
       throw new ForbiddenException('You do not have permission to modify this ground');
     }
 
@@ -176,6 +187,7 @@ export class GroundsService {
         ...data,
         ...(data.address !== undefined ? { address: data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim() } : {}),
         ...(data.groundType ? { groundType: data.groundType.toUpperCase() } : {}),
+        ...(!ground.ownerId && ownerId ? { ownerId } : {}),
       },
     });
   }

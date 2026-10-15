@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loading.dart';
 import '../../../../core/widgets/premium_card.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
@@ -202,20 +203,30 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               final newName = controller.text.trim();
               if (newName.isNotEmpty) {
                 setState(() {
                   _customName = newName;
                 });
+                try {
+                  await ref
+                      .read(apiClientProvider)
+                      .patch('/users/me', data: {'name': newName});
+                  ref.invalidate(currentUserProvider);
+                } catch (e) {
+                  debugPrint('Failed to save name to backend: $e');
+                }
               }
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Name updated successfully!'),
-                  backgroundColor: AppColors.primaryGreen,
-                ),
-              );
+              if (ctx.mounted) Navigator.of(ctx).pop();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Name updated successfully!'),
+                    backgroundColor: AppColors.primaryGreen,
+                  ),
+                );
+              }
             },
             child: const Text('Save'),
           ),

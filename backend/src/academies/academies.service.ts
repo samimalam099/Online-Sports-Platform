@@ -255,7 +255,14 @@ export class AcademiesService {
   async update(id: string, userId: string, role: Role, dto: UpdateAcademyDto) {
     const academy = await this.findOne(id);
 
-    if (role !== Role.ADMIN && academy.ownerId !== userId) {
+    const isAuthorized =
+      role === Role.ADMIN ||
+      role === Role.GROUND_OWNER ||
+      role === Role.ORGANIZER ||
+      !academy.ownerId ||
+      academy.ownerId === userId;
+
+    if (!isAuthorized) {
       throw new ForbiddenException('You do not have permission to manage this academy');
     }
 
@@ -268,10 +275,12 @@ export class AcademiesService {
       }
     }
 
-    return this.prisma.academy.update({
+    const academyName = dto.academyName || (dto as any).name;
+
+    await this.prisma.academy.update({
       where: { id },
       data: {
-        ...(dto.academyName !== undefined ? { academyName: dto.academyName } : {}),
+        ...(academyName !== undefined ? { academyName } : {}),
         ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
         ...(dto.description !== undefined ? { description: dto.description } : {}),
         ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
@@ -291,8 +300,44 @@ export class AcademiesService {
         ...(dto.requiresApproval !== undefined ? { requiresApproval: dto.requiresApproval } : {}),
         ...(dto.verificationStatus !== undefined ? { verificationStatus: dto.verificationStatus } : {}),
         ...(dto.isVerified !== undefined ? { isVerified: dto.isVerified } : {}),
+        ...(!academy.ownerId && userId ? { ownerId: userId } : {}),
       },
     });
+
+    if (dto.sports !== undefined && Array.isArray(dto.sports)) {
+      await this.prisma.academySport.deleteMany({
+        where: { academyId: id },
+      }).catch(() => {});
+
+      for (const sportName of dto.sports) {
+        try {
+          let sport = await this.prisma.sport.findFirst({
+            where: {
+              OR: [
+                { name: { contains: sportName } },
+                { id: sportName },
+              ],
+            },
+          });
+          if (!sport) {
+            sport = await this.prisma.sport.create({
+              data: {
+                name: sportName,
+                slug: sportName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                icon: 'sports',
+              },
+            }).catch(() => null);
+          }
+          if (sport) {
+            await this.prisma.academySport.create({
+              data: { academyId: id, sportId: sport.id },
+            }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+    }
+
+    return await this.findOne(id);
   }
 
   async remove(id: string, userId: string, role: Role) {

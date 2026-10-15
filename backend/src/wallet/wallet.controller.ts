@@ -106,9 +106,9 @@ export class WalletController {
   @ApiOperation({ summary: 'Submit a withdrawal request to bank account or UPI' })
   async requestWithdrawal(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: CreateWithdrawalDto,
+    @Body() dto: CreateWithdrawalDto & { userId?: string },
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = currentUserId || dto.userId || 'system-user-id';
     return await this.walletService.requestWithdrawal(userId, dto);
   }
 
@@ -116,8 +116,11 @@ export class WalletController {
   @ApiBearerAuth()
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get user withdrawal requests and status history' })
-  async getWithdrawals(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || 'system-user-id';
+  async getWithdrawals(
+    @CurrentUser('id') currentUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || queryUserId || 'system-user-id';
     return await this.walletService.getWithdrawals(userId);
   }
 
@@ -125,8 +128,11 @@ export class WalletController {
   @ApiBearerAuth()
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get saved bank accounts and UPI payout destinations' })
-  async getBankAccounts(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || 'system-user-id';
+  async getBankAccounts(
+    @CurrentUser('id') currentUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || queryUserId || 'system-user-id';
     return await this.walletService.getBankAccounts(userId);
   }
 

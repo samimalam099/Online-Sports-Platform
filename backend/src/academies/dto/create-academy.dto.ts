@@ -7,6 +7,11 @@ export class CreateAcademyDto {
   @IsNotEmpty()
   academyName: string;
 
+  @ApiPropertyOptional({ example: 'Apex Sports Academy', description: 'Alternative name field' })
+  @IsOptional()
+  @IsString()
+  name?: string;
+
   @ApiPropertyOptional({ example: 'apex-sports-academy', description: 'Unique URL slug' })
   @IsOptional()
   @IsString()

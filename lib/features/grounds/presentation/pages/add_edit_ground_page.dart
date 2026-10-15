@@ -464,6 +464,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
       if (widget.initialVenue != null) {
         await remoteDS.updateGround(widget.initialVenue!.id, payload);
         ref.invalidate(venuesListProvider);
+        ref.invalidate(myGroundsProvider);
+        ref.read(myGroundsNotifierProvider.notifier).refresh();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
