@@ -250,13 +250,38 @@ export class MatchesService {
       });
     }
 
-    return this.prisma.matchRegistration.create({
+    const reg = await this.prisma.matchRegistration.create({
       data: {
         matchId,
         playerId: playerProfile.id,
         status: 'PENDING',
       },
     });
+
+    // Notify user & match organizer immediately
+    try {
+      const matchDateStr = match.scheduledAt ? new Date(match.scheduledAt).toLocaleDateString() : 'Upcoming';
+      await this.prisma.notification.create({
+        data: {
+          userId,
+          title: 'Game Registration Confirmed! ⚽',
+          message: `You registered for match "${match.title || 'Sports Match'}". Scheduled on: ${matchDateStr}.`,
+          type: 'MATCH',
+        },
+      });
+      if (match.organizerId && match.organizerId !== userId) {
+        await this.prisma.notification.create({
+          data: {
+            userId: match.organizerId,
+            title: 'New Player Registered Just Now! 👤',
+            message: `A player just registered for your match "${match.title || 'Sports Match'}".`,
+            type: 'MATCH',
+          },
+        });
+      }
+    } catch (_) {}
+
+    return reg;
   }
 
   async cancelRegistration(matchId: string, userId: string) {
@@ -281,10 +306,34 @@ export class MatchesService {
       throw new NotFoundException('Registration not found for this match');
     }
 
-    return this.prisma.matchRegistration.update({
+    const updated = await this.prisma.matchRegistration.update({
       where: { id: reg.id },
       data: { status: 'CANCELLED' },
     });
+
+    try {
+      const match = await this.prisma.match.findUnique({ where: { id: matchId } });
+      await this.prisma.notification.create({
+        data: {
+          userId,
+          title: 'Game Registration Cancelled',
+          message: `Your registration for match "${match?.title || 'Sports Match'}" has been cancelled.`,
+          type: 'MATCH',
+        },
+      });
+      if (match?.organizerId && match.organizerId !== userId) {
+        await this.prisma.notification.create({
+          data: {
+            userId: match.organizerId,
+            title: 'Player Cancelled Registration',
+            message: `A player cancelled their registration for "${match.title || 'Sports Match'}".`,
+            type: 'MATCH',
+          },
+        });
+      }
+    } catch (_) {}
+
+    return updated;
   }
 
   async getRegistrations(matchId: string) {

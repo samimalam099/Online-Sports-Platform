@@ -11,6 +11,7 @@ import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../widgets/activity_list.dart';
 import '../widgets/dashboard_skeleton_loader.dart';
 import '../widgets/event_card.dart';
@@ -19,7 +20,6 @@ import '../widgets/match_card.dart';
 import '../widgets/organizer_header.dart';
 import '../widgets/organizer_sidebar.dart';
 import '../widgets/pending_action_card.dart';
-import '../widgets/quick_action_card.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/stat_detail_modal.dart';
 import '../widgets/registration_details_modal.dart';
@@ -88,6 +88,14 @@ class _OrganizerDashboardPageState
   void _onSelectTab(String tabKey) {
     if (tabKey == 'create_event') {
       context.push(AppRoutes.organizerEventsCreate);
+      return;
+    }
+    if (tabKey == 'wallet') {
+      context.push(AppRoutes.wallet);
+      return;
+    }
+    if (tabKey == 'notifications') {
+      context.push(AppRoutes.notifications);
       return;
     }
     if (tabKey == 'logout') {
@@ -956,7 +964,85 @@ class _OrganizerDashboardPageState
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+
+            // 0. Playxera Wallet & Revenue Overview (Connected to Backend)
+            Consumer(
+              builder: (context, ref, _) {
+                final walletAsync = ref.watch(userWalletProvider);
+                final balance = walletAsync.asData?.value.balance ?? 0.0;
+                final balanceStr = '₹${balance % 1 == 0 ? balance.toInt().toString() : balance.toStringAsFixed(2)}';
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.shade200),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(10),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryGreen.withAlpha(25),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: AppColors.primaryGreen,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Organizer Wallet Balance',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black54,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              balanceStr,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0E395B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () => context.push(AppRoutes.wallet),
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                        label: const Text('Manage Wallet'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryGreen,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
 
             // 1. Statistics Cards (7 KPI Cards)
             Text('Tournament Statistics', style: AppTypography.h3),

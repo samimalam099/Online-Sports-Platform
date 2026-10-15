@@ -25,6 +25,7 @@ class OrganizerSidebar extends StatelessWidget {
     (key: 'fixtures', label: 'Fixtures', icon: Icons.calendar_month_rounded),
     (key: 'results', label: 'Results', icon: Icons.scoreboard_rounded),
     (key: 'rules', label: 'Rules & Regulations', icon: Icons.gavel_rounded),
+    (key: 'wallet', label: 'Wallet & Payouts', icon: Icons.account_balance_wallet_rounded),
     (key: 'notifications', label: 'Notifications', icon: Icons.notifications_none_rounded),
   ];
 

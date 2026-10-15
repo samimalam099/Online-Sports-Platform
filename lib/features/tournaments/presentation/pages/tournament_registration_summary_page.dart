@@ -10,6 +10,8 @@ import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../providers/tournament_providers.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../organizer/presentation/providers/organizer_dashboard_provider.dart';
 
 class TournamentRegistrationSummaryPage extends ConsumerStatefulWidget {
   final String tournamentId;
@@ -397,6 +399,9 @@ class _TournamentRegistrationSummaryPageState
 
     ref.invalidate(myRegistrationsProvider);
     ref.invalidate(userWalletProvider);
+    ref.invalidate(notificationsListProvider);
+    ref.invalidate(unreadNotificationCountProvider);
+    ref.invalidate(organizerDashboardDataProvider);
 
     if (mounted) {
       context.go(

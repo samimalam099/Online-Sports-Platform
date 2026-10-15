@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../domain/entities/tournament_enums.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../organizer/presentation/providers/organizer_dashboard_provider.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../providers/tournament_providers.dart';
 
 class MyTournamentsPage extends ConsumerWidget {
@@ -43,21 +47,95 @@ class MyTournamentsPage extends ConsumerWidget {
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(
                         'Registration #: ${reg.id}\nRegistered: ${reg.createdAt.toString().split(" ")[0]}'),
-                    trailing: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade100,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        reg.status.name.toUpperCase(),
-                        style: TextStyle(
-                          color: Colors.green.shade800,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: reg.status == RegistrationStatus.approved
+                                ? Colors.green.shade100
+                                : reg.status == RegistrationStatus.cancelled
+                                    ? Colors.red.shade100
+                                    : Colors.orange.shade100,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            reg.status.name.toUpperCase(),
+                            style: TextStyle(
+                              color: reg.status == RegistrationStatus.approved
+                                  ? Colors.green.shade800
+                                  : reg.status == RegistrationStatus.cancelled
+                                      ? Colors.red.shade800
+                                      : Colors.orange.shade800,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (reg.status != RegistrationStatus.cancelled) ...[
+                          const SizedBox(width: 4),
+                          IconButton(
+                            icon: const Icon(Icons.cancel_outlined, color: Colors.red, size: 20),
+                            tooltip: 'Cancel Registration',
+                            onPressed: () async {
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Cancel Tournament Registration'),
+                                  content: Text(
+                                    'Are you sure you want to cancel your registration for ${reg.tournamentName}?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Keep'),
+                                    ),
+                                    ElevatedButton(
+                                      style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Confirm Cancel', style: TextStyle(color: Colors.white)),
+                                    ),
+                                  ],
+                                ),
+                              );
+
+                              if (confirm == true) {
+                                try {
+                                  await ref
+                                      .read(tournamentRemoteDataSourceProvider)
+                                      .updateRegistrationStatus(
+                                        tournamentId: reg.tournamentId,
+                                        registrationId: reg.id,
+                                        status: 'CANCELLED',
+                                      );
+
+                                  ref.invalidate(myRegistrationsProvider);
+                                  ref.invalidate(userWalletProvider);
+                                  ref.invalidate(notificationsListProvider);
+                                  ref.invalidate(unreadNotificationCountProvider);
+                                  ref.invalidate(organizerDashboardDataProvider);
+
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Registration cancelled. Notification sent.'),
+                                        backgroundColor: Colors.orange,
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Failed to cancel: $e')),
+                                    );
+                                  }
+                                }
+                              }
+                            },
+                          ),
+                        ],
+                      ],
                     ),
                     onTap: () => context.push('/tournament/${reg.tournamentId}'),
                   ),

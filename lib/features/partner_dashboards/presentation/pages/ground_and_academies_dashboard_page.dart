@@ -16,6 +16,7 @@ import '../../../grounds/domain/entities/ground_enums.dart';
 import '../providers/business_owner_providers.dart';
 import '../../../academies/presentation/widgets/academy_practice_slots_widget.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -101,6 +102,58 @@ class _GroundAndAcademiesDashboardPageState
           ),
           title: const Text('Ground & Academies'),
           actions: [
+            // Live Wallet Pill (Connected to Backend)
+            Consumer(
+              builder: (context, ref, _) {
+                final walletAsync = ref.watch(userWalletProvider);
+                final balanceStr = walletAsync.when(
+                  data: (w) {
+                    final b = w.balance;
+                    return '₹${b % 1 == 0 ? b.toInt().toString() : b.toStringAsFixed(2)}';
+                  },
+                  loading: () => '...',
+                  error: (_, __) => '₹0',
+                );
+
+                return InkWell(
+                  onTap: () => context.push(AppRoutes.wallet),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryGreen.withAlpha(25),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.primaryGreen.withAlpha(70)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          size: 15,
+                          color: AppColors.primaryGreen,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          balanceStr,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.notifications_none_rounded),
+              tooltip: 'Notifications',
+              onPressed: () => context.push(AppRoutes.notifications),
+            ),
             IconButton(
               icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
               tooltip: 'Log Out',
@@ -142,6 +195,83 @@ class _GroundAndAcademiesDashboardPageState
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Partner Wallet & Payout Overview
+              Consumer(
+                builder: (context, ref, _) {
+                  final walletAsync = ref.watch(userWalletProvider);
+                  final balance = walletAsync.asData?.value.balance ?? 0.0;
+                  final balanceStr = '₹${balance % 1 == 0 ? balance.toInt().toString() : balance.toStringAsFixed(2)}';
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.grey.shade200),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(8),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryGreen.withAlpha(25),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: AppColors.primaryGreen,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Ground Partner Wallet Balance',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                balanceStr,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF0E395B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () => context.push(AppRoutes.wallet),
+                          icon: const Icon(Icons.arrow_forward_rounded, size: 14),
+                          label: const Text('Manage Wallet'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryGreen,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -643,6 +773,83 @@ class _GroundAndAcademiesDashboardPageState
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Partner Wallet & Payout Overview
+              Consumer(
+                builder: (context, ref, _) {
+                  final walletAsync = ref.watch(userWalletProvider);
+                  final balance = walletAsync.asData?.value.balance ?? 0.0;
+                  final balanceStr = '₹${balance % 1 == 0 ? balance.toInt().toString() : balance.toStringAsFixed(2)}';
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.grey.shade200),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(8),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryGreen.withAlpha(25),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: AppColors.primaryGreen,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Academy Partner Wallet Balance',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                balanceStr,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF0E395B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () => context.push(AppRoutes.wallet),
+                          icon: const Icon(Icons.arrow_forward_rounded, size: 14),
+                          label: const Text('Manage Wallet'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryGreen,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

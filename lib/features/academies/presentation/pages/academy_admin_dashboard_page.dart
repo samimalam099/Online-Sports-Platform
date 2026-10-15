@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/academy_announcement.dart';
 import '../../domain/entities/academy_batch.dart';
 import '../providers/academy_management_providers.dart';
@@ -21,6 +24,61 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Academy Owner & Admin Portal'),
+        actions: [
+          // Live Wallet Pill (Connected to Backend)
+          Consumer(
+            builder: (context, ref, _) {
+              final walletAsync = ref.watch(userWalletProvider);
+              final balanceStr = walletAsync.when(
+                data: (w) {
+                  final b = w.balance;
+                  return '₹${b % 1 == 0 ? b.toInt().toString() : b.toStringAsFixed(2)}';
+                },
+                loading: () => '...',
+                error: (_, __) => '₹0',
+              );
+
+              return InkWell(
+                onTap: () => context.push(AppRoutes.wallet),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryGreen.withAlpha(25),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.primaryGreen.withAlpha(70)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.account_balance_wallet_rounded,
+                        size: 15,
+                        color: AppColors.primaryGreen,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        balanceStr,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.notifications_none_rounded),
+            tooltip: 'Notifications',
+            onPressed: () => context.push(AppRoutes.notifications),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,

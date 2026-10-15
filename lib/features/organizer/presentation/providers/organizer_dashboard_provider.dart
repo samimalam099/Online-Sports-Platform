@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
 
 final organizerDashboardDataProvider =
     FutureProvider.autoDispose<OrganizerDashboardData>((ref) async {
@@ -187,6 +188,35 @@ final organizerDashboardDataProvider =
     );
   }
 
+  // Fetch real notifications for organizer from backend API
+  List<OrganizerNotificationItem> notifItems = [];
+  try {
+    final notifRepo = ref.watch(notificationRepositoryProvider);
+    final rawNotifs = await notifRepo.getNotifications();
+    final now = DateTime.now();
+
+    notifItems = rawNotifs.take(15).map((n) {
+      final diff = now.difference(n.createdAt);
+      String timeAgo;
+      if (diff.inSeconds < 60) {
+        timeAgo = 'Just now';
+      } else if (diff.inMinutes < 60) {
+        timeAgo = '${diff.inMinutes}m ago';
+      } else if (diff.inHours < 24) {
+        timeAgo = '${diff.inHours}h ago';
+      } else {
+        timeAgo = '${diff.inDays}d ago';
+      }
+
+      return OrganizerNotificationItem(
+        id: n.id,
+        title: n.title,
+        timeAgo: timeAgo,
+        isRead: n.isRead,
+      );
+    }).toList();
+  } catch (_) {}
+
   return OrganizerDashboardData(
     totalEvents: totalEvts,
     activeEvents: activeEventsCount > 0 ? activeEventsCount : totalEvts,
@@ -199,6 +229,6 @@ final organizerDashboardDataProvider =
     upcomingMatches: allMatchesList,
     pendingActions: pendingActionsList,
     recentActivities: activitiesList,
-    notifications: const [],
+    notifications: notifItems,
   );
 });

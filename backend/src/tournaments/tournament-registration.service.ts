@@ -287,17 +287,30 @@ export class TournamentRegistrationService {
       });
     }
 
-    // 4. Notify Tournament Organizer
+    // 4. Notify Tournament Organizer & User/Captain Immediately
     try {
       await this.prisma.notification.create({
         data: {
           userId: tournament.organizerId,
-          title: 'New Team Registration Pending',
-          message: `Team "${team.name}" registered for "${tournament.name}" and is waiting for your approval.`,
+          title: 'New Team Registration Just Now! 🏆',
+          message: `Team "${team.name}" just registered for "${tournament.name}" and is waiting for your approval.`,
           type: 'EVENT',
         },
       });
     } catch (_) {}
+
+    if (validCaptainId) {
+      try {
+        await this.prisma.notification.create({
+          data: {
+            userId: validCaptainId,
+            title: 'Tournament Registration Submitted! 🏆',
+            message: `You registered team "${team.name}" for "${tournament.name}". Pending organizer approval.`,
+            type: 'EVENT',
+          },
+        });
+      } catch (_) {}
+    }
 
     return reg;
   }
@@ -526,6 +539,30 @@ export class TournamentRegistrationService {
             type: 'EVENT',
           },
         });
+      } catch (_) {}
+    }
+
+    // Send cancellation notification to Captain & Organizer
+    if (status === 'CANCELLED') {
+      try {
+        await this.prisma.notification.create({
+          data: {
+            userId: reg.team.organizerId,
+            title: 'Tournament Registration Cancelled',
+            message: `Your registration for team "${reg.team.name}" in "${tournament.name}" has been cancelled.`,
+            type: 'EVENT',
+          },
+        });
+        if (tournament.organizerId && tournament.organizerId !== reg.team.organizerId) {
+          await this.prisma.notification.create({
+            data: {
+              userId: tournament.organizerId,
+              title: 'Team Registration Cancelled',
+              message: `Team "${reg.team.name}" cancelled their registration for "${tournament.name}".`,
+              type: 'EVENT',
+            },
+          });
+        }
       } catch (_) {}
     }
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 
@@ -20,6 +22,9 @@ class NotificationDropdown extends StatelessWidget {
     return PopupMenuButton<String>(
       tooltip: 'Notifications',
       offset: const Offset(0, 48),
+      onSelected: (val) {
+        context.push(AppRoutes.notifications);
+      },
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       icon: Stack(
         children: [
@@ -119,6 +124,20 @@ class NotificationDropdown extends StatelessWidget {
               ),
             );
           }),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: 'view_all',
+          child: Center(
+            child: Text(
+              'View All Notifications →',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
