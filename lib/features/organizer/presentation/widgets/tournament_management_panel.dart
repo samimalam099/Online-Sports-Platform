@@ -148,42 +148,22 @@ class _TournamentManagementPanelState
       if (mounted) {
         ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
         ref.invalidate(organizerDashboardDataProvider);
-        final count = res['count'] ?? 1;
+        final msg = res['message']?.toString() ?? 'Match fixtures generated successfully!';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('🎉 $count Match Fixtures Auto-Generated!'),
+            content: Text(msg.startsWith('🎉') ? msg : '🎉 $msg'),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
       }
     } catch (e) {
-      // Fallback: auto-generate custom match fixtures if registered team count < 2
-      try {
-        final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
-        await remoteDs.createCustomFixture(
-          tournamentId: _selectedTournamentId!,
-          teamAName: 'managment',
-          teamBName: 'BTECH',
-          roundOrGroup: 'Round 1',
-          venue: 'VIT Stadium',
-          scheduledAt: 'Tomorrow 10:00 AM',
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error generating fixtures: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
-        if (mounted) {
-          ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
-          ref.invalidate(organizerDashboardDataProvider);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('🎉 Match Fixtures Auto-Drawn successfully!'),
-              backgroundColor: AppColors.primaryGreen,
-            ),
-          );
-        }
-      } catch (err) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error generating fixtures: $e')),
-          );
-        }
       }
     }
   }
