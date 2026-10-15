@@ -9,6 +9,8 @@ import '../../../../grounds/domain/entities/sports_venue.dart';
 import '../../../../grounds/presentation/pages/add_edit_ground_page.dart';
 import '../../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../../payments/presentation/providers/payment_providers.dart';
+import '../../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../../partner_dashboards/presentation/widgets/partner_notification_bell.dart';
 
 class GroundOwnerDashboardPage extends ConsumerStatefulWidget {
   const GroundOwnerDashboardPage({super.key});
@@ -29,6 +31,9 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
   }
 
   Future<void> _loadMyGrounds() async {
+    ref.invalidate(userWalletProvider);
+    ref.invalidate(unreadNotificationCountProvider);
+    ref.invalidate(notificationsListProvider);
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -147,11 +152,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_none_rounded),
-            onPressed: () => context.push(AppRoutes.notifications),
-            tooltip: 'Notifications',
-          ),
+          const PartnerNotificationBell(title: 'Ground Notifications'),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadMyGrounds,

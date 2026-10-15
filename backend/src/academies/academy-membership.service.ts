@@ -158,6 +158,18 @@ export class AcademyMembershipService {
       metadata: { academyId, membershipId: membership.id },
     }).catch(() => null);
 
+    if (academy.ownerId && academy.ownerId !== userId) {
+      const studentUser = await this.prisma.user.findUnique({ where: { id: userId } });
+      const studentName = studentUser?.name || 'A student';
+      await this.notificationsService.createNotification({
+        userId: academy.ownerId,
+        title: 'New Academy Enrollment Just Now! 🎓',
+        message: `${studentName} has enrolled in '${academy.academyName}' (${dto.planName || 'Standard Plan'}).`,
+        type: 'ACADEMY_ENROLLMENT',
+        metadata: { academyId, membershipId: membership.id, studentId: userId },
+      }).catch(() => null);
+    }
+
     return membership;
   }
 
@@ -242,17 +254,32 @@ export class AcademyMembershipService {
       throw new NotFoundException('Academy membership not found');
     }
 
-    return this.prisma.academyMembership.update({
+    const updated = await this.prisma.academyMembership.update({
       where: { id: membershipId },
       data: {
         status: status as any,
         ...(status === 'ACTIVE' ? { startDate: new Date() } : {}),
       },
       include: {
-        player: { include: { user: { select: { name: true } } } },
+        player: { include: { user: { select: { id: true, name: true } } } },
         sport: true,
       },
     });
+
+    if (updated.player?.user?.id) {
+      const isApproved = status === 'ACTIVE';
+      await this.notificationsService.createNotification({
+        userId: updated.player.user.id,
+        title: isApproved ? 'Academy Enrollment Approved! 🎓' : `Academy Enrollment Status: ${status}`,
+        message: isApproved
+          ? `Congratulations! Your enrollment in '${academy.academyName}' has been approved.`
+          : `Your enrollment status for '${academy.academyName}' is now ${status}.`,
+        type: 'ACADEMY_ENROLLMENT',
+        metadata: { academyId, membershipId },
+      }).catch(() => null);
+    }
+
+    return updated;
   }
 
   async leaveAcademy(userId: string, membershipId: string) {
@@ -274,13 +301,35 @@ export class AcademyMembershipService {
       throw new BadRequestException('Membership is already cancelled');
     }
 
-    return this.prisma.academyMembership.update({
+    const updated = await this.prisma.academyMembership.update({
       where: { id: membershipId },
       data: { status: 'CANCELLED' },
       include: {
         academy: true,
         sport: true,
+        player: { include: { user: { select: { id: true, name: true } } } },
       },
     });
+
+    await this.notificationsService.createNotification({
+      userId,
+      title: 'Academy Enrollment Cancelled',
+      message: `Your enrollment for '${updated.academy.academyName}' has been cancelled.`,
+      type: 'ACADEMY_ENROLLMENT',
+      metadata: { academyId: updated.academyId, membershipId },
+    }).catch(() => null);
+
+    if (updated.academy?.ownerId && updated.academy.ownerId !== userId) {
+      const studentName = updated.player?.user?.name || 'A student';
+      await this.notificationsService.createNotification({
+        userId: updated.academy.ownerId,
+        title: 'Academy Enrollment Cancelled Just Now 🎓',
+        message: `${studentName} has cancelled their enrollment in '${updated.academy.academyName}'.`,
+        type: 'ACADEMY_ENROLLMENT',
+        metadata: { academyId: updated.academyId, membershipId },
+      }).catch(() => null);
+    }
+
+    return updated;
   }
 }

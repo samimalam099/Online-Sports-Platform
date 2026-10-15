@@ -17,6 +17,8 @@ import '../providers/business_owner_providers.dart';
 import '../../../academies/presentation/widgets/academy_practice_slots_widget.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../widgets/partner_notification_bell.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -48,6 +50,9 @@ class _GroundAndAcademiesDashboardPageState
   void _refreshAll() {
     ref.read(myGroundsNotifierProvider.notifier).refresh();
     ref.read(myAcademiesNotifierProvider.notifier).refresh();
+    ref.invalidate(userWalletProvider);
+    ref.invalidate(unreadNotificationCountProvider);
+    ref.invalidate(notificationsListProvider);
   }
 
   Future<void> _handleLogout() async {
@@ -149,11 +154,7 @@ class _GroundAndAcademiesDashboardPageState
                 );
               },
             ),
-            IconButton(
-              icon: const Icon(Icons.notifications_none_rounded),
-              tooltip: 'Notifications',
-              onPressed: () => context.push(AppRoutes.notifications),
-            ),
+            const PartnerNotificationBell(title: 'Ground & Academies Notifications'),
             IconButton(
               icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
               tooltip: 'Log Out',

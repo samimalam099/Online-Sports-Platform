@@ -9,6 +9,7 @@ import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/academy_announcement.dart';
 import '../../domain/entities/academy_batch.dart';
 import '../providers/academy_management_providers.dart';
+import '../../../partner_dashboards/presentation/widgets/partner_notification_bell.dart';
 
 class AcademyAdminDashboardPage extends ConsumerWidget {
   const AcademyAdminDashboardPage({super.key});
@@ -72,11 +73,7 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_none_rounded),
-            tooltip: 'Notifications',
-            onPressed: () => context.push(AppRoutes.notifications),
-          ),
+          const PartnerNotificationBell(title: 'Academy Notifications'),
           const SizedBox(width: 8),
         ],
       ),

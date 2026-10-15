@@ -197,11 +197,13 @@ export class CancellationRefundService {
     let coachBooking: any = null;
     let booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
+      include: { ground: true },
     });
 
     if (!booking) {
       coachBooking = await this.prisma.coachBooking.findUnique({
         where: { id: bookingId },
+        include: { coach: { include: { user: true } } },
       });
       if (coachBooking) {
         isCoachBooking = true;
@@ -322,6 +324,35 @@ export class CancellationRefundService {
           },
         },
       });
+
+      if (!isCoachBooking && booking?.ground?.ownerId && booking.ground.ownerId !== bookingUserId) {
+        await tx.notification.create({
+          data: {
+            userId: booking.ground.ownerId,
+            title: 'Ground Booking Cancelled Just Now 🏟️',
+            message: `Booking for ${quote.venueName} has been cancelled by the user.`,
+            type: 'GROUND_BOOKING',
+            metadata: {
+              bookingId,
+              cancellationId: cancellation.id,
+              groundId: booking.ground.id,
+            },
+          },
+        }).catch(() => null);
+      } else if (isCoachBooking && coachBooking?.coach?.userId && coachBooking.coach.userId !== bookingUserId) {
+        await tx.notification.create({
+          data: {
+            userId: coachBooking.coach.userId,
+            title: 'Coach Session Cancelled Just Now 👤',
+            message: `Coaching session for ${quote.venueName} has been cancelled.`,
+            type: 'COACHING_BOOKING',
+            metadata: {
+              bookingId,
+              cancellationId: cancellation.id,
+            },
+          },
+        }).catch(() => null);
+      }
 
       return {
         booking: updatedBooking,

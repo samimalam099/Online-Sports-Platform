@@ -12,6 +12,8 @@ import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/reservation_countdown_timer.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
 
 class GroundBookingSummaryPage extends ConsumerStatefulWidget {
   final String groundId;
@@ -827,6 +829,10 @@ class _GroundBookingSummaryPageState
     ref.invalidate(myGroundBookingsProvider);
     ref.invalidate(multiDateResourceAvailabilityProvider);
     ref.invalidate(resourceAvailabilityProvider);
+    ref.invalidate(userWalletProvider);
+    ref.invalidate(unreadNotificationCountProvider);
+    ref.invalidate(notificationsListProvider);
+    ref.invalidate(myGroundsNotifierProvider);
 
     if (mounted) {
       context.go(

@@ -289,6 +289,54 @@ export class GroundsService {
     return slots;
   }
 
+  private async sendGroundBookingNotifications(
+    ground: any,
+    user: any,
+    booking: any,
+  ) {
+    try {
+      const bookerName = user?.name || 'A customer';
+      const slotInfo = `${booking.startTime || ''} - ${booking.endTime || ''}`.trim();
+      const dateStr = booking.bookingDate ? new Date(booking.bookingDate).toISOString().split('T')[0] : '';
+
+      // 1. Send confirmation notification to the booking User
+      await this.notificationsService.createNotification({
+        userId: booking.userId,
+        title: 'Ground Booking Confirmed! 🏟️',
+        message: `Your booking for ${booking.title || ground.name} on ${dateStr} (${slotInfo}) has been confirmed.`,
+        type: 'GROUND_BOOKING',
+        metadata: {
+          groundId: ground.id,
+          bookingId: booking.id,
+          venueName: ground.name,
+          slot: slotInfo,
+          date: dateStr,
+        },
+      });
+
+      // 2. Send instant notification to Ground Owner
+      if (ground.ownerId && ground.ownerId !== booking.userId) {
+        await this.notificationsService.createNotification({
+          userId: ground.ownerId,
+          title: 'New Ground Booking Just Now! 🏟️',
+          message: `${bookerName} just booked ${booking.title || ground.name} for ${dateStr} (${slotInfo}).`,
+          type: 'GROUND_BOOKING',
+          metadata: {
+            groundId: ground.id,
+            bookingId: booking.id,
+            venueName: ground.name,
+            bookerId: booking.userId,
+            bookerName,
+            slot: slotInfo,
+            date: dateStr,
+          },
+        });
+      }
+    } catch {
+      // ignore notification errors
+    }
+  }
+
   async createBooking(userId: string, groundId: string, dto: CreateGroundBookingDto) {
     const ground = await this.findOne(groundId);
 
@@ -439,6 +487,10 @@ export class GroundsService {
         return results;
       });
 
+      for (const b of createdBookings) {
+        await this.sendGroundBookingNotifications(ground, userExists, b);
+      }
+
       return {
         message: `${createdBookings.length} ground booking(s) created successfully`,
         primaryBooking: createdBookings[0],
@@ -555,6 +607,10 @@ export class GroundsService {
       }
       return results;
     });
+
+    for (const b of createdBookings) {
+      await this.sendGroundBookingNotifications(ground, userExists, b);
+    }
 
     return {
       message: `${createdBookings.length} ground booking(s) created successfully`,
