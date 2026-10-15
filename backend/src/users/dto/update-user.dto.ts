@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEmail, MinLength, Matches } from 'class-validator';
+import { IsString, IsOptional, IsEmail, MinLength, Matches, IsBoolean, IsArray } from 'class-validator';
 
 export class UpdateUserDto {
   @IsOptional()
@@ -57,4 +57,13 @@ export class UpdateUserDto {
   @IsOptional()
   @IsString()
   qualification?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  onboardingCompleted?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  preferredSports?: string[];
 }

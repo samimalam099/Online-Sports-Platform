@@ -13,6 +13,8 @@ class UserEntity {
   final UserRole activeRole;
   final bool isProfileCompleted;
   final bool isVerified;
+  final bool onboardingCompleted;
+  final List<String> preferredSports;
   final DateTime createdAt;
   final DateTime updatedAt;
   final PlayerProfileEntity? playerProfile;
@@ -31,6 +33,8 @@ class UserEntity {
     required this.activeRole,
     required this.isProfileCompleted,
     required this.isVerified,
+    this.onboardingCompleted = false,
+    this.preferredSports = const [],
     required this.createdAt,
     required this.updatedAt,
     this.playerProfile,
@@ -48,6 +52,8 @@ class UserEntity {
     UserRole? activeRole,
     bool? isProfileCompleted,
     bool? isVerified,
+    bool? onboardingCompleted,
+    List<String>? preferredSports,
     DateTime? createdAt,
     DateTime? updatedAt,
     PlayerProfileEntity? playerProfile,
@@ -64,6 +70,8 @@ class UserEntity {
       activeRole: activeRole ?? this.activeRole,
       isProfileCompleted: isProfileCompleted ?? this.isProfileCompleted,
       isVerified: isVerified ?? this.isVerified,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      preferredSports: preferredSports ?? this.preferredSports,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       playerProfile: playerProfile ?? this.playerProfile,

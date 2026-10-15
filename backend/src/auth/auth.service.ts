@@ -22,6 +22,8 @@ export interface UserSanitized {
   role: Role;
   isActive: boolean;
   isVerified: boolean;
+  onboardingCompleted?: boolean;
+  preferredSports?: any;
   createdAt: Date;
   updatedAt: Date;
   playerProfile?: any;

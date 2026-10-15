@@ -142,6 +142,22 @@ class MockAuthRepository implements AuthRepository {
     }
     return Result.success(_currentUser!);
   }
+
+  @override
+  Future<Result<void>> updateOnboarding({
+    bool? onboardingCompleted,
+    List<String>? preferredSports,
+  }) async {
+    return Result.success(null);
+  }
+
+  @override
+  Future<Result<Map<String, dynamic>>> getOnboardingStatus() async {
+    return Result.success({
+      'onboardingCompleted': true,
+      'preferredSports': <String>['Cricket'],
+    });
+  }
 }
 
 void main() {

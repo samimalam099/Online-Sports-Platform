@@ -14,6 +14,8 @@ abstract class AuthLocalDataSource {
   Future<void> cacheUser(UserModel user);
   Future<UserModel?> getCachedUser();
   Future<void> clearUser();
+  bool isOnboardingCompleted();
+  Future<void> saveOnboardingCompleted(bool completed);
 }
 
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
@@ -76,5 +78,15 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   Future<void> clearUser() async {
     await _storageService.remove(_userCacheKey);
     await clearTokens();
+  }
+
+  @override
+  bool isOnboardingCompleted() {
+    return _storageService.getBool(AppConstants.onboardingCompletedKey) ?? false;
+  }
+
+  @override
+  Future<void> saveOnboardingCompleted(bool completed) async {
+    await _storageService.setBool(AppConstants.onboardingCompletedKey, completed);
   }
 }

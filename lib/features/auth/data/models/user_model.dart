@@ -14,6 +14,8 @@ class UserModel {
   final String activeRole;
   final bool isProfileCompleted;
   final bool isVerified;
+  final bool onboardingCompleted;
+  final List<String> preferredSports;
   final String createdAt;
   final String updatedAt;
   final PlayerProfileModel? playerProfile;
@@ -30,6 +32,8 @@ class UserModel {
     required this.activeRole,
     required this.isProfileCompleted,
     required this.isVerified,
+    this.onboardingCompleted = false,
+    this.preferredSports = const [],
     required this.createdAt,
     required this.updatedAt,
     this.playerProfile,
@@ -55,6 +59,12 @@ class UserModel {
       activeRole: activeRole,
       isProfileCompleted: json['isProfileCompleted'] as bool? ?? true,
       isVerified: json['isVerified'] as bool? ?? false,
+      onboardingCompleted: json['onboardingCompleted'] as bool? ?? false,
+      preferredSports: json['preferredSports'] is List
+          ? (json['preferredSports'] as List).map((e) => e.toString()).toList()
+          : (json['playerProfile']?['preferredSport'] != null
+              ? [json['playerProfile']['preferredSport'].toString()]
+              : []),
       createdAt:
           json['createdAt'] as String? ?? DateTime.now().toIso8601String(),
       updatedAt:
@@ -79,6 +89,8 @@ class UserModel {
       'activeRole': activeRole,
       'isProfileCompleted': isProfileCompleted,
       'isVerified': isVerified,
+      'onboardingCompleted': onboardingCompleted,
+      'preferredSports': preferredSports,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       'playerProfile': playerProfile?.toJson(),
@@ -98,6 +110,8 @@ class UserModel {
       activeRole: UserRoleX.fromString(activeRole),
       isProfileCompleted: isProfileCompleted,
       isVerified: isVerified,
+      onboardingCompleted: onboardingCompleted,
+      preferredSports: preferredSports,
       createdAt: DateTime.tryParse(createdAt) ?? DateTime.now(),
       updatedAt: DateTime.tryParse(updatedAt) ?? DateTime.now(),
       playerProfile: playerProfile?.toEntity(),
@@ -117,6 +131,8 @@ class UserModel {
       activeRole: entity.activeRole.value,
       isProfileCompleted: entity.isProfileCompleted,
       isVerified: entity.isVerified,
+      onboardingCompleted: entity.onboardingCompleted,
+      preferredSports: entity.preferredSports,
       createdAt: entity.createdAt.toIso8601String(),
       updatedAt: entity.updatedAt.toIso8601String(),
       playerProfile: entity.playerProfile != null

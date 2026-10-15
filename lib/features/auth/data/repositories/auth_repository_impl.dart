@@ -22,9 +22,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
       await _localDataSource.saveAccessToken(accessToken);
       await _localDataSource.saveRefreshToken(refreshToken);
-      await _localDataSource.cacheUser(userModel);
+      final syncedUser = await _syncOnboarding(userModel);
+      await _localDataSource.cacheUser(syncedUser);
 
-      return Result.success(userModel.toEntity());
+      return Result.success(syncedUser.toEntity());
     } on AppException catch (e) {
       return Result.failure(Failure.fromException(e));
     } catch (e) {
@@ -64,9 +65,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
       await _localDataSource.saveAccessToken(accessToken);
       await _localDataSource.saveRefreshToken(refreshToken);
-      await _localDataSource.cacheUser(userModel);
+      final syncedUser = await _syncOnboarding(userModel);
+      await _localDataSource.cacheUser(syncedUser);
 
-      return Result.success(userModel.toEntity());
+      return Result.success(syncedUser.toEntity());
     } on AppException catch (e) {
       return Result.failure(Failure.fromException(e));
     } catch (e) {
@@ -110,9 +112,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
       await _localDataSource.saveAccessToken(accessToken);
       await _localDataSource.saveRefreshToken(refreshToken);
-      await _localDataSource.cacheUser(userModel);
+      final syncedUser = await _syncOnboarding(userModel);
+      await _localDataSource.cacheUser(syncedUser);
 
-      return Result.success(userModel.toEntity());
+      return Result.success(syncedUser.toEntity());
     } on AppException catch (e) {
       return Result.failure(Failure.fromException(e));
     } catch (e) {
@@ -189,6 +192,9 @@ class AuthRepositoryImpl implements AuthRepository {
       if (cachedUser == null) {
         return Result.success(null);
       }
+      if (cachedUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
+        await _localDataSource.saveOnboardingCompleted(true);
+      }
       return Result.success(cachedUser.toEntity());
     } catch (e) {
       return Result.failure(UIErrorFailure(
@@ -245,5 +251,109 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<bool> isAuthenticated() async {
     final token = await _localDataSource.getAccessToken();
     return token != null && token.isNotEmpty;
+  }
+
+  Future<UserModel> _syncOnboarding(UserModel userModel) async {
+    final localDone = _localDataSource.isOnboardingCompleted();
+    if (userModel.onboardingCompleted) {
+      if (!localDone) {
+        await _localDataSource.saveOnboardingCompleted(true);
+      }
+      return userModel;
+    } else if (localDone) {
+      try {
+        await _remoteDataSource.updateOnboarding(onboardingCompleted: true);
+        return UserModel(
+          id: userModel.id,
+          name: userModel.name,
+          email: userModel.email,
+          phone: userModel.phone,
+          profileImage: userModel.profileImage,
+          city: userModel.city,
+          state: userModel.state,
+          roles: userModel.roles,
+          activeRole: userModel.activeRole,
+          isProfileCompleted: userModel.isProfileCompleted,
+          isVerified: userModel.isVerified,
+          onboardingCompleted: true,
+          preferredSports: userModel.preferredSports,
+          createdAt: userModel.createdAt,
+          updatedAt: DateTime.now().toIso8601String(),
+          playerProfile: userModel.playerProfile,
+        );
+      } catch (_) {
+        return userModel;
+      }
+    }
+    return userModel;
+  }
+
+  @override
+  Future<Result<void>> updateOnboarding({
+    bool? onboardingCompleted,
+    List<String>? preferredSports,
+  }) async {
+    try {
+      if (onboardingCompleted != null) {
+        await _localDataSource.saveOnboardingCompleted(onboardingCompleted);
+      }
+      final token = await _localDataSource.getAccessToken();
+      if (token != null && token.isNotEmpty) {
+        await _remoteDataSource.updateOnboarding(
+          onboardingCompleted: onboardingCompleted,
+          preferredSports: preferredSports,
+        );
+        final cached = await _localDataSource.getCachedUser();
+        if (cached != null) {
+          final updated = UserModel(
+            id: cached.id,
+            name: cached.name,
+            email: cached.email,
+            phone: cached.phone,
+            profileImage: cached.profileImage,
+            city: cached.city,
+            state: cached.state,
+            roles: cached.roles,
+            activeRole: cached.activeRole,
+            isProfileCompleted: cached.isProfileCompleted,
+            isVerified: cached.isVerified,
+            onboardingCompleted: onboardingCompleted ?? cached.onboardingCompleted,
+            preferredSports: preferredSports ?? cached.preferredSports,
+            createdAt: cached.createdAt,
+            updatedAt: DateTime.now().toIso8601String(),
+            playerProfile: cached.playerProfile,
+          );
+          await _localDataSource.cacheUser(updated);
+        }
+      }
+      return Result.success(null);
+    } on AppException catch (e) {
+      return Result.failure(Failure.fromException(e));
+    } catch (e) {
+      return Result.failure(UIErrorFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Result<Map<String, dynamic>>> getOnboardingStatus() async {
+    try {
+      final token = await _localDataSource.getAccessToken();
+      if (token == null || token.isEmpty) {
+        return Result.success({
+          'onboardingCompleted': _localDataSource.isOnboardingCompleted(),
+          'preferredSports': <String>[],
+        });
+      }
+      final data = await _remoteDataSource.getOnboardingStatus();
+      final isDone = data['onboardingCompleted'] as bool? ?? false;
+      if (isDone) {
+        await _localDataSource.saveOnboardingCompleted(true);
+      }
+      return Result.success(data);
+    } on AppException catch (e) {
+      return Result.failure(Failure.fromException(e));
+    } catch (e) {
+      return Result.failure(UIErrorFailure(message: e.toString()));
+    }
   }
 }

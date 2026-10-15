@@ -33,4 +33,9 @@ abstract class AuthRepository {
   Future<Result<UserEntity>> switchActiveRole(UserRole newRole);
   Future<Result<void>> signOut();
   Future<bool> isAuthenticated();
+  Future<Result<void>> updateOnboarding({
+    bool? onboardingCompleted,
+    List<String>? preferredSports,
+  });
+  Future<Result<Map<String, dynamic>>> getOnboardingStatus();
 }

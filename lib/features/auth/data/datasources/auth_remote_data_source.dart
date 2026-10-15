@@ -32,6 +32,11 @@ abstract class AuthRemoteDataSource {
     required String primaryPosition,
   });
   Future<UserModel> fetchCurrentUser(String userId);
+  Future<Map<String, dynamic>> updateOnboarding({
+    bool? onboardingCompleted,
+    List<String>? preferredSports,
+  });
+  Future<Map<String, dynamic>> getOnboardingStatus();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -222,6 +227,38 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw NetworkError(message: 'Backend server is offline or unreachable.');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateOnboarding({
+    bool? onboardingCompleted,
+    List<String>? preferredSports,
+  }) async {
+    try {
+      final payload = <String, dynamic>{};
+      if (onboardingCompleted != null) {
+        payload['onboardingCompleted'] = onboardingCompleted;
+      }
+      if (preferredSports != null) {
+        payload['preferredSports'] = preferredSports;
+      }
+      final res = await _apiClient.patch('/users/me/onboarding', data: payload);
+      return _unwrapData(res);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw const NetworkError(message: 'Backend server is offline or unreachable.');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> getOnboardingStatus() async {
+    try {
+      final res = await _apiClient.get('/users/me/onboarding');
+      return _unwrapData(res);
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw const NetworkError(message: 'Backend server is offline or unreachable.');
     }
   }
 }

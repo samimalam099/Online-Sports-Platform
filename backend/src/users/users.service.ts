@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateOnboardingDto } from './dto/update-onboarding.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -77,6 +78,8 @@ export class UsersService {
           name: dto.name ?? user.name,
           email: dto.email ?? user.email,
           mobile: dto.mobile ?? user.mobile,
+          ...(dto.onboardingCompleted !== undefined && { onboardingCompleted: dto.onboardingCompleted }),
+          ...(dto.preferredSports !== undefined && { preferredSports: dto.preferredSports }),
         },
       });
 
@@ -169,5 +172,84 @@ export class UsersService {
     });
 
     return { message: 'Password changed successfully. Please log in again.' };
+  }
+
+  async getOnboardingStatus(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        onboardingCompleted: true,
+        preferredSports: true,
+        playerProfile: {
+          select: { preferredSport: true },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const preferredSportsList = Array.isArray(user.preferredSports)
+      ? (user.preferredSports as string[])
+      : user.playerProfile?.preferredSport
+        ? [user.playerProfile.preferredSport]
+        : [];
+
+    return {
+      userId: user.id,
+      onboardingCompleted: user.onboardingCompleted,
+      preferredSports: preferredSportsList,
+    };
+  }
+
+  async updateOnboardingStatus(userId: string, dto: UpdateOnboardingDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const updateData: any = {};
+    if (dto.onboardingCompleted !== undefined) {
+      updateData.onboardingCompleted = dto.onboardingCompleted;
+    }
+    if (dto.preferredSports !== undefined) {
+      updateData.preferredSports = dto.preferredSports;
+    }
+
+    const updatedUser = await this.prisma.$transaction(async (tx) => {
+      const u = await tx.user.update({
+        where: { id: userId },
+        data: updateData,
+        select: {
+          id: true,
+          onboardingCompleted: true,
+          preferredSports: true,
+        },
+      });
+
+      if (dto.preferredSports && dto.preferredSports.length > 0) {
+        await tx.playerProfile.updateMany({
+          where: { userId },
+          data: { preferredSport: dto.preferredSports[0] },
+        });
+      }
+
+      return u;
+    });
+
+    const preferredSportsList = Array.isArray(updatedUser.preferredSports)
+      ? (updatedUser.preferredSports as string[])
+      : [];
+
+    return {
+      userId: updatedUser.id,
+      onboardingCompleted: updatedUser.onboardingCompleted,
+      preferredSports: preferredSportsList,
+    };
   }
 }
