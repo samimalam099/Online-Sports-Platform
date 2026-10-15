@@ -83,6 +83,18 @@ export class TournamentsController {
     return { data: regs };
   }
 
+  @Get('organizer/registrations')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Alias for list pending team registrations for Organizer Dashboard' })
+  async getOrganizerRegistrationsAlias(
+    @CurrentUser('id') currentUserId?: string,
+  ) {
+    const userId = currentUserId || 'system-organizer';
+    const regs = await this.registrationService.getOrganizerPendingRegistrations(userId);
+    return { data: regs };
+  }
+
   @Get('my-registrations')
   @ApiBearerAuth()
   @UseGuards(OptionalJwtAuthGuard)
