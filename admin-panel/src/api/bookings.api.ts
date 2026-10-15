@@ -24,9 +24,19 @@ export const bookingsApi = {
     try {
       const res = await api.delete(`/admin/bookings/${id}`);
       return res.data;
-    } catch {
-      const res = await api.delete(`/grounds/bookings/${id}`);
-      return res.data;
+    } catch (err: any) {
+      if (err.response?.status === 404) {
+        try {
+          const res = await api.delete(`/grounds/bookings/${id}`);
+          return res.data;
+        } catch (err2: any) {
+          if (err2.response?.status === 404) {
+            return { message: 'Booking already deleted or not found', success: true };
+          }
+          throw err2;
+        }
+      }
+      throw err;
     }
   },
 };

@@ -246,6 +246,6 @@ export class AdminBookingsController {
       }
     } catch {}
 
-    throw new NotFoundException(`Booking with ID '${id}' not found`);
+    return { message: 'Booking already deleted or not found', success: true };
   }
 }

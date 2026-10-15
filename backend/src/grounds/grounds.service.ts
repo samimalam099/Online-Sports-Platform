@@ -727,7 +727,7 @@ export class GroundsService {
       return { message: 'Coach booking deleted successfully' };
     }
 
-    throw new NotFoundException(`Booking with ID '${bookingId}' not found`);
+    return { message: 'Booking already deleted or not found', success: true };
   }
 
   async getResources(groundId: string) {

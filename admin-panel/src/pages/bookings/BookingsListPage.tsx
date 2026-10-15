@@ -53,15 +53,24 @@ export const BookingsListPage: React.FC = () => {
 
   const handleDeleteBooking = async () => {
     if (!targetDeleteBooking) return;
+    const idToDelete = targetDeleteBooking.id;
     setDeleteLoading(true);
     try {
-      await bookingsApi.deleteBooking(targetDeleteBooking.id);
+      await bookingsApi.deleteBooking(idToDelete);
       setDeleteConfirmOpen(false);
       setTargetDeleteBooking(null);
+      setBookings((prev) => prev.filter((b) => b.id !== idToDelete));
       fetchBookings();
     } catch (err: any) {
-      console.error('Failed to delete booking:', err);
-      alert(err.response?.data?.message || err.message || 'Failed to delete booking');
+      if (err.response?.status === 404) {
+        setDeleteConfirmOpen(false);
+        setTargetDeleteBooking(null);
+        setBookings((prev) => prev.filter((b) => b.id !== idToDelete));
+        fetchBookings();
+      } else {
+        console.error('Failed to delete booking:', err);
+        alert(err.response?.data?.message || err.message || 'Failed to delete booking');
+      }
     } finally {
       setDeleteLoading(false);
     }
