@@ -6,10 +6,14 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
+import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class TournamentRegistrationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly walletService: WalletService,
+  ) {}
 
   async registerTeam(tournamentId: string, teamId: string, userId: string, userRole: Role) {
     const tournament = await this.prisma.tournament.findUnique({
@@ -101,6 +105,9 @@ export class TournamentRegistrationService {
       homeLocation?: string;
       playerUserIds: string[];
       rosterDetails?: any;
+      paymentMethod?: string;
+      paymentTransactionId?: string;
+      amountPaid?: number;
     },
   ) {
     const tournament = await this.prisma.tournament.findUnique({
@@ -252,12 +259,16 @@ export class TournamentRegistrationService {
       });
     }
 
-    // 3. Create or Update Tournament Registration with PENDING status
+    // 3. Create or Update Tournament Registration with payment status
     const existingReg = await this.prisma.tournamentRegistration.findUnique({
       where: {
         tournamentId_teamId: { tournamentId, teamId: team.id },
       },
     });
+
+    const isPaid = (dto.amountPaid && dto.amountPaid > 0) || (tournament.entryFee === 0);
+    const paymentStatus = isPaid ? 'PAID' : (tournament.entryFee > 0 ? 'UNPAID' : 'PAID');
+    const paymentAmount = (dto.amountPaid && dto.amountPaid > 0) ? dto.amountPaid : tournament.entryFee;
 
     let reg;
     if (existingReg) {
@@ -265,8 +276,8 @@ export class TournamentRegistrationService {
         where: { id: existingReg.id },
         data: {
           status: 'PENDING',
-          paymentStatus: tournament.entryFee > 0 ? 'UNPAID' : 'PAID',
-          paymentAmount: tournament.entryFee,
+          paymentStatus,
+          paymentAmount,
           rosterDetails: dto.rosterDetails ?? null,
           registeredAt: new Date(),
           rejectionReason: null,
@@ -279,22 +290,46 @@ export class TournamentRegistrationService {
           tournamentId,
           teamId: team.id,
           status: 'PENDING',
-          paymentStatus: tournament.entryFee > 0 ? 'UNPAID' : 'PAID',
-          paymentAmount: tournament.entryFee,
+          paymentStatus,
+          paymentAmount,
           rosterDetails: dto.rosterDetails ?? null,
         },
         include: { team: true },
       });
     }
 
-    // 4. Notify Tournament Organizer & User/Captain Immediately
+    // 4. If paid and entry fee > 0, credit organizer's wallet immediately!
+    if (isPaid && paymentAmount > 0 && tournament.organizerId) {
+      try {
+        await this.walletService.creditPartnerBookingEarnings({
+          ownerId: tournament.organizerId,
+          amount: paymentAmount,
+          bookingId: reg.id,
+          bookingType: 'TOURNAMENT',
+          itemName: `Tournament Registration: ${tournament.name} - Team ${team.name}`,
+          customerName: dto.captainName || 'Team Captain',
+        });
+      } catch (err) {
+        console.error('Failed to credit tournament entry fee to organizer wallet:', err);
+      }
+    }
+
+    // 5. Notify Tournament Organizer & User/Captain Immediately
     try {
       await this.prisma.notification.create({
         data: {
           userId: tournament.organizerId,
-          title: 'New Team Registration Just Now! 🏆',
-          message: `Team "${team.name}" just registered for "${tournament.name}" and is waiting for your approval.`,
-          type: 'EVENT',
+          title: isPaid && paymentAmount > 0 ? 'Tournament Entry Fee Received! 🏆💰' : 'New Team Registration Just Now! 🏆',
+          message: isPaid && paymentAmount > 0
+            ? `Team "${team.name}" just registered for "${tournament.name}" and paid entry fee of ₹${paymentAmount}. Amount credited to your wallet!`
+            : `Team "${team.name}" just registered for "${tournament.name}" and is waiting for your approval.`,
+          type: isPaid && paymentAmount > 0 ? 'PAYMENT' : 'EVENT',
+          metadata: {
+            tournamentId,
+            teamId: team.id,
+            registrationId: reg.id,
+            amount: paymentAmount,
+          },
         },
       });
     } catch (_) {}
@@ -304,9 +339,17 @@ export class TournamentRegistrationService {
         await this.prisma.notification.create({
           data: {
             userId: validCaptainId,
-            title: 'Tournament Registration Submitted! 🏆',
-            message: `You registered team "${team.name}" for "${tournament.name}". Pending organizer approval.`,
+            title: isPaid && paymentAmount > 0 ? 'Tournament Registration & Payment Confirmed! 🏆' : 'Tournament Registration Submitted! 🏆',
+            message: isPaid && paymentAmount > 0
+              ? `You registered team "${team.name}" for "${tournament.name}". Entry fee of ₹${paymentAmount} paid successfully via Playxera Wallet. Pending organizer approval.`
+              : `You registered team "${team.name}" for "${tournament.name}". Pending organizer approval.`,
             type: 'EVENT',
+            metadata: {
+              tournamentId,
+              teamId: team.id,
+              registrationId: reg.id,
+              amount: paymentAmount,
+            },
           },
         });
       } catch (_) {}

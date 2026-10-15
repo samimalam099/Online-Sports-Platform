@@ -6,9 +6,10 @@ import { StandingsService } from './standings.service';
 import { TournamentsController } from './tournaments.controller';
 
 import { MatchesModule } from '../matches/matches.module';
+import { WalletModule } from '../wallet/wallet.module';
 
 @Module({
-  imports: [MatchesModule],
+  imports: [MatchesModule, WalletModule],
   controllers: [TournamentsController],
   providers: [
     TournamentsService,

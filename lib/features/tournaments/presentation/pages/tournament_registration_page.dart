@@ -10,9 +10,13 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../domain/entities/tournament.dart';
 import '../providers/tournament_providers.dart';
 import '../../../organizer/presentation/providers/organizer_dashboard_provider.dart';
 import '../../../organizer/presentation/pages/organizer_team_registrations_page.dart';
+import '../../../payments/presentation/providers/payment_providers.dart';
+import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
+import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 
 class SportRoleInfo {
   final String role;
@@ -1430,6 +1434,165 @@ class _TournamentRegistrationPageState
                   ),
                   AppSpacing.gapLg,
 
+                  // 4. Registration Fee & Payment Summary
+                  Row(
+                    children: [
+                      const Icon(Icons.payments_rounded, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text('4. Registration Fee & Payment',
+                            style: AppTypography.h2),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.gapSm,
+                  Card(
+                    elevation: 1,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: AppColors.primary.withAlpha(50)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Tournament Team Entry Fee',
+                                style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary),
+                              ),
+                              Text(
+                                tourn.entryFee > 0
+                                    ? '₹${tourn.entryFee}'
+                                    : 'FREE',
+                                style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Organizer Platform & Processing',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary),
+                              ),
+                              Text(
+                                'Included',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF16A34A),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Total Payable Amount',
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                tourn.entryFee > 0
+                                    ? '₹${tourn.entryFee}'
+                                    : '₹0 (Free)',
+                                style: AppTypography.h3.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (tourn.entryFee > 0) ...[
+                            const SizedBox(height: 12),
+                            Consumer(
+                              builder: (context, ref, _) {
+                                final walletAsync = ref.watch(userWalletProvider);
+                                final currentWallet = walletAsync.asData?.value;
+                                final balance = currentWallet?.balance ?? 0.0;
+                                final hasEnough = balance >= tourn.entryFee;
+                                final shortfall = tourn.entryFee - balance;
+
+                                return Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: hasEnough
+                                        ? Colors.green.shade50
+                                        : Colors.amber.shade50,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: hasEnough
+                                          ? Colors.green.shade200
+                                          : Colors.amber.shade300,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        hasEnough
+                                            ? Icons.account_balance_wallet_rounded
+                                            : Icons.warning_amber_rounded,
+                                        color: hasEnough
+                                            ? Colors.green.shade700
+                                            : Colors.amber.shade900,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Playxera Wallet Balance: ₹${balance.toStringAsFixed(2)}',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: hasEnough
+                                                    ? Colors.green.shade900
+                                                    : Colors.amber.shade900,
+                                              ),
+                                            ),
+                                            Text(
+                                              hasEnough
+                                                  ? 'Sufficient balance. Fast 1-tap checkout enabled.'
+                                                  : 'Shortfall of ₹${shortfall.toStringAsFixed(2)}. Tap button to Top-Up & Pay.',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: hasEnough
+                                                    ? Colors.green.shade700
+                                                    : Colors.amber.shade800,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  AppSpacing.gapLg,
+
                   if (!tourn.isRegistrationOpen) ...[
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
@@ -1459,44 +1622,73 @@ class _TournamentRegistrationPageState
                     ),
                   ],
 
-                  // Submit Registration Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: tourn.isRegistrationOpen
-                            ? AppColors.primary
-                            : Colors.grey,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      icon: _isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Icon(tourn.isRegistrationOpen
-                              ? Icons.send_rounded
-                              : Icons.block_rounded),
-                      label: Text(
-                        _isSubmitting
-                            ? 'Submitting Registration...'
-                            : (tourn.isRegistrationFull
-                                ? 'Registration Full (${tourn.maxTeams}/${tourn.maxTeams})'
-                                : (!tourn.isRegistrationOpen
-                                    ? 'Registration Closed'
-                                    : 'Submit Registration')),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 15),
-                      ),
-                      onPressed: (_isSubmitting || !tourn.isRegistrationOpen)
-                          ? null
-                          : _submitRegistration,
-                    ),
+                  // Submit Registration Button with Wallet State
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final walletAsync = ref.watch(userWalletProvider);
+                      final currentWallet = walletAsync.asData?.value;
+                      final balance = currentWallet?.balance ?? 0.0;
+                      final hasEnough =
+                          tourn.entryFee == 0 || balance >= tourn.entryFee;
+                      final shortfall =
+                          (currentWallet != null && !hasEnough)
+                              ? tourn.entryFee - balance
+                              : 0.0;
+
+                      return SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: tourn.isRegistrationOpen
+                                ? ((tourn.entryFee > 0 && !hasEnough)
+                                    ? AppColors.primary.withAlpha(220)
+                                    : AppColors.primary)
+                                : Colors.grey,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: _isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Icon(
+                                  !tourn.isRegistrationOpen
+                                      ? Icons.block_rounded
+                                      : (tourn.entryFee == 0
+                                          ? Icons.send_rounded
+                                          : (hasEnough
+                                              ? Icons.account_balance_wallet_rounded
+                                              : Icons.add_circle_outline_rounded)),
+                                ),
+                          label: Text(
+                            _isSubmitting
+                                ? 'Processing Registration...'
+                                : (tourn.isRegistrationFull
+                                    ? 'Registration Full (${tourn.maxTeams}/${tourn.maxTeams})'
+                                    : (!tourn.isRegistrationOpen
+                                        ? 'Registration Closed'
+                                        : (tourn.entryFee == 0
+                                            ? 'Submit Registration (Free)'
+                                            : (hasEnough
+                                                ? 'Pay ₹${tourn.entryFee} via Wallet & Register'
+                                                : 'Add ₹${shortfall.toStringAsFixed(0)} to Wallet & Pay')))),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                          onPressed: (_isSubmitting || !tourn.isRegistrationOpen)
+                              ? null
+                              : () => _handleRegistrationSubmit(tourn),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -1509,7 +1701,7 @@ class _TournamentRegistrationPageState
     );
   }
 
-  Future<void> _submitRegistration() async {
+  Future<void> _handleRegistrationSubmit(Tournament tourn) async {
     if (!_formKey.currentState!.validate()) return;
 
     if (!_agreedToRules) {
@@ -1534,8 +1726,97 @@ class _TournamentRegistrationPageState
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    final totalFee = tourn.entryFee.toDouble();
 
+    // If entry fee > 0, check Wallet PIN first!
+    if (totalFee > 0) {
+      final pinOk = await WalletPinDialog.promptPinIfRequired(
+        context,
+        ref,
+        amount: totalFee,
+        title: 'Authorize Tournament Registration',
+        subtitle: 'Enter your 4-digit PIN to pay entry fee for ${tourn.name}',
+      );
+      if (!pinOk) {
+        return;
+      }
+      if (!mounted) return;
+
+      final currentWallet = ref.read(userWalletProvider).asData?.value;
+      if (currentWallet != null && currentWallet.balance < totalFee) {
+        await TopUpAndPaySheet.show(
+          context,
+          requiredAmount: totalFee,
+          currentBalance: currentWallet.balance,
+          referenceId: 'tourn_${widget.tournamentId}',
+          referenceType: 'TOURNAMENT_REGISTRATION',
+          description: 'Tournament Registration Fee - ${tourn.name}',
+          onSuccess: (paymentTransactionId) async {
+            await _executeRegistration(
+              tourn: tourn,
+              paymentMethod: 'WALLET_TOPUP',
+              paymentTransactionId: paymentTransactionId,
+              amountPaid: totalFee,
+            );
+          },
+        );
+        return;
+      }
+
+      // Direct wallet deduction
+      setState(() => _isSubmitting = true);
+      try {
+        final walletTxn = await ref.read(walletActionsProvider).payFromWallet(
+          amount: totalFee,
+          referenceId: 'tourn_${widget.tournamentId}',
+          referenceType: 'TOURNAMENT_REGISTRATION',
+          description: 'Tournament Registration - ${tourn.name}',
+        );
+        final txnId = walletTxn['transactionId']?.toString() ??
+            'txn_tourn_${DateTime.now().millisecondsSinceEpoch}';
+        ref.invalidate(userWalletProvider);
+
+        await _executeRegistration(
+          tourn: tourn,
+          paymentMethod: 'WALLET',
+          paymentTransactionId: txnId,
+          amountPaid: totalFee,
+        );
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Wallet payment failed: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isSubmitting = false);
+      }
+      return;
+    }
+
+    // Free tournament: directly register
+    setState(() => _isSubmitting = true);
+    try {
+      await _executeRegistration(
+        tourn: tourn,
+        paymentMethod: 'FREE',
+        paymentTransactionId: null,
+        amountPaid: 0.0,
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _executeRegistration({
+    required Tournament tourn,
+    required String paymentMethod,
+    required String? paymentTransactionId,
+    required double amountPaid,
+  }) async {
     try {
       final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
       final playerIds = _rosterPlayers
@@ -1550,6 +1831,9 @@ class _TournamentRegistrationPageState
         homeLocation: _homeLocationController.text.trim(),
         playerUserIds: playerIds,
         rosterDetails: _rosterPlayers,
+        paymentMethod: paymentMethod,
+        paymentTransactionId: paymentTransactionId,
+        amountPaid: amountPaid,
       );
 
       ref.invalidate(myRegistrationsProvider);
@@ -1557,15 +1841,19 @@ class _TournamentRegistrationPageState
       ref.invalidate(organizerDashboardDataProvider);
       ref.invalidate(organizerRegistrationsProvider);
       ref.invalidate(approvedTeamsProvider(widget.tournamentId));
+      ref.invalidate(userWalletProvider);
+      ref.invalidate(walletTransactionsProvider);
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Team "${_teamNameController.text.trim()}" registration submitted! Status: PENDING_APPROVAL',
+            amountPaid > 0
+                ? 'Registration & Entry Fee of ₹${amountPaid.toStringAsFixed(0)} paid successfully! Team is registered.'
+                : 'Team "${_teamNameController.text.trim()}" registration submitted! Status: PENDING_APPROVAL',
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: Colors.green,
         ),
       );
 
@@ -1578,8 +1866,6 @@ class _TournamentRegistrationPageState
           backgroundColor: Colors.red,
         ),
       );
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 }

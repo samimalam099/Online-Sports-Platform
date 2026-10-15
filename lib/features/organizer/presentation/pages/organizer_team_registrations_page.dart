@@ -134,7 +134,14 @@ class _OrganizerTeamRegistrationsPageState
                                     ],
                                   ),
                                 ),
-                                _buildStatusBadge(status),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    _buildStatusBadge(status),
+                                    const SizedBox(height: 4),
+                                    _buildPaymentBadge(item['paymentStatus'], item['paymentAmount']),
+                                  ],
+                                ),
                               ],
                             ),
                             const Divider(height: 20),
@@ -389,6 +396,40 @@ class _OrganizerTeamRegistrationsPageState
       child: Text(
         status,
         style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
+      ),
+    );
+  }
+
+  Widget _buildPaymentBadge(String? paymentStatus, dynamic amount) {
+    final status = (paymentStatus ?? 'UNPAID').toUpperCase();
+    final isPaid = status == 'PAID' || status == 'COMPLETED';
+    final amt = (amount is num) ? amount.toDouble() : 0.0;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: isPaid ? Colors.green.shade50 : Colors.amber.shade50,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: isPaid ? Colors.green.shade300 : Colors.amber.shade400),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isPaid ? Icons.check_circle_rounded : Icons.pending_rounded,
+            size: 10,
+            color: isPaid ? Colors.green.shade800 : Colors.amber.shade900,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            isPaid ? 'PAID: ₹${amt.toStringAsFixed(0)}' : (amt > 0 ? 'FEE: ₹${amt.toStringAsFixed(0)}' : 'FREE'),
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.bold,
+              color: isPaid ? Colors.green.shade900 : Colors.amber.shade900,
+            ),
+          ),
+        ],
       ),
     );
   }

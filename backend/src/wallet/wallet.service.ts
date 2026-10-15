@@ -682,12 +682,12 @@ export class WalletService {
     });
   }
 
-  // 9b. Credit Partner Booking Earnings (Ground Owner, Academy Owner, Coach)
+  // 9b. Credit Partner Booking Earnings (Ground Owner, Academy Owner, Coach, Tournament Organizer)
   async creditPartnerBookingEarnings(data: {
     ownerId: string;
     amount: number;
     bookingId: string;
-    bookingType: 'GROUND' | 'ACADEMY' | 'COACH';
+    bookingType: 'GROUND' | 'ACADEMY' | 'COACH' | 'TOURNAMENT';
     itemName: string;
     customerName?: string;
   }) {
@@ -728,7 +728,9 @@ export class WalletService {
 
       const refType = data.bookingType === 'GROUND'
         ? 'GROUND_BOOKING'
-        : (data.bookingType === 'ACADEMY' ? 'ACADEMY_ENROLLMENT' : 'COACH_BOOKING');
+        : (data.bookingType === 'ACADEMY'
+            ? 'ACADEMY_ENROLLMENT'
+            : (data.bookingType === 'TOURNAMENT' ? 'TOURNAMENT_REGISTRATION' : 'COACH_BOOKING'));
 
       const txn = await tx.walletTransaction.create({
         data: {

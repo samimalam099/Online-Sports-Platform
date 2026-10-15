@@ -208,6 +208,9 @@ export class TournamentsController {
       homeLocation?: string;
       playerUserIds: string[];
       rosterDetails?: any;
+      paymentMethod?: string;
+      paymentTransactionId?: string;
+      amountPaid?: number;
     },
   ) {
     const userId = currentUserId || 'system-user-id';

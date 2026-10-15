@@ -45,6 +45,9 @@ abstract class TournamentRemoteDataSource {
     String? logo,
     String? homeLocation,
     List<Map<String, dynamic>>? rosterDetails,
+    String? paymentMethod,
+    String? paymentTransactionId,
+    double? amountPaid,
   });
   Future<List<Map<String, dynamic>>> getApprovedTeams(String tournamentId);
   Future<List<Map<String, dynamic>>> getOrganizerPendingRegistrations();
@@ -622,6 +625,9 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     String? logo,
     String? homeLocation,
     List<Map<String, dynamic>>? rosterDetails,
+    String? paymentMethod,
+    String? paymentTransactionId,
+    double? amountPaid,
   }) async {
     try {
       final res = await _apiClient.post(
@@ -633,22 +639,26 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
           'homeLocation': homeLocation,
           'playerUserIds': playerUserIds,
           'rosterDetails': rosterDetails,
+          if (paymentMethod != null) 'paymentMethod': paymentMethod,
+          if (paymentTransactionId != null) 'paymentTransactionId': paymentTransactionId,
+          if (amountPaid != null) 'amountPaid': amountPaid,
         },
       );
       final rawObj = _unwrapObject(res) ?? {};
       final teamId = rawObj['teamId']?.toString() ?? 'team_${DateTime.now().millisecondsSinceEpoch}';
       try {
+        final amountPaise = ((amountPaid ?? 0) * 100).toInt();
         _fallbackLocalDS.registerTournament(
           tournamentId: tournamentId,
           userId: 'current_user_id',
           teamId: teamId,
           teamName: teamName,
           registrationType: RegistrationType.team,
-          paymentId: 'pay_captain',
-          amountInPaise: 0,
+          paymentId: paymentTransactionId ?? 'pay_captain',
+          amountInPaise: amountPaise,
           platformFeeInPaise: 0,
           taxInPaise: 0,
-          totalAmountInPaise: 0,
+          totalAmountInPaise: amountPaise,
         );
       } catch (_) {}
       return rawObj;
