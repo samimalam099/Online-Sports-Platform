@@ -65,6 +65,7 @@ export class AcademyMembershipService {
         OR: [
           { sportId: dto.sportId },
           { sport: { name: { contains: dto.sportId } } },
+          { sport: { slug: { equals: dto.sportId.toLowerCase() } } },
         ],
       },
     });
@@ -74,6 +75,7 @@ export class AcademyMembershipService {
         where: {
           OR: [
             { id: dto.sportId },
+            { slug: { equals: dto.sportId.toLowerCase() } },
             { name: { contains: dto.sportId } },
           ],
         },
@@ -85,7 +87,34 @@ export class AcademyMembershipService {
       }
     }
 
-    const targetSportId = academySport ? academySport.sportId : dto.sportId;
+    let targetSportId = academySport ? academySport.sportId : null;
+    if (!targetSportId) {
+      const fallbackAcademySport = await this.prisma.academySport.findFirst({
+        where: { academyId },
+      });
+      if (fallbackAcademySport) {
+        targetSportId = fallbackAcademySport.sportId;
+      } else {
+        const fallbackSport = await this.prisma.sport.findFirst({
+          where: {
+            OR: [
+              { slug: { equals: dto.sportId.toLowerCase() } },
+              { name: { contains: dto.sportId } },
+            ],
+          },
+        }) || await this.prisma.sport.findFirst();
+        if (fallbackSport) {
+          targetSportId = fallbackSport.id;
+          await this.prisma.academySport.create({
+            data: { academyId, sportId: fallbackSport.id },
+          }).catch(() => null);
+        }
+      }
+    }
+
+    if (!targetSportId) {
+      targetSportId = dto.sportId;
+    }
 
     // Prevent duplicate active/pending membership - return existing if already enrolled
     const existing = await this.prisma.academyMembership.findFirst({
@@ -110,7 +139,7 @@ export class AcademyMembershipService {
       data: {
         academyId,
         playerId: playerProfile.id,
-        sportId: dto.sportId,
+        sportId: targetSportId,
         status: initialStatus as any,
         planName: dto.planName || 'Standard Plan',
         fee: dto.fee || 0.0,

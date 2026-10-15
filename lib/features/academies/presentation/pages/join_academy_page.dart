@@ -6,8 +6,10 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_month_strip.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
+import '../../../sports/presentation/providers/sports_providers.dart';
 import '../providers/academy_providers.dart';
 import '../providers/academy_system_providers.dart';
 
@@ -160,10 +162,24 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
   Future<void> _executeAcademyAdmission() async {
     setState(() => _isLoading = true);
     final repo = ref.read(academyMembershipRepoProvider);
+    final currentUser = ref.read(currentUserProvider);
+    final sports = ref.read(allSportsProvider).valueOrNull ?? [];
+
+    final selectedSportRaw =
+        _selectedSports.isNotEmpty ? _selectedSports.first : 'cricket';
+    final matchedSport = sports.cast<dynamic>().firstWhere(
+          (s) =>
+              s.slug.toString().toLowerCase() == selectedSportRaw.toLowerCase() ||
+              s.name.toString().toLowerCase() == selectedSportRaw.toLowerCase() ||
+              s.id.toString() == selectedSportRaw,
+          orElse: () => null,
+        );
+    final resolvedSportId = matchedSport?.id?.toString() ?? selectedSportRaw;
+
     final res = await repo.joinAcademy(
-      userId: 'usr_101',
+      userId: currentUser?.id ?? 'usr_101',
       academyId: widget.academyId,
-      sportId: _selectedSports.isNotEmpty ? _selectedSports.first : 'cricket',
+      sportId: resolvedSportId,
       batchId: _selectedBatchId,
       planId: _selectedPlanId,
       paymentMethod: 'WALLET',
