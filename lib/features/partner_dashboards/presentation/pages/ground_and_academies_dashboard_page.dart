@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -1230,7 +1232,9 @@ class _GroundAndAcademiesDashboardPageState
     final addressCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-    final coverImageCtrl = TextEditingController();
+    final customUrlCtrl = TextEditingController();
+    final List<String> academyImages = [];
+    bool isSubmitting = false;
 
     final allSports = [
       'Cricket',
@@ -1335,39 +1339,154 @@ class _GroundAndAcademiesDashboardPageState
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Cover Photo / Picture URL',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  // Multiple Photos & Gallery Section
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Academy Photos & Gallery',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.purple.withAlpha(25),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${academyImages.length} Photos',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.purple),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: coverImageCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Cover Photo URL (optional)',
-                      hintText: 'https://example.com/cover.jpg',
-                      prefixIcon: Icon(Icons.image_outlined, color: Colors.purple),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   const Text(
-                    'Or Select Preset Image:',
+                    '1st photo is Cover Photo. You can add multiple photos for your academy gallery.',
                     style: TextStyle(fontSize: 11, color: Colors.grey),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
+
+                  // Buttons: Pick Multiple from Gallery + Camera
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picker = ImagePicker();
+                            final picked = await picker.pickMultiImage();
+                            if (picked.isNotEmpty) {
+                              setDlgState(() {
+                                for (final f in picked) {
+                                  if (!academyImages.contains(f.path)) {
+                                    academyImages.add(f.path);
+                                  }
+                                }
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.photo_library_rounded, size: 16, color: Colors.purple),
+                          label: const Text('Add Gallery Photos', style: TextStyle(fontSize: 11)),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.purple),
+                            foregroundColor: Colors.purple,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final picker = ImagePicker();
+                          final photo = await picker.pickImage(source: ImageSource.camera);
+                          if (photo != null) {
+                            setDlgState(() {
+                              if (!academyImages.contains(photo.path)) {
+                                academyImages.add(photo.path);
+                              }
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.camera_alt_rounded, size: 16, color: Colors.purple),
+                        label: const Text('Camera', style: TextStyle(fontSize: 11)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Colors.purple),
+                          foregroundColor: Colors.purple,
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // URL Input with Add Button
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: customUrlCtrl,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: 'Or enter image URL...',
+                            hintStyle: const TextStyle(fontSize: 11),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ElevatedButton(
+                        onPressed: () {
+                          final url = customUrlCtrl.text.trim();
+                          if (url.isNotEmpty && (url.startsWith('http://') || url.startsWith('https://'))) {
+                            setDlgState(() {
+                              if (!academyImages.contains(url)) {
+                                academyImages.add(url);
+                              }
+                              customUrlCtrl.clear();
+                            });
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.purple,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: const Text('Add URL', style: TextStyle(fontSize: 11)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Quick presets
+                  const Text('Quick Presets:', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  const SizedBox(height: 4),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: presetCoverImages.map((preset) {
-                        final isSelected = coverImageCtrl.text == preset.$2;
+                        final isAlreadyAdded = academyImages.contains(preset.$2);
                         return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(preset.$1, style: const TextStyle(fontSize: 11)),
-                            selected: isSelected,
-                            selectedColor: Colors.purple.withAlpha(40),
-                            onSelected: (selected) {
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(
+                            avatar: Icon(
+                              isAlreadyAdded ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+                              size: 14,
+                              color: isAlreadyAdded ? Colors.green : Colors.purple,
+                            ),
+                            label: Text(preset.$1, style: const TextStyle(fontSize: 10)),
+                            backgroundColor: isAlreadyAdded ? Colors.green.withAlpha(20) : Colors.purple.withAlpha(15),
+                            side: BorderSide(color: isAlreadyAdded ? Colors.green : Colors.purple.withAlpha(40)),
+                            onPressed: () {
                               setDlgState(() {
-                                coverImageCtrl.text = selected ? preset.$2 : '';
+                                if (isAlreadyAdded) {
+                                  academyImages.remove(preset.$2);
+                                } else {
+                                  academyImages.add(preset.$2);
+                                }
                               });
                             },
                           ),
@@ -1375,6 +1494,89 @@ class _GroundAndAcademiesDashboardPageState
                       }).toList(),
                     ),
                   ),
+
+                  // Image Previews Horizontal List
+                  if (academyImages.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 84,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: academyImages.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (ctx, idx) {
+                          final imgPath = academyImages[idx];
+                          final isCover = idx == 0;
+                          return Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  width: 80,
+                                  height: 80,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: isCover ? Colors.purple : Colors.grey.shade300,
+                                      width: isCover ? 2 : 1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: imgPath.startsWith('http')
+                                      ? Image.network(
+                                          ImageUrlHelper.normalize(imgPath),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 24, color: Colors.grey),
+                                        )
+                                      : Image.file(
+                                          File(imgPath),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 24, color: Colors.grey),
+                                        ),
+                                ),
+                              ),
+                              if (isCover)
+                                Positioned(
+                                  bottom: 4,
+                                  left: 4,
+                                  right: 4,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: Colors.purple.withAlpha(220),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      'COVER',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ),
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setDlgState(() {
+                                      academyImages.removeAt(idx);
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.black87,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   const Text(
                     'Select Supported Sports *',
@@ -1438,16 +1640,36 @@ class _GroundAndAcademiesDashboardPageState
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
+                onPressed: isSubmitting ? null : () => Navigator.pop(dialogCtx),
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
-                onPressed: () async {
+                onPressed: isSubmitting ? null : () async {
                   if (nameCtrl.text.trim().isEmpty || cityCtrl.text.trim().isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Please fill Name and City')),
                     );
                     return;
+                  }
+
+                  setDlgState(() => isSubmitting = true);
+
+                  // Upload any local device photos to backend
+                  final remoteDS = ref.read(academyRemoteDataSourceProvider);
+                  final List<String> finalUrls = [];
+                  for (final img in academyImages) {
+                    if (img.startsWith('http://') || img.startsWith('https://')) {
+                      finalUrls.add(img);
+                    } else {
+                      try {
+                        final uploaded = await remoteDS.uploadPhoto(img);
+                        if (uploaded.isNotEmpty) {
+                          finalUrls.add(uploaded);
+                        }
+                      } catch (e) {
+                        debugPrint('Error uploading academy photo: $e');
+                      }
+                    }
                   }
 
                   final data = {
@@ -1459,15 +1681,17 @@ class _GroundAndAcademiesDashboardPageState
                       'phone': phoneCtrl.text.trim(),
                     if (descCtrl.text.trim().isNotEmpty)
                       'description': descCtrl.text.trim(),
-                    if (coverImageCtrl.text.trim().isNotEmpty)
-                      'coverImage': coverImageCtrl.text.trim(),
+                    'coverImage': finalUrls.isNotEmpty ? finalUrls.first : '',
+                    'images': finalUrls,
                     'sports': selectedSports.toList(),
                     'facilities': selectedFacilities.toList(),
                     'verificationStatus': 'PENDING',
                     'isVerified': false,
                   };
 
-                  Navigator.pop(dialogCtx);
+                  if (dialogCtx.mounted) {
+                    Navigator.pop(dialogCtx);
+                  }
 
                   try {
                     await ref
@@ -1476,7 +1700,7 @@ class _GroundAndAcademiesDashboardPageState
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('🎉 Academy registered! Submitted for Admin Verification (PENDING 🟡)'),
+                          content: Text('🎉 Academy registered with photos! Submitted for Admin Verification (PENDING 🟡)'),
                           backgroundColor: Colors.purple,
                           duration: Duration(seconds: 4),
                         ),
@@ -1494,7 +1718,9 @@ class _GroundAndAcademiesDashboardPageState
                   backgroundColor: Colors.purple,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Register Academy'),
+                child: isSubmitting
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Text('Register Academy'),
               ),
             ],
           );
@@ -1509,7 +1735,11 @@ class _GroundAndAcademiesDashboardPageState
     final addressCtrl = TextEditingController(text: academy.address);
     final phoneCtrl = TextEditingController(text: academy.contactPhone);
     final descCtrl = TextEditingController(text: academy.description);
-    final coverImageCtrl = TextEditingController(text: academy.coverImage);
+    final customUrlCtrl = TextEditingController();
+    final List<String> academyImages = academy.gallery.isNotEmpty
+        ? List<String>.from(academy.gallery)
+        : (academy.coverImage.isNotEmpty ? [academy.coverImage] : []);
+    bool isSubmitting = false;
 
     final allSports = [
       'Cricket',
@@ -1619,39 +1849,146 @@ class _GroundAndAcademiesDashboardPageState
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Cover Photo / Picture URL',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Academy Photos',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      Text(
+                        '${academyImages.length} selected',
+                        style: const TextStyle(fontSize: 11, color: Colors.purple, fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: coverImageCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Cover Photo URL (optional)',
-                      hintText: 'https://example.com/cover.jpg',
-                      prefixIcon: Icon(Icons.image_outlined, color: Colors.purple),
-                    ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'First image will be the primary cover photo.',
+                    style: TextStyle(fontSize: 10, color: Colors.grey),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Or Select Preset Image:',
-                    style: TextStyle(fontSize: 11, color: Colors.grey),
+
+                  // Action Buttons: Device Gallery & Camera
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picker = ImagePicker();
+                            final picked = await picker.pickMultiImage();
+                            if (picked.isNotEmpty) {
+                              setDlgState(() {
+                                for (final f in picked) {
+                                  if (!academyImages.contains(f.path)) {
+                                    academyImages.add(f.path);
+                                  }
+                                }
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.photo_library_rounded, size: 16, color: Colors.purple),
+                          label: const Text('Add Gallery Photos', style: TextStyle(fontSize: 11)),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.purple),
+                            foregroundColor: Colors.purple,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final picker = ImagePicker();
+                          final photo = await picker.pickImage(source: ImageSource.camera);
+                          if (photo != null) {
+                            setDlgState(() {
+                              if (!academyImages.contains(photo.path)) {
+                                academyImages.add(photo.path);
+                              }
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.camera_alt_rounded, size: 16, color: Colors.purple),
+                        label: const Text('Camera', style: TextStyle(fontSize: 11)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Colors.purple),
+                          foregroundColor: Colors.purple,
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
+
+                  // URL Input with Add Button
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: customUrlCtrl,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: 'Or enter image URL...',
+                            hintStyle: const TextStyle(fontSize: 11),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      ElevatedButton(
+                        onPressed: () {
+                          final url = customUrlCtrl.text.trim();
+                          if (url.isNotEmpty && (url.startsWith('http://') || url.startsWith('https://'))) {
+                            setDlgState(() {
+                              if (!academyImages.contains(url)) {
+                                academyImages.add(url);
+                              }
+                              customUrlCtrl.clear();
+                            });
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.purple,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: const Text('Add URL', style: TextStyle(fontSize: 11)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Quick presets
+                  const Text('Quick Presets:', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  const SizedBox(height: 4),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: presetCoverImages.map((preset) {
-                        final isSelected = coverImageCtrl.text == preset.$2;
+                        final isAlreadyAdded = academyImages.contains(preset.$2);
                         return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(preset.$1, style: const TextStyle(fontSize: 11)),
-                            selected: isSelected,
-                            selectedColor: Colors.purple.withAlpha(40),
-                            onSelected: (selected) {
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(
+                            avatar: Icon(
+                              isAlreadyAdded ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+                              size: 14,
+                              color: isAlreadyAdded ? Colors.green : Colors.purple,
+                            ),
+                            label: Text(preset.$1, style: const TextStyle(fontSize: 10)),
+                            backgroundColor: isAlreadyAdded ? Colors.green.withAlpha(20) : Colors.purple.withAlpha(15),
+                            side: BorderSide(color: isAlreadyAdded ? Colors.green : Colors.purple.withAlpha(40)),
+                            onPressed: () {
                               setDlgState(() {
-                                coverImageCtrl.text = selected ? preset.$2 : '';
+                                if (isAlreadyAdded) {
+                                  academyImages.remove(preset.$2);
+                                } else {
+                                  academyImages.add(preset.$2);
+                                }
                               });
                             },
                           ),
@@ -1659,6 +1996,89 @@ class _GroundAndAcademiesDashboardPageState
                       }).toList(),
                     ),
                   ),
+
+                  // Image Previews Horizontal List
+                  if (academyImages.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 84,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: academyImages.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (ctx, idx) {
+                          final imgPath = academyImages[idx];
+                          final isCover = idx == 0;
+                          return Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  width: 80,
+                                  height: 80,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: isCover ? Colors.purple : Colors.grey.shade300,
+                                      width: isCover ? 2 : 1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: (imgPath.startsWith('http') || imgPath.startsWith('/uploads'))
+                                      ? Image.network(
+                                          ImageUrlHelper.normalize(imgPath),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 24, color: Colors.grey),
+                                        )
+                                      : Image.file(
+                                          File(imgPath),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 24, color: Colors.grey),
+                                        ),
+                                ),
+                              ),
+                              if (isCover)
+                                Positioned(
+                                  bottom: 4,
+                                  left: 4,
+                                  right: 4,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: Colors.purple.withAlpha(220),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      'COVER',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ),
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setDlgState(() {
+                                      academyImages.removeAt(idx);
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.black87,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.close, size: 12, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   const Text(
                     'Select Supported Sports *',
@@ -1722,16 +2142,36 @@ class _GroundAndAcademiesDashboardPageState
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
+                onPressed: isSubmitting ? null : () => Navigator.pop(dialogCtx),
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
-                onPressed: () async {
+                onPressed: isSubmitting ? null : () async {
                   if (nameCtrl.text.trim().isEmpty || cityCtrl.text.trim().isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Please fill Name and City')),
                     );
                     return;
+                  }
+
+                  setDlgState(() => isSubmitting = true);
+
+                  // Upload any local device photos to backend
+                  final remoteDS = ref.read(academyRemoteDataSourceProvider);
+                  final List<String> finalUrls = [];
+                  for (final img in academyImages) {
+                    if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('/uploads')) {
+                      finalUrls.add(img);
+                    } else {
+                      try {
+                        final uploaded = await remoteDS.uploadPhoto(img);
+                        if (uploaded.isNotEmpty) {
+                          finalUrls.add(uploaded);
+                        }
+                      } catch (e) {
+                        debugPrint('Error uploading academy photo: $e');
+                      }
+                    }
                   }
 
                   final data = {
@@ -1743,13 +2183,15 @@ class _GroundAndAcademiesDashboardPageState
                       'phone': phoneCtrl.text.trim(),
                     if (descCtrl.text.trim().isNotEmpty)
                       'description': descCtrl.text.trim(),
-                    if (coverImageCtrl.text.trim().isNotEmpty)
-                      'coverImage': coverImageCtrl.text.trim(),
+                    'coverImage': finalUrls.isNotEmpty ? finalUrls.first : '',
+                    'images': finalUrls,
                     'sports': selectedSports.toList(),
                     'facilities': selectedFacilities.toList(),
                   };
 
-                  Navigator.pop(dialogCtx);
+                  if (dialogCtx.mounted) {
+                    Navigator.pop(dialogCtx);
+                  }
 
                   try {
                     await ref
@@ -1775,7 +2217,13 @@ class _GroundAndAcademiesDashboardPageState
                   backgroundColor: Colors.purple,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Save Changes'),
+                child: isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('Save Changes'),
               ),
             ],
           );

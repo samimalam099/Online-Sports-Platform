@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/academy_entity.dart';
 import '../providers/favorite_academies_provider.dart';
+import '../../../../core/utils/image_url_helper.dart';
 
 class AcademyCard extends ConsumerWidget {
   final AcademyEntity academy;
@@ -32,6 +33,21 @@ class AcademyCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (academy.coverImage.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                height: 120,
+                width: double.infinity,
+                child: Image.network(
+                  ImageUrlHelper.normalize(academy.coverImage),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+            AppSpacing.gapSm,
+          ],
           // Top Row: Academy Name, Verified Badge, Favorite Button
           Row(
             children: [

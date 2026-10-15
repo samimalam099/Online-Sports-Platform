@@ -15,6 +15,7 @@ import '../widgets/academy_practice_slots_widget.dart';
 import '../widgets/batch_card_widget.dart';
 import '../widgets/pricing_plan_card.dart';
 import '../widgets/reviews_section_widget.dart';
+import '../../../../core/utils/image_url_helper.dart';
 
 class AcademyDetailPage extends ConsumerWidget {
   final String academyId;
@@ -67,20 +68,45 @@ class AcademyDetailPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Cover Image Header Card
+                  // Cover Image Header Card (Carousel if multiple images)
                   Container(
-                    height: 180,
+                    height: 200,
                     width: double.infinity,
+                    clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: AppColors.primary.withAlpha(30),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Stack(
                       children: [
-                        const Center(
-                          child: Icon(Icons.school_rounded,
-                              size: 80, color: AppColors.primary),
-                        ),
+                        if (academy.gallery.length > 1)
+                          PageView.builder(
+                            itemCount: academy.gallery.length,
+                            itemBuilder: (ctx, i) {
+                              final imgUrl = academy.gallery[i];
+                              return Image.network(
+                                ImageUrlHelper.normalize(imgUrl),
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                errorBuilder: (_, __, ___) => const Center(
+                                  child: Icon(Icons.school_rounded, size: 80, color: AppColors.primary),
+                                ),
+                              );
+                            },
+                          )
+                        else if (academy.coverImage.isNotEmpty)
+                          Image.network(
+                            ImageUrlHelper.normalize(academy.coverImage),
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Icon(Icons.school_rounded, size: 80, color: AppColors.primary),
+                            ),
+                          )
+                        else
+                          const Center(
+                            child: Icon(Icons.school_rounded, size: 80, color: AppColors.primary),
+                          ),
                         if (academy.isVerified)
                           Positioned(
                             top: 12,
@@ -105,6 +131,29 @@ class AcademyDetailPage extends ConsumerWidget {
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.darkBackground,
                                     ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (academy.gallery.length > 1)
+                          Positioned(
+                            bottom: 10,
+                            right: 12,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(160),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.photo_library_rounded, size: 12, color: Colors.white),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${academy.gallery.length} photos',
+                                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
@@ -252,6 +301,51 @@ class AcademyDetailPage extends ConsumerWidget {
                     }).toList(),
                   ),
                   AppSpacing.gapLg,
+
+                  // Photo Gallery Section if multiple images
+                  if (academy.gallery.length > 1) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Photo Gallery',
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          '${academy.gallery.length} photos',
+                          style: theme.textTheme.labelMedium
+                              ?.copyWith(color: AppColors.primary),
+                        ),
+                      ],
+                    ),
+                    AppSpacing.gapSm,
+                    SizedBox(
+                      height: 110,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: academy.gallery.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 10),
+                        itemBuilder: (ctx, i) {
+                          final photoUrl = academy.gallery[i];
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              width: 140,
+                              height: 110,
+                              color: AppColors.primary.withAlpha(20),
+                              child: Image.network(
+                                ImageUrlHelper.normalize(photoUrl),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Center(
+                                  child: Icon(Icons.broken_image, color: Colors.grey),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    AppSpacing.gapLg,
+                  ],
 
                   // Coaches Preview Section
                   Text('Coaching Staff',

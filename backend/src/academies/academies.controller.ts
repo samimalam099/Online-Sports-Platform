@@ -8,8 +8,16 @@ import {
   Body,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { extname, join } from 'path';
+import * as fs from 'fs';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const multer = require('multer');
 import { AcademiesService } from './academies.service';
 import { AcademyMembershipService } from './academy-membership.service';
 import { AcademySessionService } from './academy-session.service';
@@ -60,6 +68,52 @@ export class AcademiesController {
   async findOne(@Param('id') id: string) {
     const academy = await this.academiesService.findOne(id);
     return { data: academy };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('upload')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Upload academy photo (JPG, PNG, WebP)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: multer.diskStorage({
+        destination: (_req: any, _file: any, cb: any) => {
+          const uploadDir = join(process.cwd(), 'uploads', 'academies');
+          if (!fs.existsSync(uploadDir)) {
+            fs.mkdirSync(uploadDir, { recursive: true });
+          }
+          cb(null, uploadDir);
+        },
+        filename: (_req: any, file: any, cb: any) => {
+          const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+          const ext = extname(file.originalname) || '.jpg';
+          cb(null, `academy-${uniqueSuffix}${ext}`);
+        },
+      }),
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  uploadPhoto(@UploadedFile() file: any) {
+    if (!file) {
+      throw new BadRequestException('No photo file provided');
+    }
+    return {
+      url: `/uploads/academies/${file.filename}`,
+      filename: file.filename,
+      message: 'Photo uploaded successfully',
+    };
   }
 
   @Post()

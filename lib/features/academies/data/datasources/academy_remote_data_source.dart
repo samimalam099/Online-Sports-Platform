@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/academy_model.dart';
@@ -20,6 +21,7 @@ abstract class AcademyRemoteDataSource {
   Future<List<AcademyMembership>> fetchMyMemberships();
   Future<bool> leaveAcademy(String membershipId);
   Future<bool> updateMembershipStatus(String academyId, String membershipId, String status);
+  Future<String> uploadPhoto(String filePath);
 }
 
 class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
@@ -203,6 +205,22 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
     try {
       await _apiClient.patch('/academies/$academyId/members/$membershipId/status', data: {'status': status});
       return true;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
+  }
+
+  @override
+  Future<String> uploadPhoto(String filePath) async {
+    try {
+      final fileName = filePath.split(RegExp(r'[\\/]')).last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+      });
+      final res = await _apiClient.upload('/academies/upload', formData: formData);
+      final obj = _unwrapObject(res);
+      return obj?['url']?.toString() ?? '';
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());
