@@ -206,7 +206,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Container(color: Colors.white),
+        Container(color: const Color(0xFFFBFDFD)),
         Image.asset(
           'assets/images/onboarding_find_your_game.png',
           fit: BoxFit.cover,
