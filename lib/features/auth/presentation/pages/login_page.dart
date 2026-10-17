@@ -198,14 +198,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'PLAYXERA',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.5,
-                          color: isDark ? Colors.white : brandNavy,
+                      Transform.translate(
+                        offset: const Offset(-2, 0),
+                        child: Text(
+                          'PLAYXERA',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.5,
+                            color: isDark ? Colors.white : brandNavy,
+                          ),
                         ),
                       ),
                     ],
