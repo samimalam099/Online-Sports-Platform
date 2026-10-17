@@ -357,11 +357,14 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   Center(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Image.asset(
-                          'assets/images/playxera_logo_runner.png',
-                          height: 36,
+                          'assets/images/app_icon.png',
+                          height: 34,
+                          width: 40,
                           fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                         ),
                         const SizedBox(width: 10),
                         Text(

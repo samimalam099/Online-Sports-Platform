@@ -190,13 +190,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   // App Brand Logo & Name Header
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Image.asset(
-                        'assets/images/playxera_logo_runner.png',
+                        'assets/images/app_icon.png',
                         height: 38,
+                        width: 44,
                         fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Text(
                         'PLAYXERA',
                         style: TextStyle(
