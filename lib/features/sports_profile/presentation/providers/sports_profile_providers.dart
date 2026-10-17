@@ -31,7 +31,7 @@ final sportsProfileProvider =
 final currentSportsProfileProvider =
     FutureProvider<SportsInterestProfile>((ref) async {
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'user_a';
+  final userId = user?.id ?? '';
   final repo = ref.watch(sportsProfileRepositoryProvider);
   return repo.getProfile(userId);
 });

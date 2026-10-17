@@ -15,11 +15,7 @@ import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
 import '../../../recommendations/presentation/providers/recommendation_providers.dart';
-import '../../../recommendations/presentation/widgets/recommendation_card_widget.dart';
 import '../providers/sports_profile_providers.dart';
-import '../widgets/achievements_widget.dart';
-import '../widgets/privacy_settings_widget.dart';
-import '../widgets/sports_stats_widget.dart';
 
 import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../grounds/domain/entities/ground_booking.dart';
@@ -475,13 +471,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
       );
     }
 
-    final userId = user.id.isEmpty ? 'user_a' : user.id;
     final profileAsync = ref.watch(currentSportsProfileProvider);
-    final statsAsync = ref.watch(sportsStatsProvider(userId));
-    final achievementsAsync = ref.watch(achievementsProvider(userId));
-    final visibilityAsync =
-        ref.watch(profileVisibilitySettingsProvider(userId));
-    final recFeedAsync = ref.watch(personalizedHomeFeedProvider);
 
     final rawName = user.name.trim();
     final displayName = _customName ??

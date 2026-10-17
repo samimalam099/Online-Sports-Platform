@@ -220,7 +220,12 @@ class MyGroundBookingsNotifier
       state = AsyncValue.data(bookings);
     } catch (e, st) {
       if (!mounted) return;
-      state = AsyncValue.error(e, st);
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('401') || errStr.contains('unauthorized')) {
+        state = const AsyncValue.data([]);
+      } else {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 

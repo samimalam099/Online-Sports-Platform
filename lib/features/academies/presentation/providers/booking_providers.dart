@@ -49,7 +49,13 @@ final myMembershipsProvider =
   final result = await repo.getMyMemberships();
   return result.fold(
     onSuccess: (list) => list,
-    onFailure: (failure) => throw Exception(failure.message),
+    onFailure: (failure) {
+      final msg = failure.message.toLowerCase();
+      if (msg.contains('401') || msg.contains('unauthorized')) {
+        return const <AcademyMembership>[];
+      }
+      throw Exception(failure.message);
+    },
   );
 });
 
@@ -58,7 +64,13 @@ final myBookingsProvider = FutureProvider<List<AcademyBooking>>((ref) async {
   final result = await repo.getMyBookings();
   return result.fold(
     onSuccess: (list) => list,
-    onFailure: (failure) => throw Exception(failure.message),
+    onFailure: (failure) {
+      final msg = failure.message.toLowerCase();
+      if (msg.contains('401') || msg.contains('unauthorized')) {
+        return const <AcademyBooking>[];
+      }
+      throw Exception(failure.message);
+    },
   );
 });
 

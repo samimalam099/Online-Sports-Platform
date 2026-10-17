@@ -150,21 +150,37 @@ class MyCoachBookingsNotifier
     loadBookings();
   }
 
+  @override
+  set state(AsyncValue<List<CoachBooking>> value) {
+    if (!mounted) return;
+    super.state = value;
+  }
+
   Future<void> loadBookings() async {
+    if (!mounted) return;
     state = const AsyncValue.loading();
     try {
       if (_userId.isEmpty) {
+        if (!mounted) return;
         state = const AsyncValue.data([]);
         return;
       }
       final list = await _repository.getMyCoachBookings(userId: _userId);
+      if (!mounted) return;
       state = AsyncValue.data(list);
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      if (!mounted) return;
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('401') || errStr.contains('unauthorized')) {
+        state = const AsyncValue.data([]);
+      } else {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 
   Future<void> addBooking(CoachBooking booking) async {
+    if (!mounted) return;
     final current = state.asData?.value ?? [];
     state = AsyncValue.data([booking, ...current]);
   }
@@ -174,7 +190,7 @@ class MyCoachBookingsNotifier
       bookingId: bookingId,
       reason: reason,
     );
-    if (success) {
+    if (success && mounted) {
       await loadBookings();
     }
     return success;

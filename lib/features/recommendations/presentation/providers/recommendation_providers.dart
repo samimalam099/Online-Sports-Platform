@@ -46,7 +46,7 @@ final interestScoringServiceProvider = Provider<InterestScoringService>((ref) {
 final personalizedHomeFeedProvider =
     FutureProvider<List<RecommendationScore>>((ref) async {
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'user_a';
+  final userId = user?.id ?? '';
   final engine = ref.watch(recommendationEngineProvider);
   return engine.getPersonalizedHome(userId);
 });
@@ -54,7 +54,7 @@ final personalizedHomeFeedProvider =
 final recommendedAcademiesProvider =
     FutureProvider<List<RecommendationScore>>((ref) async {
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'user_a';
+  final userId = user?.id ?? '';
   final engine = ref.watch(recommendationEngineProvider);
   return engine.getRecommendedAcademies(userId);
 });
@@ -62,7 +62,7 @@ final recommendedAcademiesProvider =
 final recommendedGroundsProvider =
     FutureProvider<List<RecommendationScore>>((ref) async {
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'user_a';
+  final userId = user?.id ?? '';
   final engine = ref.watch(recommendationEngineProvider);
   return engine.getRecommendedGrounds(userId);
 });
@@ -70,7 +70,7 @@ final recommendedGroundsProvider =
 final recommendedCoachesProvider =
     FutureProvider<List<RecommendationScore>>((ref) async {
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'user_a';
+  final userId = user?.id ?? '';
   final engine = ref.watch(recommendationEngineProvider);
   return engine.getRecommendedCoaches(userId);
 });
@@ -78,7 +78,7 @@ final recommendedCoachesProvider =
 final recommendedTournamentsProvider =
     FutureProvider<List<RecommendationScore>>((ref) async {
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'user_a';
+  final userId = user?.id ?? '';
   final engine = ref.watch(recommendationEngineProvider);
   return engine.getRecommendedTournaments(userId);
 });
@@ -86,7 +86,7 @@ final recommendedTournamentsProvider =
 final recommendedProductsProvider =
     FutureProvider<List<RecommendationScore>>((ref) async {
   final user = ref.watch(currentUserProvider);
-  final userId = user?.id ?? 'user_a';
+  final userId = user?.id ?? '';
   final engine = ref.watch(recommendationEngineProvider);
   return engine.getRecommendedProducts(userId);
 });

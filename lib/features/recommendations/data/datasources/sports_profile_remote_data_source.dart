@@ -22,6 +22,9 @@ class SportsProfileRemoteDataSourceImpl
 
   @override
   Future<SportsInterestProfile> getProfile(String userId) async {
+    if (userId.isEmpty || userId == 'user_a') {
+      return _fallbackLocalDS.getProfile(userId);
+    }
     try {
       final response = await _apiClient.get('/players/$userId');
       if (response.data != null && response.data['data'] != null) {
@@ -86,6 +89,9 @@ class SportsProfileRemoteDataSourceImpl
 
   @override
   Future<List<Achievement>> getAchievements(String userId) async {
+    if (userId.isEmpty || userId == 'user_a') {
+      return const [];
+    }
     try {
       final response = await _apiClient.get('/players/$userId');
       if (response.data != null && response.data['data'] != null) {
@@ -126,6 +132,9 @@ class SportsProfileRemoteDataSourceImpl
 
   @override
   Future<SportsStats> getSportsStats(String userId) async {
+    if (userId.isEmpty || userId == 'user_a') {
+      return _fallbackLocalDS.getSportsStats(userId);
+    }
     try {
       final response = await _apiClient.get('/players/$userId');
       if (response.data != null && response.data['data'] != null) {
