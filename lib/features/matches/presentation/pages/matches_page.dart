@@ -2,20 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../sports/presentation/providers/location_provider.dart';
 import '../../../sports/presentation/widgets/location_header_widget.dart';
-import '../../../sports/presentation/widgets/search_bar_widget.dart';
 import '../../domain/entities/match_enums.dart';
 import '../providers/match_providers.dart';
 import '../widgets/match_card.dart';
 
-class MatchesPage extends ConsumerWidget {
+class MatchesPage extends ConsumerStatefulWidget {
   const MatchesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MatchesPage> createState() => _MatchesPageState();
+}
+
+class _MatchesPageState extends ConsumerState<MatchesPage> {
+  late TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController =
+        TextEditingController(text: ref.read(matchSearchQueryProvider));
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final scope = ref.watch(matchFilterScopeProvider);
+    final currentFilter = ref.watch(matchFilterProvider);
     final matchesAsync = ref.watch(matchesListProvider);
+    final locationAsync = ref.watch(locationProvider);
+
+    final locationName = locationAsync.asData?.value.displayName ?? 'Nearby';
 
     return Scaffold(
       body: SafeArea(
@@ -27,116 +52,462 @@ class MatchesPage extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: AppSpacing.insetAllMd,
             child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Location Header
-              const LocationHeaderWidget(),
-              AppSpacing.gapSm,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top App/Location Header
+                const LocationHeaderWidget(),
+                AppSpacing.gapSm,
 
-              // Section Header: Matches Near You
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Matches Near You',
-                      style: theme.textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                      overflow: TextOverflow.ellipsis,
+                // Section Header: Title & Compact Scope Switcher
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Matches',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : AppColors.darkText,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            scope == MatchFilterScope.nearby
+                                ? 'Games in & around $locationName'
+                                : 'All tournaments across India',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.lightTextSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
 
-                  // Nearby / All India Toggle
-                  SegmentedButton<MatchFilterScope>(
-                    segments: const [
-                      ButtonSegment(
-                        value: MatchFilterScope.nearby,
-                        label: Text('Nearby'),
-                        icon: Icon(Icons.near_me_rounded, size: 14),
-                      ),
-                      ButtonSegment(
-                        value: MatchFilterScope.allIndia,
-                        label: Text('All India'),
-                        icon: Icon(Icons.flag_rounded, size: 14),
-                      ),
-                    ],
-                    selected: {scope},
-                    onSelectionChanged: (set) {
-                      ref.read(matchFilterScopeProvider.notifier).state =
-                          set.first;
-                    },
-                  ),
-                ],
-              ),
-              AppSpacing.gapMd,
-
-              // Search Bar
-              SearchBarWidget(
-                hintText: 'Search match, team or tournament...',
-                onChanged: (val) {
-                  ref.read(matchSearchQueryProvider.notifier).state = val;
-                },
-              ),
-              AppSpacing.gapMd,
-
-              // Matches List
-              matchesAsync.when(
-                data: (matches) {
-                  if (matches.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32.0),
-                        child: Column(
-                          children: [
-                            const Icon(Icons.sports_rounded,
-                                size: 64, color: AppColors.lightTextMuted),
-                            AppSpacing.gapMd,
-                            Text(
-                              'No matches found',
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            AppSpacing.gapXs,
-                            Text(
-                              'Try adjusting your search query or scope filter.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.lightTextMuted,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                    // Compact Pill Scope Switcher (Nearby / All India)
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.darkSurfaceVariant
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withAlpha(20)
+                              : const Color(0xFFE2E8F0),
                         ),
                       ),
-                    );
-                  }
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildScopePill(
+                            label: 'Nearby',
+                            icon: Icons.near_me_rounded,
+                            isSelected: scope == MatchFilterScope.nearby,
+                            onTap: () {
+                              ref.read(matchFilterScopeProvider.notifier).state =
+                                  MatchFilterScope.nearby;
+                            },
+                            isDark: isDark,
+                          ),
+                          _buildScopePill(
+                            label: 'All India',
+                            icon: Icons.public_rounded,
+                            isSelected: scope == MatchFilterScope.allIndia,
+                            onTap: () {
+                              ref.read(matchFilterScopeProvider.notifier).state =
+                                  MatchFilterScope.allIndia;
+                            },
+                            isDark: isDark,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                AppSpacing.gapMd,
 
-                  return ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: matches.length,
-                    separatorBuilder: (_, __) => AppSpacing.gapMd,
-                    itemBuilder: (context, index) {
-                      return MatchCard(match: matches[index]);
-                    },
-                  );
-                },
-                loading: () => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32.0),
-                    child: CircularProgressIndicator(),
+                // Dedicated Search Bar
+                Container(
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkSurfaceVariant : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withAlpha(20)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextMuted,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (val) {
+                            ref.read(matchSearchQueryProvider.notifier).state =
+                                val;
+                            setState(() {});
+                          },
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: isDark ? Colors.white : AppColors.darkText,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Search by team, tournament or venue...',
+                            hintStyle: TextStyle(
+                              fontSize: 13,
+                              color: isDark
+                                  ? AppColors.darkTextMuted
+                                  : AppColors.lightTextMuted,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ),
+                      ),
+                      if (_searchController.text.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _searchController.clear();
+                            ref.read(matchSearchQueryProvider.notifier).state =
+                                '';
+                            setState(() {});
+                          },
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextMuted,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                error: (err, _) => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32.0),
-                    child: Text('Error loading matches: $err'),
+                AppSpacing.gapSm,
+
+                // Horizontal Status Filter Chips Bar
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildStatusFilterChip(
+                        label: 'All Matches',
+                        isSelected: currentFilter.status == null,
+                        onTap: () {
+                          ref.read(matchFilterProvider.notifier).state =
+                              currentFilter.copyWith(clearStatus: true);
+                        },
+                        isDark: isDark,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildStatusFilterChip(
+                        label: 'Live',
+                        hasLiveDot: true,
+                        isSelected: currentFilter.status == MatchStatus.live,
+                        onTap: () {
+                          ref.read(matchFilterProvider.notifier).state =
+                              currentFilter.copyWith(status: MatchStatus.live);
+                        },
+                        isDark: isDark,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildStatusFilterChip(
+                        label: 'Upcoming',
+                        isSelected: currentFilter.status == MatchStatus.scheduled,
+                        onTap: () {
+                          ref.read(matchFilterProvider.notifier).state =
+                              currentFilter.copyWith(
+                                  status: MatchStatus.scheduled);
+                        },
+                        isDark: isDark,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildStatusFilterChip(
+                        label: 'Completed',
+                        isSelected: currentFilter.status == MatchStatus.completed,
+                        onTap: () {
+                          ref.read(matchFilterProvider.notifier).state =
+                              currentFilter.copyWith(
+                                  status: MatchStatus.completed);
+                        },
+                        isDark: isDark,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                AppSpacing.gapMd,
+
+                // Matches List / States
+                matchesAsync.when(
+                  data: (matches) {
+                    if (matches.isEmpty) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 24.0, vertical: 48.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 72,
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColors.darkSurfaceVariant
+                                      : const Color(0xFFF1F5F9),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.sports_cricket_rounded,
+                                  size: 36,
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextMuted,
+                                ),
+                              ),
+                              AppSpacing.gapMd,
+                              Text(
+                                'No matches found',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : AppColors.darkText,
+                                ),
+                              ),
+                              AppSpacing.gapXs,
+                              Text(
+                                'There are currently no matches matching your active filters.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextSecondary,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              AppSpacing.gapMd,
+                              if (currentFilter.status != null ||
+                                  _searchController.text.isNotEmpty ||
+                                  scope != MatchFilterScope.nearby)
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16, vertical: 8),
+                                    side: BorderSide(
+                                      color: isDark
+                                          ? Colors.white24
+                                          : const Color(0xFFCBD5E1),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    ref.read(matchSearchQueryProvider.notifier).state =
+                                        '';
+                                    ref.read(matchFilterScopeProvider.notifier).state =
+                                        MatchFilterScope.nearby;
+                                    ref.read(matchFilterProvider.notifier).state =
+                                        currentFilter.copyWith(
+                                            clearStatus: true,
+                                            scope: MatchFilterScope.nearby);
+                                    setState(() {});
+                                  },
+                                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                                  label: const Text(
+                                    'Reset Filters',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: matches.length,
+                      separatorBuilder: (_, __) => AppSpacing.gapMd,
+                      itemBuilder: (context, index) {
+                        return MatchCard(match: matches[index]);
+                      },
+                    );
+                  },
+                  loading: () => const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(48.0),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                  error: (err, _) => Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.error_outline_rounded,
+                              size: 40, color: Color(0xFFDC2626)),
+                          AppSpacing.gapSm,
+                          Text('Failed to load matches: $err',
+                              textAlign: TextAlign.center),
+                          AppSpacing.gapSm,
+                          ElevatedButton(
+                            onPressed: () => ref.invalidate(matchesListProvider),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _buildScopePill({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required bool isDark,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? Colors.white : AppColors.primary)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isSelected
+                  ? (isDark ? AppColors.darkBackground : Colors.white)
+                  : (isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected
+                    ? (isDark ? AppColors.darkBackground : Colors.white)
+                    : (isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusFilterChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required bool isDark,
+    bool hasLiveDot = false,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (hasLiveDot
+                  ? const Color(0xFFDC2626)
+                  : (isDark ? Colors.white : AppColors.primary))
+              : (isDark ? AppColors.darkSurfaceVariant : Colors.white),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? Colors.transparent
+                : (isDark ? Colors.white.withAlpha(20) : const Color(0xFFE2E8F0)),
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: (hasLiveDot ? const Color(0xFFDC2626) : AppColors.primary)
+                        .withOpacity(0.25),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasLiveDot) ...[
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected ? Colors.white : const Color(0xFFDC2626),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected
+                    ? Colors.white
+                    : (isDark ? Colors.white : AppColors.darkText),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

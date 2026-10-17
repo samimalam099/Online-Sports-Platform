@@ -63,18 +63,24 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
     final teams = (json['matchTeams'] as List?)?.whereType<Map>().toList() ?? [];
     String teamAName = 'Team A';
     String teamAId = 'team_1';
+    String teamALogo = '🏏';
     String teamBName = 'Team B';
     String teamBId = 'team_2';
+    String teamBLogo = '⚡';
 
     if (teams.isNotEmpty) {
       final t1 = teams[0]['team'] is Map ? teams[0]['team'] as Map : teams[0];
       teamAName = (t1['name'] ?? t1['teamName'] ?? 'Team A').toString();
       teamAId = (t1['id'] ?? 'team_1').toString();
+      final l1 = (t1['logo'] ?? t1['logoUrl'] ?? t1['imageUrl'] ?? t1['avatar'])?.toString();
+      if (l1 != null && l1.isNotEmpty) teamALogo = l1;
     }
     if (teams.length > 1) {
       final t2 = teams[1]['team'] is Map ? teams[1]['team'] as Map : teams[1];
       teamBName = (t2['name'] ?? t2['teamName'] ?? 'Team B').toString();
       teamBId = (t2['id'] ?? 'team_2').toString();
+      final l2 = (t2['logo'] ?? t2['logoUrl'] ?? t2['imageUrl'] ?? t2['avatar'])?.toString();
+      if (l2 != null && l2.isNotEmpty) teamBLogo = l2;
     } else if (title.contains(' vs ')) {
       final parts = title.split(' vs ');
       if (parts.length == 2) {
@@ -195,10 +201,10 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
       sportName: sportName,
       teamAId: teamAId,
       teamAName: teamAName,
-      teamALogo: '🏏',
+      teamALogo: teamALogo,
       teamBId: teamBId,
       teamBName: teamBName,
-      teamBLogo: '⚡',
+      teamBLogo: teamBLogo,
       venueId: 'venue_$id',
       venueName: venueName,
       venueAddress: [venueName, city, state].where((s) => s.isNotEmpty).join(', '),

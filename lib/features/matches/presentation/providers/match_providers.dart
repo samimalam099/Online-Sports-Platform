@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/services/realtime_service.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
