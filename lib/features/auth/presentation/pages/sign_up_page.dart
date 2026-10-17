@@ -361,8 +361,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                       children: [
                         Image.asset(
                           'assets/images/app_icon.png',
-                          height: 34,
-                          width: 40,
+                          height: 50,
                           fit: BoxFit.contain,
                           errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                         ),
@@ -370,7 +369,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                         Text(
                           'PLAYXERA',
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: 24,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 1.5,
                             color: isDark ? Colors.white : brandNavy,

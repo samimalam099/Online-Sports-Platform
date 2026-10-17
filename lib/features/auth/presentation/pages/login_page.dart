@@ -194,8 +194,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     children: [
                       Image.asset(
                         'assets/images/app_icon.png',
-                        height: 38,
-                        width: 44,
+                        height: 54,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
@@ -203,7 +202,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       Text(
                         'PLAYXERA',
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: 26,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.5,
                           color: isDark ? Colors.white : brandNavy,
