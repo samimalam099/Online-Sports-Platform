@@ -103,12 +103,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ),
       child: Scaffold(
         backgroundColor: Colors.white,
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _handleNext,
-          child: Stack(
-            children: [
-              PageView(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: PageView(
                 controller: _pageController,
                 physics: const BouncingScrollPhysics(),
                 onPageChanged: (index) {
@@ -120,25 +118,84 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   _buildScreen3(context),
                 ],
               ),
-              if (_isSubmitting)
-                const Positioned(
-                  bottom: 32,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(Color(0xFF0E395B)),
+            ),
+            // Bottom Action Area: Indicator Dots & Next / Get Started Button
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Smooth Indicator Dots
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          3,
+                          (index) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: _currentPage == index ? 22 : 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: _currentPage == index
+                                  ? const Color(0xFF0E395B)
+                                  : const Color(0xFFE2E8F0),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 18),
+
+                      // Next / Get Started Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed: _isSubmitting ? null : _handleNext,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0E395B),
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor:
+                                const Color(0xFF0E395B).withAlpha(150),
+                            elevation: 0,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white),
+                                  ),
+                                )
+                              : Text(
+                                  _currentPage == 2 ? 'Get Started' : 'Next',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -199,7 +256,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         SafeArea(
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 56),
+              padding: const EdgeInsets.fromLTRB(56, 0, 56, 80),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -288,7 +345,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         SafeArea(
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
+              padding: const EdgeInsets.fromLTRB(40, 0, 40, 80),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -396,7 +453,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         SafeArea(
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
+              padding: const EdgeInsets.fromLTRB(40, 0, 40, 80),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
