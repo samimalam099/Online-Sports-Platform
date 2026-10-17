@@ -201,83 +201,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     );
   }
 
-  /// Screen 1: "Find Your Game" (Reorganized responsive layout)
+  /// Screen 1: "Find Your Game" (Exact artwork matching designer reference)
   Widget _buildScreen1(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-
     return Stack(
       fit: StackFit.expand,
       children: [
         Container(color: const Color(0xFFFBFDFD)),
-        // Master graphic with cards, logo and diagonal geometric background
-        Positioned.fill(
-          child: Image.asset(
-            'assets/images/onboarding_find_your_game.png',
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-          ),
-        ),
-        // Foreground typography positioned with balanced vertical spacing
-        SafeArea(
-          child: Column(
-            children: [
-              // Top flexible space pushing typography right below the hero cards & logo
-              const Spacer(flex: 12),
-              // Heading: "Find Your Game"
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: Text.rich(
-                  const TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'Find Your ',
-                        style: TextStyle(
-                          color: Color(0xFF0E395B),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      TextSpan(
-                        text: 'Game',
-                        style: TextStyle(
-                          color: Color(0xFF0077E6),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: (size.width * 0.078).clamp(26.0, 32.0),
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    height: 1.25,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Subtitle
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 36),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: size.width * 0.84),
-                  child: const Text(
-                    'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                      color: Color(0xFF64748B),
-                      height: 1.55,
-                    ),
-                  ),
-                ),
-              ),
-              // Balanced breathing space to the bottom action bar
-              const Spacer(flex: 5),
-              // Height reservation for indicator dots and Next button
-              const SizedBox(height: 110),
-            ],
-          ),
+        Image.asset(
+          'assets/images/onboarding_find_your_game.png',
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
         ),
       ],
     );

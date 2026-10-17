@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
@@ -23,7 +24,9 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       ref.read(authNotifierProvider.notifier).checkAuthStatus();
     });
 
-    _initVideo();
+    if (!kIsWeb) {
+      _initVideo();
+    }
   }
 
   Future<void> _initVideo() async {
@@ -31,15 +34,27 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       final controller = VideoPlayerController.asset('assets/videos/splash_intro.mp4');
       _controller = controller;
       await controller.initialize();
-      if (!mounted) return;
+      if (!mounted) {
+        await controller.pause();
+        await controller.dispose();
+        return;
+      }
       if (controller.value.isInitialized) {
         await controller.setVolume(0.0); // Voice muted as requested
         await controller.setLooping(true);
+        if (!mounted) {
+          await controller.pause();
+          await controller.dispose();
+          return;
+        }
         await controller.play();
         if (mounted) {
           setState(() {
             _isVideoInitialized = true;
           });
+        } else {
+          await controller.pause();
+          await controller.dispose();
         }
       }
     } catch (err) {
@@ -49,7 +64,12 @@ class _SplashPageState extends ConsumerState<SplashPage> {
 
   @override
   void dispose() {
-    _controller?.dispose();
+    final c = _controller;
+    _controller = null;
+    if (c != null) {
+      c.pause();
+      c.dispose();
+    }
     super.dispose();
   }
 
