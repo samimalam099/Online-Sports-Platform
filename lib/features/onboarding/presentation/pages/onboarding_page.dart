@@ -280,7 +280,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
     return Stack(
       children: [
-        // Corner curved geometric background
         const Positioned.fill(
           child: CustomPaint(
             painter: _Screen2CurvedBackgroundPainter(),
@@ -295,19 +294,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Playxera Logo in large circular pale-blue container with 6 decorative strokes
                   Stack(
                     alignment: Alignment.center,
                     clipBehavior: Clip.none,
                     children: [
-                      // Six small blue decorative strokes radiating outward around the circle
                       const CustomPaint(
                         size: Size(116, 116),
                         painter: _DecorativeStrokesPainter(
                           strokeColor: Color(0xFF0077E6),
                         ),
                       ),
-                      // Large, circular, pale-blue container
                       Container(
                         width: 116,
                         height: 116,
@@ -329,10 +325,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     ],
                   ),
                   const SizedBox(height: 38),
-
-                  // Heading:
-                  // First line: dark navy blue
-                  // Second line: bright blue
                   Text.rich(
                     const TextSpan(
                       children: [
@@ -361,8 +353,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-
-                  // Subtitle
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: size.width * 0.84),
                     child: const Text(
@@ -386,14 +376,21 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   /// Screen 3: "Play, Compete & Improve"
+  /// - Full-screen portrait layout with white background & subtle light-blue gradient
+  /// - Soft blue & mint-green curved shapes in top-left & bottom-right corners
+  /// - Faint light-blue sports stadium illustration across bottom with subtle floodlights
+  /// - Playxera logo inside large circular outline with blue-to-green gradient border
+  /// - Two-line heading: "Play, " (navy), "Compete &" (vivid blue), "\nImprove" (bright green)
+  /// - Subtitle: "Track your player sports profile, participate in local tournaments and level up your game with AI."
   Widget _buildScreen3(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
 
     return Stack(
       children: [
+        // Stadium & gradient curved background
         const Positioned.fill(
           child: CustomPaint(
-            painter: _Screen3BackgroundPainter(),
+            painter: _Screen3StadiumBackgroundPainter(),
           ),
         ),
         SafeArea(
@@ -405,39 +402,73 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Playxera Logo in circular outline with blue-to-green gradient border
                   Container(
-                    width: 104,
-                    height: 104,
+                    width: 120,
+                    height: 120,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFEAF2FA),
                       shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFF0077E6), // Vivid blue
+                          Color(0xFF06B6D4), // Cyan
+                          Color(0xFF10B981), // Bright green
+                        ],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x140077E6),
+                          blurRadius: 18,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
                     ),
-                    padding: const EdgeInsets.all(22),
-                    child: Image.asset(
-                      'assets/images/app_icon.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.emoji_events_rounded,
-                        size: 50,
-                        color: Color(0xFF0E395B),
+                    padding: const EdgeInsets.all(3.5),
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      padding: const EdgeInsets.all(22),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.sports_score_rounded,
+                          size: 52,
+                          color: Color(0xFF0E395B),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 38),
+
+                  // Heading:
+                  // Line 1: “Play,” (navy) + “Compete &” (vivid blue)
+                  // Line 2: “Improve” (bright green)
                   Text.rich(
                     const TextSpan(
                       children: [
                         TextSpan(
-                          text: 'Play, Compete\n',
+                          text: 'Play, ',
                           style: TextStyle(
                             color: Color(0xFF0E395B),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         TextSpan(
-                          text: '& Improve',
+                          text: 'Compete &\n',
                           style: TextStyle(
                             color: Color(0xFF0077E6),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'Improve',
+                          style: TextStyle(
+                            color: Color(0xFF10B981),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -445,13 +476,15 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: (size.width * 0.072).clamp(24.0, 30.0),
+                      fontSize: (size.width * 0.076).clamp(26.0, 32.0),
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                       height: 1.25,
                     ),
                   ),
                   const SizedBox(height: 18),
+
+                  // Subtitle
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: size.width * 0.84),
                     child: const Text(
@@ -494,7 +527,6 @@ class _DecorativeStrokesPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    // Six small blue decorative strokes positioned around the circle
     const angles = [
       -150.0, // Top-Left
       -90.0,  // Top-Center
@@ -597,42 +629,208 @@ class _Screen2CurvedBackgroundPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Screen 3 subtle soft background
-class _Screen3BackgroundPainter extends CustomPainter {
-  const _Screen3BackgroundPainter();
+/// Screen 3 Stadium & subtle gradient curved background
+class _Screen3StadiumBackgroundPainter extends CustomPainter {
+  const _Screen3StadiumBackgroundPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
 
-    final paint1 = Paint()
-      ..color = const Color(0xFFF0F6FD)
+    // 1. Clean white to very subtle light-blue gradient
+    final baseGradientPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white,
+          Color(0xFFFAFDFE),
+          Color(0xFFF3F8FD),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), baseGradientPaint);
+
+    // 2. Soft blue & mint-green curved shapes in top-left corner
+    final topLeftBlue = Paint()
+      ..color = const Color(0xFFE8F2FA)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
-
-    final paint2 = Paint()
-      ..color = const Color(0xFFE6F1FB)
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-
-    // Top subtle curved arc
-    final topPath = Path()
+    final tlPath1 = Path()
       ..moveTo(0, 0)
-      ..lineTo(w, 0)
-      ..lineTo(w, h * 0.14)
-      ..quadraticBezierTo(w * 0.5, h * 0.20, 0, h * 0.14)
+      ..lineTo(w * 0.70, 0)
+      ..quadraticBezierTo(w * 0.38, h * 0.15, 0, h * 0.26)
       ..close();
-    canvas.drawPath(topPath, paint1);
+    canvas.drawPath(tlPath1, topLeftBlue);
 
-    // Bottom soft curved shape
-    final bottomPath = Path()
-      ..moveTo(0, h)
-      ..lineTo(w, h)
-      ..lineTo(w, h * 0.82)
-      ..quadraticBezierTo(w * 0.5, h * 0.76, 0, h * 0.82)
+    final topLeftMint = Paint()
+      ..color = const Color(0xFFD4F4E7).withOpacity(0.65)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    final tlPath2 = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w * 0.44, 0)
+      ..quadraticBezierTo(w * 0.20, h * 0.09, 0, h * 0.17)
       ..close();
-    canvas.drawPath(bottomPath, paint2);
+    canvas.drawPath(tlPath2, topLeftMint);
+
+    // 3. Soft blue & mint-green curved shapes in bottom-right corner
+    final brPath1 = Path()
+      ..moveTo(w * 0.30, h)
+      ..quadraticBezierTo(w * 0.62, h * 0.85, w, h * 0.74)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(brPath1, topLeftBlue);
+
+    final brPath2 = Path()
+      ..moveTo(w * 0.54, h)
+      ..quadraticBezierTo(w * 0.78, h * 0.90, w, h * 0.82)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(brPath2, topLeftMint);
+
+    // 4. Faint light-blue sports stadium illustration across bottom
+    final stadiumOutline = Paint()
+      ..color = const Color(0xFF0077E6).withOpacity(0.12)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+
+    final turfFill = Paint()
+      ..color = const Color(0xFF10B981).withOpacity(0.06)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    // Curved turf pitch line
+    final turfPath = Path()
+      ..moveTo(0, h)
+      ..lineTo(0, h * 0.93)
+      ..quadraticBezierTo(w * 0.5, h * 0.88, w, h * 0.93)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(turfPath, turfFill);
+
+    // Outer stadium roofline bowl arc
+    final bowlPath = Path()
+      ..moveTo(w * 0.06, h * 0.94)
+      ..quadraticBezierTo(w * 0.5, h * 0.81, w * 0.94, h * 0.94);
+    canvas.drawPath(bowlPath, stadiumOutline);
+
+    // Stadium seating tiers
+    final tier1 = Path()
+      ..moveTo(w * 0.12, h * 0.945)
+      ..quadraticBezierTo(w * 0.5, h * 0.84, w * 0.88, h * 0.945);
+    canvas.drawPath(tier1, stadiumOutline);
+
+    final tier2 = Path()
+      ..moveTo(w * 0.18, h * 0.95)
+      ..quadraticBezierTo(w * 0.5, h * 0.87, w * 0.82, h * 0.95);
+    canvas.drawPath(tier2, stadiumOutline);
+
+    // Vertical facade ribs / architectural arches along the bowl
+    for (double i = 0.20; i <= 0.80; i += 0.06) {
+      final x = w * i;
+      final normX = 2 * (i - 0.5);
+      final yTop = h * (0.81 + 0.08 * (normX * normX));
+      final yBottom = h * (0.87 + 0.06 * (normX * normX));
+      canvas.drawLine(Offset(x, yTop), Offset(x, yBottom), stadiumOutline);
+    }
+
+    // 5. Subtle stadium floodlights on both sides
+    _drawFloodlightTower(
+      canvas: canvas,
+      poleBase: Offset(w * 0.08, h * 0.90),
+      headCenter: Offset(w * 0.10, h * 0.72),
+      isLeft: true,
+      w: w,
+      h: h,
+    );
+
+    _drawFloodlightTower(
+      canvas: canvas,
+      poleBase: Offset(w * 0.92, h * 0.90),
+      headCenter: Offset(w * 0.90, h * 0.72),
+      isLeft: false,
+      w: w,
+      h: h,
+    );
+  }
+
+  void _drawFloodlightTower({
+    required Canvas canvas,
+    required Offset poleBase,
+    required Offset headCenter,
+    required bool isLeft,
+    required double w,
+    required double h,
+  }) {
+    final lightColor = const Color(0xFF0077E6).withOpacity(0.18);
+    final lightGlow = const Color(0xFF38BDF8).withOpacity(0.08);
+
+    final towerPaint = Paint()
+      ..color = lightColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+
+    // Floodlight mast / tower
+    canvas.drawLine(poleBase, headCenter, towerPaint);
+
+    // Cross-bracing on mast
+    final midOffset = Offset(
+      (poleBase.dx + headCenter.dx) / 2,
+      (poleBase.dy + headCenter.dy) / 2,
+    );
+    canvas.drawLine(
+      Offset(midOffset.dx - (isLeft ? 4 : -4), midOffset.dy),
+      Offset(midOffset.dx + (isLeft ? 4 : -4), midOffset.dy),
+      towerPaint,
+    );
+
+    // Floodlight head crossbar
+    const barHalf = 14.0;
+    canvas.drawLine(
+      Offset(headCenter.dx - barHalf, headCenter.dy - 3),
+      Offset(headCenter.dx + barHalf, headCenter.dy + 3),
+      towerPaint,
+    );
+
+    // Individual lamps on head
+    final lampPaint = Paint()
+      ..color = const Color(0xFF0077E6).withOpacity(0.22)
+      ..style = PaintingStyle.fill;
+
+    for (int j = -2; j <= 2; j++) {
+      final lx = headCenter.dx + j * 6.0;
+      final ly = headCenter.dy + j * 1.5;
+      canvas.drawCircle(Offset(lx, ly), 2.2, lampPaint);
+    }
+
+    // Faint light beam cone pointing inward towards stadium center
+    final coneTargetX = isLeft ? w * 0.40 : w * 0.60;
+    final coneTargetY = h * 0.92;
+
+    final conePath = Path()
+      ..moveTo(headCenter.dx - 6, headCenter.dy)
+      ..lineTo(headCenter.dx + 6, headCenter.dy)
+      ..lineTo(coneTargetX + 30, coneTargetY)
+      ..lineTo(coneTargetX - 30, coneTargetY)
+      ..close();
+
+    final conePaint = Paint()
+      ..shader = LinearGradient(
+        begin: isLeft ? Alignment.topLeft : Alignment.topRight,
+        end: isLeft ? Alignment.bottomRight : Alignment.bottomLeft,
+        colors: [
+          lightGlow,
+          Colors.transparent,
+        ],
+      ).createShader(conePath.getBounds())
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(conePath, conePaint);
   }
 
   @override
