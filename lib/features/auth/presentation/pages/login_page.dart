@@ -191,17 +191,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: brandNavy,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.emoji_events_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
+                      Image.asset(
+                        'assets/images/playxera_logo_runner.png',
+                        height: 38,
+                        fit: BoxFit.contain,
                       ),
                       const SizedBox(width: 12),
                       Text(

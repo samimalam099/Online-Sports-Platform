@@ -95,8 +95,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       await _initLocations();
     }
 
+    if (!mounted) return;
     final states = locationService.getStateNames();
     if (states.isEmpty) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Location data not loaded yet. Please wait.'),
@@ -106,6 +108,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       return;
     }
 
+    if (!mounted) return;
     final selected = await LocationSelectorBottomSheet.show(
       context: context,
       title: 'Select State',
@@ -355,17 +358,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: brandNavy,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.emoji_events_rounded,
-                            color: Colors.white,
-                            size: 26,
-                          ),
+                        Image.asset(
+                          'assets/images/playxera_logo_runner.png',
+                          height: 36,
+                          fit: BoxFit.contain,
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -626,9 +622,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                               width: 20,
                               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                             )
-                          : Row(
+                          : const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
+                              children: [
                                 Icon(Icons.person_add_rounded, size: 18, color: Colors.white),
                                 SizedBox(width: 8),
                                 Text(
