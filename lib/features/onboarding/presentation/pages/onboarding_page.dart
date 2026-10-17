@@ -1,24 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
-
-class OnboardingStepData {
-  final String title;
-  final String description;
-  final IconData icon;
-
-  const OnboardingStepData({
-    required this.title,
-    required this.description,
-    required this.icon,
-  });
-}
 
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
@@ -28,38 +16,9 @@ class OnboardingPage extends ConsumerStatefulWidget {
 }
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
   bool _isSubmitting = false;
 
-  static const List<OnboardingStepData> _steps = [
-    OnboardingStepData(
-      title: 'Find Your Game',
-      description:
-          'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
-      icon: Icons.sports_score_rounded,
-    ),
-    OnboardingStepData(
-      title: 'Find Academies, Coaches & Grounds',
-      description:
-          'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
-      icon: Icons.stadium_rounded,
-    ),
-    OnboardingStepData(
-      title: 'Play, Compete & Improve',
-      description:
-          'Track your player sports profile, participate in local tournaments and level up your game with AI.',
-      icon: Icons.emoji_events_rounded,
-    ),
-  ];
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _handleFinish({required bool skipped}) async {
+  Future<void> _handleFinish() async {
     if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
 
@@ -101,83 +60,147 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isLast = _currentPage == _steps.length - 1;
+    final size = MediaQuery.sizeOf(context);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        actions: [
-          TextButton(
-            onPressed: _isSubmitting ? null : () => _handleFinish(skipped: true),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-            ),
-            child: Text(
-              'Skip',
-              style: TextStyle(
-                color: _isSubmitting
-                    ? AppColors.lightTextMuted
-                    : const Color(0xFF64748B),
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: _steps.length,
-                onPageChanged: (index) {
-                  setState(() => _currentPage = index);
-                },
-                itemBuilder: (context, index) {
-                  final step = _steps[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _isSubmitting ? null : _handleFinish,
+          onHorizontalDragEnd: (_) {
+            if (!_isSubmitting) _handleFinish();
+          },
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // 1. Clean white background with very light blue diagonal geometric shapes
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _DiagonalGeometricBackgroundPainter(),
+                ),
+              ),
+
+              // 2. Cropped sports images along the left and right edges
+              // Cricket (Top Left)
+              Positioned(
+                top: size.height * 0.14,
+                left: -28,
+                child: const _CroppedSportBadge(
+                  size: 92,
+                  imageAlignment: Alignment(0.85, 0.70),
+                  fallbackIcon: Icons.sports_cricket_rounded,
+                  sportName: 'Cricket',
+                ),
+              ),
+
+              // Tennis (Top Right)
+              Positioned(
+                top: size.height * 0.20,
+                right: -28,
+                child: const _CroppedSportBadge(
+                  size: 92,
+                  imageAlignment: Alignment(0.08, 0.68),
+                  fallbackIcon: Icons.sports_tennis_rounded,
+                  sportName: 'Tennis',
+                ),
+              ),
+
+              // Football (Bottom Left)
+              Positioned(
+                bottom: size.height * 0.14,
+                left: -26,
+                child: const _CroppedSportBadge(
+                  size: 98,
+                  imageAlignment: Alignment(-0.68, 0.46),
+                  fallbackIcon: Icons.sports_soccer_rounded,
+                  sportName: 'Football',
+                ),
+              ),
+
+              // Basketball (Bottom Right)
+              Positioned(
+                bottom: size.height * 0.18,
+                right: -26,
+                child: const _CroppedSportBadge(
+                  size: 96,
+                  imageAlignment: Alignment(0.38, 0.46),
+                  fallbackIcon: Icons.sports_basketball_rounded,
+                  sportName: 'Basketball',
+                ),
+              ),
+
+              // 3. Central Content: Centered horizontally, bright, uncluttered, spacious
+              SafeArea(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 56),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Centered checkered flag inside a small light-grey circular container
+                        // Centered light blue-grey circular container with Playxera logo
                         Container(
-                          width: 80,
-                          height: 80,
+                          width: 92,
+                          height: 92,
                           decoration: const BoxDecoration(
                             color: Color(0xFFF1F5F9),
                             shape: BoxShape.circle,
                           ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            step.icon,
-                            size: 40,
-                            color: const Color(0xFF0E395B),
+                          padding: const EdgeInsets.all(20),
+                          child: Image.asset(
+                            'assets/images/app_icon.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.sports_score_rounded,
+                              size: 44,
+                              color: Color(0xFF0E395B),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 36),
-                        // Dark navy-blue heading
-                        Text(
-                          step.title,
+                        const SizedBox(height: 32),
+
+                        // Heading: "Find Your Game" ("Find Your" dark navy blue, "Game" bright blue)
+                        Text.rich(
+                          const TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Find Your ',
+                                style: TextStyle(
+                                  color: Color(0xFF0E395B),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              TextSpan(
+                                text: 'Game',
+                                style: TextStyle(
+                                  color: Color(0xFF0077E6),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0E395B),
-                            letterSpacing: -0.4,
+                          style: TextStyle(
+                            fontSize: (size.width * 0.07).clamp(24.0, 30.0),
+                            letterSpacing: -0.5,
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        // Subtitle
-                        Text(
-                          step.description,
+                        const SizedBox(height: 16),
+
+                        // Subtitle: readable grey-blue text, centered, natural line wrapping
+                        const Text(
+                          'Discover nearby grounds, courts, academies and matches across India tailored to your preferred sports.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                             color: Color(0xFF64748B),
@@ -186,78 +209,99 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                         ),
                       ],
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
-            ),
-            // Three small pagination indicators centered near the bottom
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                _steps.length,
-                (index) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: _currentPage == index ? 22 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: _currentPage == index
-                        ? const Color(0xFF0E395B)
-                        : const Color(0xFFE2E8F0),
-                    borderRadius: BorderRadius.circular(3),
+
+              // Subtle non-intrusive progress spinner if actively transitioning
+              if (_isSubmitting)
+                const Positioned(
+                  bottom: 32,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0E395B)),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CroppedSportBadge extends StatelessWidget {
+  final double size;
+  final Alignment imageAlignment;
+  final IconData fallbackIcon;
+  final String sportName;
+
+  const _CroppedSportBadge({
+    required this.size,
+    required this.imageAlignment,
+    required this.fallbackIcon,
+    required this.sportName,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white,
+        border: Border.all(
+          color: Colors.white,
+          width: 3.5,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x180E395B),
+            blurRadius: 16,
+            spreadRadius: 1,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Use sports photography asset
+            Image.asset(
+              'assets/images/onboarding_photo_1.png',
+              alignment: imageAlignment,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                color: const Color(0xFFF1F5F9),
+                child: Center(
+                  child: Icon(
+                    fallbackIcon,
+                    size: size * 0.45,
+                    color: const Color(0xFF0E395B),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 32),
-            // Full-width navy-blue Next button with white text and slightly rounded corners
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting
-                      ? null
-                      : () {
-                          if (isLast) {
-                            _handleFinish(skipped: false);
-                          } else {
-                            _pageController.nextPage(
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeInOut,
-                            );
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0E395B),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        const Color(0xFF0E395B).withAlpha(150),
-                    elevation: 0,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : Text(
-                          isLast ? 'Get Started' : 'Next',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
+            // Soft subtle gradient overlay to gently blend into white canvas
+            Container(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment.center,
+                  radius: 0.9,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withAlpha(20),
+                  ],
                 ),
               ),
             ),
@@ -266,4 +310,80 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ),
     );
   }
+}
+
+class _DiagonalGeometricBackgroundPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Palette: Clean, very light blue diagonal geometric accents
+    final paint1 = Paint()
+      ..color = const Color(0xFFF0F6FC)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    final paint2 = Paint()
+      ..color = const Color(0xFFE8F1FA)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    final paint3 = Paint()
+      ..color = const Color(0xFFEEF5FD)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    // 1. Top-left diagonal wedge
+    final path1 = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w * 0.75, 0)
+      ..lineTo(0, h * 0.32)
+      ..close();
+    canvas.drawPath(path1, paint1);
+
+    // 2. Secondary soft top-left diagonal facet
+    final path2 = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w * 0.45, 0)
+      ..lineTo(0, h * 0.18)
+      ..close();
+    canvas.drawPath(path2, paint2);
+
+    // 3. Top-right subtle diagonal stripe
+    final path3 = Path()
+      ..moveTo(w * 0.60, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h * 0.16)
+      ..lineTo(w * 0.30, 0)
+      ..close();
+    canvas.drawPath(path3, paint3);
+
+    // 4. Bottom-left diagonal geometric shape
+    final path4 = Path()
+      ..moveTo(0, h * 0.75)
+      ..lineTo(w * 0.55, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(path4, paint1);
+
+    // 5. Bottom-right diagonal geometric polygon
+    final path5 = Path()
+      ..moveTo(w * 0.35, h)
+      ..lineTo(w, h * 0.65)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(path5, paint3);
+
+    // 6. Overlapping bottom-right facet
+    final path6 = Path()
+      ..moveTo(w * 0.60, h)
+      ..lineTo(w, h * 0.80)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(path6, paint2);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
