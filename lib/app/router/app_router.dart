@@ -344,7 +344,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const OnboardingPage(),
+        builder: (context, state) {
+          final stepStr = state.uri.queryParameters['step'];
+          final initial =
+              stepStr != null ? (int.tryParse(stepStr) ?? 1) - 1 : 0;
+          return OnboardingPage(initialPage: initial.clamp(0, 2));
+        },
       ),
       GoRoute(
         path: AppRoutes.login,
