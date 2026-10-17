@@ -14,7 +14,6 @@ import '../../../../core/providers/core_providers.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
-import '../../../recommendations/presentation/providers/recommendation_providers.dart';
 import '../providers/sports_profile_providers.dart';
 
 import '../../../grounds/presentation/providers/ground_providers.dart';
@@ -471,6 +470,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
       );
     }
 
+    final userId = user.id;
     final profileAsync = ref.watch(currentSportsProfileProvider);
 
     final rawName = user.name.trim();
