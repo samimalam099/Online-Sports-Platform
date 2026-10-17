@@ -25,7 +25,10 @@ final activeUserIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProvider);
   return user?.id ?? '';
 });
-final activePartnerIdProvider = StateProvider<String>((ref) => 'coach_1');
+final activePartnerIdProvider = Provider<String>((ref) {
+  final user = ref.watch(currentUserProvider);
+  return (user?.id != null && user!.id.isNotEmpty) ? user.id : 'coach_1';
+});
 
 final paymentHistoryProvider =
     FutureProvider<List<FinancialTransaction>>((ref) async {
@@ -82,8 +85,44 @@ final paymentHistoryProvider =
 final walletTransactionsProvider = paymentHistoryProvider;
 
 final userInvoicesProvider = FutureProvider<List<Invoice>>((ref) async {
-  final dataSource = ref.watch(paymentDataSourceProvider);
   final userId = ref.watch(activeUserIdProvider);
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get(
+      '/wallet/transactions',
+      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+    );
+    final data = _unwrapData(res);
+    List items = [];
+    if (data.containsKey('items') && data['items'] is List) {
+      items = data['items'] as List;
+    } else if (res is Map &&
+        res['data'] is Map &&
+        (res['data'] as Map)['items'] is List) {
+      items = (res['data'] as Map)['items'] as List;
+    }
+    if (items.isNotEmpty) {
+      return items.map((item) {
+        final m = Map<String, dynamic>.from(item as Map);
+        final amt = (m['amount'] as num?)?.toDouble() ??
+            ((m['amountPaise'] as num?)?.toDouble() ?? 0.0) / 100;
+        return Invoice(
+          id: 'INV-${m['id'] ?? ''}',
+          invoiceNumber: 'PX-${(m['id'] ?? '').toString().toUpperCase()}',
+          userId: (m['userId'] ?? userId).toString(),
+          referenceType: (m['referenceType'] ?? m['category'] ?? 'WALLET').toString(),
+          referenceId: (m['referenceId'] ?? m['id'] ?? '').toString(),
+          amount: amt,
+          tax: amt * 0.18,
+          currency: 'INR',
+          status: (m['status'] ?? 'paid').toString().toLowerCase(),
+          issuedAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+        );
+      }).toList();
+    }
+  } catch (_) {}
+
+  final dataSource = ref.watch(paymentDataSourceProvider);
   return dataSource.getInvoices(userId);
 });
 

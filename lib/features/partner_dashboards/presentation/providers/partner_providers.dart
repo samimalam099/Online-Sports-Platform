@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/core_providers.dart';
+import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../data/datasources/partner_local_data_source.dart';
 import '../../academy/domain/entities/academy_membership.dart';
 import '../../academy/domain/entities/attendance_record.dart';
@@ -28,6 +30,32 @@ final activeWorkspaceRoleProvider = StateProvider<String>((ref) => 'player');
 final academyMembershipsProvider =
     FutureProvider.family<List<AcademyMembership>, String>(
         (ref, academyId) async {
+  try {
+    final remote = ref.watch(academyRemoteDataSourceProvider);
+    final rawList = await remote.fetchAcademyMemberships(academyId);
+    if (rawList.isNotEmpty) {
+      return rawList.map((m) {
+        final user = m['user'] is Map ? m['user'] as Map : {};
+        final statusStr = m['status']?.toString().toUpperCase() ?? '';
+        final status = (statusStr == 'APPROVED' || statusStr == 'ACTIVE')
+            ? MembershipStatus.active
+            : (statusStr == 'REJECTED' || statusStr == 'CANCELLED')
+                ? MembershipStatus.cancelled
+                : MembershipStatus.pending;
+
+        return AcademyMembership(
+          id: (m['id'] ?? '').toString(),
+          academyId: (m['academyId'] ?? academyId).toString(),
+          playerId: (m['userId'] ?? m['playerId'] ?? '').toString(),
+          playerName: (user['name'] ?? m['userName'] ?? 'Player').toString(),
+          batchId: (m['batchId'] ?? m['sessionId'] ?? 'batch_1').toString(),
+          status: status,
+          joinedAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+          membershipType: (m['planName'] ?? 'Monthly Training').toString(),
+        );
+      }).toList();
+    }
+  } catch (_) {}
   final ds = ref.watch(partnerLocalDataSourceProvider);
   return ds.getAcademyMemberships(academyId);
 });
@@ -35,8 +63,9 @@ final academyMembershipsProvider =
 class AcademyBatchesNotifier extends StateNotifier<AsyncValue<List<Batch>>> {
   final PartnerLocalDataSource _ds;
   final String _academyId;
+  final Ref _ref;
 
-  AcademyBatchesNotifier(this._ds, this._academyId)
+  AcademyBatchesNotifier(this._ds, this._academyId, this._ref)
       : super(const AsyncValue.loading()) {
     loadBatches();
   }
@@ -44,6 +73,29 @@ class AcademyBatchesNotifier extends StateNotifier<AsyncValue<List<Batch>>> {
   Future<void> loadBatches() async {
     try {
       state = const AsyncValue.loading();
+      try {
+        final apiClient = _ref.read(apiClientProvider);
+        final res = await apiClient.get('/academies/$_academyId/sessions');
+        final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+        if (raw.isNotEmpty) {
+          final batches = raw.map((item) {
+            final m = Map<String, dynamic>.from(item as Map);
+            return Batch(
+              id: (m['id'] ?? '').toString(),
+              academyId: _academyId,
+              sportId: (m['sportId'] ?? 'cricket').toString(),
+              name: (m['name'] ?? m['title'] ?? 'Training Batch').toString(),
+              capacity: (m['capacity'] as num?)?.toInt() ?? 20,
+              currentEnrollment: (m['currentEnrollment'] as num?)?.toInt() ?? (m['enrolledCount'] as num?)?.toInt() ?? 0,
+              schedule: (m['schedule'] ?? '${m['startTime'] ?? "06:00"} - ${m['endTime'] ?? "08:00"}').toString(),
+              priceInRupees: (m['price'] as num?)?.toDouble() ?? (m['fee'] as num?)?.toDouble() ?? 3000.0,
+            );
+          }).toList();
+          state = AsyncValue.data(batches);
+          return;
+        }
+      } catch (_) {}
+
       final batches = await _ds.getAcademyBatches(_academyId);
       state = AsyncValue.data(batches);
     } catch (e, st) {
@@ -52,7 +104,18 @@ class AcademyBatchesNotifier extends StateNotifier<AsyncValue<List<Batch>>> {
   }
 
   Future<void> createBatch(Batch batch) async {
-    await _ds.createBatch(batch);
+    try {
+      final apiClient = _ref.read(apiClientProvider);
+      await apiClient.post('/academies/$_academyId/sessions', data: {
+        'name': batch.name,
+        'sportId': batch.sportId,
+        'capacity': batch.capacity,
+        'fee': batch.priceInRupees,
+        'schedule': batch.schedule,
+      });
+    } catch (_) {
+      await _ds.createBatch(batch);
+    }
     await loadBatches();
   }
 }
@@ -60,7 +123,7 @@ class AcademyBatchesNotifier extends StateNotifier<AsyncValue<List<Batch>>> {
 final academyBatchesProvider = StateNotifierProvider.family<
     AcademyBatchesNotifier, AsyncValue<List<Batch>>, String>((ref, academyId) {
   final ds = ref.watch(partnerLocalDataSourceProvider);
-  return AcademyBatchesNotifier(ds, academyId);
+  return AcademyBatchesNotifier(ds, academyId, ref);
 });
 
 class AcademyAttendanceNotifier
@@ -116,6 +179,24 @@ final academyAttendanceProvider = StateNotifierProvider<
 final coachAvailabilityProvider =
     FutureProvider.family<List<CoachAvailability>, String>(
         (ref, coachId) async {
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/coaches/$coachId/availability');
+    final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+    if (raw.isNotEmpty) {
+      return raw.map((item) {
+        final m = Map<String, dynamic>.from(item as Map);
+        return CoachAvailability(
+          id: (m['id'] ?? '').toString(),
+          coachId: coachId,
+          dayOfWeek: (m['dayOfWeek'] as num?)?.toInt() ?? 1,
+          startTime: (m['startTime'] ?? '07:00').toString(),
+          endTime: (m['endTime'] ?? '19:00').toString(),
+          status: m['isAvailable'] != false ? AvailabilityStatus.available : AvailabilityStatus.unavailable,
+        );
+      }).toList();
+    }
+  } catch (_) {}
   final ds = ref.watch(partnerLocalDataSourceProvider);
   return ds.getCoachAvailability(coachId);
 });
@@ -154,6 +235,21 @@ final coachNotesProvider = StateNotifierProvider.family<CoachNotesNotifier,
 
 final coachEarningsProvider =
     FutureProvider.family<CoachEarningsSummary, String>((ref, coachId) async {
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/coaches/me/payments');
+    final data = res is Map && res['data'] is Map ? res['data'] as Map : (res is Map ? res : {});
+    if (data.isNotEmpty) {
+      final gross = (data['totalEarnings'] as num?)?.toDouble() ?? 0.0;
+      final platformFee = (data['platformFee'] as num?)?.toDouble() ?? (gross * 0.1);
+      return CoachEarningsSummary(
+        grossAmount: gross,
+        platformFee: platformFee,
+        netAmount: gross - platformFee,
+        period: (data['period'] ?? 'This Month').toString(),
+      );
+    }
+  } catch (_) {}
   final ds = ref.watch(partnerLocalDataSourceProvider);
   return ds.getCoachEarnings(coachId);
 });
@@ -162,6 +258,25 @@ final coachEarningsProvider =
 final organizerTeamsProvider =
     FutureProvider.family<List<TournamentTeam>, String>(
         (ref, tournamentId) async {
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/tournaments/$tournamentId/approved-teams');
+    final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+    if (raw.isNotEmpty) {
+      return raw.map((item) {
+        final m = Map<String, dynamic>.from(item as Map);
+        return TournamentTeam(
+          id: (m['id'] ?? '').toString(),
+          tournamentId: tournamentId,
+          name: (m['name'] ?? m['teamName'] ?? 'Team').toString(),
+          captainId: (m['captainId'] ?? m['captainUserId'] ?? '').toString(),
+          logo: m['logo']?.toString(),
+          status: (m['status'] ?? 'active').toString(),
+          createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+        );
+      }).toList();
+    }
+  } catch (_) {}
   final ds = ref.watch(partnerLocalDataSourceProvider);
   return ds.getTournamentTeams(tournamentId);
 });
@@ -181,6 +296,26 @@ class OrganizerFixturesNotifier
   Future<void> loadFixtures() async {
     try {
       state = const AsyncValue.loading();
+      if (_remoteDs != null) {
+        try {
+          final remoteFixtures = await _remoteDs.getTournamentFixtures(_tournamentId);
+          if (remoteFixtures.isNotEmpty) {
+            final mapped = remoteFixtures.map((f) => TournamentFixture(
+              id: f.id,
+              tournamentId: f.tournamentId ?? _tournamentId,
+              round: f.round.index + 1,
+              matchId: f.id,
+              teamA: f.teamAName,
+              teamB: f.teamBName,
+              scheduledAt: DateTime.tryParse(f.scheduledDate) ?? DateTime.now(),
+              venueId: f.venueName,
+              status: f.status.name.toLowerCase(),
+            )).toList();
+            state = AsyncValue.data(mapped);
+            return;
+          }
+        } catch (_) {}
+      }
       final fixtures = await _ds.getTournamentFixtures(_tournamentId);
       state = AsyncValue.data(fixtures);
     } catch (e, st) {
