@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../app/config/env_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -44,15 +43,129 @@ class _GroundCardState extends State<GroundCard> {
     super.dispose();
   }
 
+  static List<String> _getSportFallbackImages(SportsVenue venue) {
+    final type = venue.facilityType.toLowerCase();
+    final sportsLower = venue.sports.map((s) => s.toLowerCase()).toList();
+
+    bool matches(String term) =>
+        type.contains(term) || sportsLower.any((s) => s.contains(term));
+
+    if (matches('box')) {
+      return [
+        'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('leather')) {
+      return [
+        'https://images.unsplash.com/photo-1587385789097-0197a7fbd179?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('tennis cricket')) {
+      return [
+        'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('cricket')) {
+      return [
+        'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('football') || matches('futsal') || matches('soccer')) {
+      return [
+        'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1511886929837-354d827aae26?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('badminton')) {
+      return [
+        'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1613918108466-292b78a8ef95?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('table tennis')) {
+      return [
+        'https://images.unsplash.com/photo-1609710228159-0fa9bd7c0827?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1534158914592-062992fbe900?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('pickleball')) {
+      return [
+        'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1622163642998-1ea32b0bbc67?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('tennis')) {
+      return [
+        'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('basketball')) {
+      return [
+        'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('volleyball')) {
+      return [
+        'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1592656094267-764a45160876?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('swim')) {
+      return [
+        'https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('kabaddi')) {
+      return [
+        'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('kho')) {
+      return [
+        'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('squash')) {
+      return [
+        'https://images.unsplash.com/photo-1558365849-6ebd8b0454b2?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('hockey')) {
+      return [
+        'https://images.unsplash.com/photo-1580748141549-71748dbe0bdc?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    if (matches('athletics') || matches('running') || matches('track')) {
+      return [
+        'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80',
+      ];
+    }
+    return [
+      'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=800&q=80',
+    ];
+  }
+
   List<String> _resolveImages(SportsVenue venue) {
     final List<String> rawList = [];
     if (venue.gallery.isNotEmpty) {
-      rawList.addAll(venue.gallery);
-    } else if (venue.coverImage.isNotEmpty) {
+      for (final img in venue.gallery) {
+        if (img.trim().isNotEmpty && !img.contains('placeholder')) {
+          rawList.add(img);
+        }
+      }
+    }
+    if (rawList.isEmpty && venue.coverImage.isNotEmpty && !venue.coverImage.contains('placeholder')) {
       rawList.add(venue.coverImage);
     }
     if (rawList.isEmpty) {
-      rawList.add('https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80');
+      rawList.addAll(_getSportFallbackImages(venue));
     }
 
     return rawList.map((img) => ImageUrlHelper.normalize(img)).toList();
@@ -81,8 +194,21 @@ class _GroundCardState extends State<GroundCard> {
       errorBuilder: (_, __, ___) => Container(
         height: 160,
         color: AppColors.surfaceContainerHigh,
-        child: const Center(
-          child: Icon(Icons.sports_soccer, size: 48, color: AppColors.textSecondary),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(widget.venue.groundTypeIcon, style: const TextStyle(fontSize: 36)),
+              const SizedBox(height: 6),
+              Text(
+                widget.venue.facilityType,
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

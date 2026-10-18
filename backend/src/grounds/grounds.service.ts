@@ -36,7 +36,7 @@ export class GroundsService {
     const where: any = { isActive: true };
 
     if (!query?.includeUnverified) {
-      where.verificationStatus = GroundVerificationStatus.VERIFIED;
+      where.verificationStatus = { not: GroundVerificationStatus.REJECTED };
     }
 
     if (query?.city) {

@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import '../../../../app/config/env_config.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../academies/domain/entities/operating_hours.dart';
@@ -143,22 +142,80 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     String facilityType;
     if (groundType.contains('KABADDI')) {
       facilityType = 'Kabaddi Ground';
+    } else if (groundType.contains('KHO')) {
+      facilityType = 'Kho-Kho Ground';
+    } else if (groundType.contains('BOX')) {
+      facilityType = 'Box Cricket Turf';
     } else if (groundType.contains('TENNIS_CRICKET')) {
       facilityType = 'Tennis Cricket Ground';
     } else if (groundType.contains('LEATHER') || groundType == 'CRICKET_GROUND' || groundType == 'STADIUM') {
       facilityType = 'Leather Cricket Ground';
-    } else if (groundType.contains('BOX')) {
-      facilityType = 'Box Cricket Turf';
+    } else if (groundType.contains('TABLE_TENNIS')) {
+      facilityType = 'Table Tennis Court';
+    } else if (groundType.contains('PICKLEBALL')) {
+      facilityType = 'Pickleball Court';
     } else if (groundType.contains('TENNIS')) {
       facilityType = 'Tennis Court';
     } else if (groundType.contains('FOOTBALL') || groundType.contains('FUTSAL')) {
       facilityType = 'Football Turf';
     } else if (groundType.contains('BADMINTON')) {
       facilityType = 'Badminton Court';
+    } else if (groundType.contains('BASKETBALL')) {
+      facilityType = 'Basketball Court';
+    } else if (groundType.contains('VOLLEYBALL')) {
+      facilityType = 'Volleyball Court';
+    } else if (groundType.contains('SWIMMING')) {
+      facilityType = 'Swimming Pool';
+    } else if (groundType.contains('SQUASH')) {
+      facilityType = 'Squash Court';
+    } else if (groundType.contains('HOCKEY')) {
+      facilityType = 'Hockey Ground';
+    } else if (groundType.contains('ATHLETICS') || groundType.contains('TRACK')) {
+      facilityType = 'Athletics Track';
+    } else if (groundType.contains('MULTI')) {
+      facilityType = 'Multi-Sport Arena';
     } else if (groundType == 'INDOOR') {
       facilityType = 'Indoor Arena';
     } else {
       facilityType = 'Sports Turf';
+    }
+
+    if (sports.isEmpty) {
+      if (facilityType.contains('Box Cricket')) {
+        sports = ['Box Cricket', 'Cricket'];
+      } else if (facilityType.contains('Leather Cricket')) {
+        sports = ['Leather Cricket', 'Cricket'];
+      } else if (facilityType.contains('Tennis Cricket')) {
+        sports = ['Tennis Cricket', 'Cricket'];
+      } else if (facilityType.contains('Football')) {
+        sports = ['Football', 'Futsal'];
+      } else if (facilityType.contains('Badminton')) {
+        sports = ['Badminton'];
+      } else if (facilityType.contains('Table Tennis')) {
+        sports = ['Table Tennis'];
+      } else if (facilityType.contains('Tennis')) {
+        sports = ['Tennis'];
+      } else if (facilityType.contains('Basketball')) {
+        sports = ['Basketball'];
+      } else if (facilityType.contains('Volleyball')) {
+        sports = ['Volleyball'];
+      } else if (facilityType.contains('Pickleball')) {
+        sports = ['Pickleball'];
+      } else if (facilityType.contains('Swimming')) {
+        sports = ['Swimming'];
+      } else if (facilityType.contains('Kabaddi')) {
+        sports = ['Kabaddi'];
+      } else if (facilityType.contains('Kho')) {
+        sports = ['Kho-Kho'];
+      } else if (facilityType.contains('Squash')) {
+        sports = ['Squash'];
+      } else if (facilityType.contains('Hockey')) {
+        sports = ['Hockey'];
+      } else if (facilityType.contains('Athletics')) {
+        sports = ['Athletics'];
+      } else {
+        sports = ['Cricket', 'Football', 'Badminton'];
+      }
     }
 
     final hasIndoor = facilities.any((f) => f.toLowerCase() == 'indoor') || groundType == 'INDOOR' || groundType == 'BADMINTON_COURT';

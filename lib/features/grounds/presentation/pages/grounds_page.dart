@@ -8,8 +8,10 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/distance_calculator.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
 import '../../../sports_places/presentation/pages/map_discovery_page.dart';
+import '../../../sports_places/presentation/providers/sports_place_providers.dart';
 import '../../../sports_places/presentation/widgets/map_filter_bar.dart';
 import '../../domain/entities/ground_enums.dart';
+import '../../domain/entities/venue_filter.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/ground_card.dart';
 import '../widgets/ground_filter_sheet.dart';
@@ -183,25 +185,8 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                           ? currentSports.isEmpty
                           : currentSports.contains(game.id);
 
-                      return FilterChip(
-                        showCheckmark: false,
-                        avatar: Text(game.icon,
-                            style: const TextStyle(fontSize: 14)),
-                        label: Text(
-                          game.label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.textPrimary,
-                          ),
-                        ),
-                        selected: isSelected,
-                        selectedColor: AppColors.primary,
-                        backgroundColor: AppColors.surfaceContainerHigh,
-                        onSelected: (_) {
+                      return GestureDetector(
+                        onTap: () {
                           List<String> updatedSports = [];
 
                           if (game.id != 'all') {
@@ -221,6 +206,52 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                 : updatedSports.first,
                           );
                         },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.lightBorder,
+                              width: 1.2,
+                            ),
+                            boxShadow: isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: AppColors.primary.withOpacity(0.35),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(game.icon,
+                                  style: const TextStyle(fontSize: 14)),
+                              const SizedBox(width: 6),
+                              Text(
+                                game.label,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.w600,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -411,21 +442,71 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const SizedBox(height: 40),
-                                  const Icon(Icons.search_off,
-                                      size: 64, color: AppColors.textSecondary),
-                                  const SizedBox(height: AppSpacing.md),
+                                  const SizedBox(height: 48),
+                                  Container(
+                                    width: 80,
+                                    height: 80,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withOpacity(0.1),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Center(
+                                      child: Icon(
+                                        Icons.sports_rounded,
+                                        size: 40,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.lg),
                                   Text(
                                     'No sports grounds found',
                                     style: AppTypography.h3
                                         .copyWith(fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    'Try adjusting your search terms or filter options.',
-                                    style: AppTypography.bodySmall
-                                        .copyWith(color: AppColors.textSecondary),
-                                    textAlign: TextAlign.center,
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 24),
+                                    child: Text(
+                                      'No grounds matched your active filters or selected sport. Tap below to clear filters and view all verified venues.',
+                                      style: AppTypography.bodySmall
+                                          .copyWith(color: AppColors.textSecondary),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.lg),
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      ref
+                                          .read(
+                                              venueSearchQueryProvider.notifier)
+                                          .state = '';
+                                      ref
+                                          .read(venueFilterProvider.notifier)
+                                          .state = const VenueFilter();
+                                      ref
+                                          .read(
+                                              selectedRadiusProvider.notifier)
+                                          .state = double.infinity;
+                                      ref.invalidate(venuesListProvider);
+                                    },
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 18),
+                                    label: const Text(
+                                        'Reset Filters & Show All Grounds'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primary,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 24, vertical: 14),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(14),
+                                      ),
+                                      elevation: 2,
+                                    ),
                                   ),
                                   const SizedBox(height: 40),
                                 ],
@@ -442,9 +523,58 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                         child: ListView.builder(
                           padding: const EdgeInsets.fromLTRB(
                               AppSpacing.md, 4, AppSpacing.md, 90),
-                          itemCount: venues.length,
+                          itemCount: venues.length + 1,
                           itemBuilder: (context, index) {
-                            final venue = venues[index];
+                            if (index == 0) {
+                              return Padding(
+                                padding: const EdgeInsets.only(
+                                    bottom: 12, left: 4, right: 4),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '${venues.length} ${venues.length == 1 ? "Ground" : "Grounds"} Available',
+                                      style: AppTypography.caption.copyWith(
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    if (filter.hasActiveFilters ||
+                                        _searchController.text.isNotEmpty)
+                                      InkWell(
+                                        onTap: () {
+                                          _searchController.clear();
+                                          ref
+                                              .read(venueSearchQueryProvider
+                                                  .notifier)
+                                              .state = '';
+                                          ref
+                                              .read(
+                                                  venueFilterProvider.notifier)
+                                              .state = const VenueFilter();
+                                          ref
+                                              .read(selectedRadiusProvider
+                                                  .notifier)
+                                              .state = double.infinity;
+                                          ref.invalidate(venuesListProvider);
+                                        },
+                                        child: Text(
+                                          'Clear Filters',
+                                          style: AppTypography.caption.copyWith(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            final venue = venues[index - 1];
                             String? distanceText;
                             if (userLat != null && userLng != null) {
                               final dist =

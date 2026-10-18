@@ -102,11 +102,21 @@ class VenueRepositoryImpl implements VenueRepository {
                     (nameLower.contains('tennis') && !nameLower.contains('tennis cricket')) ||
                     v.sports.any((s) => s.toLowerCase() == 'tennis');
               }
+              final normalized = ts.replaceAll('-', ' ').replaceAll('_', ' ');
               final matchesSport = v.sports.any((s) {
                 final sLower = s.toLowerCase();
-                return sLower == ts || sLower.contains(ts) || ts.contains(sLower);
+                return sLower == ts ||
+                    sLower == normalized ||
+                    sLower.contains(ts) ||
+                    sLower.contains(normalized) ||
+                    ts.contains(sLower) ||
+                    normalized.contains(sLower);
               });
-              return matchesSport || facilityLower.contains(ts) || nameLower.contains(ts);
+              return matchesSport ||
+                  facilityLower.contains(ts) ||
+                  facilityLower.contains(normalized) ||
+                  nameLower.contains(ts) ||
+                  nameLower.contains(normalized);
             });
           }).toList();
         }
@@ -114,6 +124,7 @@ class VenueRepositoryImpl implements VenueRepository {
           filter.sportId!.isNotEmpty &&
           filter.sportId != 'all') {
         final targetSport = filter.sportId!.toLowerCase();
+        final normalizedTarget = targetSport.replaceAll('-', ' ').replaceAll('_', ' ');
         list = list.where((v) {
           final facilityLower = v.facilityType.toLowerCase();
           final nameLower = v.name.toLowerCase();
@@ -142,8 +153,17 @@ class VenueRepositoryImpl implements VenueRepository {
                 (nameLower.contains('tennis') && !nameLower.contains('tennis cricket')) ||
                 v.sports.any((s) => s.toLowerCase() == 'tennis');
           }
-          return v.sports.any((s) => s.toLowerCase() == targetSport) ||
-              facilityLower.contains(targetSport);
+          return v.sports.any((s) {
+                final sLower = s.toLowerCase();
+                return sLower == targetSport ||
+                    sLower == normalizedTarget ||
+                    sLower.contains(targetSport) ||
+                    sLower.contains(normalizedTarget);
+              }) ||
+              facilityLower.contains(targetSport) ||
+              facilityLower.contains(normalizedTarget) ||
+              nameLower.contains(targetSport) ||
+              nameLower.contains(normalizedTarget);
         }).toList();
       }
 
