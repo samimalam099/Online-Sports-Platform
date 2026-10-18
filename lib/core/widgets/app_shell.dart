@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../localization/app_localizations.dart';
 
 class AppShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -45,6 +46,23 @@ class AppShell extends StatelessWidget {
       index,
       initialLocation: index == navigationShell.currentIndex,
     );
+  }
+
+  String _getTranslatedLabel(BuildContext context, String label) {
+    switch (label.toLowerCase()) {
+      case 'home':
+        return context.tr('home');
+      case 'explore':
+        return context.tr('explore');
+      case 'book':
+        return context.tr('book');
+      case 'matches':
+        return context.tr('matches');
+      case 'profile':
+        return context.tr('profile');
+      default:
+        return label;
+    }
   }
 
   @override
@@ -187,7 +205,7 @@ class AppShell extends StatelessWidget {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                item.label,
+                                _getTranslatedLabel(context, item.label),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: isSelected

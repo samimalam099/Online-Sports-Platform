@@ -8,6 +8,7 @@ abstract class AppConstants {
   static const String userIdKey = 'USER_ID';
   static const String themeModeKey = 'THEME_MODE';
   static const String onboardingCompletedKey = 'ONBOARDING_COMPLETED';
+  static const String languageKey = 'APP_LANGUAGE';
 
   // Pagination defaults
   static const int defaultPageSize = 20;

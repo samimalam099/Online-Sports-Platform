@@ -6,6 +6,9 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../../core/localization/app_language.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/locale_provider.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -13,13 +16,14 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final currentLang = ref.watch(currentLanguageProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text(
-          'Settings & Preferences',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        title: Text(
+          context.tr('settings_title'),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
         backgroundColor: Colors.white,
@@ -63,7 +67,7 @@ class SettingsPage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user.name.isNotEmpty ? user.name : 'Playxera User',
+                          user.name.isNotEmpty ? user.name : context.tr('user_greeting'),
                           style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 2),
@@ -97,7 +101,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
 
           // Section 1: Legal & Compliance (Centralized Policy System)
-          _buildSectionHeader('LEGAL & POLICIES'),
+          _buildSectionHeader(context.tr('legal_policies_header')),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -116,8 +120,8 @@ class SettingsPage extends ConsumerWidget {
                 _buildSettingsTile(
                   icon: Icons.shield_rounded,
                   iconColor: AppColors.primary,
-                  title: 'Legal & Policy Center',
-                  subtitle: 'Review all 11 user, booking, organizer, coach & refund policies',
+                  title: context.tr('legal_policy_center'),
+                  subtitle: context.tr('legal_policy_sub'),
                   badge: 'Full Suite',
                   onTap: () => context.push(AppRoutes.policies),
                 ),
@@ -125,8 +129,8 @@ class SettingsPage extends ConsumerWidget {
                 _buildSettingsTile(
                   icon: Icons.assignment_return_rounded,
                   iconColor: const Color(0xFF0D9488),
-                  title: 'Refund & Cancellation Policy',
-                  subtitle: 'Fair 100%, 50%, 0% time-based refund schedule & dispute rules',
+                  title: context.tr('refund_policy'),
+                  subtitle: context.tr('refund_policy_sub'),
                   badge: '100% / 50%',
                   onTap: () => context.push('/policies/REFUND_CANCELLATION'),
                 ),
@@ -134,24 +138,24 @@ class SettingsPage extends ConsumerWidget {
                 _buildSettingsTile(
                   icon: Icons.description_rounded,
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Terms & Conditions',
-                  subtitle: 'User service agreement, liability, and platform operations',
+                  title: context.tr('terms_conditions'),
+                  subtitle: context.tr('terms_conditions_sub'),
                   onTap: () => context.push('/policies/TERMS_AND_CONDITIONS'),
                 ),
                 Divider(height: 1, indent: 56, color: Colors.grey.shade200),
                 _buildSettingsTile(
                   icon: Icons.privacy_tip_rounded,
                   iconColor: const Color(0xFF7C3AED),
-                  title: 'Privacy Policy & Consent',
-                  subtitle: 'Data governance, DPDP compliance, and cookie safeguards',
+                  title: context.tr('privacy_policy'),
+                  subtitle: context.tr('privacy_policy_sub'),
                   onTap: () => context.push('/policies/PRIVACY_POLICY'),
                 ),
                 Divider(height: 1, indent: 56, color: Colors.grey.shade200),
                 _buildSettingsTile(
                   icon: Icons.stadium_rounded,
                   iconColor: const Color(0xFFEA580C),
-                  title: 'Ground & Booking Policy',
-                  subtitle: 'Reservation holds, slot timing, check-in QR & turf regulations',
+                  title: context.tr('booking_policy'),
+                  subtitle: context.tr('booking_policy_sub'),
                   onTap: () => context.push('/policies/BOOKING_POLICY'),
                 ),
               ],
@@ -161,7 +165,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
 
           // Section 2: Account & Preferences
-          _buildSectionHeader('PREFERENCES & NOTIFICATIONS'),
+          _buildSectionHeader(context.tr('preferences_header')),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -180,17 +184,18 @@ class SettingsPage extends ConsumerWidget {
                 _buildSettingsTile(
                   icon: Icons.notifications_none_rounded,
                   iconColor: Colors.amber.shade800,
-                  title: 'Notification Preferences',
-                  subtitle: 'Match updates, booking alerts, and promo reminders',
+                  title: context.tr('notification_prefs'),
+                  subtitle: context.tr('notification_prefs_sub'),
                   onTap: () => context.push(AppRoutes.notificationSettings),
                 ),
                 Divider(height: 1, indent: 56, color: Colors.grey.shade200),
                 _buildSettingsTile(
                   icon: Icons.language_rounded,
                   iconColor: Colors.blue.shade700,
-                  title: 'Language / भाषा',
-                  subtitle: 'English / हिंदी policy & interface toggle',
-                  onTap: () => context.push(AppRoutes.policies),
+                  title: context.tr('language_option'),
+                  subtitle: '${currentLang.flag}  ${currentLang.nativeName} (${currentLang.name})',
+                  badge: currentLang.code.toUpperCase(),
+                  onTap: () => _showLanguageSelectionBottomSheet(context, ref),
                 ),
               ],
             ),
@@ -199,7 +204,7 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
 
           // Section 3: Help & Dispute Resolution
-          _buildSectionHeader('SUPPORT & DISPUTE REVIEW'),
+          _buildSectionHeader(context.tr('support_header')),
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -218,8 +223,8 @@ class SettingsPage extends ConsumerWidget {
                 _buildSettingsTile(
                   icon: Icons.support_agent_rounded,
                   iconColor: const Color(0xFF16A34A),
-                  title: 'Customer Support & Grievance',
-                  subtitle: 'Reach out for refund inquiries or grievance redressal',
+                  title: context.tr('customer_support'),
+                  subtitle: context.tr('customer_support_sub'),
                   onTap: () => _showGrievanceBottomSheet(context),
                 ),
               ],
@@ -426,6 +431,250 @@ class SettingsPage extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  void _showLanguageSelectionBottomSheet(BuildContext context, WidgetRef ref) {
+    final currentLang = ref.read(currentLanguageProvider);
+    String searchQuery = '';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            final filteredLanguages = AppLanguage.supportedLanguages.where((l) {
+              if (searchQuery.trim().isEmpty) return true;
+              final q = searchQuery.toLowerCase().trim();
+              return l.name.toLowerCase().contains(q) ||
+                  l.nativeName.toLowerCase().contains(q) ||
+                  l.code.toLowerCase().contains(q);
+            }).toList();
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.75,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: Column(
+                children: [
+                  // Drag Handle
+                  Container(
+                    margin: const EdgeInsets.only(top: 12, bottom: 8),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+
+                  // Header
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 12, 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withAlpha(20),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.translate_rounded,
+                                color: AppColors.primary,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.tr('select_language'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                                Text(
+                                  context.tr('select_language_sub'),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Search Field
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: TextField(
+                        onChanged: (val) => setState(() => searchQuery = val),
+                        decoration: InputDecoration(
+                          hintText: context.tr('search_language'),
+                          hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Colors.grey),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                          suffixIcon: searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear_rounded, size: 18),
+                                  onPressed: () => setState(() => searchQuery = ''),
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Language List
+                  Expanded(
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      itemCount: filteredLanguages.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final lang = filteredLanguages[index];
+                        final isSelected = lang.code == currentLang.code;
+
+                        return Material(
+                          color: isSelected
+                              ? AppColors.primary.withAlpha(15)
+                              : Colors.grey.shade50,
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            onTap: () async {
+                              await ref.read(localeProvider.notifier).setLanguage(lang);
+                              if (context.mounted) {
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${context.tr('language_changed_toast')} ${lang.nativeName} (${lang.name})',
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                    backgroundColor: const Color(0xFF0F172A),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : Colors.grey.shade200,
+                                  width: isSelected ? 1.5 : 1.0,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.grey.shade200),
+                                    ),
+                                    child: Text(
+                                      lang.flag,
+                                      style: const TextStyle(fontSize: 20),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          lang.nativeName,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                            color: isSelected
+                                                ? AppColors.primary
+                                                : const Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${lang.name} • ${lang.code.toUpperCase()}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isSelected)
+                                    Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.check_rounded,
+                                        size: 16,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  else
+                                    Icon(
+                                      Icons.radio_button_unchecked_rounded,
+                                      size: 20,
+                                      color: Colors.grey.shade400,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
