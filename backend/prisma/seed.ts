@@ -24,7 +24,13 @@ async function main() {
   await prisma.user.deleteMany({
     where: {
       email: {
-        not: 'admin@playxera.com',
+        notIn: [
+          'admin@playxera.com',
+          'coach@playxera.com',
+          'player@playxera.com',
+          'groundowner@playxera.com',
+          'academy.owner@playxera.com',
+        ],
       },
     },
   });
@@ -94,6 +100,74 @@ async function main() {
   });
 
   console.log(`Default Coach created: ${coachUser.email}`);
+
+  // 1c. Seed Default Player User
+  const playerPasswordHash = await bcrypt.hash('Player@123456', 10);
+  const playerUser = await prisma.user.upsert({
+    where: { email: 'player@playxera.com' },
+    update: {
+      passwordHash: playerPasswordHash,
+      role: Role.PLAYER,
+      isActive: true,
+      isVerified: true,
+    },
+    create: {
+      name: 'Rahul Sharma',
+      email: 'player@playxera.com',
+      mobile: '9876500001',
+      passwordHash: playerPasswordHash,
+      role: Role.PLAYER,
+      isActive: true,
+      isVerified: true,
+      onboardingCompleted: true,
+      preferredSports: ['Cricket', 'Football'],
+      playerProfile: {
+        create: {
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          country: 'India',
+          preferredSport: 'Cricket',
+          primaryPosition: 'Batsman',
+        },
+      },
+      wallet: {
+        create: {
+          balance: 5000,
+          currency: 'INR',
+        },
+      },
+    },
+  });
+  console.log(`Default Player created: ${playerUser.email}`);
+
+  // 1d. Seed Default Ground Owner User
+  const groundOwnerPasswordHash = await bcrypt.hash('Ground@123456', 10);
+  const groundOwnerUser = await prisma.user.upsert({
+    where: { email: 'groundowner@playxera.com' },
+    update: {
+      passwordHash: groundOwnerPasswordHash,
+      role: Role.GROUND_OWNER,
+      isActive: true,
+      isVerified: true,
+    },
+    create: {
+      name: 'Vikram Singh',
+      email: 'groundowner@playxera.com',
+      mobile: '9876500002',
+      passwordHash: groundOwnerPasswordHash,
+      role: Role.GROUND_OWNER,
+      isActive: true,
+      isVerified: true,
+      onboardingCompleted: true,
+      wallet: {
+        create: {
+          balance: 10000,
+          currency: 'INR',
+        },
+      },
+    },
+  });
+  console.log(`Default Ground Owner created: ${groundOwnerUser.email}`);
 
   // 2. Seed Master Sports Data
   const sportsData = [
