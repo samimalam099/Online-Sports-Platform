@@ -108,7 +108,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             Positioned.fill(
               child: PageView(
                 controller: _pageController,
-                physics: const BouncingScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (index) {
                   setState(() => _currentPage = index);
                 },
