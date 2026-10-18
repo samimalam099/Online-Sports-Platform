@@ -65,6 +65,18 @@ export class PoliciesService implements OnModuleInit {
               changelog: 'Initial published version for Playxera platform launch.',
             },
           });
+        } else if (policy.contentHindi) {
+          const latest = existingDoc.versions[0];
+          if (latest && latest.contentHindi !== policy.contentHindi) {
+            await this.prisma.policyVersion.update({
+              where: { id: latest.id },
+              data: {
+                contentHindi: policy.contentHindi,
+                content: policy.content,
+              },
+            });
+            this.logger.log(`Updated contentHindi for policy: ${policy.title}`);
+          }
         }
       }
     } catch (err) {
