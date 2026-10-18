@@ -16,6 +16,7 @@ class SplashPage extends ConsumerStatefulWidget {
 class _SplashPageState extends ConsumerState<SplashPage> {
   VideoPlayerController? _controller;
   bool _isVideoInitialized = false;
+  bool _isDisposed = false;
 
   @override
   void initState() {
@@ -32,28 +33,29 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   Future<void> _initVideo() async {
     try {
       final controller = VideoPlayerController.asset('assets/videos/splash_intro.mp4');
+      if (_isDisposed || !mounted) {
+        controller.dispose();
+        return;
+      }
       _controller = controller;
       await controller.initialize();
-      if (!mounted) {
-        await controller.pause();
+      if (_isDisposed || !mounted) {
         await controller.dispose();
         return;
       }
       if (controller.value.isInitialized) {
         await controller.setVolume(0.0); // Voice muted as requested
         await controller.setLooping(true);
-        if (!mounted) {
-          await controller.pause();
+        if (_isDisposed || !mounted) {
           await controller.dispose();
           return;
         }
         await controller.play();
-        if (mounted) {
+        if (mounted && !_isDisposed) {
           setState(() {
             _isVideoInitialized = true;
           });
         } else {
-          await controller.pause();
           await controller.dispose();
         }
       }
@@ -64,6 +66,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
 
   @override
   void dispose() {
+    _isDisposed = true;
     final c = _controller;
     _controller = null;
     if (c != null) {
