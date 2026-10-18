@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sports_platform/features/notifications/data/datasources/notification_local_data_source.dart';
 import 'package:sports_platform/features/notifications/data/repositories/notification_repository_impl.dart';
 import 'package:sports_platform/features/notifications/data/services/deep_link_service_impl.dart';
-import 'package:sports_platform/features/notifications/data/services/mock_push_notification_service.dart';
+import 'package:sports_platform/features/notifications/data/services/push_notification_service_impl.dart';
 import 'package:sports_platform/features/notifications/data/services/mock_realtime_service.dart';
 import 'package:sports_platform/features/notifications/domain/entities/app_notification.dart';
 import 'package:sports_platform/features/notifications/domain/entities/notification_enums.dart';
@@ -14,7 +14,6 @@ import 'package:sports_platform/features/notifications/domain/services/deep_link
 import 'package:sports_platform/features/notifications/domain/services/notification_processor.dart';
 import 'package:sports_platform/features/notifications/domain/services/push_notification_service.dart';
 
-import '../../../../core/network/api_client.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/notification_remote_data_source.dart';
 
@@ -36,7 +35,8 @@ final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
 
 final pushNotificationServiceProvider =
     Provider<PushNotificationService>((ref) {
-  return MockPushNotificationService();
+  final remote = ref.watch(notificationRemoteDataSourceProvider);
+  return PushNotificationServiceImpl(remote);
 });
 
 final deepLinkServiceProvider = Provider<DeepLinkService>((ref) {

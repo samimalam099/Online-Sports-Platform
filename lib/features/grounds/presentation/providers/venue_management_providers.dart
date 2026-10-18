@@ -83,6 +83,32 @@ final searchedVenuesProvider = FutureProvider<List<VenueProfile>>((ref) async {
 final nearbyVenuesProvider =
     FutureProvider.family<List<VenueProfile>, Map<String, double>>(
         (ref, coords) async {
+  try {
+    final remoteDS = ref.watch(groundRemoteDataSourceProvider);
+    final remoteGrounds = await remoteDS.getVenues();
+    if (remoteGrounds.isNotEmpty) {
+      return remoteGrounds.map((v) => VenueProfile(
+        venueId: v.id,
+        name: v.name,
+        description: v.description,
+        type: VenueType.ground,
+        environment: v.indoorOutdoor == IndoorOutdoorType.indoor
+            ? VenueEnvironment.indoor
+            : (v.indoorOutdoor == IndoorOutdoorType.both ? VenueEnvironment.both : VenueEnvironment.outdoor),
+        sports: v.sports,
+        address: v.address,
+        city: v.city,
+        state: v.state,
+        latitude: v.latitude,
+        longitude: v.longitude,
+        images: v.gallery,
+        verificationStatus: v.verificationStatus,
+        rating: v.rating,
+        reviewCount: v.reviewCount,
+        ownerId: v.ownerId ?? '',
+      )).toList();
+    }
+  } catch (_) {}
   final dataSource = ref.watch(venueDataSourceProvider);
   return dataSource.getNearbyVenues(
     latitude: coords['lat'] ?? 26.8920,
@@ -92,6 +118,32 @@ final nearbyVenuesProvider =
 
 final venueDetailsProvider =
     FutureProvider.family<VenueProfile?, String>((ref, venueId) async {
+  try {
+    final remoteDS = ref.watch(groundRemoteDataSourceProvider);
+    final v = await remoteDS.getVenueById(venueId);
+    if (v != null) {
+      return VenueProfile(
+        venueId: v.id,
+        name: v.name,
+        description: v.description,
+        type: VenueType.ground,
+        environment: v.indoorOutdoor == IndoorOutdoorType.indoor
+            ? VenueEnvironment.indoor
+            : (v.indoorOutdoor == IndoorOutdoorType.both ? VenueEnvironment.both : VenueEnvironment.outdoor),
+        sports: v.sports,
+        address: v.address,
+        city: v.city,
+        state: v.state,
+        latitude: v.latitude,
+        longitude: v.longitude,
+        images: v.gallery,
+        verificationStatus: v.verificationStatus,
+        rating: v.rating,
+        reviewCount: v.reviewCount,
+        ownerId: v.ownerId ?? '',
+      );
+    }
+  } catch (_) {}
   final dataSource = ref.watch(venueDataSourceProvider);
   return dataSource.getVenueDetails(venueId);
 });
