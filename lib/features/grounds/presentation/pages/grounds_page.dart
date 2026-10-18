@@ -7,6 +7,8 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/distance_calculator.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
+import '../../../sports/presentation/providers/sports_providers.dart';
+import '../../../sports/domain/entities/sport_entity.dart';
 import '../../../sports_places/presentation/pages/map_discovery_page.dart';
 import '../../../sports_places/presentation/providers/sports_place_providers.dart';
 import '../../../sports_places/presentation/widgets/map_filter_bar.dart';
@@ -28,27 +30,233 @@ class GroundsPage extends ConsumerStatefulWidget {
 class _GroundsPageState extends ConsumerState<GroundsPage> {
   final TextEditingController _searchController = TextEditingController();
 
-  final List<({String id, String label, String icon})> _gamesCategories =
-      const [
-    (id: 'all', label: 'All Grounds', icon: '🏆'),
-    (id: 'box-cricket', label: 'Box Cricket Turf', icon: '🥅'),
-    (id: 'leather-cricket', label: 'Leather Cricket Ground', icon: '🏏'),
-    (id: 'tennis-cricket', label: 'Tennis Cricket Ground', icon: '🎾'),
-    (id: 'kabaddi', label: 'Kabaddi Ground', icon: '🤼'),
-    (id: 'kho-kho', label: 'Kho-Kho Ground', icon: '🏃'),
-    (id: 'football', label: 'Football Turf', icon: '⚽'),
-    (id: 'tennis', label: 'Tennis Court', icon: '🎾'),
-    (id: 'badminton', label: 'Badminton Court', icon: '🏸'),
-    (id: 'basketball', label: 'Basketball Court', icon: '🏀'),
-    (id: 'volleyball', label: 'Volleyball Court', icon: '🏐'),
-    (id: 'pickleball', label: 'Pickleball Court', icon: '🏓'),
-    (id: 'swimming', label: 'Swimming Pool', icon: '🏊'),
-    (id: 'table-tennis', label: 'Table Tennis Court', icon: '🏓'),
-    (id: 'squash', label: 'Squash Court', icon: '🧱'),
-    (id: 'hockey', label: 'Hockey Ground', icon: '🏑'),
-    (id: 'athletics', label: 'Athletics Track', icon: '🏃'),
-    (id: 'multi-sport', label: 'Multi-Sport Arena', icon: '🏟️'),
-  ];
+  static const Map<String, ({String label, String icon, String imageUrl})>
+      _sportMetadata = {
+    'all': (
+      label: 'All Grounds',
+      icon: '🏆',
+      imageUrl:
+          'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=200&q=80',
+    ),
+    'box-cricket': (
+      label: 'Box Cricket Turf',
+      icon: '🥅',
+      imageUrl:
+          'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=200&q=80',
+    ),
+    'leather-cricket': (
+      label: 'Leather Cricket Ground',
+      icon: '🏏',
+      imageUrl:
+          'https://images.unsplash.com/photo-1531415074868-036b1c57e329?auto=format&fit=crop&w=200&q=80',
+    ),
+    'tennis-cricket': (
+      label: 'Tennis Cricket Ground',
+      icon: '🎾',
+      imageUrl:
+          'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?auto=format&fit=crop&w=200&q=80',
+    ),
+    'cricket': (
+      label: 'Cricket Ground',
+      icon: '🏏',
+      imageUrl:
+          'https://images.unsplash.com/photo-1531415074868-036b1c57e329?auto=format&fit=crop&w=200&q=80',
+    ),
+    'football': (
+      label: 'Football Turf',
+      icon: '⚽',
+      imageUrl:
+          'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=200&q=80',
+    ),
+    'badminton': (
+      label: 'Badminton Court',
+      icon: '🏸',
+      imageUrl:
+          'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=200&q=80',
+    ),
+    'tennis': (
+      label: 'Tennis Court',
+      icon: '🎾',
+      imageUrl:
+          'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=200&q=80',
+    ),
+    'basketball': (
+      label: 'Basketball Court',
+      icon: '🏀',
+      imageUrl:
+          'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=200&q=80',
+    ),
+    'kabaddi': (
+      label: 'Kabaddi Ground',
+      icon: '🤼',
+      imageUrl:
+          'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=200&q=80',
+    ),
+    'kho-kho': (
+      label: 'Kho-Kho Ground',
+      icon: '🏃',
+      imageUrl:
+          'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=200&q=80',
+    ),
+    'volleyball': (
+      label: 'Volleyball Court',
+      icon: '🏐',
+      imageUrl:
+          'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=200&q=80',
+    ),
+    'swimming': (
+      label: 'Swimming Pool',
+      icon: '🏊',
+      imageUrl:
+          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=200&q=80',
+    ),
+    'table-tennis': (
+      label: 'Table Tennis Court',
+      icon: '🏓',
+      imageUrl:
+          'https://images.unsplash.com/photo-1534158914592-062992fbe900?auto=format&fit=crop&w=200&q=80',
+    ),
+    'pickleball': (
+      label: 'Pickleball Court',
+      icon: '🏓',
+      imageUrl:
+          'https://images.unsplash.com/photo-1622163642998-1ea32b0bbc67?auto=format&fit=crop&w=200&q=80',
+    ),
+    'squash': (
+      label: 'Squash Court',
+      icon: '🧱',
+      imageUrl:
+          'https://images.unsplash.com/photo-1558365849-6ebd8b0454b2?auto=format&fit=crop&w=200&q=80',
+    ),
+    'hockey': (
+      label: 'Hockey Ground',
+      icon: '🏑',
+      imageUrl:
+          'https://images.unsplash.com/photo-1580748141549-71748dbe0bdc?auto=format&fit=crop&w=200&q=80',
+    ),
+    'athletics': (
+      label: 'Athletics Track',
+      icon: '🏃',
+      imageUrl:
+          'https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=200&q=80',
+    ),
+    'padel': (
+      label: 'Padel Court',
+      icon: '🎾',
+      imageUrl:
+          'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=200&q=80',
+    ),
+    'snooker': (
+      label: 'Snooker & Pool',
+      icon: '🎱',
+      imageUrl:
+          'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=200&q=80',
+    ),
+    'skating': (
+      label: 'Skating Rink',
+      icon: '⛸️',
+      imageUrl:
+          'https://images.unsplash.com/photo-1517178355426-898492021590?auto=format&fit=crop&w=200&q=80',
+    ),
+    'mma': (
+      label: 'MMA & Combat',
+      icon: '🥊',
+      imageUrl:
+          'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=200&q=80',
+    ),
+    'wrestling': (
+      label: 'Wrestling Arena',
+      icon: '🤼',
+      imageUrl:
+          'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=200&q=80',
+    ),
+    'yoga': (
+      label: 'Yoga Studio',
+      icon: '🧘',
+      imageUrl:
+          'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=200&q=80',
+    ),
+    'multi-sport': (
+      label: 'Multi-Sport Arena',
+      icon: '🏟️',
+      imageUrl:
+          'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=200&q=80',
+    ),
+  };
+
+  List<({String id, String label, String icon, String imageUrl})>
+      _getCategoryItems(List<SportEntity>? backendSports) {
+    final List<({String id, String label, String icon, String imageUrl})>
+        items = [];
+
+    // 1. Always 'All Grounds' first
+    final allMeta = _sportMetadata['all']!;
+    items.add((
+      id: 'all',
+      label: allMeta.label,
+      icon: allMeta.icon,
+      imageUrl: allMeta.imageUrl,
+    ));
+
+    // 2. Curated prime venue sports
+    const priorityKeys = [
+      'box-cricket',
+      'leather-cricket',
+      'tennis-cricket',
+      'football',
+      'badminton',
+      'tennis',
+      'basketball',
+      'kabaddi',
+      'kho-kho',
+      'volleyball',
+      'swimming',
+      'table-tennis',
+      'pickleball',
+      'squash',
+      'hockey',
+      'athletics',
+      'padel',
+      'snooker',
+      'skating',
+      'mma',
+      'multi-sport',
+    ];
+
+    for (final key in priorityKeys) {
+      final meta = _sportMetadata[key];
+      if (meta != null) {
+        items.add((
+          id: key,
+          label: meta.label,
+          icon: meta.icon,
+          imageUrl: meta.imageUrl,
+        ));
+      }
+    }
+
+    // 3. Dynamically merge any remaining active sports from the backend catalog
+    if (backendSports != null && backendSports.isNotEmpty) {
+      final existingIds = items.map((e) => e.id.toLowerCase()).toSet();
+      for (final sport in backendSports) {
+        final slug = sport.slug.toLowerCase();
+        if (!existingIds.contains(slug) &&
+            !existingIds.contains(sport.name.toLowerCase())) {
+          final meta = _sportMetadata[slug];
+          items.add((
+            id: sport.slug,
+            label: meta?.label ?? sport.name,
+            icon: meta?.icon ?? '🏅',
+            imageUrl: meta?.imageUrl ??
+                'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=200&q=80',
+          ));
+          existingIds.add(slug);
+        }
+      }
+    }
+
+    return items;
+  }
 
   @override
   void initState() {
@@ -70,6 +278,8 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
     final filter = ref.watch(venueFilterProvider);
     final favorites = ref.watch(favoriteVenuesProvider);
     final locationAsync = ref.watch(locationProvider);
+    final sportsAsync = ref.watch(allSportsProvider);
+    final categories = _getCategoryItems(sportsAsync.asData?.value);
 
     double? userLat;
     double? userLng;
@@ -173,28 +383,30 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
 
                 // Sports & Games Category Filter Strip
                 SizedBox(
-                  height: 38,
+                  height: 48,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: _gamesCategories.length,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    itemCount: categories.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (ctx, index) {
-                      final game = _gamesCategories[index];
+                      final item = categories[index];
                       final currentSports = filter.selectedSportIds;
-                      final isSelected = game.id == 'all'
+                      final isSelected = item.id == 'all'
                           ? currentSports.isEmpty
-                          : currentSports.contains(game.id);
+                          : currentSports.contains(item.id);
 
                       return GestureDetector(
                         onTap: () {
                           List<String> updatedSports = [];
 
-                          if (game.id != 'all') {
+                          if (item.id != 'all') {
                             if (currentSports.length == 1 &&
-                                currentSports.contains(game.id)) {
+                                currentSports.contains(item.id)) {
                               updatedSports = [];
                             } else {
-                              updatedSports = [game.id];
+                              updatedSports = [item.id];
                             }
                           }
 
@@ -208,23 +420,39 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
+                          curve: Curves.easeInOut,
+                          padding: const EdgeInsets.only(
+                            left: 5,
+                            right: 12,
+                            top: 4,
+                            bottom: 4,
+                          ),
                           decoration: BoxDecoration(
+                            gradient: isSelected
+                                ? LinearGradient(
+                                    colors: [
+                                      AppColors.primary,
+                                      AppColors.primary.withOpacity(0.85),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  )
+                                : null,
                             color: isSelected
-                                ? AppColors.primary
+                                ? null
                                 : AppColors.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(24),
                             border: Border.all(
                               color: isSelected
                                   ? AppColors.primary
-                                  : AppColors.lightBorder,
-                              width: 1.2,
+                                  : AppColors.border.withOpacity(0.4),
+                              width: isSelected ? 1.5 : 1,
                             ),
                             boxShadow: isSelected
                                 ? [
                                     BoxShadow(
-                                      color: AppColors.primary.withOpacity(0.35),
+                                      color: AppColors.primary
+                                          .withOpacity(0.35),
                                       blurRadius: 8,
                                       offset: const Offset(0, 3),
                                     ),
@@ -234,21 +462,86 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(game.icon,
-                                  style: const TextStyle(fontSize: 14)),
-                              const SizedBox(width: 6),
+                              // Circular Sport Thumbnail
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? Colors.white.withOpacity(0.9)
+                                        : AppColors.border
+                                            .withOpacity(0.4),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: ClipOval(
+                                  child: Image.network(
+                                    item.imageUrl,
+                                    width: 34,
+                                    height: 34,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      color: isSelected
+                                          ? AppColors.secondary
+                                          : AppColors.surfaceContainerHigh,
+                                      child: Center(
+                                        child: Text(
+                                          item.icon,
+                                          style:
+                                              const TextStyle(fontSize: 16),
+                                        ),
+                                      ),
+                                    ),
+                                    loadingBuilder:
+                                        (context, child, loadingProgress) {
+                                      if (loadingProgress == null) return child;
+                                      return Container(
+                                        color:
+                                            AppColors.surfaceContainerHigh,
+                                        child: Center(
+                                          child: Text(
+                                            item.icon,
+                                            style:
+                                                const TextStyle(fontSize: 14),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // Sport Label
                               Text(
-                                game.label,
+                                item.label,
+                                maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: isSelected
-                                      ? FontWeight.bold
+                                      ? FontWeight.w700
                                       : FontWeight.w600,
                                   color: isSelected
                                       ? Colors.white
                                       : AppColors.textPrimary,
                                 ),
                               ),
+                              if (isSelected) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.check,
+                                    size: 10,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
