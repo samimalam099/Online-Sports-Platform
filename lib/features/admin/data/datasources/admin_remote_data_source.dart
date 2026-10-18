@@ -44,13 +44,20 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
         final mobile = obj['mobile']?.toString() ?? '';
 
         if (id.isNotEmpty) {
+          const superAdminRole = Role(
+            id: 'r_superadmin',
+            name: 'SuperAdmin',
+            description: 'Full administrative permissions',
+            permissions: Permission.allPermissions,
+          );
+
           return AdminUser(
             id: id,
             name: name,
             email: email,
             phone: mobile,
             status: AccountStatus.active,
-            roles: const [],
+            roles: const [superAdminRole],
             registeredAt: DateTime.now(),
             lastLoginAt: DateTime.now(),
           );

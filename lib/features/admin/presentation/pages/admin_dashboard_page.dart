@@ -183,7 +183,7 @@ class AdminDashboardPage extends ConsumerWidget {
                         Text('Welcome, ${user?.name ?? "Administrator"}',
                             style: AppTypography.h3),
                         Text(
-                          'Roles: ${user?.roles.map((r) => r.name).join(", ") ?? "SuperAdmin"}',
+                          'Roles: ${user != null && user.roles.isNotEmpty ? user.roles.map((r) => r.name).join(", ") : "SuperAdmin"}',
                           style: AppTypography.caption,
                         ),
                       ],
@@ -205,14 +205,14 @@ class AdminDashboardPage extends ConsumerWidget {
                   builder: (context, constraints) {
                     final crossAxisCount = constraints.maxWidth > 800
                         ? 4
-                        : (constraints.maxWidth > 500 ? 2 : 1);
+                        : (constraints.maxWidth > 600 ? 3 : 2);
                     return GridView.count(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 1.5,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: crossAxisCount == 2 ? 1.4 : 1.5,
                       children: [
                         _buildMetricCard('Total Users', '${metrics.totalUsers}',
                             Icons.people_rounded, Colors.blue),
@@ -344,26 +344,47 @@ class AdminDashboardPage extends ConsumerWidget {
   Widget _buildMetricCard(
       String title, String value, IconData icon, Color color) {
     return Card(
-      elevation: 2,
+      elevation: 1.5,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: AppSpacing.insetAllMd,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: color, size: 24),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: Text(title,
-                        style: AppTypography.caption,
-                        overflow: TextOverflow.ellipsis)),
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey.shade700,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
-            AppSpacing.gapSm,
-            Text(value, style: AppTypography.h1),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
           ],
         ),
       ),
