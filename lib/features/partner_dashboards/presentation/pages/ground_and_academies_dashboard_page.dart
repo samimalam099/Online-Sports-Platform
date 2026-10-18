@@ -21,6 +21,8 @@ import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../widgets/partner_notification_bell.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/widgets/language_selector_sheet.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -107,7 +109,7 @@ class _GroundAndAcademiesDashboardPageState
               }
             },
           ),
-          title: const Text('Ground & Academies'),
+          title: Text(context.tr('ground_academies_hub')),
           actions: [
             // Live Wallet Pill (Connected to Backend)
             Consumer(
@@ -156,6 +158,7 @@ class _GroundAndAcademiesDashboardPageState
                 );
               },
             ),
+            const LanguageSelectionActionBtn(),
             const PartnerNotificationBell(title: 'Ground & Academies Notifications'),
             IconButton(
               icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
@@ -165,9 +168,9 @@ class _GroundAndAcademiesDashboardPageState
           ],
           bottom: TabBar(
             controller: _tabController,
-            tabs: const [
-              Tab(text: 'Grounds', icon: Icon(Icons.stadium_outlined, size: 20)),
-              Tab(text: 'Academies', icon: Icon(Icons.school_outlined, size: 20)),
+            tabs: [
+              Tab(text: context.tr('my_grounds'), icon: const Icon(Icons.stadium_outlined, size: 20)),
+              Tab(text: context.tr('my_academies'), icon: const Icon(Icons.school_outlined, size: 20)),
             ],
           ),
         ),

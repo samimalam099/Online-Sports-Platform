@@ -8,6 +8,7 @@ import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../domain/entities/organizer_profile.dart';
 import 'notification_dropdown.dart';
 import 'profile_dropdown.dart';
+import '../../../../core/localization/widgets/language_selector_sheet.dart';
 
 class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -144,7 +145,8 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
           onClearAll: onClearNotifications,
         ),
         const SizedBox(width: 4),
-
+        const LanguageSelectionActionBtn(),
+        const SizedBox(width: 4),
         ProfileDropdown(
           organizer: organizer,
           onSelectOption: onSelectMenuOption,

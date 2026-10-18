@@ -105,6 +105,24 @@ class AppLocalizations {
       'submit': 'Submit',
       'search': 'Search',
       'loading': 'Loading...',
+
+      // Partner & Business Dashboards
+      'organizer_hub': 'Organizer Hub',
+      'dashboard': 'Dashboard',
+      'my_events': 'My Events',
+      'create_event': 'Create Event',
+      'teams': 'Teams',
+      'team_approvals': 'Team Approvals',
+      'players': 'Players',
+      'fixtures': 'Fixtures',
+      'results': 'Results',
+      'rules_regulations': 'Rules & Regulations',
+      'wallet_payouts': 'Wallet & Payouts',
+      'notifications': 'Notifications',
+      'ground_academies_hub': 'Ground & Academies',
+      'my_grounds': 'Grounds',
+      'my_academies': 'Academies',
+      'manage_slots': 'Manage Slots & Pricing',
     },
 
     // 2. Hindi (हिन्दी)
@@ -184,6 +202,24 @@ class AppLocalizations {
       'submit': 'जमा करें',
       'search': 'खोजें',
       'loading': 'लोड हो रहा है...',
+
+      // Partner & Business Dashboards
+      'organizer_hub': 'आयोजक हब',
+      'dashboard': 'डैशबोर्ड',
+      'my_events': 'मेरे इवेंट्स',
+      'create_event': 'इवेंट बनाएं',
+      'teams': 'टीमें',
+      'team_approvals': 'टीम स्वीकृतियां',
+      'players': 'खिलाड़ी',
+      'fixtures': 'शेड्यूल / फिक्सचर्स',
+      'results': 'परिणाम',
+      'rules_regulations': 'नियम और विनियम',
+      'wallet_payouts': 'वॉलेट और भुगतान',
+      'notifications': 'सूचनाएं',
+      'ground_academies_hub': 'मैदान और अकादमियां',
+      'my_grounds': 'मैदान',
+      'my_academies': 'अकादमियां',
+      'manage_slots': 'स्लॉट और मूल्य निर्धारण',
     },
 
     // 3. Hinglish
@@ -258,6 +294,24 @@ class AppLocalizations {
       'submit': 'Submit',
       'search': 'Search',
       'loading': 'Load ho raha hai...',
+
+      // Partner & Business Dashboards
+      'organizer_hub': 'Organizer Hub',
+      'dashboard': 'Dashboard',
+      'my_events': 'Mere Events',
+      'create_event': 'Event Banayein',
+      'teams': 'Teams',
+      'team_approvals': 'Team Approvals',
+      'players': 'Players',
+      'fixtures': 'Fixtures',
+      'results': 'Results',
+      'rules_regulations': 'Rules & Regulations',
+      'wallet_payouts': 'Wallet & Payouts',
+      'notifications': 'Notifications',
+      'ground_academies_hub': 'Ground & Academies',
+      'my_grounds': 'Grounds',
+      'my_academies': 'Academies',
+      'manage_slots': 'Slots & Pricing Manage Karein',
     },
 
     // 4. Marathi (मराठी)
@@ -291,6 +345,24 @@ class AppLocalizations {
       'save': 'जतन करा',
       'cancel': 'रद्द करा',
       'logout': 'लॉग आउट',
+
+      // Partner & Business Dashboards
+      'organizer_hub': 'आयोजक हब',
+      'dashboard': 'डॅशबोर्ड',
+      'my_events': 'माझे कार्यक्रम',
+      'create_event': 'कार्यक्रम तयार करा',
+      'teams': 'संघ',
+      'team_approvals': 'संघ मंजुरी',
+      'players': 'खेळाडू',
+      'fixtures': 'वेळापत्रक',
+      'results': 'निकाल',
+      'rules_regulations': 'नियम आणि अटी',
+      'wallet_payouts': 'वॉलेट आणि पेआउट',
+      'notifications': 'सूचना',
+      'ground_academies_hub': 'मैदान आणि अकादमी',
+      'my_grounds': 'मैदाने',
+      'my_academies': 'अकादमी',
+      'manage_slots': 'स्लॉट आणि दर व्यवस्थापन',
     },
 
     // 5. Bengali (বাংলা)
