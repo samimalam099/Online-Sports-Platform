@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/theme/app_colors.dart';
-import '../app_language.dart';
-import '../app_localizations.dart';
-import '../locale_provider.dart';
+import '../../app/theme/app_colors.dart';
+import 'app_language.dart';
+import 'app_localizations.dart';
+import 'locale_provider.dart';
 
-Future<void> showLanguageSelectionSheet(BuildContext context, WidgetRef ref) async {
+void showLanguageSelectorModal(BuildContext context, WidgetRef ref) {
   final currentLang = ref.read(currentLanguageProvider);
   String searchQuery = '';
 
-  await showModalBottomSheet(
+  showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -247,47 +247,4 @@ Future<void> showLanguageSelectionSheet(BuildContext context, WidgetRef ref) asy
       );
     },
   );
-}
-
-class LanguageSelectionActionBtn extends ConsumerWidget {
-  final bool compact;
-
-  const LanguageSelectionActionBtn({
-    super.key,
-    this.compact = true,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currentLang = ref.watch(currentLanguageProvider);
-
-    return InkWell(
-      onTap: () => showLanguageSelectionSheet(context, ref),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withAlpha(20),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.primary.withAlpha(60)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(currentLang.flag, style: const TextStyle(fontSize: 13)),
-            const SizedBox(width: 4),
-            Text(
-              currentLang.code.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

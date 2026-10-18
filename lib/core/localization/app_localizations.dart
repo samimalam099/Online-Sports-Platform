@@ -106,8 +106,45 @@ class AppLocalizations {
       'search': 'Search',
       'loading': 'Loading...',
 
-      // Partner & Business Dashboards
+      // Home Screen
+      'search_home_hint': 'Search sports, academies, coaches, grounds...',
+      'recommended_for_you': 'RECOMMENDED FOR YOU',
+      'ready_next_game': 'Ready for your next game?',
+      'book_ground': 'Book Ground',
+      'explore_academy': 'Explore Academy',
+      'quick_actions': 'Quick Actions',
+      'book_train': 'BOOK & TRAIN',
+      'compete_shop': 'COMPETE & SHOP',
+      'community_ai': 'COMMUNITY & AI',
+      'ground': 'Ground',
+      'academy': 'Academy',
+      'coach': 'Coach',
+      'book_slot': 'Book Slot',
+      'join_batch': 'Join Batch',
+      'coach_sessions': '1-on-1 Sessions',
+      'featured_venues': 'Featured Venues',
+      'live_matches': 'Live Matches',
+      'view_all': 'View All',
+
+      // Matches Screen
+      'matches_title': 'Matches',
+      'nearby_games': 'Games in & around',
+      'all_india_tournaments': 'All tournaments across India',
+
+      // Grounds Screen
+      'find_grounds': 'Find Grounds & Courts',
+      'search_grounds_hint': 'Search ground, court or sport',
+      'my_bookings': 'My Bookings',
+
+      // Profile Screen
+      'my_profile': 'Sports Profile',
+      'edit_profile': 'Edit Profile',
+      'my_stats': 'My Stats',
+      'my_achievements': 'My Achievements',
+
+      // Organizer & Partner Dashboards
       'organizer_hub': 'Organizer Hub',
+      'ground_academies_hub': 'Ground & Academies',
       'dashboard': 'Dashboard',
       'my_events': 'My Events',
       'create_event': 'Create Event',
@@ -116,13 +153,9 @@ class AppLocalizations {
       'players': 'Players',
       'fixtures': 'Fixtures',
       'results': 'Results',
-      'rules_regulations': 'Rules & Regulations',
-      'wallet_payouts': 'Wallet & Payouts',
+      'rules': 'Rules & Regulations',
+      'wallet': 'Wallet & Payouts',
       'notifications': 'Notifications',
-      'ground_academies_hub': 'Ground & Academies',
-      'my_grounds': 'Grounds',
-      'my_academies': 'Academies',
-      'manage_slots': 'Manage Slots & Pricing',
     },
 
     // 2. Hindi (हिन्दी)
@@ -203,23 +236,56 @@ class AppLocalizations {
       'search': 'खोजें',
       'loading': 'लोड हो रहा है...',
 
-      // Partner & Business Dashboards
+      // Home Screen
+      'search_home_hint': 'खेल, मैदान, कोच, अकादमी खोजें...',
+      'recommended_for_you': 'आपके लिए खास',
+      'ready_next_game': 'अगले खेल के लिए तैयार हैं?',
+      'book_ground': 'ग्राउंड बुक करें',
+      'explore_academy': 'अकादमी देखें',
+      'quick_actions': 'त्वरित सेवाएं',
+      'book_train': 'बुकिंग और ट्रेनिंग',
+      'compete_shop': 'प्रतियोगिता और खरीदारी',
+      'community_ai': 'कम्युनिटी और एआई',
+      'ground': 'मैदान',
+      'academy': 'अकादमी',
+      'coach': 'कोच',
+      'book_slot': 'स्लॉट बुक करें',
+      'join_batch': 'बैच जॉइन करें',
+      'coach_sessions': '1-on-1 कोच सेशन',
+      'featured_venues': 'प्रमुख खेल मैदान',
+      'live_matches': 'लाइव मैचेस',
+      'view_all': 'सभी देखें',
+
+      // Matches Screen
+      'matches_title': 'मैचेस',
+      'nearby_games': 'आसपास के खेल',
+      'all_india_tournaments': 'पूरे भारत के टूर्नामेंट्स',
+
+      // Grounds Screen
+      'find_grounds': 'मैदान और कोर्ट खोजें',
+      'search_grounds_hint': 'ग्राउंड, कोर्ट या खेल खोजें',
+      'my_bookings': 'मेरी बुकिंग्स',
+
+      // Profile Screen
+      'my_profile': 'खिलाड़ी प्रोफाइल',
+      'edit_profile': 'प्रोफाइल एडिट करें',
+      'my_stats': 'मेरे आंकड़े',
+      'my_achievements': 'मेरी उपलब्धियां',
+
+      // Organizer & Partner Dashboards
       'organizer_hub': 'आयोजक हब',
+      'ground_academies_hub': 'ग्राउंड और अकादमियां',
       'dashboard': 'डैशबोर्ड',
       'my_events': 'मेरे इवेंट्स',
       'create_event': 'इवेंट बनाएं',
       'teams': 'टीमें',
-      'team_approvals': 'टीम स्वीकृतियां',
+      'team_approvals': 'टीम अप्रूवल',
       'players': 'खिलाड़ी',
-      'fixtures': 'शेड्यूल / फिक्सचर्स',
+      'fixtures': 'फिक्स्चर्स',
       'results': 'परिणाम',
-      'rules_regulations': 'नियम और विनियम',
-      'wallet_payouts': 'वॉलेट और भुगतान',
+      'rules': 'नियम और शर्तें',
+      'wallet': 'वॉलेट और भुगतान',
       'notifications': 'सूचनाएं',
-      'ground_academies_hub': 'मैदान और अकादमियां',
-      'my_grounds': 'मैदान',
-      'my_academies': 'अकादमियां',
-      'manage_slots': 'स्लॉट और मूल्य निर्धारण',
     },
 
     // 3. Hinglish
@@ -295,8 +361,45 @@ class AppLocalizations {
       'search': 'Search',
       'loading': 'Load ho raha hai...',
 
-      // Partner & Business Dashboards
+      // Home Screen
+      'search_home_hint': 'Sports, grounds, academies search karein...',
+      'recommended_for_you': 'AAPKE LIYE RECOMMENDED',
+      'ready_next_game': 'Agli game ke liye taiyaar hain?',
+      'book_ground': 'Ground Book Karein',
+      'explore_academy': 'Academy Dekhein',
+      'quick_actions': 'Quick Actions',
+      'book_train': 'BOOK AUR TRAIN',
+      'compete_shop': 'COMPETE AUR SHOP',
+      'community_ai': 'COMMUNITY AUR AI',
+      'ground': 'Ground',
+      'academy': 'Academy',
+      'coach': 'Coach',
+      'book_slot': 'Slot Book Karein',
+      'join_batch': 'Batch Join Karein',
+      'coach_sessions': '1-on-1 Sessions',
+      'featured_venues': 'Top Grounds',
+      'live_matches': 'Live Matches',
+      'view_all': 'Sabhi Dekhein',
+
+      // Matches Screen
+      'matches_title': 'Matches',
+      'nearby_games': 'Paas ke games',
+      'all_india_tournaments': 'All India tournaments',
+
+      // Grounds Screen
+      'find_grounds': 'Grounds aur Courts Khojein',
+      'search_grounds_hint': 'Ground, court ya sport search karein',
+      'my_bookings': 'Meri Bookings',
+
+      // Profile Screen
+      'my_profile': 'Sports Profile',
+      'edit_profile': 'Profile Edit Karein',
+      'my_stats': 'Mere Stats',
+      'my_achievements': 'Achievements',
+
+      // Organizer & Partner Dashboards
       'organizer_hub': 'Organizer Hub',
+      'ground_academies_hub': 'Ground & Academies',
       'dashboard': 'Dashboard',
       'my_events': 'Mere Events',
       'create_event': 'Event Banayein',
@@ -305,13 +408,9 @@ class AppLocalizations {
       'players': 'Players',
       'fixtures': 'Fixtures',
       'results': 'Results',
-      'rules_regulations': 'Rules & Regulations',
-      'wallet_payouts': 'Wallet & Payouts',
+      'rules': 'Rules aur Regulations',
+      'wallet': 'Wallet aur Payouts',
       'notifications': 'Notifications',
-      'ground_academies_hub': 'Ground & Academies',
-      'my_grounds': 'Grounds',
-      'my_academies': 'Academies',
-      'manage_slots': 'Slots & Pricing Manage Karein',
     },
 
     // 4. Marathi (मराठी)
@@ -345,24 +444,6 @@ class AppLocalizations {
       'save': 'जतन करा',
       'cancel': 'रद्द करा',
       'logout': 'लॉग आउट',
-
-      // Partner & Business Dashboards
-      'organizer_hub': 'आयोजक हब',
-      'dashboard': 'डॅशबोर्ड',
-      'my_events': 'माझे कार्यक्रम',
-      'create_event': 'कार्यक्रम तयार करा',
-      'teams': 'संघ',
-      'team_approvals': 'संघ मंजुरी',
-      'players': 'खेळाडू',
-      'fixtures': 'वेळापत्रक',
-      'results': 'निकाल',
-      'rules_regulations': 'नियम आणि अटी',
-      'wallet_payouts': 'वॉलेट आणि पेआउट',
-      'notifications': 'सूचना',
-      'ground_academies_hub': 'मैदान आणि अकादमी',
-      'my_grounds': 'मैदाने',
-      'my_academies': 'अकादमी',
-      'manage_slots': 'स्लॉट आणि दर व्यवस्थापन',
     },
 
     // 5. Bengali (বাংলা)

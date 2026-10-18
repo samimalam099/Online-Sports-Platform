@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../features/payments/presentation/providers/payment_providers.dart';
+import '../localization/language_selector_modal.dart';
+import '../localization/locale_provider.dart';
 
 class LocationHeader extends StatelessWidget {
   final String userName;
@@ -85,6 +87,42 @@ class LocationHeader extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primaryGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
+        const SizedBox(width: 6),
+
+        // Language Selector Pill Button
+        Consumer(
+          builder: (context, ref, _) {
+            final currentLang = ref.watch(currentLanguageProvider);
+            return InkWell(
+              onTap: () => showLanguageSelectorModal(context, ref),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha(18),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.primary.withAlpha(50)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(currentLang.flag, style: const TextStyle(fontSize: 13)),
+                    const SizedBox(width: 4),
+                    Text(
+                      currentLang.code.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
                       ),
                     ),
                   ],

@@ -14,19 +14,19 @@ class OrganizerSidebar extends StatelessWidget {
     required this.onLogout,
   });
 
-  static const List<({String key, String labelKey, IconData icon})> sidebarItems = [
-    (key: 'dashboard', labelKey: 'dashboard', icon: Icons.grid_view_rounded),
-    (key: 'events', labelKey: 'my_events', icon: Icons.emoji_events_rounded),
-    (key: 'create_event', labelKey: 'create_event', icon: Icons.add_circle_outline_rounded),
-    (key: 'teams', labelKey: 'teams', icon: Icons.groups_rounded),
-    (key: 'registrations', labelKey: 'team_approvals', icon: Icons.how_to_reg_rounded),
-    (key: 'players', labelKey: 'players', icon: Icons.person_search_rounded),
-    (key: 'matches', labelKey: 'matches', icon: Icons.sports_soccer_rounded),
-    (key: 'fixtures', labelKey: 'fixtures', icon: Icons.calendar_month_rounded),
-    (key: 'results', labelKey: 'results', icon: Icons.scoreboard_rounded),
-    (key: 'rules', labelKey: 'rules_regulations', icon: Icons.gavel_rounded),
-    (key: 'wallet', labelKey: 'wallet_payouts', icon: Icons.account_balance_wallet_rounded),
-    (key: 'notifications', labelKey: 'notifications', icon: Icons.notifications_none_rounded),
+  static const List<({String key, String label, IconData icon})> sidebarItems = [
+    (key: 'dashboard', label: 'Dashboard', icon: Icons.grid_view_rounded),
+    (key: 'events', label: 'My Events', icon: Icons.emoji_events_rounded),
+    (key: 'create_event', label: 'Create Event', icon: Icons.add_circle_outline_rounded),
+    (key: 'teams', label: 'Teams', icon: Icons.groups_rounded),
+    (key: 'registrations', label: 'Team Approvals', icon: Icons.how_to_reg_rounded),
+    (key: 'players', label: 'Players', icon: Icons.person_search_rounded),
+    (key: 'matches', label: 'Matches', icon: Icons.sports_soccer_rounded),
+    (key: 'fixtures', label: 'Fixtures', icon: Icons.calendar_month_rounded),
+    (key: 'results', label: 'Results', icon: Icons.scoreboard_rounded),
+    (key: 'rules', label: 'Rules & Regulations', icon: Icons.gavel_rounded),
+    (key: 'wallet', label: 'Wallet & Payouts', icon: Icons.account_balance_wallet_rounded),
+    (key: 'notifications', label: 'Notifications', icon: Icons.notifications_none_rounded),
   ];
 
   @override
@@ -125,7 +125,9 @@ class OrganizerSidebar extends StatelessWidget {
                               : const Color(0xFF64748B)),
                     ),
                     title: Text(
-                      context.tr(item.labelKey),
+                      context.tr(item.key) != item.key
+                          ? context.tr(item.key)
+                          : item.label,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: isSelected

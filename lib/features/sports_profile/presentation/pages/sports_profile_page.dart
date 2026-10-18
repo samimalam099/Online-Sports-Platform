@@ -15,6 +15,7 @@ import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
 import '../providers/sports_profile_providers.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../grounds/domain/entities/ground_booking.dart';
@@ -492,7 +493,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
             }
           },
         ),
-        title: const Text('Sports Identity'),
+        title: Text(context.tr('my_profile')),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),

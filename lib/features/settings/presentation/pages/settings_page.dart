@@ -7,8 +7,8 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/language_selector_modal.dart';
 import '../../../../core/localization/locale_provider.dart';
-import '../../../../core/localization/widgets/language_selector_sheet.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -195,7 +195,7 @@ class SettingsPage extends ConsumerWidget {
                   title: context.tr('language_option'),
                   subtitle: '${currentLang.flag}  ${currentLang.nativeName} (${currentLang.name})',
                   badge: currentLang.code.toUpperCase(),
-                  onTap: () => showLanguageSelectionSheet(context, ref),
+                  onTap: () => showLanguageSelectorModal(context, ref),
                 ),
               ],
             ),

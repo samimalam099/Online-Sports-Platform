@@ -14,6 +14,7 @@ import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/widgets/location_header.dart';
 import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/widgets/smart_search_bar.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../grounds/presentation/providers/venue_management_providers.dart';
@@ -65,7 +66,7 @@ class HomePage extends ConsumerWidget {
 
               // 2. Smart Search Bar (Search + Voice + ✨ AI Assistant)
               SmartSearchBar(
-                hintText: 'Search sports, academies, coaches, grounds...',
+                hintText: context.tr('search_home_hint'),
                 onSubmitted: (val) {
                   ref.read(sportSearchQueryProvider.notifier).state = val;
                   context.push(AppRoutes.sports);
@@ -220,15 +221,15 @@ class HomePage extends ConsumerWidget {
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
-                                      children: const [
-                                        Icon(Icons.auto_awesome_rounded,
+                                      children: [
+                                        const Icon(Icons.auto_awesome_rounded,
                                             color: Colors.white, size: 12),
-                                        SizedBox(width: 4),
+                                        const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
-                                            'RECOMMENDED FOR YOU',
+                                            context.tr('recommended_for_you'),
                                             overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.bold,
@@ -243,7 +244,7 @@ class HomePage extends ConsumerWidget {
                                   SizedBox(
                                     width: MediaQuery.of(context).size.width * 0.54,
                                     child: Text(
-                                      'Ready for your next game?',
+                                      context.tr('ready_next_game'),
                                       style: AppTypography.h1.copyWith(
                                         color: Colors.white,
                                         fontSize: 18.5,
@@ -273,9 +274,9 @@ class HomePage extends ConsumerWidget {
                                             context.push(AppRoutes.grounds),
                                         icon: const Icon(Icons.explore_rounded,
                                             size: 15),
-                                        label: const Text(
-                                          'Book Ground',
-                                          style: TextStyle(
+                                        label: Text(
+                                          context.tr('book_ground'),
+                                          style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 12,
                                           ),
@@ -295,9 +296,9 @@ class HomePage extends ConsumerWidget {
                                         ),
                                         onPressed: () =>
                                             context.push(AppRoutes.academies),
-                                        child: const Text(
-                                          'Explore Academy',
-                                          style: TextStyle(
+                                        child: Text(
+                                          context.tr('explore_academy'),
+                                          style: const TextStyle(
                                               fontSize: 11.5,
                                               color: Colors.white),
                                         ),
@@ -342,7 +343,7 @@ class HomePage extends ConsumerWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 Flexible(
-                                  child: Text('Quick Actions',
+                                  child: Text(context.tr('quick_actions'),
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTypography.h3),
                                 ),
@@ -367,7 +368,7 @@ class HomePage extends ConsumerWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'BOOK & TRAIN',
+                              context.tr('book_train'),
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 10.5,
@@ -387,8 +388,8 @@ class HomePage extends ConsumerWidget {
                           Expanded(
                             child: _buildQuickActionTile(
                               context,
-                              title: 'Ground',
-                              subtitle: 'Book Slot',
+                              title: context.tr('ground'),
+                              subtitle: context.tr('book_slot'),
                               icon: Icons.stadium_rounded,
                               color: const Color(0xFF0E395B),
                               gradientColors: const [
@@ -402,8 +403,8 @@ class HomePage extends ConsumerWidget {
                           Expanded(
                             child: _buildQuickActionTile(
                               context,
-                              title: 'Academy',
-                              subtitle: 'Join Batch',
+                              title: context.tr('academy'),
+                              subtitle: context.tr('join_batch'),
                               icon: Icons.school_rounded,
                               color: const Color(0xFF8E44AD),
                               gradientColors: const [
@@ -417,8 +418,8 @@ class HomePage extends ConsumerWidget {
                           Expanded(
                             child: _buildQuickActionTile(
                               context,
-                              title: 'Coach',
-                              subtitle: '1-on-1 Sessions',
+                              title: context.tr('coach'),
+                              subtitle: context.tr('coach_sessions'),
                               icon: Icons.person_rounded,
                               color: const Color(0xFFE67E22),
                               gradientColors: const [
@@ -446,7 +447,7 @@ class HomePage extends ConsumerWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'COMPETE & SHOP',
+                              context.tr('compete_shop'),
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 10.5,

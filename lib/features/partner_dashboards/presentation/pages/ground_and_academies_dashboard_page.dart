@@ -21,8 +21,9 @@ import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../widgets/partner_notification_bell.dart';
+import '../../../../core/localization/language_selector_modal.dart';
+import '../../../../core/localization/locale_provider.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/localization/widgets/language_selector_sheet.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -158,7 +159,42 @@ class _GroundAndAcademiesDashboardPageState
                 );
               },
             ),
-            const LanguageSelectionActionBtn(),
+
+            // Language Selector Pill Button
+            Consumer(
+              builder: (context, ref, _) {
+                final currentLang = ref.watch(currentLanguageProvider);
+                return InkWell(
+                  onTap: () => showLanguageSelectorModal(context, ref),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withAlpha(20),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.primary.withAlpha(50)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(currentLang.flag, style: const TextStyle(fontSize: 13)),
+                        const SizedBox(width: 4),
+                        Text(
+                          currentLang.code.toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+
             const PartnerNotificationBell(title: 'Ground & Academies Notifications'),
             IconButton(
               icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
@@ -169,8 +205,8 @@ class _GroundAndAcademiesDashboardPageState
           bottom: TabBar(
             controller: _tabController,
             tabs: [
-              Tab(text: context.tr('my_grounds'), icon: const Icon(Icons.stadium_outlined, size: 20)),
-              Tab(text: context.tr('my_academies'), icon: const Icon(Icons.school_outlined, size: 20)),
+              Tab(text: context.tr('grounds'), icon: const Icon(Icons.stadium_outlined, size: 20)),
+              Tab(text: context.tr('academies'), icon: const Icon(Icons.school_outlined, size: 20)),
             ],
           ),
         ),

@@ -6,7 +6,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/navigation_utils.dart';
 import '../providers/partner_providers.dart';
-import '../../../../core/localization/widgets/language_selector_sheet.dart';
 
 class WorkspaceSelectionPage extends ConsumerWidget {
   const WorkspaceSelectionPage({super.key});
@@ -17,10 +16,6 @@ class WorkspaceSelectionPage extends ConsumerWidget {
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: AppRoutes.home),
         title: const Text('Choose Workspace'),
-        actions: const [
-          LanguageSelectionActionBtn(),
-          SizedBox(width: 8),
-        ],
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,

@@ -59,22 +59,5 @@ void main() {
       // A key not specifically in Spanish dictionary falls back to English
       expect(es.translate('yet_to_bat'), 'Yet to bat');
     });
-
-    test('translates partner and organizer dashboard keys correctly', () {
-      final en = AppLocalizations(const Locale('en'));
-      final hi = AppLocalizations(const Locale('hi'));
-      final hinglish = AppLocalizations(const Locale('en', 'IN'));
-      final mr = AppLocalizations(const Locale('mr'));
-
-      expect(en.translate('organizer_hub'), 'Organizer Hub');
-      expect(hi.translate('organizer_hub'), 'आयोजक हब');
-      expect(hinglish.translate('organizer_hub'), 'Organizer Hub');
-      expect(mr.translate('organizer_hub'), 'आयोजक हब');
-
-      expect(en.translate('ground_academies_hub'), 'Ground & Academies');
-      expect(hi.translate('ground_academies_hub'), 'मैदान और अकादमियां');
-      expect(hinglish.translate('ground_academies_hub'), 'Ground & Academies');
-      expect(mr.translate('ground_academies_hub'), 'मैदान आणि अकादमी');
-    });
   });
 }

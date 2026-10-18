@@ -14,6 +14,7 @@ import '../providers/ground_providers.dart';
 import '../widgets/ground_card.dart';
 import '../widgets/ground_filter_sheet.dart';
 import 'package:sports_platform/features/sports/presentation/widgets/location_selector_sheet.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class GroundsPage extends ConsumerStatefulWidget {
   const GroundsPage({super.key});
@@ -99,7 +100,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Find Grounds & Courts',
+              Text(context.tr('find_grounds'),
                   style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -125,7 +126,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
           IconButton(
             icon: const Icon(Icons.bookmark_border_rounded),
             onPressed: () => context.push(AppRoutes.myGroundBookings),
-            tooltip: 'My Bookings',
+            tooltip: context.tr('my_bookings'),
           ),
         ],
       ),
@@ -143,7 +144,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                     ref.read(venueSearchQueryProvider.notifier).state = val;
                   },
                   decoration: InputDecoration(
-                    hintText: 'Search ground, court or sport',
+                    hintText: context.tr('search_grounds_hint'),
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(

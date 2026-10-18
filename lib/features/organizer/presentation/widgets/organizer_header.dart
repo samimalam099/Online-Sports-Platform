@@ -8,7 +8,8 @@ import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../domain/entities/organizer_profile.dart';
 import 'notification_dropdown.dart';
 import 'profile_dropdown.dart';
-import '../../../../core/localization/widgets/language_selector_sheet.dart';
+import '../../../../core/localization/language_selector_modal.dart';
+import '../../../../core/localization/locale_provider.dart';
 
 class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -145,8 +146,42 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
           onClearAll: onClearNotifications,
         ),
         const SizedBox(width: 4),
-        const LanguageSelectionActionBtn(),
-        const SizedBox(width: 4),
+
+        // Language Selector Pill Button
+        Consumer(
+          builder: (context, ref, _) {
+            final currentLang = ref.watch(currentLanguageProvider);
+            return InkWell(
+              onTap: () => showLanguageSelectorModal(context, ref),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha(20),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.primary.withAlpha(50)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(currentLang.flag, style: const TextStyle(fontSize: 13)),
+                    const SizedBox(width: 4),
+                    Text(
+                      currentLang.code.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
         ProfileDropdown(
           organizer: organizer,
           onSelectOption: onSelectMenuOption,

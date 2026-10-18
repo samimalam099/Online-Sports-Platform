@@ -7,6 +7,7 @@ import '../../../sports/presentation/widgets/location_header_widget.dart';
 import '../../domain/entities/match_enums.dart';
 import '../providers/match_providers.dart';
 import '../widgets/match_card.dart';
+import '../../../../core/localization/app_localizations.dart';
 
 class MatchesPage extends ConsumerStatefulWidget {
   const MatchesPage({super.key});
@@ -67,7 +68,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Matches',
+                            context.tr('matches'),
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: isDark ? Colors.white : AppColors.darkText,
@@ -76,8 +77,8 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                           const SizedBox(height: 2),
                           Text(
                             scope == MatchFilterScope.nearby
-                                ? 'Games in & around $locationName'
-                                : 'All tournaments across India',
+                                ? '${context.tr('nearby_games')} $locationName'
+                                : context.tr('all_india_tournaments'),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: isDark
                                   ? AppColors.darkTextSecondary
@@ -109,7 +110,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildScopePill(
-                            label: 'Nearby',
+                            label: context.tr('nearby'),
                             icon: Icons.near_me_rounded,
                             isSelected: scope == MatchFilterScope.nearby,
                             onTap: () {
@@ -119,7 +120,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                             isDark: isDark,
                           ),
                           _buildScopePill(
-                            label: 'All India',
+                            label: context.tr('all_india'),
                             icon: Icons.public_rounded,
                             isSelected: scope == MatchFilterScope.allIndia,
                             onTap: () {
@@ -177,7 +178,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                             color: isDark ? Colors.white : AppColors.darkText,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'Search by team, tournament or venue...',
+                            hintText: context.tr('search_matches_hint'),
                             hintStyle: TextStyle(
                               fontSize: 13,
                               color: isDark
@@ -218,7 +219,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                   child: Row(
                     children: [
                       _buildStatusFilterChip(
-                        label: 'All Matches',
+                        label: context.tr('all_matches'),
                         isSelected: currentFilter.status == null,
                         onTap: () {
                           ref.read(matchFilterProvider.notifier).state =
@@ -228,7 +229,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                       ),
                       const SizedBox(width: 8),
                       _buildStatusFilterChip(
-                        label: 'Live',
+                        label: context.tr('live'),
                         hasLiveDot: true,
                         isSelected: currentFilter.status == MatchStatus.live,
                         onTap: () {
@@ -239,7 +240,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                       ),
                       const SizedBox(width: 8),
                       _buildStatusFilterChip(
-                        label: 'Upcoming',
+                        label: context.tr('upcoming'),
                         isSelected: currentFilter.status == MatchStatus.scheduled,
                         onTap: () {
                           ref.read(matchFilterProvider.notifier).state =
@@ -250,7 +251,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                       ),
                       const SizedBox(width: 8),
                       _buildStatusFilterChip(
-                        label: 'Completed',
+                        label: context.tr('completed'),
                         isSelected: currentFilter.status == MatchStatus.completed,
                         onTap: () {
                           ref.read(matchFilterProvider.notifier).state =
