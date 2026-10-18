@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -40,6 +42,26 @@ class SportsProfilePage extends ConsumerStatefulWidget {
 class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
   String? _customAvatar;
   String? _customName;
+  String? _profileImagePath;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final storage = ref.read(storageServiceProvider);
+      final savedPath = storage.getString('profile_image_path');
+      final savedEmoji = storage.getString('profile_avatar_emoji');
+      if (mounted) {
+        setState(() {
+          if (savedPath != null && File(savedPath).existsSync()) {
+            _profileImagePath = savedPath;
+          } else if (savedEmoji != null) {
+            _customAvatar = savedEmoji;
+          }
+        });
+      }
+    });
+  }
 
   void _showPhotoPickerBottomSheet() {
     showModalBottomSheet(
@@ -81,17 +103,42 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                       child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
                     ),
                     title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.bold)),
-                    onTap: () {
+                    onTap: () async {
                       Navigator.of(ctx).pop();
-                      setState(() {
-                        _customAvatar = '📷';
-                      });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Camera photo captured and set as profile photo!'),
-                          backgroundColor: AppColors.primaryGreen,
-                        ),
-                      );
+                      try {
+                        final picker = ImagePicker();
+                        final XFile? photo = await picker.pickImage(
+                          source: ImageSource.camera,
+                          maxWidth: 1024,
+                          maxHeight: 1024,
+                          imageQuality: 85,
+                        );
+                        if (photo != null) {
+                          setState(() {
+                            _profileImagePath = photo.path;
+                            _customAvatar = null;
+                          });
+                          ref.read(storageServiceProvider).setString('profile_image_path', photo.path);
+                          ref.read(storageServiceProvider).remove('profile_avatar_emoji');
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Camera photo captured and set as profile photo!'),
+                                backgroundColor: AppColors.primaryGreen,
+                              ),
+                            );
+                          }
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to take photo: $e'),
+                              backgroundColor: AppColors.error,
+                            ),
+                          );
+                        }
+                      }
                     },
                   ),
                   ListTile(
@@ -104,17 +151,42 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                       child: const Icon(Icons.photo_library_rounded, color: Colors.purple),
                     ),
                     title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.bold)),
-                    onTap: () {
+                    onTap: () async {
                       Navigator.of(ctx).pop();
-                      setState(() {
-                        _customAvatar = '🖼️';
-                      });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Gallery photo selected and updated!'),
-                          backgroundColor: AppColors.primaryGreen,
-                        ),
-                      );
+                      try {
+                        final picker = ImagePicker();
+                        final XFile? image = await picker.pickImage(
+                          source: ImageSource.gallery,
+                          maxWidth: 1024,
+                          maxHeight: 1024,
+                          imageQuality: 85,
+                        );
+                        if (image != null) {
+                          setState(() {
+                            _profileImagePath = image.path;
+                            _customAvatar = null;
+                          });
+                          ref.read(storageServiceProvider).setString('profile_image_path', image.path);
+                          ref.read(storageServiceProvider).remove('profile_avatar_emoji');
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Gallery photo selected and updated!'),
+                                backgroundColor: AppColors.primaryGreen,
+                              ),
+                            );
+                          }
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to pick image from gallery: $e'),
+                              backgroundColor: AppColors.error,
+                            ),
+                          );
+                        }
+                      }
                     },
                   ),
                   const Divider(height: 20),
@@ -149,7 +221,10 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
         Navigator.of(context).pop();
         setState(() {
           _customAvatar = emoji;
+          _profileImagePath = null;
         });
+        ref.read(storageServiceProvider).setString('profile_avatar_emoji', emoji);
+        ref.read(storageServiceProvider).remove('profile_image_path');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Sports avatar "$label $emoji" set as profile photo!'),
@@ -547,13 +622,21 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                   color: AppColors.primary,
                                   width: 2.0,
                                 ),
+                                image: (_profileImagePath != null && File(_profileImagePath!).existsSync())
+                                    ? DecorationImage(
+                                        image: FileImage(File(_profileImagePath!)),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
                               ),
-                              child: Center(
-                                child: Text(
-                                  _customAvatar ?? '🏏',
-                                  style: const TextStyle(fontSize: 30),
-                                ),
-                              ),
+                              child: (_profileImagePath == null || !File(_profileImagePath!).existsSync())
+                                  ? Center(
+                                      child: Text(
+                                        _customAvatar ?? '🏏',
+                                        style: const TextStyle(fontSize: 30),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             Positioned(
                               bottom: 0,

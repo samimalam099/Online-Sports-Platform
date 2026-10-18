@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -59,6 +61,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
   }
 
   String? _selectedAvatarAsset;
+  String? _pickedImagePath;
 
   void _showPhotoPickerBottomSheet() {
     showModalBottomSheet(
@@ -97,17 +100,40 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                   child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
                 ),
                 title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.bold)),
-                onTap: () {
+                onTap: () async {
                   Navigator.of(ctx).pop();
-                  setState(() {
-                    _selectedAvatarAsset = '📷';
-                  });
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Camera photo set as profile picture!'),
-                      backgroundColor: AppColors.primaryGreen,
-                    ),
-                  );
+                  try {
+                    final picker = ImagePicker();
+                    final XFile? photo = await picker.pickImage(
+                      source: ImageSource.camera,
+                      maxWidth: 1024,
+                      maxHeight: 1024,
+                      imageQuality: 85,
+                    );
+                    if (photo != null) {
+                      setState(() {
+                        _pickedImagePath = photo.path;
+                        _selectedAvatarAsset = null;
+                      });
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Camera photo captured and set as profile picture!'),
+                            backgroundColor: AppColors.primaryGreen,
+                          ),
+                        );
+                      }
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to take photo: $e'),
+                          backgroundColor: AppColors.error,
+                        ),
+                      );
+                    }
+                  }
                 },
               ),
               ListTile(
@@ -120,17 +146,40 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                   child: const Icon(Icons.photo_library_rounded, color: Colors.purple),
                 ),
                 title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.bold)),
-                onTap: () {
+                onTap: () async {
                   Navigator.of(ctx).pop();
-                  setState(() {
-                    _selectedAvatarAsset = '🖼️';
-                  });
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Gallery photo selected and updated!'),
-                      backgroundColor: AppColors.primaryGreen,
-                    ),
-                  );
+                  try {
+                    final picker = ImagePicker();
+                    final XFile? image = await picker.pickImage(
+                      source: ImageSource.gallery,
+                      maxWidth: 1024,
+                      maxHeight: 1024,
+                      imageQuality: 85,
+                    );
+                    if (image != null) {
+                      setState(() {
+                        _pickedImagePath = image.path;
+                        _selectedAvatarAsset = null;
+                      });
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Gallery photo selected and updated!'),
+                            backgroundColor: AppColors.primaryGreen,
+                          ),
+                        );
+                      }
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to pick photo from gallery: $e'),
+                          backgroundColor: AppColors.error,
+                        ),
+                      );
+                    }
+                  }
                 },
               ),
               const Divider(height: 24),
@@ -163,6 +212,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
         Navigator.of(context).pop();
         setState(() {
           _selectedAvatarAsset = emoji;
+          _pickedImagePath = null;
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -229,16 +279,21 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                         CircleAvatar(
                           radius: 52,
                           backgroundColor: AppColors.primary.withAlpha(30),
-                          child: _selectedAvatarAsset != null
-                              ? Text(
-                                  _selectedAvatarAsset!,
-                                  style: const TextStyle(fontSize: 48),
-                                )
-                              : const Icon(
-                                  Icons.person_rounded,
-                                  size: 60,
-                                  color: AppColors.primary,
-                                ),
+                          backgroundImage: (_pickedImagePath != null && File(_pickedImagePath!).existsSync())
+                              ? FileImage(File(_pickedImagePath!))
+                              : null,
+                          child: (_pickedImagePath == null || !File(_pickedImagePath!).existsSync())
+                              ? (_selectedAvatarAsset != null
+                                  ? Text(
+                                      _selectedAvatarAsset!,
+                                      style: const TextStyle(fontSize: 48),
+                                    )
+                                  : const Icon(
+                                      Icons.person_rounded,
+                                      size: 60,
+                                      color: AppColors.primary,
+                                    ))
+                              : null,
                         ),
                         Positioned(
                           bottom: 2,
