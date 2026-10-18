@@ -165,6 +165,89 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
+  Widget _buildQuickDemoChips(bool isDark, Color brandNavy) {
+    final demos = [
+      {'role': '⚽ Player', 'email': 'k@gmail.com', 'pass': '.'},
+      {'role': '🏟 Ground Owner', 'email': 'groundowner@playxera.com', 'pass': 'Ground@123456'},
+      {'role': '🏆 Organizer', 'email': 'academy.owner@playxera.com', 'pass': 'Admin@123456'},
+      {'role': '🏃 Coach', 'email': 'coach@playxera.com', 'pass': 'Coach@123456'},
+      {'role': '🛡 Admin', 'email': 'admin@playxera.com', 'pass': 'Admin@123456'},
+    ];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bolt_rounded, size: 16, color: isDark ? Colors.amberAccent : const Color(0xFFD97706)),
+              const SizedBox(width: 4),
+              Text(
+                'Quick 1-Tap Login (तुरंत 1-टैप लॉगिन):',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.grey.shade300 : const Color(0xFF4B5563),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: demos.map((d) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      ref.read(authNotifierProvider.notifier).resetError();
+                      setState(() {
+                        _isPhoneMode = false;
+                        _emailController.text = d['email']!;
+                        _passwordController.text = d['pass']!;
+                      });
+                      _handleLogin();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E2836) : Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isDark ? Colors.white24 : brandNavy.withOpacity(0.35),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        d['role']!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : brandNavy,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -263,6 +346,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       ),
                     ),
                   ],
+
+                  _buildQuickDemoChips(isDark, brandNavy),
 
                   if (!_isPhoneMode) ...[
                     // Email Field
