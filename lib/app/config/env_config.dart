@@ -28,6 +28,7 @@ class EnvConfig {
   }
 
   static const List<String> devFallbackUrls = [
+    'http://172.16.10.255:3000/api/v1',
     'http://172.16.219.185:3000/api/v1',
     'http://127.0.0.1:3000/api/v1',
     'http://10.0.2.2:3000/api/v1',
@@ -43,7 +44,7 @@ class EnvConfig {
     switch (environment) {
       case AppEnvironment.dev:
         final defaultDevUrl = (!kIsWeb && (Platform.isAndroid || Platform.isIOS))
-            ? 'http://172.16.219.185:3000/api/v1'
+            ? 'http://172.16.10.255:3000/api/v1'
             : 'http://localhost:3000/api/v1';
 
         _instance = EnvConfig._(
