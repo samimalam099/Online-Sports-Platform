@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_loading.dart';
 import '../../domain/entities/sport_category.dart';
 import '../providers/sports_providers.dart';
+import '../widgets/sport_logo_widget.dart';
 
 class SportDiscoveryPage extends ConsumerWidget {
   final String sportId;
@@ -48,17 +49,10 @@ class SportDiscoveryPage extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: AppSpacing.insetAllMd,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.sports_rounded,
-                                size: 36,
-                                color: AppColors.darkBackground,
-                              ),
+                            SportLogoWidget(
+                              sportSlug: sport.slug,
+                              sportName: sport.name,
+                              size: 58,
                             ),
                             AppSpacing.gapMd,
                             Expanded(

@@ -27,24 +27,37 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
   bool _showCustomInput = false;
 
   static const List<Map<String, String>> _availableSports = [
-    {'name': 'Cricket', 'emoji': '🏏'},
-    {'name': 'Tennis Cricket', 'emoji': '🎾🏏'},
-    {'name': 'Leather Cricket', 'emoji': '🔴🏏'},
-    {'name': 'Football', 'emoji': '⚽'},
-    {'name': 'Badminton', 'emoji': '🏸'},
-    {'name': 'Tennis', 'emoji': '🎾'},
-    {'name': 'Basketball', 'emoji': '🏀'},
-    {'name': 'Pickleball', 'emoji': '🏓'},
-    {'name': 'Volleyball', 'emoji': '🏐'},
-    {'name': 'Swimming', 'emoji': '🏊'},
-    {'name': 'Table Tennis', 'emoji': '🏓'},
-    {'name': 'Hockey', 'emoji': '🏑'},
-    {'name': 'Golf', 'emoji': '⛳'},
-    {'name': 'Squash', 'emoji': '💥'},
+    {'name': 'Archery', 'emoji': '🏹'},
     {'name': 'Athletics', 'emoji': '🏃'},
+    {'name': 'Badminton', 'emoji': '🏸'},
+    {'name': 'Basketball', 'emoji': '🏀'},
     {'name': 'Boxing', 'emoji': '🥊'},
     {'name': 'Chess', 'emoji': '♟️'},
+    {'name': 'Cricket', 'emoji': '🏏'},
     {'name': 'Cycling', 'emoji': '🚴'},
+    {'name': 'Esports', 'emoji': '🎮'},
+    {'name': 'Fitness', 'emoji': '🏋️'},
+    {'name': 'Football', 'emoji': '⚽'},
+    {'name': 'Golf', 'emoji': '⛳'},
+    {'name': 'Gymnastics', 'emoji': '🤸'},
+    {'name': 'Handball', 'emoji': '🤾'},
+    {'name': 'Hockey', 'emoji': '🏑'},
+    {'name': 'Kabaddi', 'emoji': '🤼'},
+    {'name': 'Kho-Kho', 'emoji': '🏃'},
+    {'name': 'MMA', 'emoji': '🥋'},
+    {'name': 'Padel', 'emoji': '🎾'},
+    {'name': 'Pickleball', 'emoji': '🏓'},
+    {'name': 'Rugby', 'emoji': '🏉'},
+    {'name': 'Shooting', 'emoji': '🎯'},
+    {'name': 'Skating', 'emoji': '🛼'},
+    {'name': 'Snooker', 'emoji': '🎱'},
+    {'name': 'Squash', 'emoji': '🎾'},
+    {'name': 'Swimming', 'emoji': '🏊'},
+    {'name': 'Table Tennis', 'emoji': '🏓'},
+    {'name': 'Tennis', 'emoji': '🎾'},
+    {'name': 'Volleyball', 'emoji': '🏐'},
+    {'name': 'Wrestling', 'emoji': '🤼'},
+    {'name': 'Yoga', 'emoji': '🧘'},
   ];
 
   @override
@@ -222,7 +235,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                                'Added "' + customName + '" to your sports!'),
+                                'Added "$customName" to your sports!'),
                             duration: const Duration(seconds: 2),
                           ),
                         );
@@ -324,9 +337,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                   ),
                   onPressed: () => Navigator.pop(context),
                   child: Text(
-                    'Save Preferences (' +
-                        selectedSports.length.toString() +
-                        ' Selected)',
+                    'Save Preferences (${selectedSports.length} Selected)',
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
