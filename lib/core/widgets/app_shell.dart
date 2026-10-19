@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../localization/app_localizations.dart';
 
@@ -78,51 +77,6 @@ class AppShell extends StatelessWidget {
       },
       child: Scaffold(
         body: navigationShell,
-        floatingActionButton: Padding(
-          padding: const EdgeInsets.only(bottom: 8.0),
-          child: GestureDetector(
-            onTap: () => context.push(AppRoutes.ai),
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withAlpha(90),
-                    blurRadius: 14,
-                    spreadRadius: 1,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-                gradient: const SweepGradient(
-                  colors: [
-                    Color(0xFF8A2BE2),
-                    Color(0xFF00E5FF),
-                    Color(0xFF10B981),
-                    Color(0xFFFF007F),
-                    Color(0xFF8A2BE2),
-                  ],
-                ),
-              ),
-              child: Container(
-                margin: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark ? AppColors.darkSurface : Colors.white,
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: AppColors.primary,
-                    size: 24,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         bottomNavigationBar: Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           child: Container(
