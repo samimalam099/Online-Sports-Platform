@@ -6,7 +6,6 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/marketplace_enums.dart';
-import '../../domain/entities/product_review.dart';
 import '../../domain/entities/product_variant.dart';
 import '../providers/marketplace_providers.dart';
 import '../widgets/quantity_stepper_widget.dart';
@@ -120,23 +119,18 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                 ElevatedButton(
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    final review = ProductReview(
-                      id: 'rev_${DateTime.now().millisecondsSinceEpoch}',
-                      productId: productId,
-                      userId: 'current_user',
-                      userName: 'You',
-                      rating: rating.toDouble(),
-                      comment: commentController.text.trim(),
-                      isVerifiedPurchase: true,
-                      status: ReviewStatus.published,
-                      createdAt: DateTime.now(),
-                    );
                     await ref
                         .read(productReviewRepositoryProvider)
-                        .addProductReview(review);
+                        .addProductReview(
+                          productId: productId,
+                          userId: 'current_user',
+                          userName: 'You',
+                          rating: rating.toDouble(),
+                          comment: commentController.text.trim(),
+                        );
                     ref.invalidate(productReviewsProvider(productId));
                     ref.invalidate(productDetailsProvider(productId));
-                    if (mounted) {
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Review posted successfully!')),
                       );
@@ -428,7 +422,6 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                           const SizedBox(width: 16),
                           QuantityStepperWidget(
                             quantity: _quantity,
-                            maxQuantity: _selectedVariant?.stockQuantity ?? 10,
                             onChanged: (newQty) {
                               setState(() => _quantity = newQty);
                             },
@@ -734,7 +727,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                 variantId: _selectedVariant?.id,
                                 quantity: _quantity,
                               );
-                          if (mounted) {
+                          if (context.mounted) {
                             context.push(AppRoutes.cart);
                           }
                         },

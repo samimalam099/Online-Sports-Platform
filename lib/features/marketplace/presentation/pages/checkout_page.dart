@@ -23,7 +23,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   bool _isApplyingCoupon = false;
   String? _couponError;
 
-  bool _useWallet = false;
   String _selectedPaymentMethod = 'WALLET';
 
   List<ShippingAddress> _savedAddresses = [];
@@ -280,8 +279,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           final walletBalancePaise = (walletBalanceInRupees * 100).round();
           int walletDeductionPaise = 0;
           if (_selectedPaymentMethod == 'WALLET') {
-            walletDeductionPaise = totalBeforeWalletPaise.clamp(0, walletBalancePaise);
-          } else if (_useWallet && walletBalancePaise > 0) {
             walletDeductionPaise = totalBeforeWalletPaise.clamp(0, walletBalancePaise);
           }
 

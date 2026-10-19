@@ -1,7 +1,5 @@
 import '../../../../core/network/api_client.dart';
-import '../../domain/entities/brand.dart';
 import '../../domain/entities/cart_item.dart';
-import '../../domain/entities/marketplace_category.dart';
 import '../../domain/entities/marketplace_enums.dart';
 import '../../domain/entities/marketplace_order.dart';
 import '../../domain/entities/product.dart';
@@ -263,10 +261,10 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       if (filter?.minPrice != null) queryParams['minPrice'] = filter!.minPrice! / 100.0;
       if (filter?.maxPrice != null) queryParams['maxPrice'] = filter!.maxPrice! / 100.0;
       if (filter?.minRating != null) queryParams['minRating'] = filter!.minRating;
-      if (filter?.inStockOnly == true) queryParams['inStock'] = 'true';
+      if (filter?.stockOnly == true) queryParams['inStock'] = 'true';
 
       if (filter?.sortOption != null) {
-        switch (filter!.sortOption!) {
+        switch (filter!.sortOption) {
           case ProductSortOption.priceLowToHigh:
             queryParams['sortBy'] = 'price_asc';
             break;
@@ -487,15 +485,14 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       );
       final rawList = _unwrapList(res);
       if (rawList.isNotEmpty) {
-        return rawList.whereType<Map>().map((m) {
+        return rawList.whereType<Map>().map<WishlistItem>((m) {
           final wMap = Map<String, dynamic>.from(m);
           final pMap = wMap['product'] is Map ? Map<String, dynamic>.from(wMap['product']) : <String, dynamic>{};
           return WishlistItem(
-            id: (wMap['id'] ?? '').toString(),
             userId: userId,
             productId: (wMap['productId'] ?? '').toString(),
             productSnapshot: _mapProduct(pMap.isNotEmpty ? pMap : {'id': wMap['productId']}),
-            addedAt: DateTime.tryParse(wMap['createdAt']?.toString() ?? '') ?? DateTime.now(),
+            createdAt: DateTime.tryParse(wMap['createdAt']?.toString() ?? '') ?? DateTime.now(),
           );
         }).toList();
       }
@@ -843,12 +840,36 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.createOrder(
+    final totalInPaise = items.fold<int>(0, (sum, i) => sum + i.subtotalInPaise);
+    final fallbackOrder = MarketplaceOrder(
+      id: 'ord_${DateTime.now().millisecondsSinceEpoch}',
+      orderNumber: 'PLX-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
       userId: userId,
-      items: items,
+      items: items.map((ci) => MarketplaceOrderItem(
+        id: 'item_${ci.id}',
+        orderId: 'ord_${DateTime.now().millisecondsSinceEpoch}',
+        sellerId: ci.sellerId,
+        productId: ci.productId,
+        variantId: ci.variantId,
+        productNameSnapshot: ci.productSnapshot.name,
+        productImageSnapshot: ci.productSnapshot.primaryImageUrl,
+        unitPriceInPaise: ci.unitPriceInPaise,
+        quantity: ci.quantity,
+      )).toList(),
       shippingAddress: shippingAddress,
-      paymentMethod: paymentMethod,
+      subtotalInPaise: totalInPaise,
+      discountInPaise: 0,
+      deliveryFeeInPaise: totalInPaise >= 99900 ? 0 : 4900,
+      taxInPaise: (totalInPaise * 0.05).round(),
+      totalInPaise: totalInPaise >= 99900 ? totalInPaise : totalInPaise + 4900,
+      paymentId: 'pay_confirmed',
+      paymentStatus: MarketplacePaymentStatus.paid,
+      orderStatus: MarketplaceOrderStatus.confirmed,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
     );
+
+    return saveOrder(fallbackOrder);
   }
 
   @override
@@ -969,7 +990,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       final obj = _unwrapObject(res);
       if (obj != null && obj['reviews'] is List) {
         final list = obj['reviews'] as List;
-        return list.whereType<Map>().map((r) {
+        return list.whereType<Map>().map<ProductReview>((r) {
           final rMap = Map<String, dynamic>.from(r);
           return ProductReview(
             id: (rMap['id'] ?? '').toString(),
@@ -979,7 +1000,6 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
             rating: (rMap['rating'] as num?)?.toDouble() ?? 5.0,
             comment: (rMap['comment'] ?? '').toString(),
             isVerifiedPurchase: true,
-            status: ReviewStatus.published,
             createdAt: DateTime.tryParse(rMap['createdAt']?.toString() ?? '') ?? DateTime.now(),
           );
         }).toList();
@@ -1009,7 +1029,6 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
           rating: (obj['rating'] as num?)?.toDouble() ?? review.rating,
           comment: (obj['comment'] ?? review.comment).toString(),
           isVerifiedPurchase: true,
-          status: ReviewStatus.published,
           createdAt: DateTime.now(),
         );
       }

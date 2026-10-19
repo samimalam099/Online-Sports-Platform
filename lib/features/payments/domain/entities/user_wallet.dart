@@ -212,6 +212,8 @@ class UserWallet {
     this.recentWithdrawals = const [],
   });
 
+  double get balanceInRupees => balance;
+
   factory UserWallet.fromJson(
       Map<String, dynamic> json, String fallbackUserId) {
     final txList = (json['transactions'] as List<dynamic>?)

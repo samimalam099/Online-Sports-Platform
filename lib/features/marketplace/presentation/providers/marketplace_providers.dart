@@ -412,8 +412,8 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
   final String _userId = 'current_user';
 
   CheckoutNotifier(this._orderRepo, this._cartRepo)
-      : super(CheckoutState(
-          selectedAddress: const ShippingAddress(
+      : super(const CheckoutState(
+          selectedAddress: ShippingAddress(
             id: 'addr_default',
             userId: 'current_user',
             name: 'John Player',

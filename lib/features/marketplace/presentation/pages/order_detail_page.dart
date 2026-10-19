@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/marketplace_enums.dart';
+import '../../domain/entities/marketplace_order.dart';
 import '../providers/marketplace_providers.dart';
 
 class OrderDetailPage extends ConsumerWidget {

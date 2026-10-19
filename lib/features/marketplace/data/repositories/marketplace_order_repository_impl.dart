@@ -60,7 +60,7 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
 
     final deliveryFee = subtotal >= 99900 ? 0 : 4900;
     final tax = (subtotal * 0.05).round();
-    final discount = 0;
+    const discount = 0;
     final total = subtotal + deliveryFee + tax - discount;
 
     final order = MarketplaceOrder(
