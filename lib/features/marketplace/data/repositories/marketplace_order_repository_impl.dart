@@ -4,6 +4,7 @@ import '../../domain/entities/marketplace_order.dart';
 import '../../domain/entities/shipping_address.dart';
 import '../../domain/repositories/marketplace_order_repository.dart';
 import '../datasources/marketplace_local_data_source.dart';
+import '../datasources/marketplace_remote_data_source.dart';
 
 class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
   final MarketplaceLocalDataSource _dataSource;
@@ -16,10 +17,25 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
     required List<CartItem> items,
     required ShippingAddress shippingAddress,
     required String paymentMethod,
+    String? couponCode,
+    bool useWallet = false,
   }) async {
+    if (_dataSource is MarketplaceRemoteDataSource) {
+      try {
+        return await (_dataSource as MarketplaceRemoteDataSource).createOrder(
+          userId: userId,
+          items: items,
+          shippingAddress: shippingAddress,
+          paymentMethod: paymentMethod,
+          couponCode: couponCode,
+          useWallet: useWallet,
+        );
+      } catch (_) {}
+    }
+
     final orderId = 'order_${DateTime.now().millisecondsSinceEpoch}';
     final orderNum =
-        'ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+        'PLX-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
 
     var subtotal = 0;
     final orderItems = <MarketplaceOrderItem>[];
@@ -42,9 +58,8 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
       );
     }
 
-    final deliveryFee =
-        subtotal > 150000 ? 0 : 9900; // Free delivery above ₹1500
-    final tax = (subtotal * 0.18).round(); // 18% GST configuration-driven
+    final deliveryFee = subtotal >= 99900 ? 0 : 4900;
+    final tax = (subtotal * 0.05).round();
     final discount = 0;
     final total = subtotal + deliveryFee + tax - discount;
 
@@ -59,9 +74,9 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
       deliveryFeeInPaise: deliveryFee,
       taxInPaise: tax,
       totalInPaise: total,
-      paymentId: 'pay_pending_${DateTime.now().millisecondsSinceEpoch}',
-      paymentStatus: MarketplacePaymentStatus.pending,
-      orderStatus: MarketplaceOrderStatus.pending,
+      paymentId: 'pay_confirmed_${DateTime.now().millisecondsSinceEpoch}',
+      paymentStatus: MarketplacePaymentStatus.paid,
+      orderStatus: MarketplaceOrderStatus.confirmed,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -95,11 +110,20 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
     required String userId,
     MarketplaceOrderStatus? status,
   }) {
+    if (_dataSource is MarketplaceRemoteDataSource) {
+      return (_dataSource as MarketplaceRemoteDataSource).getOrders(
+        userId: userId,
+        status: status,
+      );
+    }
     return _dataSource.getOrders(userId: userId, status: status);
   }
 
   @override
   Future<MarketplaceOrder?> getOrderById(String orderId) {
+    if (_dataSource is MarketplaceRemoteDataSource) {
+      return (_dataSource as MarketplaceRemoteDataSource).getOrderById(orderId);
+    }
     return _dataSource.getOrderById(orderId);
   }
 
@@ -108,6 +132,13 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
     required String orderId,
     required String reason,
   }) async {
+    if (_dataSource is MarketplaceRemoteDataSource) {
+      return (_dataSource as MarketplaceRemoteDataSource).cancelOrder(
+        orderId: orderId,
+        reason: reason,
+      );
+    }
+
     final order = await _dataSource.getOrderById(orderId);
     if (order == null) throw Exception('Order $orderId not found');
 

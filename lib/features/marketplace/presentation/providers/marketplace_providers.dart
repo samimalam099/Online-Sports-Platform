@@ -464,7 +464,7 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
         return null;
       }
 
-      // Step 1: Create Order
+      // Step 1: Create Order via real backend or repo
       final order = await _orderRepo.createOrder(
         userId: _userId,
         items: items,
@@ -472,14 +472,17 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
         paymentMethod: state.paymentMethod,
       );
 
-      // Step 2: Backend Payment Verification (Simulated Intent Payment Verification)
-      final confirmedOrder = await _orderRepo.verifyPaymentAndConfirmOrder(
-        orderId: order.id,
-        paymentId: 'pay_tx_${DateTime.now().millisecondsSinceEpoch}',
-      );
+      MarketplaceOrder finalOrder = order;
+      if (order.orderStatus == MarketplaceOrderStatus.pending &&
+          state.paymentMethod.toUpperCase() != 'COD') {
+        finalOrder = await _orderRepo.verifyPaymentAndConfirmOrder(
+          orderId: order.id,
+          paymentId: 'pay_tx_${DateTime.now().millisecondsSinceEpoch}',
+        );
+      }
 
-      state = state.copyWith(isProcessing: false, createdOrder: confirmedOrder);
-      return confirmedOrder;
+      state = state.copyWith(isProcessing: false, createdOrder: finalOrder);
+      return finalOrder;
     } catch (e) {
       state = state.copyWith(isProcessing: false, error: e.toString());
       return null;

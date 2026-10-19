@@ -25,6 +25,12 @@ class ProductRepositoryImpl implements ProductRepository {
 
   @override
   Future<Product?> getProductById(String id) async {
+    if (_remoteDataSource != null) {
+      try {
+        final remote = await _remoteDataSource.getProductById(id);
+        if (remote != null) return remote;
+      } catch (_) {}
+    }
     final all = await getProducts();
     try {
       return all.firstWhere((p) => p.id == id);

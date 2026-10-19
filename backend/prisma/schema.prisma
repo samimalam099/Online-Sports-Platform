@@ -53,6 +53,10 @@ model User {
   initiatedCancellations CancellationRequest[]     @relation("InitiatedCancellations")
   refundTransactions     RefundTransaction[]
   policyAuditLogs        PolicyAuditLog[]
+  cartItems              CartItem[]
+  wishlistItems          WishlistItem[]
+  addresses              UserAddress[]
+  productReviews         ProductReview[]
 
   @@index([email])
   @@index([mobile])
@@ -812,50 +816,167 @@ model Booking {
 }
 
 model Product {
-  id          String        @id @default(uuid())
-  name        String
-  category    String
-  price       Float
-  stock       Int           @default(0)
-  imageUrl    String?
-  description String?       @db.Text
-  status      ProductStatus @default(ACTIVE)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  items       OrderItem[]
+  id                 String          @id @default(uuid())
+  name               String
+  slug               String?         @unique
+  category           String
+  brand              String          @default("Playxera")
+  sku                String?
+  price              Float
+  originalPrice      Float?
+  discountPercentage Int             @default(0)
+  stock              Int             @default(0)
+  imageUrl           String?
+  images             Json?
+  description        String?         @db.Text
+  specifications     Json?
+  variants           Json?
+  warrantyMonths     Int             @default(6)
+  returnWindowDays   Int             @default(7)
+  isReturnable       Boolean         @default(true)
+  sellerId           String?
+  sellerName         String?         @default("Playxera Official")
+  rating             Float           @default(4.8)
+  reviewCount        Int             @default(0)
+  status             ProductStatus   @default(ACTIVE)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  items              OrderItem[]
+  cartItems          CartItem[]
+  wishlistItems      WishlistItem[]
+  reviews            ProductReview[]
 
   @@index([category])
   @@index([status])
+  @@index([brand])
   @@map("products")
 }
 
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  variantId String?
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, variantId])
+  @@index([userId])
+  @@index([productId])
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+  @@map("wishlist_items")
+}
+
+model UserAddress {
+  id           String   @id @default(uuid())
+  userId       String
+  name         String
+  phone        String
+  addressLine1 String
+  addressLine2 String?
+  landmark     String?
+  city         String
+  district     String?
+  state        String
+  postalCode   String
+  country      String   @default("India")
+  isDefault    Boolean  @default(false)
+  addressType  String   @default("HOME")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_addresses")
+}
+
 model Order {
-  id          String      @id @default(uuid())
-  userId      String
-  totalAmount Float
-  status      OrderStatus @default(PENDING)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  items       OrderItem[]
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String      @id @default(uuid())
+  orderNumber           String      @unique
+  userId                String
+  subtotal              Float       @default(0)
+  discount              Float       @default(0)
+  deliveryFee           Float       @default(0)
+  tax                   Float       @default(0)
+  couponCode            String?
+  couponDiscount        Float       @default(0)
+  walletAmountApplied   Float       @default(0)
+  totalAmount           Float
+  status                OrderStatus @default(PENDING)
+  paymentMethod         String      @default("WALLET")
+  paymentStatus         String      @default("PAID")
+  paymentId             String?
+  shippingAddress       Json?
+  courierName           String?
+  trackingNumber        String?
+  estimatedDeliveryDate DateTime?
+  deliveredAt           DateTime?
+  cancelReason          String?
+  cancelledAt           DateTime?
+  returnReason          String?
+  returnStatus          String?
+  refundAmount          Float       @default(0)
+  refundStatus          String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  items                 OrderItem[]
+  user                  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
+  @@index([orderNumber])
   @@map("orders")
 }
 
 model OrderItem {
-  id        String  @id @default(uuid())
-  orderId   String
-  productId String
-  quantity  Int     @default(1)
-  price     Float
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id           String   @id @default(uuid())
+  orderId      String
+  productId    String
+  variantId    String?
+  variantName  String?
+  productName  String?
+  productImage String?
+  quantity     Int      @default(1)
+  unitPrice    Float    @default(0)
+  price        Float
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
   @@index([productId])
   @@map("order_items")
+}
+
+model ProductReview {
+  id        String   @id @default(uuid())
+  productId String
+  userId    String
+  userName  String?
+  rating    Float    @default(5.0)
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([userId])
+  @@map("product_reviews")
 }
 
 model Ground {
@@ -1180,10 +1301,16 @@ enum ProductStatus {
 
 enum OrderStatus {
   PENDING
+  CONFIRMED
   PROCESSING
+  PACKED
   SHIPPED
+  OUT_FOR_DELIVERY
   DELIVERED
   CANCELLED
+  RETURN_REQUESTED
+  RETURNED
+  REFUNDED
 }
 
 enum RegistrationPaymentStatus {
@@ -1210,6 +1337,7 @@ enum WalletTransactionCategory {
   BOOKING_PAYMENT
   TOURNAMENT_PAYMENT
   COACH_PAYMENT
+  MARKETPLACE_PAYMENT
   REFUND
   WITHDRAWAL
   WITHDRAWAL_REVERSAL

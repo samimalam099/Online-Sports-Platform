@@ -9,6 +9,8 @@ abstract class MarketplaceOrderRepository {
     required List<CartItem> items,
     required ShippingAddress shippingAddress,
     required String paymentMethod,
+    String? couponCode,
+    bool useWallet = false,
   });
   Future<MarketplaceOrder> verifyPaymentAndConfirmOrder({
     required String orderId,

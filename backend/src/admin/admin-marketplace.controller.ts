@@ -1,8 +1,27 @@
-import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { Role, ProductStatus, OrderStatus } from '@prisma/client';
+import {
+  Role,
+  ProductStatus,
+  OrderStatus,
+  TransactionType,
+  TransactionStatus,
+  WalletTransactionCategory,
+} from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('admin/marketplace')
@@ -11,20 +30,55 @@ import { PrismaService } from '../prisma/prisma.service';
 export class AdminMarketplaceController {
   constructor(private readonly prisma: PrismaService) {}
 
+  @Get('stats')
+  async getMarketplaceStats() {
+    const [totalProducts, activeProducts, outOfStock, totalOrders, pendingReturns, revenueAgg] =
+      await Promise.all([
+        this.prisma.product.count(),
+        this.prisma.product.count({ where: { status: ProductStatus.ACTIVE } }),
+        this.prisma.product.count({ where: { stock: 0 } }),
+        this.prisma.order.count(),
+        this.prisma.order.count({ where: { returnStatus: 'REQUESTED' } }),
+        this.prisma.order.aggregate({
+          where: { paymentStatus: 'PAID' },
+          _sum: { totalAmount: true },
+        }),
+      ]);
+
+    return {
+      data: {
+        totalProducts,
+        activeProducts,
+        outOfStock,
+        totalOrders,
+        pendingReturns,
+        totalRevenue: revenueAgg._sum.totalAmount || 0,
+      },
+    };
+  }
+
   @Get('products')
   async getProducts(
     @Query('category') category?: string,
     @Query('status') status?: ProductStatus,
+    @Query('search') search?: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
   ) {
-    const pageNum = parseInt(page, 10);
-    const limitNum = parseInt(limit, 10);
+    const pageNum = parseInt(page, 10) || 1;
+    const limitNum = parseInt(limit, 10) || 20;
     const skip = (pageNum - 1) * limitNum;
 
     const where: any = {};
     if (category) where.category = category;
     if (status) where.status = status;
+    if (search) {
+      where.OR = [
+        { name: { contains: search } },
+        { brand: { contains: search } },
+        { sku: { contains: search } },
+      ];
+    }
 
     const [products, total] = await Promise.all([
       this.prisma.product.findMany({
@@ -49,38 +103,109 @@ export class AdminMarketplaceController {
 
   @Post('products')
   async createProduct(@Body() data: any) {
+    const slug =
+      data.slug ||
+      (data.name || 'product')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)+/g, '') + `-${Date.now().toString().slice(-4)}`;
+
+    const price = parseFloat(data.price) || 0;
+    const originalPrice = data.originalPrice ? parseFloat(data.originalPrice) : price;
+    const discountPercentage =
+      data.discountPercentage ??
+      (originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
+
     const product = await this.prisma.product.create({
       data: {
         name: data.name,
+        slug,
         category: data.category || 'General',
-        price: parseFloat(data.price),
+        brand: data.brand || 'Playxera',
+        sku: data.sku || `SKU-${Date.now().toString().slice(-6)}`,
+        price,
+        originalPrice,
+        discountPercentage,
         stock: parseInt(data.stock, 10) || 0,
         imageUrl: data.imageUrl,
+        images: data.images || (data.imageUrl ? [data.imageUrl] : []),
         description: data.description,
+        specifications: data.specifications || {},
+        variants: data.variants || [],
+        warrantyMonths: parseInt(data.warrantyMonths, 10) || 6,
+        returnWindowDays: parseInt(data.returnWindowDays, 10) || 7,
+        isReturnable: data.isReturnable !== undefined ? Boolean(data.isReturnable) : true,
+        sellerName: data.sellerName || 'Playxera Official',
         status: data.status || ProductStatus.ACTIVE,
       },
     });
     return { data: product };
   }
 
+  @Patch('products/:id')
+  async updateProduct(@Param('id') id: string, @Body() data: any) {
+    const existing = await this.prisma.product.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Product not found');
+
+    const updateData: any = {};
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.category !== undefined) updateData.category = data.category;
+    if (data.brand !== undefined) updateData.brand = data.brand;
+    if (data.sku !== undefined) updateData.sku = data.sku;
+    if (data.price !== undefined) updateData.price = parseFloat(data.price);
+    if (data.originalPrice !== undefined) updateData.originalPrice = parseFloat(data.originalPrice);
+    if (data.discountPercentage !== undefined) updateData.discountPercentage = parseInt(data.discountPercentage, 10);
+    if (data.stock !== undefined) updateData.stock = parseInt(data.stock, 10);
+    if (data.imageUrl !== undefined) updateData.imageUrl = data.imageUrl;
+    if (data.images !== undefined) updateData.images = data.images;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.specifications !== undefined) updateData.specifications = data.specifications;
+    if (data.variants !== undefined) updateData.variants = data.variants;
+    if (data.status !== undefined) updateData.status = data.status;
+    if (data.isReturnable !== undefined) updateData.isReturnable = Boolean(data.isReturnable);
+
+    const updated = await this.prisma.product.update({
+      where: { id },
+      data: updateData,
+    });
+    return { data: updated };
+  }
+
+  @Delete('products/:id')
+  async deleteProduct(@Param('id') id: string) {
+    const updated = await this.prisma.product.update({
+      where: { id },
+      data: { status: ProductStatus.INACTIVE },
+    });
+    return { message: 'Product set to inactive', data: updated };
+  }
+
   @Get('orders')
   async getOrders(
     @Query('status') status?: OrderStatus,
+    @Query('search') search?: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
   ) {
-    const pageNum = parseInt(page, 10);
-    const limitNum = parseInt(limit, 10);
+    const pageNum = parseInt(page, 10) || 1;
+    const limitNum = parseInt(limit, 10) || 20;
     const skip = (pageNum - 1) * limitNum;
 
     const where: any = {};
     if (status) where.status = status;
+    if (search) {
+      where.OR = [
+        { orderNumber: { contains: search } },
+        { user: { name: { contains: search } } },
+        { user: { email: { contains: search } } },
+      ];
+    }
 
     const [orders, total] = await Promise.all([
       this.prisma.order.findMany({
         where,
         include: {
-          user: { select: { id: true, name: true, email: true } },
+          user: { select: { id: true, name: true, email: true, mobile: true } },
           items: { include: { product: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -99,5 +224,138 @@ export class AdminMarketplaceController {
         totalPages: Math.ceil(total / limitNum),
       },
     };
+  }
+
+  @Get('orders/:id')
+  async getOrderById(@Param('id') id: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id },
+      include: {
+        user: { select: { id: true, name: true, email: true, mobile: true } },
+        items: { include: { product: true } },
+      },
+    });
+
+    if (!order) throw new NotFoundException('Order not found');
+    return { data: order };
+  }
+
+  @Patch('orders/:id/status')
+  async updateOrderStatus(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      status: OrderStatus;
+      courierName?: string;
+      trackingNumber?: string;
+      estimatedDeliveryDate?: string;
+    },
+  ) {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+    if (!order) throw new NotFoundException('Order not found');
+
+    const updateData: any = { status: body.status };
+    if (body.courierName) updateData.courierName = body.courierName;
+    if (body.trackingNumber) updateData.trackingNumber = body.trackingNumber;
+    if (body.estimatedDeliveryDate) {
+      updateData.estimatedDeliveryDate = new Date(body.estimatedDeliveryDate);
+    }
+
+    if (body.status === OrderStatus.DELIVERED) {
+      updateData.deliveredAt = new Date();
+      if (order.paymentMethod === 'COD') {
+        updateData.paymentStatus = 'PAID';
+      }
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id },
+      data: updateData,
+      include: { items: true },
+    });
+
+    return { data: updated, message: `Order status updated to ${body.status}` };
+  }
+
+  @Patch('orders/:id/return-action')
+  async processReturnAction(
+    @Param('id') id: string,
+    @Body() body: { action: 'APPROVE' | 'REJECT'; adminNote?: string },
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id },
+      include: { items: true },
+    });
+
+    if (!order) throw new NotFoundException('Order not found');
+
+    if (body.action === 'REJECT') {
+      const updated = await this.prisma.order.update({
+        where: { id },
+        data: {
+          returnStatus: 'REJECTED',
+        },
+      });
+      return { data: updated, message: 'Return request rejected' };
+    }
+
+    // APPROVE return: restock items and refund user wallet
+    return await this.prisma.$transaction(async (tx) => {
+      // Restock products
+      for (const item of order.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { increment: item.quantity } },
+        });
+      }
+
+      // Wallet refund
+      const refundAmount = order.totalAmount;
+      let wallet = await tx.wallet.findUnique({ where: { userId: order.userId } });
+      if (!wallet) {
+        wallet = await tx.wallet.create({
+          data: { userId: order.userId, balance: 0 },
+        });
+      }
+
+      const updatedWallet = await tx.wallet.update({
+        where: { id: wallet.id },
+        data: {
+          balance: { increment: refundAmount },
+          totalRefunded: { increment: refundAmount },
+        },
+      });
+
+      await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          userId: order.userId,
+          type: TransactionType.CREDIT,
+          category: WalletTransactionCategory.REFUND,
+          amount: refundAmount,
+          amountPaise: Math.round(refundAmount * 100),
+          balanceAfter: updatedWallet.balance,
+          description: `Refund for approved return on order ${order.orderNumber}`,
+          referenceType: 'MARKETPLACE_RETURN',
+          referenceId: order.id,
+          status: TransactionStatus.SUCCESS,
+        },
+      });
+
+      const updatedOrder = await tx.order.update({
+        where: { id },
+        data: {
+          status: OrderStatus.RETURNED,
+          returnStatus: 'APPROVED',
+          refundStatus: 'REFUNDED',
+          refundAmount,
+        },
+      });
+
+      return {
+        data: updatedOrder,
+        message: `Return approved. ₹${refundAmount} refunded to customer wallet and stock restored.`,
+      };
+    });
   }
 }

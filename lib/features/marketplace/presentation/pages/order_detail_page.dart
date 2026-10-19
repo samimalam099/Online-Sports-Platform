@@ -182,6 +182,25 @@ class OrderDetailPage extends ConsumerWidget {
                   ),
                   AppSpacing.gapLg,
                 ],
+
+                // Return or Replacement Button for delivered orders
+                if (order.orderStatus == MarketplaceOrderStatus.delivered) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.primary),
+                      ),
+                      icon: const Icon(Icons.assignment_return_outlined),
+                      label: const Text('Request Return or Replacement'),
+                      onPressed: () {
+                        _showReturnDialog(context, ref, order);
+                      },
+                    ),
+                  ),
+                  AppSpacing.gapLg,
+                ],
               ],
             ),
           );
@@ -289,6 +308,84 @@ class OrderDetailPage extends ConsumerWidget {
               child: const Text('Confirm Cancel'),
             ),
           ],
+        );
+      },
+    );
+  }
+
+  void _showReturnDialog(
+      BuildContext context, WidgetRef ref, MarketplaceOrder order) {
+    String returnType = 'RETURN';
+    final reasonController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text('Return / Replacement Request'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RadioListTile<String>(
+                      title: const Text('Return & Refund to Wallet'),
+                      value: 'RETURN',
+                      groupValue: returnType,
+                      onChanged: (val) => setState(() => returnType = val!),
+                    ),
+                    RadioListTile<String>(
+                      title: const Text('Replacement with Same Item'),
+                      value: 'REPLACEMENT',
+                      groupValue: returnType,
+                      onChanged: (val) => setState(() => returnType = val!),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: reasonController,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Reason for return',
+                        hintText: 'e.g. Size mismatch, defective seam...',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    final firstItem = order.items.isNotEmpty ? order.items.first : null;
+                    await ref.read(returnRepositoryProvider).requestReturn(
+                          orderId: order.id,
+                          orderItemId: firstItem?.id ?? 'item_1',
+                          userId: order.userId,
+                          reason: '$returnType: ${reasonController.text.trim()}',
+                          refundAmountInPaise: order.totalInPaise,
+                        );
+                    ref.invalidate(orderDetailProvider(order.id));
+                    ref.invalidate(marketplaceOrdersProvider(null));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Return request submitted for admin review.'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('Submit Request'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
