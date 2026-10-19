@@ -330,7 +330,7 @@ class MarketplaceLocalDataSource {
           ProductImage(
             id: 'img_b2',
             productId: 'prod_badminton_2',
-            url: 'https://images.unsplash.com/photo-1613918431802-995a98bf2281?auto=format&fit=crop&w=600&q=80',
+            url: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=600&q=80',
             sortOrder: 0,
           ),
         ],
@@ -386,7 +386,7 @@ class MarketplaceLocalDataSource {
           ProductImage(
             id: 'img_t2',
             productId: 'prod_tennis_2',
-            url: 'https://images.unsplash.com/photo-1530915534664-4ac6423ca938?auto=format&fit=crop&w=600&q=80',
+            url: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=600&q=80',
             sortOrder: 0,
           ),
         ],

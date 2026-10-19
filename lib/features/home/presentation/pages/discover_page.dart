@@ -6,10 +6,13 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/smart_search_bar.dart';
 import '../../../sports/domain/entities/sport_category.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 import '../../../sports/presentation/widgets/sport_card_widget.dart';
+import '../../../grounds/presentation/providers/ground_providers.dart';
+import '../../../grounds/presentation/widgets/ground_card.dart';
 
 class DiscoverPage extends ConsumerStatefulWidget {
   const DiscoverPage({super.key});
@@ -53,6 +56,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final allSportsAsync = ref.watch(filteredSportsProvider);
+    final venuesAsync = ref.watch(venuesListProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -261,8 +265,278 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                 ),
               ),
               const SizedBox(height: 18),
+
+              // Featured Sports Venues & Turfs Carousel
+              venuesAsync.when(
+                data: (venues) {
+                  if (venues.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Text('Featured Sports Venues', style: AppTypography.h2),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withAlpha(25),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '${venues.length} Available',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          TextButton(
+                            onPressed: () => context.push(AppRoutes.grounds),
+                            child: const Text('View All',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 195,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: venues.take(6).length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 12),
+                          itemBuilder: (context, i) {
+                            final v = venues[i];
+                            final imgUrl = v.coverImage.isNotEmpty &&
+                                    !v.coverImage.contains('placeholder')
+                                ? v.coverImage
+                                : (v.gallery.isNotEmpty &&
+                                        !v.gallery.first.contains('placeholder')
+                                    ? v.gallery.first
+                                    : 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80');
+                            final priceText = v.startingPriceInPaise > 0
+                                ? '₹${(v.startingPriceInPaise / 100).toStringAsFixed(0)}/hr'
+                                : 'Slot Booking';
+                            return SizedBox(
+                              width: 220,
+                              child: AppCard(
+                                padding: EdgeInsets.zero,
+                                onTap: () => context.push('/grounds/${v.id}'),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: const BorderRadius.vertical(
+                                          top: Radius.circular(12)),
+                                      child: Stack(
+                                        children: [
+                                          Image.network(
+                                            imgUrl,
+                                            height: 105,
+                                            width: double.infinity,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                Container(
+                                              height: 105,
+                                              color: AppColors.primary.withAlpha(30),
+                                              child: const Center(
+                                                child: Icon(
+                                                    Icons.stadium_rounded,
+                                                    size: 36,
+                                                    color: AppColors.primary),
+                                              ),
+                                            ),
+                                          ),
+                                          Positioned(
+                                            top: 6,
+                                            right: 6,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black
+                                                    .withOpacity(0.65),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                      Icons.star_rounded,
+                                                      size: 12,
+                                                      color: Colors.amber),
+                                                  const SizedBox(width: 2),
+                                                  Text(
+                                                    v.rating.toStringAsFixed(1),
+                                                    style: const TextStyle(
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Colors.white),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          Positioned(
+                                            bottom: 6,
+                                            left: 6,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primary,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                priceText,
+                                                style: const TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight:
+                                                        FontWeight.bold,
+                                                    color: Colors.white),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            v.name,
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Row(
+                                            children: [
+                                              const Icon(
+                                                  Icons.location_on_outlined,
+                                                  size: 11,
+                                                  color: Colors.grey),
+                                              const SizedBox(width: 2),
+                                              Expanded(
+                                                child: Text(
+                                                  '${v.city}${v.sports.isNotEmpty ? " • ${v.sports.first}" : ""}',
+                                                  style: theme
+                                                      .textTheme.bodySmall
+                                                      ?.copyWith(
+                                                          fontSize: 10,
+                                                          color: Colors.grey),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                    ],
+                  );
+                },
+                loading: () => const SizedBox.shrink(),
+                error: (_, __) => const SizedBox.shrink(),
+              ),
             ],
 
+            if (_selectedCategorySlug == 'grounds') ...[
+              venuesAsync.when(
+                data: (venues) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Sports Venues & Turfs', style: AppTypography.h2),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withAlpha(25),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '${venues.length} Venues',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (venues.isEmpty)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 36),
+                          child: Text('No venues found matching your criteria'),
+                        ),
+                      )
+                    else
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: venues.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (ctx, i) => GroundCard(
+                          venue: venues[i],
+                          onTap: () => context.push('/grounds/${venues[i].id}'),
+                        ),
+                      ),
+                  ],
+                ),
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(36.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+                error: (err, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text('Failed to load venues: $err'),
+                  ),
+                ),
+              ),
+            ],
+
+            if (_selectedCategorySlug != 'grounds') ...[
             // Secondary Quick Filter Tabs
             SizedBox(
               height: 34,
@@ -503,6 +777,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                 ),
               ),
             ),
+            ],
           ],
         ),
       ),

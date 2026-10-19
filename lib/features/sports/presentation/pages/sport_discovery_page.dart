@@ -37,6 +37,7 @@ class SportDiscoveryPage extends ConsumerWidget {
             );
             final imageUrl = SportImageResolver.getSportImageUrl(sport.slug, customUrl: sport.imageUrl);
             final highlightBadge = SportImageResolver.getSportHighlightBadge(sport.slug);
+            final gradientColors = SportImageResolver.getSportGradient(sport.slug);
 
             return SingleChildScrollView(
               padding: AppSpacing.insetAllMd,
@@ -60,9 +61,15 @@ class SportDiscoveryPage extends ConsumerWidget {
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(
                                   height: 180,
-                                  color: AppColors.primary.withAlpha(40),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: gradientColors,
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                  ),
                                   child: const Center(
-                                    child: Icon(Icons.sports_rounded, size: 56, color: AppColors.primary),
+                                    child: Icon(Icons.sports_rounded, size: 56, color: Colors.white),
                                   ),
                                 ),
                               ),

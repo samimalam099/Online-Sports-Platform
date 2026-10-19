@@ -46,7 +46,7 @@ class VenueLocalDataSource {
       latitude: 28.5510,
       longitude: 77.2180,
       images: [
-        'https://images.unsplash.com/photo-1519766304817-4f37bda74a29',
+        'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
       ],
       verificationStatus: 'verified',
       rating: 4.9,
@@ -88,7 +88,7 @@ class VenueLocalDataSource {
       latitude: 12.9698,
       longitude: 77.5926,
       images: [
-        'https://images.unsplash.com/photo-1504450758481-7338bbe7524a',
+        'https://images.unsplash.com/photo-1534438327276-14e5300c3a48',
       ],
       verificationStatus: 'verified',
       rating: 4.6,

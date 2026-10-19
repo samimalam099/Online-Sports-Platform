@@ -1002,11 +1002,11 @@ class HomePage extends ConsumerWidget {
     } else if (s.contains('football') || s.contains('soccer')) {
       return {
         'bgUrl':
-            'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=1200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=1200&auto=format&fit=crop',
         'circles': [
           'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=400',
           'https://images.unsplash.com/photo-1518091043644-c1d4457512c6?q=80&w=400',
-          'https://images.unsplash.com/photo-1489945052260-4f71e391f144?q=80&w=400',
+          'https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=400',
         ],
       };
     } else if (s.contains('tennis') || s.contains('pickleball')) {
@@ -1015,7 +1015,7 @@ class HomePage extends ConsumerWidget {
             'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?q=80&w=1200&auto=format&fit=crop',
         'circles': [
           'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?q=80&w=400',
-          'https://images.unsplash.com/photo-1530915534664-4ac6423ca938?q=80&w=400',
+          'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?q=80&w=400',
           'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?q=80&w=400',
         ],
       };
@@ -1025,7 +1025,7 @@ class HomePage extends ConsumerWidget {
             'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?q=80&w=1200&auto=format&fit=crop',
         'circles': [
           'https://images.unsplash.com/photo-1613918108466-292b78a8ef95?q=80&w=400',
-          'https://images.unsplash.com/photo-1521537634581-0dced2efa2ab?q=80&w=400',
+          'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?q=80&w=400',
           'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?q=80&w=400',
         ],
       };

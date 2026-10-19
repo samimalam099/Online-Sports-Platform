@@ -105,6 +105,7 @@ class SportCardWidget extends StatelessWidget {
     final iconData = _getIconData(sport.iconName);
     final imageUrl = SportImageResolver.getSportImageUrl(sport.slug, customUrl: sport.imageUrl);
     final highlightBadge = SportImageResolver.getSportHighlightBadge(sport.slug);
+    final gradientColors = SportImageResolver.getSportGradient(sport.slug);
 
     // 1. Compact Carousel View
     if (isCompact) {
@@ -128,8 +129,14 @@ class SportCardWidget extends StatelessWidget {
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         height: 72,
-                        color: AppColors.primary.withAlpha(40),
-                        child: Center(child: Icon(iconData, size: 28, color: AppColors.primary)),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: gradientColors,
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: Center(child: Icon(iconData, size: 28, color: Colors.white)),
                       ),
                     ),
                     Positioned.fill(
@@ -211,8 +218,14 @@ class SportCardWidget extends StatelessWidget {
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       height: 110,
-                      color: AppColors.primary.withAlpha(30),
-                      child: Center(child: Icon(iconData, size: 36, color: AppColors.primary)),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: gradientColors,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      child: Center(child: Icon(iconData, size: 36, color: Colors.white)),
                     ),
                   ),
                   Positioned.fill(
@@ -368,9 +381,15 @@ class SportCardWidget extends StatelessWidget {
                       );
                     },
                     errorBuilder: (_, __, ___) => Container(
-                      color: AppColors.primary.withAlpha(30),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: gradientColors,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
                       child: Center(
-                        child: Icon(iconData, size: 36, color: AppColors.primary),
+                        child: Icon(iconData, size: 36, color: Colors.white),
                       ),
                     ),
                   ),

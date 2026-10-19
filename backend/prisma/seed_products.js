@@ -226,8 +226,7 @@ const sampleProducts = [
     stock: 35,
     imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
     images: [
-      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1551107696-a4b085a6d91a?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80'
     ],
     description: 'Engineered mesh upper with responsive Nike React foam cushioning and dual Zoom Air units for effortless energy return on tracks, turf, and asphalt.',
     specifications: {
@@ -262,9 +261,9 @@ const sampleProducts = [
     originalPrice: 1999,
     discountPercentage: 40,
     stock: 55,
-    imageUrl: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=800&q=80',
     images: [
-      'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=800&q=80'
     ],
     description: '100% recycled micro-polyester athletic jersey engineered with anti-odor sweat-wicking technology, ribbed collar, and heat-pressed national crest.',
     specifications: {

@@ -379,7 +379,7 @@ const grounds = [
     description: 'Pro Kabaddi League specification interlock foam mats arena with perimeter safety padding, first aid physiotherapist room, and floodlit practice area.',
     facilities: ['Pro Kabaddi Approved Mats', 'First Aid & Physiotherapy', 'Shower Rooms', 'Locker Room'],
     images: [
-      'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=800&q=80'
     ],
     ratingFloat: 4.8,
     isVerified: true,
@@ -467,7 +467,7 @@ const grounds = [
     description: 'World Athletics certified 400m 8-lane polyurethane running track with synthetic long jump, high jump runways, and electronic lap timing.',
     facilities: ['8-Lane 400m Synthetic Track', 'Timing Systems', 'Jump Pits', 'Medical Station', 'Warm-up Lane'],
     images: [
-      'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80'
     ],
     ratingFloat: 4.9,
@@ -490,7 +490,7 @@ const grounds = [
     description: 'Giant multi-sport indoor dome with convertible flooring suitable for futsal, basketball, volleyball, badminton, and corporate sports events.',
     facilities: ['Modular Courts', 'Indoor Dome', 'LED Floodlights', 'Cafeteria', 'Parking', 'A/C Lounge'],
     images: [
-      'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80'
     ],
     ratingFloat: 4.8,
     isVerified: true,
