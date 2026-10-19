@@ -6,6 +6,7 @@ class SportModel {
   final String name;
   final String slug;
   final String iconName;
+  final String? imageUrl;
   final String description;
   final List<String> categories;
   final bool isPopular;
@@ -17,6 +18,7 @@ class SportModel {
     required this.name,
     required this.slug,
     required this.iconName,
+    this.imageUrl,
     required this.description,
     required this.categories,
     this.isPopular = false,
@@ -26,11 +28,13 @@ class SportModel {
 
   factory SportModel.fromJson(Map<String, dynamic> json) {
     final icon = (json['iconName'] ?? json['icon'] ?? 'sports_soccer_rounded').toString();
+    final img = json['imageUrl']?.toString();
     return SportModel(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
       slug: (json['slug'] ?? '').toString(),
       iconName: icon,
+      imageUrl: img,
       description: (json['description'] ?? '').toString(),
       categories: (json['categories'] as List<dynamic>?)
               ?.map((e) => e.toString())
@@ -48,6 +52,7 @@ class SportModel {
       'name': name,
       'slug': slug,
       'iconName': iconName,
+      'imageUrl': imageUrl,
       'description': description,
       'categories': categories,
       'isPopular': isPopular,
@@ -62,6 +67,7 @@ class SportModel {
       name: name,
       slug: slug,
       iconName: iconName,
+      imageUrl: imageUrl,
       description: description,
       categories: categories.map((c) => SportCategoryX.fromString(c)).toList(),
       isPopular: isPopular,
@@ -76,6 +82,7 @@ class SportModel {
       name: entity.name,
       slug: entity.slug,
       iconName: entity.iconName,
+      imageUrl: entity.imageUrl,
       description: entity.description,
       categories: entity.categories.map((c) => c.value).toList(),
       isPopular: entity.isPopular,

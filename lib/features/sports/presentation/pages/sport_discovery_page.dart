@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_loading.dart';
 import '../../domain/entities/sport_category.dart';
 import '../providers/sports_providers.dart';
-import '../widgets/sport_logo_widget.dart';
+import '../utils/sport_image_resolver.dart';
 
 class SportDiscoveryPage extends ConsumerWidget {
   final String sportId;
@@ -35,61 +35,127 @@ class SportDiscoveryPage extends ConsumerWidget {
               (s) => s.id == normId || s.slug == sportId.toLowerCase(),
               orElse: () => sports.first,
             );
+            final imageUrl = SportImageResolver.getSportImageUrl(sport.slug, customUrl: sport.imageUrl);
+            final highlightBadge = SportImageResolver.getSportHighlightBadge(sport.slug);
 
             return SingleChildScrollView(
               padding: AppSpacing.insetAllMd,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Sport Header Card
+                  // Sport Hero Image Banner Card
                   AppCard(
-                    backgroundColor: AppColors.primary.withAlpha(25),
+                    padding: EdgeInsets.zero,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            SportLogoWidget(
-                              sportSlug: sport.slug,
-                              sportName: sport.name,
-                              size: 58,
-                            ),
-                            AppSpacing.gapMd,
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    sport.name,
-                                    style: theme.textTheme.headlineMedium
-                                        ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
+                        ClipRRect(
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                          child: Stack(
+                            children: [
+                              Image.network(
+                                imageUrl,
+                                height: 180,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  height: 180,
+                                  color: AppColors.primary.withAlpha(40),
+                                  child: const Center(
+                                    child: Icon(Icons.sports_rounded, size: 56, color: AppColors.primary),
+                                  ),
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.black.withOpacity(0.1),
+                                        Colors.black.withOpacity(0.85),
+                                      ],
                                     ),
                                   ),
-                                  Wrap(
-                                    spacing: 4,
-                                    children: sport.categories.map((c) {
-                                      return Chip(
-                                        visualDensity: VisualDensity.compact,
-                                        label: Text(c.displayName,
-                                            style:
-                                                const TextStyle(fontSize: 10)),
-                                        backgroundColor:
-                                            AppColors.primary.withAlpha(30),
-                                        side: BorderSide.none,
-                                      );
-                                    }).toList(),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                              Positioned(
+                                top: 12,
+                                right: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.65),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: Colors.white24),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.stars_rounded, size: 14, color: Colors.amber),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        highlightBadge,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 14,
+                                left: 16,
+                                right: 16,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      sport.name,
+                                      style: theme.textTheme.headlineMedium?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 6,
+                                      children: sport.categories.map((c) {
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary.withOpacity(0.85),
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            c.displayName,
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        AppSpacing.gapMd,
-                        Text(
-                          'Discover ${sport.name.toLowerCase()} academies, grounds, coaches, matches and tournaments near you.',
-                          style: theme.textTheme.bodyMedium,
+                        Padding(
+                          padding: const EdgeInsets.all(14.0),
+                          child: Text(
+                            sport.description.isNotEmpty
+                                ? sport.description
+                                : 'Discover ${sport.name.toLowerCase()} academies, grounds, coaches, matches and tournaments near you.',
+                            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                          ),
                         ),
                       ],
                     ),
@@ -191,10 +257,12 @@ class SportDiscoveryPage extends ConsumerWidget {
             children: [
               Icon(icon, color: AppColors.primary, size: 28),
               AppSpacing.gapSm,
-              Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],

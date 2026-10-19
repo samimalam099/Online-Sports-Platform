@@ -5,6 +5,7 @@ class SportEntity {
   final String name;
   final String slug;
   final String iconName;
+  final String? imageUrl;
   final String description;
   final List<SportCategory> categories;
   final bool isPopular;
@@ -16,6 +17,7 @@ class SportEntity {
     required this.name,
     required this.slug,
     required this.iconName,
+    this.imageUrl,
     required this.description,
     required this.categories,
     this.isPopular = false,
@@ -28,6 +30,7 @@ class SportEntity {
     String? name,
     String? slug,
     String? iconName,
+    String? imageUrl,
     String? description,
     List<SportCategory>? categories,
     bool? isPopular,
@@ -39,6 +42,7 @@ class SportEntity {
       name: name ?? this.name,
       slug: slug ?? this.slug,
       iconName: iconName ?? this.iconName,
+      imageUrl: imageUrl ?? this.imageUrl,
       description: description ?? this.description,
       categories: categories ?? this.categories,
       isPopular: isPopular ?? this.isPopular,

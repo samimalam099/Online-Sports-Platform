@@ -22,6 +22,11 @@ export class CreateSportDto {
   @IsString()
   icon?: string;
 
+  @ApiPropertyOptional({ example: 'https://images.unsplash.com/...', description: 'High-res action banner image URL' })
+  @IsOptional()
+  @IsString()
+  imageUrl?: string;
+
   @ApiPropertyOptional({ example: true, description: 'Is sport active' })
   @IsOptional()
   @IsBoolean()

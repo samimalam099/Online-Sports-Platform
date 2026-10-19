@@ -184,6 +184,7 @@ model Sport {
   slug                    String                    @unique
   description             String?                   @db.Text
   icon                    String?
+  imageUrl                String?                   @db.Text
   isActive                Boolean                   @default(true)
   isTeamSport             Boolean                   @default(true)
   minPlayers              Int                       @default(1)
