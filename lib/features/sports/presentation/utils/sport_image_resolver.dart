@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class SportImageResolver {
   static const Map<String, String> _sportsImages = {
     'archery':
-        'https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1513297887119-d46091b24bfa?auto=format&fit=crop&w=800&q=80',
     'athletics':
         'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=800&q=80',
     'badminton':
