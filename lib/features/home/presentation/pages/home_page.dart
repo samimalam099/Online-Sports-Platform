@@ -22,6 +22,8 @@ import '../../../recommendations/domain/entities/recommendation_score.dart';
 import '../../../recommendations/presentation/providers/recommendation_providers.dart';
 import '../../../recommendations/presentation/widgets/recommendation_card_widget.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
+import '../../../sports/presentation/providers/location_provider.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -35,6 +37,8 @@ class HomePage extends ConsumerWidget {
     final filteredSportsAsync = ref.watch(filteredSportsProvider);
     final personalizedFeedAsync = ref.watch(personalizedHomeFeedProvider);
     final venuesAsync = ref.watch(venuesListProvider);
+    final locationAsync = ref.watch(locationProvider);
+    final unreadCountAsync = ref.watch(unreadNotificationCountProvider);
 
     final preferredSports = ref.watch(userPreferredSportsProvider);
     final primarySport =
@@ -49,6 +53,7 @@ class HomePage extends ConsumerWidget {
             ref.invalidate(userPreferredSportsProvider);
             ref.invalidate(venuesListProvider);
             ref.invalidate(searchedVenuesProvider);
+            ref.invalidate(unreadNotificationCountProvider);
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -58,9 +63,9 @@ class HomePage extends ConsumerWidget {
             children: [
               // 1. Home Header: Avatar, Greeting, Location Selector, Notifications
               LocationHeader(
-                userName: user?.name ?? 'Samim',
-                locationName: 'Jaipur, Rajasthan',
-                unreadNotificationCount: 2,
+                userName: (user?.name != null && user!.name.isNotEmpty) ? user.name : 'Player',
+                locationName: locationAsync.valueOrNull?.displayName ?? 'Jaipur, Rajasthan',
+                unreadNotificationCount: unreadCountAsync.valueOrNull ?? 0,
               ),
               const SizedBox(height: 16),
 
@@ -643,7 +648,7 @@ class HomePage extends ConsumerWidget {
                                       size: 12, color: AppColors.primary),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Mapped for $primarySport • 2.4 km near you',
+                                    'Mapped for $primarySport • ${rec.attributes['distanceKm'] ?? '2'} km near you',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -806,10 +811,10 @@ class HomePage extends ConsumerWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Jaipur, Rajasthan (5 km radius)',
-                                style: TextStyle(
+                                locationAsync.valueOrNull?.displayName ?? 'Jaipur, Rajasthan',
+                                style: const TextStyle(
                                     fontSize: 12, color: Colors.grey),
                                 overflow: TextOverflow.ellipsis,
                               ),

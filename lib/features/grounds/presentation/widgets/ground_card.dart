@@ -52,8 +52,8 @@ class _GroundCardState extends State<GroundCard> {
 
     if (matches('box')) {
       return [
+        'assets/images/box_cricket_turf.jpg',
         'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80',
       ];
     }
     if (matches('leather')) {
@@ -171,6 +171,34 @@ class _GroundCardState extends State<GroundCard> {
   }
 
   Widget _buildImageItem(String url) {
+    if (url.startsWith('assets/')) {
+      return Image.asset(
+        url,
+        height: 160,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          height: 160,
+          color: AppColors.surfaceContainerHigh,
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(widget.venue.groundTypeIcon, style: const TextStyle(fontSize: 36)),
+                const SizedBox(height: 6),
+                Text(
+                  widget.venue.facilityType,
+                  style: AppTypography.caption.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Image.network(
       url,
       height: 160,

@@ -71,7 +71,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       return;
     }
 
-    final targetPhone = widget.phone ?? '9876543210';
+    final targetPhone = widget.phone ?? '';
     final success = await ref.read(authNotifierProvider.notifier).verifyOtp(
           phone: targetPhone,
           otp: _enteredOtp,
@@ -92,7 +92,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
     final theme = Theme.of(context);
     final authState = ref.watch(authNotifierProvider);
     final isLoading = authState is Authenticating;
-    final displayPhone = _maskPhone(widget.phone ?? '9876543210');
+    final displayPhone = (widget.phone != null && widget.phone!.isNotEmpty) ? _maskPhone(widget.phone!) : '';
 
     return Scaffold(
       appBar: AppBar(
@@ -168,7 +168,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                           _startResendTimer();
                           ref
                               .read(authNotifierProvider.notifier)
-                              .sendOtp(widget.phone ?? '9876543210');
+                              .sendOtp(widget.phone ?? '');
                         },
                         child: const Text('Resend OTP Code'),
                       ),

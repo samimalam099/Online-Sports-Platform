@@ -564,7 +564,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 totalAmountInPaise: 48144,
                 currency: 'INR',
                 selectedEquipments: [],
-                qrCodeData: 'GRD-948102|venue_1|res_1_1|current_user',
+                qrCodeData: 'GRD-948102|||current_user',
                 createdAt: DateTime.now(),
               ),
             );
@@ -619,7 +619,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               id: 'c_bk_conf',
               bookingNumber: 'COACH-PENDING',
               userId: 'user',
-              coachId: 'coach_1',
+              coachId: '',
               coachName: 'Coach',
               pricingPlanId: 'plan_1_1',
               coachingType: CoachingType.oneToOne,
@@ -635,7 +635,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               taxInPaise: 14688,
               totalAmountInPaise: 96288,
               currency: 'INR',
-              qrCodeData: 'COACH-982104|coach_1|current_user',
+              qrCodeData: 'COACH-982104||current_user',
               createdAt: DateTime.now(),
             );
             return CoachBookingConfirmationPage(booking: fallback);
@@ -1267,28 +1267,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.academySports,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'academy_101';
+          final id = state.pathParameters['id'] ?? '';
           return AcademySportsPage(academyId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.academyBatchesDetail,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'academy_101';
+          final id = state.pathParameters['id'] ?? '';
           return academy_batches_detail.AcademyBatchesPage(academyId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.academyPlans,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'academy_101';
+          final id = state.pathParameters['id'] ?? '';
           return MembershipPlansPage(academyId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.academyJoinDetail,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'academy_101';
+          final id = state.pathParameters['id'] ?? '';
           final planId = state.uri.queryParameters['planId'];
           return JoinAcademyPage(
             academyId: id,
@@ -1311,28 +1311,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.membershipRenewal,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'mem_101';
+          final id = state.pathParameters['id'] ?? '';
           return MembershipRenewalPage(membershipId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.academyFacilitiesDetail,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'academy_101';
+          final id = state.pathParameters['id'] ?? '';
           return AcademyFacilitiesPage(academyId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.facilityBook,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'af_1';
+          final id = state.pathParameters['id'] ?? '';
           return AcademyFacilityBookingPage(facilityId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.trainingSessionsDetail,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'academy_101';
+          final id = state.pathParameters['id'] ?? '';
           return TrainingSessionsPage(academyId: id);
         },
       ),
@@ -1343,21 +1343,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.coachProfileDetail,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'coach_1';
+          final id = state.pathParameters['id'] ?? '';
           return CoachProfilePage(coachId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.bookCoachDetail,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'coach_1';
+          final id = state.pathParameters['id'] ?? '';
           return BookCoachPage(coachId: id);
         },
       ),
       GoRoute(
         path: AppRoutes.academyAnnouncementsDetail,
         builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'academy_101';
+          final id = state.pathParameters['id'] ?? '';
           return AcademyAnnouncementsPage(academyId: id);
         },
       ),

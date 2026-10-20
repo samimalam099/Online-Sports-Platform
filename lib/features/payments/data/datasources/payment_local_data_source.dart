@@ -15,117 +15,15 @@ class PaymentLocalDataSource {
   final List<PartnerEarning> _partnerEarnings = [];
   final Set<String> _processedWebhookEventIds = {};
 
-  final List<Coupon> _coupons = [
-    Coupon(
-      id: 'c_1',
-      code: 'SPORTS10',
-      type: CouponType.percentage,
-      value: 10.0,
-      minimumAmount: 500.0,
-      maximumDiscount: 200.0,
-      validFrom: DateTime.now().subtract(const Duration(days: 30)),
-      validUntil: DateTime.now().add(const Duration(days: 60)),
-    ),
-    Coupon(
-      id: 'c_2',
-      code: 'FLAT100',
-      type: CouponType.fixed,
-      value: 100.0,
-      minimumAmount: 1000.0,
-      maximumDiscount: 100.0,
-      validFrom: DateTime.now().subtract(const Duration(days: 30)),
-      validUntil: DateTime.now().add(const Duration(days: 60)),
-    ),
-  ];
-
-  final List<SubscriptionPlan> _subscriptionPlans = const [
-    SubscriptionPlan(
-      id: 'plan_pro',
-      name: 'Pro Player Membership',
-      description:
-          'Access advanced AI video analysis, priority ground bookings & partner discounts.',
-      price: 499.0,
-      currency: 'INR',
-      billingPeriod: BillingPeriod.monthly,
-      features: [
-        'advanced_video_analysis',
-        'priority_booking',
-        'marketplace_discount'
-      ],
-    ),
-    SubscriptionPlan(
-      id: 'plan_academy_pro',
-      name: 'Academy Pro SaaS Tier',
-      description:
-          'Unlimited batch management, coach performance reports & payment automation.',
-      price: 2999.0,
-      currency: 'INR',
-      billingPeriod: BillingPeriod.monthly,
-      features: [
-        'academy_analytics',
-        'attendance_automation',
-        'custom_branding'
-      ],
-    ),
-  ];
+  final List<Coupon> _coupons = [];
+  final List<SubscriptionPlan> _subscriptionPlans = [];
 
   PaymentLocalDataSource() {
     _seedInitialData();
   }
 
   void _seedInitialData() {
-    _wallets['usr_101'] = const UserWallet(
-      id: 'w_101',
-      userId: 'usr_101',
-      balance: 1500.0,
-      currency: 'INR',
-      status: 'active',
-    );
-
-    _transactions.add(
-      FinancialTransaction(
-        id: 'txn_101',
-        userId: 'usr_101',
-        paymentIntentId: 'pi_101',
-        referenceType: 'groundBooking',
-        referenceId: 'GRD-101',
-        amountPaise: 80000,
-        currency: 'INR',
-        status: PaymentStatus.success,
-        providerTransactionId: 'pay_mock_101',
-        createdAt: DateTime.now().subtract(const Duration(days: 2)),
-        completedAt: DateTime.now().subtract(const Duration(days: 2)),
-      ),
-    );
-
-    _invoices.add(
-      Invoice(
-        id: 'inv_101',
-        invoiceNumber: 'INV-2026-101',
-        userId: 'usr_101',
-        referenceType: 'groundBooking',
-        referenceId: 'GRD-101',
-        amount: 800.0,
-        tax: 144.0,
-        currency: 'INR',
-        status: 'paid',
-        issuedAt: DateTime.now().subtract(const Duration(days: 2)),
-      ),
-    );
-
-    _partnerEarnings.add(
-      PartnerEarning(
-        id: 'pe_101',
-        partnerId: 'coach_1',
-        referenceType: 'coachBooking',
-        referenceId: 'COACH-101',
-        grossAmount: 1500.0,
-        platformFee: 30.0,
-        netAmount: 1470.0,
-        status: EarningStatus.available,
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-    );
+    // Clean production state: all transactions & wallets persisted in backend
   }
 
   Future<PaymentIntent> createPaymentIntent({

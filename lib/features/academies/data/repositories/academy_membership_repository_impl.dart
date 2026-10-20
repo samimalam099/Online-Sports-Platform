@@ -24,7 +24,7 @@ class AcademyMembershipRepositoryImpl implements AcademyMembershipRepository {
           return Result.success(remoteList);
         } catch (_) {}
       }
-      final list = await _dataSource.getPlayerMemberships(userId ?? 'usr_101');
+      final list = await _dataSource.getPlayerMemberships(userId ?? '');
       return Result.success(list);
     } on AppException catch (e) {
       return Result.failure(Failure.fromException(e));

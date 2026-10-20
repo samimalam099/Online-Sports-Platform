@@ -579,7 +579,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   @override
   Future<List<TournamentRegistration>> getMyRegistrations({required String userId}) async {
     try {
-      final res = await _apiClient.get('/tournaments/my-registrations');
+      final res = await _apiClient.get('/tournaments/my-registrations', queryParameters: userId.isNotEmpty ? {'userId': userId} : null);
       final rawList = _unwrapList(res);
       if (rawList.isNotEmpty) {
         final remoteRegs = rawList.whereType<Map>().map((r) {

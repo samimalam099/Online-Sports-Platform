@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authApi, RegisterPayload } from '../../api/auth.api';
-import { Trophy, Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight, Search } from 'lucide-react';
+import { Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight, Search } from 'lucide-react';
+import appLogo from '../../assets/app_icon.png';
 
 const INDIAN_CITIES = [
   { city: 'Mumbai', state: 'Maharashtra' },
@@ -168,8 +169,8 @@ export const RegisterPage: React.FC = () => {
 
       <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 relative z-10">
         <div className="text-center mb-8">
-          <div className="inline-flex p-3 bg-blue-600/10 text-blue-500 rounded-2xl mb-3 border border-blue-500/20">
-            <Trophy className="w-8 h-8" />
+          <div className="inline-flex p-2.5 bg-white rounded-2xl mb-3 shadow-lg shadow-blue-500/10 border border-slate-700/30">
+            <img src={appLogo} alt="Playxera Logo" className="w-10 h-10 object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-slate-100 tracking-tight">PLAYXERA</h1>
           <p className="text-xs text-slate-400 mt-1 flex items-center justify-center gap-1 font-medium">

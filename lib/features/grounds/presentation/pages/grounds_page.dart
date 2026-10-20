@@ -41,8 +41,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
     'box-cricket': (
       label: 'Box Cricket Turf',
       icon: '🥅',
-      imageUrl:
-          'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=200&q=80',
+      imageUrl: 'assets/images/box_cricket_turf.jpg',
     ),
     'leather-cricket': (
       label: 'Leather Cricket Ground',
@@ -477,39 +476,57 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                   ),
                                 ),
                                 child: ClipOval(
-                                  child: Image.network(
-                                    item.imageUrl,
-                                    width: 34,
-                                    height: 34,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      color: isSelected
-                                          ? AppColors.secondary
-                                          : AppColors.surfaceContainerHigh,
-                                      child: Center(
-                                        child: Text(
-                                          item.icon,
-                                          style:
-                                              const TextStyle(fontSize: 16),
-                                        ),
-                                      ),
-                                    ),
-                                    loadingBuilder:
-                                        (context, child, loadingProgress) {
-                                      if (loadingProgress == null) return child;
-                                      return Container(
-                                        color:
-                                            AppColors.surfaceContainerHigh,
-                                        child: Center(
-                                          child: Text(
-                                            item.icon,
-                                            style:
-                                                const TextStyle(fontSize: 14),
+                                  child: item.imageUrl.startsWith('assets/')
+                                      ? Image.asset(
+                                          item.imageUrl,
+                                          width: 34,
+                                          height: 34,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Container(
+                                            color: isSelected
+                                                ? AppColors.secondary
+                                                : AppColors.surfaceContainerHigh,
+                                            child: Center(
+                                              child: Text(
+                                                item.icon,
+                                                style: const TextStyle(fontSize: 16),
+                                              ),
+                                            ),
                                           ),
+                                        )
+                                      : Image.network(
+                                          item.imageUrl,
+                                          width: 34,
+                                          height: 34,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Container(
+                                            color: isSelected
+                                                ? AppColors.secondary
+                                                : AppColors.surfaceContainerHigh,
+                                            child: Center(
+                                              child: Text(
+                                                item.icon,
+                                                style:
+                                                    const TextStyle(fontSize: 16),
+                                              ),
+                                            ),
+                                          ),
+                                          loadingBuilder:
+                                              (context, child, loadingProgress) {
+                                            if (loadingProgress == null) return child;
+                                            return Container(
+                                              color:
+                                                  AppColors.surfaceContainerHigh,
+                                              child: Center(
+                                                child: Text(
+                                                  item.icon,
+                                                  style:
+                                                      const TextStyle(fontSize: 14),
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         ),
-                                      );
-                                    },
-                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),

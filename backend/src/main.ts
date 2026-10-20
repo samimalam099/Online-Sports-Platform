@@ -63,6 +63,31 @@ async function bootstrap() {
   }
   app.use('/uploads', express.static(uploadPath));
 
+  // Serve static sport icons & public assets
+  const publicPath = join(process.cwd(), 'public');
+  if (!fs.existsSync(publicPath)) {
+    fs.mkdirSync(publicPath, { recursive: true });
+  }
+  app.use('/public', express.static(publicPath));
+
+  // URL Normalizer: Rewrite incoming paths without /api/v1 so any client or direct call never 404s, and sanitize duplicate /api/v1/api/v1
+  app.use((req: any, res: any, next: any) => {
+    let url = req.url || '';
+    if (url.includes('/api/v1/api/v1/')) {
+      url = url.replace(/\/api\/v1\/api\/v1\//g, '/api/v1/');
+      req.url = url;
+    }
+    if (
+      !url.startsWith('/api/') &&
+      !url.startsWith('/uploads') &&
+      !url.startsWith('/public') &&
+      !url.startsWith('/api/docs')
+    ) {
+      req.url = '/api/v1' + (url.startsWith('/') ? url : '/' + url);
+    }
+    next();
+  });
+
   // Set global API prefix
   app.setGlobalPrefix('api/v1');
 

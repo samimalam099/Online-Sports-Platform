@@ -27,6 +27,11 @@ export const marketplaceApi = {
     return res.data.data?.data || res.data.data || res.data;
   },
 
+  async deleteProduct(id: string) {
+    const res = await api.delete(`/admin/marketplace/products/${id}`);
+    return res.data.data?.data || res.data.data || res.data;
+  },
+
   async getOrders(params?: {
     status?: string;
     page?: number;
@@ -38,5 +43,19 @@ export const marketplaceApi = {
       data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
       meta: payload?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 },
     };
+  },
+
+  async updateOrderStatus(
+    orderId: string,
+    status: string,
+    courierName?: string,
+    trackingNumber?: string,
+  ) {
+    const res = await api.patch(`/admin/marketplace/orders/${orderId}/status`, {
+      status,
+      courierName,
+      trackingNumber,
+    });
+    return res.data.data || res.data;
   },
 };

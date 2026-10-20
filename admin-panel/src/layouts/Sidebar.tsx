@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import appLogo from '../assets/app_icon.png';
 import {
   LayoutDashboard,
   Users,
@@ -17,6 +18,7 @@ import {
   ShieldAlert,
   MapPin,
   Landmark,
+  Wallet,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -55,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       title: 'Services & Operations',
       items: [
         { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
+        { label: 'Wallets & Finances', path: '/wallets', icon: Wallet },
         { label: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
         { label: 'Notifications', path: '/notifications', icon: Bell },
         { label: 'Reports & Analytics', path: '/reports', icon: BarChart3 },
@@ -84,8 +87,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
         } flex flex-col`}
       >
         <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-800">
-          <div className="p-2 bg-blue-600 rounded-xl text-white">
-            <Trophy className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-md shadow-blue-500/10">
+            <img
+              src={appLogo}
+              alt="Playxera Logo"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <h1 className="font-bold text-slate-100 tracking-tight text-lg">PLAYXERA</h1>

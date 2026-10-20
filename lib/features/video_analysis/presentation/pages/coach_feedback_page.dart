@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/coach_video_review.dart';
 import '../providers/video_analysis_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
 class CoachFeedbackPage extends ConsumerStatefulWidget {
   final String videoId;
@@ -33,11 +34,12 @@ class _CoachFeedbackPageState extends ConsumerState<CoachFeedbackPage> {
 
     try {
       final repo = ref.read(playerVideoRepositoryProvider);
+      final currentUser = ref.read(currentUserProvider);
       final review = CoachVideoReview(
         id: 'rev_${DateTime.now().millisecondsSinceEpoch}',
         videoId: widget.videoId,
-        coachId: 'coach_1',
-        coachName: 'Coach Rajesh Kumar',
+        coachId: currentUser?.id ?? '',
+        coachName: currentUser?.name ?? 'Coach',
         comments: comments,
         createdAt: DateTime.now(),
       );

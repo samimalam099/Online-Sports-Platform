@@ -31,6 +31,33 @@ export class AdminWalletController {
     return { data: summary };
   }
 
+  @Get('wallets')
+  @ApiOperation({ summary: 'List all user wallets with search, balance and pagination' })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  async getWallets(
+    @Query('search') search?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    const result = await this.walletService.adminGetWallets({ search, page, limit });
+    return { data: result };
+  }
+
+  @Get('transactions/:userId')
+  @ApiOperation({ summary: 'Get full transaction ledger for a specific user' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  async getUserTransactions(
+    @Param('userId') userId: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    const result = await this.walletService.adminGetUserTransactions(userId, page, limit);
+    return { data: result };
+  }
+
   @Get('withdrawals')
   @ApiOperation({ summary: 'List withdrawal requests for admin review' })
   @ApiQuery({ name: 'status', required: false, enum: WithdrawalStatus })

@@ -965,17 +965,59 @@ class _OrganizerDashboardPageState
             ),
 
 
-            // 1. Statistics Cards (7 KPI Cards)
-            Text('Tournament Statistics', style: AppTypography.h3),
-            const SizedBox(height: 12),
+            const SizedBox(height: 24),
+
+            // 1. Statistics Section Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(20),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.analytics_rounded,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text('Tournament Statistics', style: AppTypography.h3),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Season 2026',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Symmetrical 8-KPI Organized Cards Grid (4 Pairs: Events, Teams/Players, Matches, Action/Finance)
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: statCrossAxisCount,
-              childAspectRatio: screenWidth < 600 ? 1.55 : 1.35,
+              childAspectRatio: screenWidth < 600 ? 1.44 : 1.35,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               children: [
+                // Pair 1: Tournaments
                 StatCard(
                   title: 'Total Events',
                   value: '${data.totalEvents}',
@@ -992,14 +1034,8 @@ class _OrganizerDashboardPageState
                   color: AppColors.primaryGreen,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.activeEvents, data: data),
                 ),
-                StatCard(
-                  title: 'Upcoming Matches',
-                  value: '${data.upcomingMatchesCount}',
-                  description: 'Scheduled Fixtures',
-                  icon: Icons.calendar_month_rounded,
-                  color: Colors.orange,
-                  onViewDetails: () => StatDetailModal.show(context, type: StatType.upcomingMatches, data: data),
-                ),
+
+                // Pair 2: Teams & Players Roster
                 StatCard(
                   title: 'Registered Teams',
                   value: '${data.registeredTeamsCount}',
@@ -1016,6 +1052,16 @@ class _OrganizerDashboardPageState
                   color: Colors.teal,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.registeredPlayers, data: data),
                 ),
+
+                // Pair 3: Matches & Fixtures
+                StatCard(
+                  title: 'Upcoming Matches',
+                  value: '${data.upcomingMatchesCount}',
+                  description: 'Scheduled Fixtures',
+                  icon: Icons.calendar_month_rounded,
+                  color: Colors.orange,
+                  onViewDetails: () => StatDetailModal.show(context, type: StatType.upcomingMatches, data: data),
+                ),
                 StatCard(
                   title: 'Completed Matches',
                   value: '${data.completedMatchesCount}',
@@ -1024,6 +1070,8 @@ class _OrganizerDashboardPageState
                   color: Colors.blue,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.completedMatches, data: data),
                 ),
+
+                // Pair 4: Action Approvals & Organizer Wallet (Balances Row 4 completely!)
                 StatCard(
                   title: 'Pending Approvals',
                   value: '${data.pendingApprovalsCount}',
@@ -1031,6 +1079,14 @@ class _OrganizerDashboardPageState
                   icon: Icons.pending_actions_rounded,
                   color: Colors.deepOrange,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.pendingApprovals, data: data),
+                ),
+                StatCard(
+                  title: 'Total Matches',
+                  value: '${data.upcomingMatchesCount + data.completedMatchesCount}',
+                  description: 'All Tournament Fixtures',
+                  icon: Icons.sports_score_rounded,
+                  color: const Color(0xFF6366F1),
+                  onViewDetails: () => StatDetailModal.show(context, type: StatType.totalMatches, data: data),
                 ),
               ],
             ),

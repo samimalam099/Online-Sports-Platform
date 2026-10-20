@@ -9,12 +9,21 @@ export class LocationsController {
 
   @Get('search')
   @ApiOperation({ summary: 'Search locations by name, city, or query' })
-  @ApiQuery({ name: 'q', required: true })
-  async search(@Query('q') query: string) {
-    if (!query) {
-      throw new BadRequestException('Search query q is required');
-    }
-    const data = await this.locationsService.searchLocation(query);
+  @ApiQuery({ name: 'q', required: false })
+  @ApiQuery({ name: 'latitude', required: false })
+  @ApiQuery({ name: 'longitude', required: false })
+  async search(
+    @Query('q') query?: string,
+    @Query('latitude') latitude?: string,
+    @Query('longitude') longitude?: string,
+  ) {
+    const lat = latitude ? parseFloat(latitude) : undefined;
+    const lng = longitude ? parseFloat(longitude) : undefined;
+    const data = await this.locationsService.searchLocation(
+      query || '',
+      isNaN(lat!) ? undefined : lat,
+      isNaN(lng!) ? undefined : lng,
+    );
     return { data, attribution: '© OpenStreetMap contributors' };
   }
 

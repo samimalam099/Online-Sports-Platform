@@ -48,7 +48,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       final userId = (currentUser?.id != null && currentUser!.id.isNotEmpty)
           ? currentUser.id
           : ref.read(activeUserIdProvider);
-      final effectiveUserId = userId.isNotEmpty ? userId : 'usr_101';
+      final effectiveUserId = userId.isNotEmpty ? userId : (currentUser?.id ?? '');
       final dataSource = ref.read(paymentDataSourceProvider);
 
       if (_selectedMethod == 'wallet') {
@@ -189,9 +189,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       children: [
                         const Text('Transaction ID:',
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text(_lastTxnId,
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(_lastTxnId,
+                              textAlign: TextAlign.end,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -200,9 +205,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       children: [
                         const Text('Service Purpose:',
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text(widget.purpose.toUpperCase(),
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(widget.purpose.toUpperCase(),
+                              textAlign: TextAlign.end,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -211,9 +221,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       children: [
                         const Text('Reference ID:',
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text(widget.referenceId,
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(widget.referenceId,
+                              textAlign: TextAlign.end,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -222,12 +237,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       children: [
                         const Text('Payment Method:',
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text(
-                          _selectedMethod == 'wallet'
-                              ? 'Playxera Wallet'
-                              : 'Online (Razorpay / UPI)',
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.bold),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _selectedMethod == 'wallet'
+                                ? 'Playxera Wallet'
+                                : 'Online (Razorpay / UPI)',
+                            textAlign: TextAlign.end,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ],
                     ),

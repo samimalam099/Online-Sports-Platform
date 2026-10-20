@@ -2525,7 +2525,7 @@ class _GroundAndAcademiesDashboardPageState
                                     final playerContact =
                                         playerUser?['mobile'] ??
                                             playerUser?['email'] ??
-                                            '+91 9876543210';
+                                            'N/A';
 
                                     showDialog(
                                       context: context,

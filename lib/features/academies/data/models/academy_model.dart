@@ -159,7 +159,7 @@ class AcademyModel {
       pricingPlans: json['pricingPlans'] is List ? List<Map<String, dynamic>>.from(json['pricingPlans'] as List) : [],
       operatingHours: json['operatingHours'] is List ? List<Map<String, dynamic>>.from(json['operatingHours'] as List) : [],
       reviews: json['reviews'] is List ? List<Map<String, dynamic>>.from(json['reviews'] as List) : [],
-      contactPhone: (json['contactPhone'] ?? json['phone'] ?? '+91 9876543210').toString(),
+      contactPhone: (json['contactPhone'] ?? json['phone'] ?? '').toString(),
       contactEmail: (json['contactEmail'] ?? json['email'])?.toString(),
       website: json['website']?.toString(),
       establishedYear: (json['establishedYear'] as num?)?.toInt() ?? 2018,

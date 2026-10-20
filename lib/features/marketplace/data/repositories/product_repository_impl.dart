@@ -17,7 +17,7 @@ class ProductRepositoryImpl implements ProductRepository {
         final remoteProducts = await _remoteDataSource.getProducts(
           filter: filter,
         );
-        if (remoteProducts.isNotEmpty) return remoteProducts;
+        return remoteProducts;
       } catch (_) {}
     }
     return _localDataSource.getProducts(filter: filter);

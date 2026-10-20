@@ -6,11 +6,11 @@ class ImageUrlHelper {
     final trimmed = url.trim();
     final activeBase = EnvConfig.instance.apiBaseUrl.replaceAll('/api/v1', '');
 
-    if (trimmed.startsWith('/uploads')) {
+    if (trimmed.startsWith('/uploads') || trimmed.startsWith('/public')) {
       return '$activeBase$trimmed';
     }
 
-    if (trimmed.contains('/uploads')) {
+    if (trimmed.contains('/uploads') || trimmed.contains('/public')) {
       return trimmed
           .replaceFirst('http://127.0.0.1:3000', activeBase)
           .replaceFirst('http://localhost:3000', activeBase)

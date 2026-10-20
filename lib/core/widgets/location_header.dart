@@ -16,10 +16,10 @@ class LocationHeader extends StatelessWidget {
 
   const LocationHeader({
     super.key,
-    this.userName = 'Samim',
+    this.userName = 'Player',
     this.userAvatar = '👤',
     this.locationName = 'Jaipur, Rajasthan',
-    this.unreadNotificationCount = 2,
+    this.unreadNotificationCount = 0,
     this.onLocationTap,
   });
 

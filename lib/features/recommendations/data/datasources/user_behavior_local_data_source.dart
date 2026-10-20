@@ -20,75 +20,7 @@ class UserBehaviorLocalDataSourceImpl implements UserBehaviorLocalDataSource {
   }
 
   void _initMockSignals() {
-    final now = DateTime.now();
-
-    // User A (Cricket signals)
-    _signalStore['user_a'] = [
-      UserBehaviorSignal(
-        id: 'sig_a1',
-        userId: 'user_a',
-        signalType: BehaviorSignalType.tournamentRegistered,
-        sportId: 'cricket',
-        entityId: 'tourn_101',
-        timestamp: now.subtract(const Duration(days: 2)),
-      ),
-      UserBehaviorSignal(
-        id: 'sig_a2',
-        userId: 'user_a',
-        signalType: BehaviorSignalType.groundBooked,
-        sportId: 'cricket',
-        entityId: 'grd_101',
-        timestamp: now.subtract(const Duration(days: 4)),
-      ),
-      UserBehaviorSignal(
-        id: 'sig_a3',
-        userId: 'user_a',
-        signalType: BehaviorSignalType.coachViewed,
-        sportId: 'cricket',
-        entityId: 'coach_1',
-        timestamp: now.subtract(const Duration(days: 1)),
-      ),
-    ];
-
-    // User B (Football signals)
-    _signalStore['user_b'] = [
-      UserBehaviorSignal(
-        id: 'sig_b1',
-        userId: 'user_b',
-        signalType: BehaviorSignalType.academyJoined,
-        sportId: 'football',
-        entityId: 'academy_101',
-        timestamp: now.subtract(const Duration(days: 1)),
-      ),
-      UserBehaviorSignal(
-        id: 'sig_b2',
-        userId: 'user_b',
-        signalType: BehaviorSignalType.productViewed,
-        sportId: 'football',
-        entityId: 'prod_boot',
-        timestamp: now.subtract(const Duration(days: 3)),
-      ),
-    ];
-
-    // User C (Tennis signals)
-    _signalStore['user_c'] = [
-      UserBehaviorSignal(
-        id: 'sig_c1',
-        userId: 'user_c',
-        signalType: BehaviorSignalType.videoAnalyzed,
-        sportId: 'tennis',
-        entityId: 'vid_101',
-        timestamp: now.subtract(const Duration(hours: 5)),
-      ),
-      UserBehaviorSignal(
-        id: 'sig_c2',
-        userId: 'user_c',
-        signalType: BehaviorSignalType.coachBooked,
-        sportId: 'tennis',
-        entityId: 'coach_tennis',
-        timestamp: now.subtract(const Duration(days: 2)),
-      ),
-    ];
+    // Clean production state
   }
 
   @override

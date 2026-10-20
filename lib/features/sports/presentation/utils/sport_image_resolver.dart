@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/image_url_helper.dart';
 
 class SportImageResolver {
   static const Map<String, String> _sportsImages = {
@@ -88,6 +89,134 @@ class SportImageResolver {
     }
 
     return 'https://images.unsplash.com/photo-1471295253337-3ceaaedca402?auto=format&fit=crop&w=800&q=80';
+  }
+
+  /// Returns the file name of the 3D sport equipment logo
+  static String getSportFileName(String slugOrName) {
+    final key = slugOrName
+        .toLowerCase()
+        .trim()
+        .replaceAll(' ', '_')
+        .replaceAll('-', '_');
+
+    if (key.contains('badminton')) return 'badminton.png';
+    if (key == 'box_cricket' || key.contains('box_cricket') || key.contains('cricket_nets') || key.contains('leather_cricket')) {
+      return 'cricket_nets.png';
+    }
+    if (key.contains('tennis_cricket') ||
+        (key.contains('tennis') && key.contains('ball'))) {
+      return 'box_cricket.png';
+    }
+    if (key.contains('cricket')) return 'cricket.png';
+    if (key.contains('football') || key.contains('soccer')) {
+      return 'football.png';
+    }
+    if (key.contains('table_tennis') || key.contains('ping_pong')) {
+      return 'table_tennis.png';
+    }
+    if (key.contains('golf')) return 'golf.png';
+    if (key.contains('squash')) return 'squash.png';
+    if (key.contains('billiard') || key.contains('pool') || key.contains('snooker')) {
+      return 'billiard.png';
+    }
+    if (key.contains('motor') || key.contains('kart') || key.contains('racing')) {
+      return 'motor_sport.png';
+    }
+    if (key.contains('padel')) return 'padel.png';
+    if (key.contains('pickleball')) return 'pickleball.png';
+    if (key.contains('swimming') || key.contains('pool')) {
+      return 'swimming.png';
+    }
+    if (key.contains('basketball')) return 'basketball.png';
+    if (key.contains('volleyball')) return 'volleyball.png';
+    if (key.contains('tennis')) return 'tennis.png';
+    if (key.contains('hockey')) return 'hockey.png';
+    if (key.contains('kabaddi')) return 'kabaddi.png';
+    if (key.contains('kho_kho') || key.contains('khokho')) {
+      return 'kho_kho.png';
+    }
+    if (key.contains('athletics') ||
+        key.contains('running') ||
+        key.contains('track')) {
+      return 'athletics.png';
+    }
+    if (key.contains('boxing')) return 'boxing.png';
+    if (key.contains('mma') || key.contains('martial')) {
+      return 'mma.png';
+    }
+    if (key.contains('wrestling')) return 'wrestling.png';
+    if (key.contains('archery')) return 'archery.png';
+    if (key.contains('shooting')) return 'shooting.png';
+    if (key.contains('handball')) return 'handball.png';
+    if (key.contains('rugby')) return 'rugby.png';
+    if (key.contains('chess')) return 'chess.png';
+    if (key.contains('cycling') || key.contains('cycle')) {
+      return 'cycling.png';
+    }
+    if (key.contains('skating') || key.contains('roller')) {
+      return 'skating.png';
+    }
+    if (key.contains('esports') || key.contains('gaming')) {
+      return 'esports.png';
+    }
+    if (key.contains('fitness') || key.contains('gym') || key.contains('workout')) {
+      return 'fitness.png';
+    }
+    if (key.contains('yoga')) return 'yoga.png';
+
+    return 'custom_game.png';
+  }
+
+  /// Returns the local asset path
+  static String getSportAssetPath(String slugOrName) {
+    return 'assets/images/sports/${getSportFileName(slugOrName)}';
+  }
+
+  /// Returns the live backend URL for the 3D sport equipment logo
+  static String getSportBackendUrl(String slugOrName) {
+    return ImageUrlHelper.normalize('/public/sports/${getSportFileName(slugOrName)}');
+  }
+
+  /// Builds a high-resolution 3D sport equipment widget that prioritizes:
+  /// 1. Backend network image (live from API/server over HTTP)
+  /// 2. Local asset image (offline/bundled)
+  /// 3. Fallback widget
+  static Widget buildSportImage({
+    required String slugOrName,
+    double size = 44,
+    BoxFit fit = BoxFit.contain,
+    Widget? fallback,
+  }) {
+    final fileName = getSportFileName(slugOrName);
+    final networkUrl = ImageUrlHelper.normalize('/public/sports/$fileName');
+    final assetPath = 'assets/images/sports/$fileName';
+
+    Widget fallbackWidget = fallback ??
+        Icon(
+          Icons.sports_rounded,
+          size: size * 0.6,
+          color: Colors.grey,
+        );
+
+    Widget assetWidget = Image.asset(
+      assetPath,
+      width: size,
+      height: size,
+      fit: fit,
+      errorBuilder: (_, __, ___) => fallbackWidget,
+    );
+
+    if (networkUrl.isEmpty) {
+      return assetWidget;
+    }
+
+    return Image.network(
+      networkUrl,
+      width: size,
+      height: size,
+      fit: fit,
+      errorBuilder: (_, __, ___) => assetWidget,
+    );
   }
 
   static List<Color> getSportGradient(String slugOrName) {

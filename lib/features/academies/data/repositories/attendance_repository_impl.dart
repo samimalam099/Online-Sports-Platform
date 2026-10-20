@@ -24,9 +24,8 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
   Future<Result<List<AttendanceRecord>>> getAttendanceForSession(
       String sessionId) async {
     try {
-      final list = await _dataSource.getPlayerAttendance('usr_101');
-      return Result.success(
-          list.where((a) => a.sessionId == sessionId).toList());
+      final list = await _dataSource.getSessionAttendance(sessionId);
+      return Result.success(list);
     } catch (e) {
       return Result.failure(UIErrorFailure(message: e.toString()));
     }

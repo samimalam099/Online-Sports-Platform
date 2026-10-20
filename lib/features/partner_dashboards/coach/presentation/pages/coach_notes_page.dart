@@ -4,13 +4,14 @@ import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
 import '../../domain/entities/coach_session_note.dart';
 import '../../../presentation/providers/partner_providers.dart';
+import '../../../../auth/presentation/providers/auth_notifier.dart';
 
 class CoachNotesPage extends ConsumerWidget {
   const CoachNotesPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const coachId = 'coach_1';
+    final coachId = ref.watch(currentUserProvider)?.id ?? '';
     final notesAsync = ref.watch(coachNotesProvider(coachId));
 
     return Scaffold(
@@ -99,8 +100,8 @@ class CoachNotesPage extends ConsumerWidget {
                 final note = CoachSessionNote(
                   id: 'note_${DateTime.now().millisecondsSinceEpoch}',
                   coachId: coachId,
-                  playerId: 'usr_player_1',
-                  bookingId: 'bk_coach_1',
+                  playerId: '',
+                  bookingId: '',
                   notes: noteCtrl.text.trim(),
                   createdAt: DateTime.now(),
                   updatedAt: DateTime.now(),

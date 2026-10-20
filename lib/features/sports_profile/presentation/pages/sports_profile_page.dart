@@ -552,7 +552,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
     final rawName = user.name.trim();
     final displayName = _customName ??
         ((rawName.isEmpty || rawName == 'Sports Platform User')
-            ? 'Samim Alam'
+            ? 'Player'
             : rawName);
 
     return Scaffold(

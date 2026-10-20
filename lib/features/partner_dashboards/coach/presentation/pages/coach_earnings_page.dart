@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
 import '../../../presentation/providers/partner_providers.dart';
+import '../../../../auth/presentation/providers/auth_notifier.dart';
 
 class CoachEarningsPage extends ConsumerWidget {
   const CoachEarningsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const coachId = 'coach_1';
+    final coachId = ref.watch(currentUserProvider)?.id ?? '';
     final earningsAsync = ref.watch(coachEarningsProvider(coachId));
 
     return Scaffold(

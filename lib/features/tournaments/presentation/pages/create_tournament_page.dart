@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../organizer/domain/entities/sport_config.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_organizer.dart';
 import '../providers/tournament_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
 const List<String> kIndianStates = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -84,7 +86,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
           (double.tryParse(_entryFeeController.text.trim()) ?? 1500).toInt();
       final newTournament = Tournament(
         id: 'tourn_${DateTime.now().millisecondsSinceEpoch}',
-        organizerId: 'org_current',
+        organizerId: ref.read(currentUserProvider)?.id ?? '',
         name: _nameController.text.trim(),
         description: _descriptionController.text.trim(),
         sportId: _selectedSportId,
@@ -115,9 +117,9 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
             'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
         prizePoolText: _prizePoolController.text.trim(),
         rulesSummary: 'Standard official tournament rules apply.',
-        organizer: const TournamentOrganizer(
-          id: 'org_current',
-          name: 'Organizer Club',
+        organizer: TournamentOrganizer(
+          id: ref.read(currentUserProvider)?.id ?? '',
+          name: ref.read(currentUserProvider)?.name ?? 'Organizer Club',
           logo: '🏆',
           description: 'Official verified tournament organizer',
           isVerified: true,
@@ -179,7 +181,22 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                 items: _sports.map((s) {
                   return DropdownMenuItem(
                     value: s['id'],
-                    child: Text(s['name']!),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: SportImageResolver.buildSportImage(
+                            slugOrName: s['id']!,
+                            size: 22,
+                            fallback: const Icon(Icons.sports_rounded, size: 20),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(s['name']!),
+                      ],
+                    ),
                   );
                 }).toList(),
                 onChanged: (val) {

@@ -21,16 +21,14 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
     bool useWallet = false,
   }) async {
     if (_dataSource is MarketplaceRemoteDataSource) {
-      try {
-        return await (_dataSource as MarketplaceRemoteDataSource).createOrder(
-          userId: userId,
-          items: items,
-          shippingAddress: shippingAddress,
-          paymentMethod: paymentMethod,
-          couponCode: couponCode,
-          useWallet: useWallet,
-        );
-      } catch (_) {}
+      return await _dataSource.createOrder(
+        userId: userId,
+        items: items,
+        shippingAddress: shippingAddress,
+        paymentMethod: paymentMethod,
+        couponCode: couponCode,
+        useWallet: useWallet,
+      );
     }
 
     final orderId = 'order_${DateTime.now().millisecondsSinceEpoch}';
@@ -111,7 +109,7 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
     MarketplaceOrderStatus? status,
   }) {
     if (_dataSource is MarketplaceRemoteDataSource) {
-      return (_dataSource as MarketplaceRemoteDataSource).getOrders(
+      return _dataSource.getOrders(
         userId: userId,
         status: status,
       );
@@ -122,7 +120,7 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
   @override
   Future<MarketplaceOrder?> getOrderById(String orderId) {
     if (_dataSource is MarketplaceRemoteDataSource) {
-      return (_dataSource as MarketplaceRemoteDataSource).getOrderById(orderId);
+      return _dataSource.getOrderById(orderId);
     }
     return _dataSource.getOrderById(orderId);
   }
@@ -133,7 +131,7 @@ class MarketplaceOrderRepositoryImpl implements MarketplaceOrderRepository {
     required String reason,
   }) async {
     if (_dataSource is MarketplaceRemoteDataSource) {
-      return (_dataSource as MarketplaceRemoteDataSource).cancelOrder(
+      return _dataSource.cancelOrder(
         orderId: orderId,
         reason: reason,
       );

@@ -95,7 +95,8 @@ class VenueRepositoryImpl implements VenueRepository {
               }
               if (ts == 'box-cricket') {
                 return facilityLower.contains('box') ||
-                    nameLower.contains('box');
+                    nameLower.contains('box') ||
+                    v.sports.any((s) => s.toLowerCase().contains('box'));
               }
               if (ts == 'tennis') {
                 return (facilityLower.contains('tennis') && !facilityLower.contains('tennis cricket')) ||
@@ -146,7 +147,9 @@ class VenueRepositoryImpl implements VenueRepository {
             return facilityLower.contains('leather') || nameLower.contains('leather');
           }
           if (targetSport == 'box-cricket') {
-            return facilityLower.contains('box') || nameLower.contains('box');
+            return facilityLower.contains('box') ||
+                nameLower.contains('box') ||
+                v.sports.any((s) => s.toLowerCase().contains('box'));
           }
           if (targetSport == 'tennis') {
             return (facilityLower.contains('tennis') && !facilityLower.contains('tennis cricket')) ||

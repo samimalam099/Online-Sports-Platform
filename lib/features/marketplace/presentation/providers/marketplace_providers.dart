@@ -62,17 +62,17 @@ final productRepositoryProvider = Provider<ProductRepository>((ref) {
 });
 
 final brandRepositoryProvider = Provider<BrandRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return BrandRepositoryImpl(ds);
 });
 
 final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return CategoryRepositoryImpl(ds);
 });
 
 final inventoryRepositoryProvider = Provider<InventoryRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return InventoryRepositoryImpl(ds);
 });
 
@@ -81,7 +81,7 @@ final shippingServiceProvider = Provider<ShippingService>((ref) {
 });
 
 final returnRepositoryProvider = Provider<ReturnRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return ReturnRepositoryImpl(ds);
 });
 
@@ -91,29 +91,29 @@ final productComparisonServiceProvider =
 });
 
 final sellerRepositoryProvider = Provider<SellerRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return SellerRepositoryImpl(ds);
 });
 
 final cartRepositoryProvider = Provider<CartRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return CartRepositoryImpl(ds);
 });
 
 final wishlistRepositoryProvider = Provider<WishlistRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return WishlistRepositoryImpl(ds);
 });
 
 final marketplaceOrderRepositoryProvider =
     Provider<MarketplaceOrderRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return MarketplaceOrderRepositoryImpl(ds);
 });
 
 final productReviewRepositoryProvider =
     Provider<ProductReviewRepository>((ref) {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return ProductReviewRepositoryImpl(ds);
 });
 
@@ -147,13 +147,13 @@ final productComparisonProvider =
 // Seller Dashboard Analytics
 final sellerDashboardAnalyticsProvider =
     FutureProvider.family<MarketplaceAnalytics, String>((ref, sellerId) async {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return ds.getMarketplaceAnalytics(sellerId);
 });
 
 final sellerOrdersProvider =
     FutureProvider.family<List<SellerOrder>, String>((ref, sellerId) async {
-  final ds = ref.watch(marketplaceLocalDataSourceProvider);
+  final ds = ref.watch(marketplaceRemoteDataSourceProvider);
   return ds.getSellerOrders(sellerId);
 });
 
@@ -412,21 +412,7 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
   final String _userId = 'current_user';
 
   CheckoutNotifier(this._orderRepo, this._cartRepo)
-      : super(const CheckoutState(
-          selectedAddress: ShippingAddress(
-            id: 'addr_default',
-            userId: 'current_user',
-            name: 'John Player',
-            phone: '+91 9876543210',
-            addressLine1: 'Flat 402, Highrise Sports Enclave',
-            addressLine2: 'Outer Ring Road, Indiranagar',
-            city: 'Bengaluru',
-            state: 'Karnataka',
-            postalCode: '560038',
-            country: 'India',
-            isDefault: true,
-          ),
-        ));
+      : super(const CheckoutState());
 
   void selectAddress(ShippingAddress address) {
     state = state.copyWith(selectedAddress: address);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/app_date_picker_field.dart';
 import '../providers/academy_system_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
 class AcademyFacilityBookingPage extends ConsumerStatefulWidget {
   final String facilityId;
@@ -26,7 +27,7 @@ class _AcademyFacilityBookingPageState
       final repo = ref.read(academyFacilityRepoProvider);
       final accessRes = await repo.validateFacilityAccess(
         facilityId: widget.facilityId,
-        userId: 'usr_101',
+        userId: ref.read(currentUserProvider)?.id ?? '',
       );
 
       if (!mounted) return;

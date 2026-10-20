@@ -9,26 +9,7 @@ class FollowRepositoryImpl implements FollowRepository {
   }
 
   void _seedFollows() {
-    _follows.addAll([
-      FollowEntity(
-        userId: 'current_user',
-        entityType: 'sport',
-        entityId: 'cricket',
-        createdAt: DateTime.now(),
-      ),
-      FollowEntity(
-        userId: 'current_user',
-        entityType: 'sport',
-        entityId: 'tennis',
-        createdAt: DateTime.now(),
-      ),
-      FollowEntity(
-        userId: 'current_user',
-        entityType: 'match',
-        entityId: 'match_1',
-        createdAt: DateTime.now(),
-      ),
-    ]);
+    // Clean production state
   }
 
   @override

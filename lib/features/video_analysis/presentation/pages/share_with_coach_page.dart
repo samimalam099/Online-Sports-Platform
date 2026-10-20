@@ -17,7 +17,7 @@ class ShareWithCoachPage extends ConsumerStatefulWidget {
 }
 
 class _ShareWithCoachPageState extends ConsumerState<ShareWithCoachPage> {
-  final _coachIdController = TextEditingController(text: 'coach_1');
+  final _coachIdController = TextEditingController();
   bool _isSharing = false;
 
   @override
@@ -84,7 +84,7 @@ class _ShareWithCoachPageState extends ConsumerState<ShareWithCoachPage> {
               controller: _coachIdController,
               decoration: const InputDecoration(
                 labelText: 'Coach User ID or Handle',
-                hintText: 'e.g. coach_1',
+                hintText: 'Enter Coach ID',
                 border: OutlineInputBorder(),
               ),
             ),

@@ -63,143 +63,31 @@ class AdminLocalDataSource {
     );
   }
 
+  Role get superAdminRole => _superAdminRole;
+  Role get moderatorRole => _moderatorRole;
+  Role get financeRole => _financeRole;
+
   void _seedData() {
-    final now = DateTime.now();
-
-    _users.addAll([
-      AdminUser(
-        id: 'usr_admin_1',
-        name: 'Super Admin User',
-        email: 'admin@sportssuperplatform.com',
-        phone: '9876543210',
-        status: AccountStatus.active,
-        roles: [_superAdminRole],
-        registeredAt: now.subtract(const Duration(days: 365)),
-        lastLoginAt: now.subtract(const Duration(minutes: 5)),
-      ),
-      AdminUser(
-        id: 'usr_mod_1',
-        name: 'Moderator Sarah',
-        email: 'sarah@sportssuperplatform.com',
-        phone: '9876543211',
-        status: AccountStatus.active,
-        roles: [_moderatorRole],
-        registeredAt: now.subtract(const Duration(days: 180)),
-        lastLoginAt: now.subtract(const Duration(hours: 1)),
-      ),
-      AdminUser(
-        id: 'usr_fin_1',
-        name: 'Finance Manager David',
-        email: 'david@sportssuperplatform.com',
-        phone: '9876543212',
-        status: AccountStatus.active,
-        roles: [_financeRole],
-        registeredAt: now.subtract(const Duration(days: 90)),
-        lastLoginAt: now.subtract(const Duration(hours: 4)),
-      ),
-      AdminUser(
-        id: 'usr_player_101',
-        name: 'Suspended Player',
-        email: 'player101@example.com',
-        phone: '9876543299',
-        status: AccountStatus.suspended,
-        roles: [],
-        registeredAt: now.subtract(const Duration(days: 30)),
-        lastLoginAt: now.subtract(const Duration(days: 2)),
-      ),
-    ]);
-
-    _verificationItems.addAll([
-      VerificationQueueItem(
-        id: 'ver_1',
-        entityType: 'academy',
-        entityId: 'acad_101',
-        entityName: 'Apex Sports Academy',
-        verificationType: 'Government Registration Certificate',
-        status: VerificationQueueStatus.pending,
-        submittedAt: now.subtract(const Duration(hours: 3)),
-        priority: 2,
-      ),
-      VerificationQueueItem(
-        id: 'ver_2',
-        entityType: 'coach',
-        entityId: 'coach_202',
-        entityName: 'Coach Alex Vance',
-        verificationType: 'National Coaching Certification Level 2',
-        status: VerificationQueueStatus.pending,
-        submittedAt: now.subtract(const Duration(hours: 6)),
-        priority: 1,
-      ),
-      VerificationQueueItem(
-        id: 'ver_3',
-        entityType: 'seller',
-        entityId: 'seller_303',
-        entityName: 'ProGear Sports Store',
-        verificationType: 'GST & Trade License Verification',
-        status: VerificationQueueStatus.pending,
-        submittedAt: now.subtract(const Duration(days: 1)),
-        priority: 1,
-      ),
-    ]);
-
-    _reports.addAll([
-      PlatformReport(
-        id: 'rep_1',
-        reporterId: 'usr_reporter_1',
-        targetType: 'coach',
-        targetId: 'coach_99',
-        category: 'Unprofessional Conduct',
-        description: 'Coach was late for scheduled session by 45 minutes.',
-        status: ReportStatus.open,
-        priority: 2,
-        createdAt: now.subtract(const Duration(hours: 5)),
-      ),
-      PlatformReport(
-        id: 'rep_2',
-        reporterId: 'usr_reporter_2',
-        targetType: 'review',
-        targetId: 'rev_404',
-        category: 'Inappropriate Language',
-        description: 'Review contains offensive language.',
-        status: ReportStatus.investigating,
-        priority: 1,
-        assignedTo: 'usr_mod_1',
-        createdAt: now.subtract(const Duration(days: 1)),
-      ),
-    ]);
-
-    _auditLogs.addAll([
-      AuditLog(
-        id: 'audit_1',
-        actorUserId: 'usr_admin_1',
-        action: 'User Suspended',
-        entityType: 'user',
-        entityId: 'usr_player_101',
-        before: {'status': 'active'},
-        after: {'status': 'suspended'},
-        timestamp: now.subtract(const Duration(days: 2)),
-        reason: 'Violated terms of service by spamming fake bookings.',
-      ),
-    ]);
+    // Clean production state: all admin data persisted in backend
   }
 
   Future<AdminUser?> getCurrentAdminUser() async {
-    return _users.firstWhere((u) => u.id == 'usr_admin_1');
+    return _users.isNotEmpty ? _users.first : null;
   }
 
   Future<AdminAnalyticsMetrics> getDashboardMetrics() async {
     return const AdminAnalyticsMetrics(
-      totalUsers: 12450,
-      activeUsers: 9820,
-      newRegistrations: 420,
-      totalAcademies: 340,
-      totalCoaches: 820,
-      totalVenues: 1240,
-      totalTournaments: 128,
-      totalOrders: 4820,
-      totalRevenueInRupees: 284500.0,
-      pendingVerifications: 26,
-      openReports: 37,
+      totalUsers: 0,
+      activeUsers: 0,
+      newRegistrations: 0,
+      totalAcademies: 0,
+      totalCoaches: 0,
+      totalVenues: 0,
+      totalTournaments: 0,
+      totalOrders: 0,
+      totalRevenueInRupees: 0.0,
+      pendingVerifications: 0,
+      openReports: 0,
     );
   }
 

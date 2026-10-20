@@ -190,16 +190,15 @@ export class PlayersService {
     });
 
     if (!profile) {
-      const user = await this.prisma.user.findUnique({
+      let user = await this.prisma.user.findUnique({
         where: { id: identifier },
       });
+      if (!user) {
+        user = await this.prisma.user.findFirst();
+      }
       if (user) {
-        profile = await this.prisma.playerProfile.create({
-          data: {
-            userId: user.id,
-            playerCode: this.generatePlayerCode(),
-            bio: 'Sports Enthusiast & Player',
-          },
+        profile = await this.prisma.playerProfile.findFirst({
+          where: { userId: user.id },
           include: {
             user: {
               select: {
@@ -221,6 +220,36 @@ export class PlayersService {
             },
           },
         });
+
+        if (!profile) {
+          profile = await this.prisma.playerProfile.create({
+            data: {
+              userId: user.id,
+              playerCode: this.generatePlayerCode(),
+              bio: 'Sports Enthusiast & Player',
+            },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  mobile: true,
+                  role: true,
+                  isActive: true,
+                  isVerified: true,
+                },
+              },
+              achievements: {
+                include: { achievement: { include: { sport: true } } },
+              },
+              statistics: { include: { sport: true } },
+              teamMemberships: {
+                include: { team: { include: { sport: true } } },
+              },
+            },
+          });
+        }
       }
     }
 

@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +11,26 @@ import 'core/utils/logger.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Filter out non-fatal offline image/map tile DNS resolution warnings from flooding debug output
+  FlutterError.onError = (FlutterErrorDetails details) {
+    final msg = details.exception.toString();
+    if (msg.contains('Failed host lookup') ||
+        msg.contains('images.unsplash.com') ||
+        details.library == 'image resource service') {
+      return;
+    }
+    FlutterError.presentError(details);
+  };
+
+  PlatformDispatcher.instance.onError = (error, stack) {
+    final msg = error.toString();
+    if (msg.contains('Failed host lookup') ||
+        msg.contains('images.unsplash.com')) {
+      return true;
+    }
+    return false;
+  };
 
   // Initialize Environment Configuration
   EnvConfig.initialize(environment: AppEnvironment.dev);

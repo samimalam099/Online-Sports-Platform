@@ -80,10 +80,10 @@ class VideoPrivacyPage extends ConsumerWidget {
                   leading: const Icon(Icons.person_off, color: Colors.red),
                   title: const Text('Revoke Coach Access'),
                   subtitle: const Text(
-                      'Instantly removes playback & review rights for coach_1'),
+                      'Instantly removes playback & review rights for coaches'),
                   onTap: () async {
                     final repo = ref.read(playerVideoRepositoryProvider);
-                    await repo.revokeAccess(videoId, 'coach_1');
+                    await repo.revokeAccess(videoId, '');
                     await repo.updateVideoVisibility(
                         videoId, VideoVisibility.private);
                     ref.invalidate(playerVideoDetailProvider(videoId));

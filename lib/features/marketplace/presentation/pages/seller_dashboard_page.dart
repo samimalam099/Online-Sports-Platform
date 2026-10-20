@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/router/app_routes.dart';
 import '../providers/marketplace_providers.dart';
 
 class SellerDashboardPage extends ConsumerWidget {
@@ -83,8 +85,7 @@ class SellerDashboardPage extends ConsumerWidget {
                   subtitle: const Text(
                       'View incoming orders and update fulfillment status'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, '/seller/orders',
-                      arguments: sellerId),
+                  onTap: () => context.push(AppRoutes.sellerOrders, extra: sellerId),
                 ),
                 const Divider(),
                 ListTile(
@@ -93,8 +94,7 @@ class SellerDashboardPage extends ConsumerWidget {
                   subtitle: const Text(
                       'Add, edit, or remove catalog items and variants'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, '/seller/products',
-                      arguments: sellerId),
+                  onTap: () => context.push(AppRoutes.sellerProducts, extra: sellerId),
                 ),
                 const Divider(),
                 ListTile(
@@ -103,8 +103,7 @@ class SellerDashboardPage extends ConsumerWidget {
                   subtitle: const Text(
                       'Update variant quantities and stock alert thresholds'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, '/seller/inventory',
-                      arguments: sellerId),
+                  onTap: () => context.push(AppRoutes.sellerInventory, extra: sellerId),
                 ),
                 const SizedBox(height: 24),
                 if (analytics.topProducts.isNotEmpty) ...[

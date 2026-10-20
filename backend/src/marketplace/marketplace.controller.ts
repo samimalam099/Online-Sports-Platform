@@ -67,6 +67,12 @@ export class MarketplaceController {
     return this.marketplaceService.getCategories();
   }
 
+  @Get('products/brands')
+  @ApiOperation({ summary: 'List active marketplace brands' })
+  async getBrands() {
+    return this.marketplaceService.getBrands();
+  }
+
   @Get('products/:id')
   @ApiOperation({ summary: 'Get single product details, variants, specifications & reviews' })
   async getProductById(@Param('id') id: string) {
@@ -375,5 +381,40 @@ export class MarketplaceController {
   ) {
     const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.addReview(userId, productId, body);
+  }
+
+  // ==========================================
+  // 11. SELLER / PARTNER DASHBOARD APIS
+  // ==========================================
+
+  @Get('seller/analytics')
+  @ApiOperation({ summary: 'Get seller sales, orders, and stock performance analytics' })
+  @ApiQuery({ name: 'sellerId', required: false })
+  async getSellerAnalytics(@Query('sellerId') sellerId?: string) {
+    return this.marketplaceService.getSellerAnalytics(sellerId || 'seller_playxera');
+  }
+
+  @Get('seller/orders')
+  @ApiOperation({ summary: 'Get orders assigned to seller with commission & fulfillment status' })
+  @ApiQuery({ name: 'sellerId', required: false })
+  async getSellerOrders(@Query('sellerId') sellerId?: string) {
+    return this.marketplaceService.getSellerOrders(sellerId || 'seller_playxera');
+  }
+
+  @Get('seller/inventory')
+  @ApiOperation({ summary: 'Get seller inventory, stock alerts and availability' })
+  @ApiQuery({ name: 'sellerId', required: false })
+  async getSellerInventory(@Query('sellerId') sellerId?: string) {
+    return this.marketplaceService.getSellerInventory(sellerId || 'seller_playxera');
+  }
+
+  @Patch('seller/orders/:id/status')
+  @ApiOperation({ summary: 'Update fulfillment status, packaging, or courier tracking' })
+  async updateSellerOrderStatus(
+    @Param('id') id: string,
+    @Body() body: { status: any; courierName?: string; trackingNumber?: string },
+    @Query('sellerId') sellerId?: string,
+  ) {
+    return this.marketplaceService.updateSellerOrderStatus(sellerId || 'seller_playxera', id, body);
   }
 }

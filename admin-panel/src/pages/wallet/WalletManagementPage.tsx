@@ -1,0 +1,1079 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { walletService } from '../../services/wallet.service';
+import {
+  WalletSummary,
+  UserWalletItem,
+  WalletTransactionItem,
+  WithdrawalRequestItem,
+} from '../../types/wallet';
+import { Card } from '../../components/common/Card';
+import { Badge } from '../../components/common/Badge';
+import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common/Modal';
+import { TableSkeleton } from '../../components/common/Skeleton';
+import { EmptyState } from '../../components/common/EmptyState';
+import {
+  Wallet,
+  ArrowDownLeft,
+  ArrowUpRight,
+  RotateCw,
+  Search,
+  SlidersHorizontal,
+  History,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  AlertCircle,
+  Users,
+  ShieldCheck,
+  CreditCard,
+  PlusCircle,
+  MinusCircle,
+  HelpCircle,
+  Building2,
+} from 'lucide-react';
+import { formatDate } from '../../utils/formatters';
+
+export const WalletManagementPage: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'wallets' | 'withdrawals'>('wallets');
+
+  // Summary State
+  const [summary, setSummary] = useState<WalletSummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+
+  // Wallets State
+  const [wallets, setWallets] = useState<UserWalletItem[]>([]);
+  const [walletsLoading, setWalletsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 20, totalPages: 1 });
+
+  // Withdrawal Requests State
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRequestItem[]>([]);
+  const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
+  const [withdrawalStatusFilter, setWithdrawalStatusFilter] = useState<string>('');
+
+  // Alerts
+  const [alertMessage, setAlertMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  // Modal: Adjust Balance
+  const [adjustTargetUser, setAdjustTargetUser] = useState<UserWalletItem | null>(null);
+  const [adjustType, setAdjustType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
+  const [adjustAmount, setAdjustAmount] = useState<string>('');
+  const [adjustReason, setAdjustReason] = useState<string>('');
+  const [adjustSubmitting, setAdjustSubmitting] = useState(false);
+
+  // Modal: Transaction History / Audit Trail
+  const [historyTargetUser, setHistoryTargetUser] = useState<UserWalletItem | null>(null);
+  const [userTransactions, setUserTransactions] = useState<WalletTransactionItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  // Modal: Process Withdrawal
+  const [targetWithdrawal, setTargetWithdrawal] = useState<WithdrawalRequestItem | null>(null);
+  const [withdrawalAction, setWithdrawalAction] = useState<'APPROVE' | 'REJECT'>('APPROVE');
+  const [payoutReference, setPayoutReference] = useState('');
+  const [withdrawalAdminNote, setWithdrawalAdminNote] = useState('');
+  const [withdrawalFailureReason, setWithdrawalFailureReason] = useState('');
+  const [withdrawalSubmitting, setWithdrawalSubmitting] = useState(false);
+
+  const showAlert = (text: string, type: 'success' | 'error') => {
+    setAlertMessage({ text, type });
+    setTimeout(() => setAlertMessage(null), 4000);
+  };
+
+  const formatCurrency = (val?: number | null) => {
+    const num = Number(val || 0);
+    return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
+  const fetchSummary = async () => {
+    setSummaryLoading(true);
+    try {
+      const data = await walletService.getSummary();
+      setSummary(data);
+    } catch (err) {
+      console.error('Failed to load wallet summary:', err);
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  const fetchWallets = useCallback(async () => {
+    setWalletsLoading(true);
+    try {
+      const res = await walletService.getWallets({
+        search: search.trim() || undefined,
+        page,
+        limit: 20,
+      });
+      setWallets(res.items);
+      setPagination(res.pagination);
+    } catch (err) {
+      console.error('Failed to load user wallets:', err);
+      showAlert('Failed to load user wallets. Check backend connection.', 'error');
+    } finally {
+      setWalletsLoading(false);
+    }
+  }, [search, page]);
+
+  const fetchWithdrawals = useCallback(async () => {
+    setWithdrawalsLoading(true);
+    try {
+      const data = await walletService.getWithdrawals(withdrawalStatusFilter || undefined);
+      setWithdrawals(data);
+    } catch (err) {
+      console.error('Failed to load withdrawals:', err);
+    } finally {
+      setWithdrawalsLoading(false);
+    }
+  }, [withdrawalStatusFilter]);
+
+  useEffect(() => {
+    fetchSummary();
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'wallets') {
+      fetchWallets();
+    } else {
+      fetchWithdrawals();
+    }
+  }, [activeTab, fetchWallets, fetchWithdrawals]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPage(1);
+    fetchWallets();
+  };
+
+  const handleOpenAdjustModal = (item: UserWalletItem) => {
+    setAdjustTargetUser(item);
+    setAdjustType('CREDIT');
+    setAdjustAmount('');
+    setAdjustReason('');
+  };
+
+  const handleExecuteAdjustment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjustTargetUser) return;
+
+    const amountNum = parseFloat(adjustAmount);
+    if (!amountNum || amountNum <= 0) {
+      showAlert('Please enter a valid amount greater than ₹0', 'error');
+      return;
+    }
+
+    if (!adjustReason.trim()) {
+      showAlert('Reason is required for audit tracking', 'error');
+      return;
+    }
+
+    if (adjustType === 'DEBIT' && adjustTargetUser.balance < amountNum) {
+      showAlert(`Cannot debit ₹${amountNum}. User only has ₹${adjustTargetUser.balance}`, 'error');
+      return;
+    }
+
+    setAdjustSubmitting(true);
+    try {
+      const res = await walletService.adjustBalance({
+        userId: adjustTargetUser.userId,
+        type: adjustType,
+        amount: amountNum,
+        reason: adjustReason.trim(),
+      });
+
+      showAlert(
+        `Successfully ${adjustType === 'CREDIT' ? 'credited' : 'debited'} ${formatCurrency(
+          amountNum,
+        )} to ${adjustTargetUser.name}!`,
+        'success',
+      );
+
+      setAdjustTargetUser(null);
+      fetchWallets();
+      fetchSummary();
+    } catch (err: any) {
+      console.error('Wallet adjustment failed:', err);
+      showAlert(
+        err.response?.data?.message || err.message || 'Failed to execute wallet adjustment',
+        'error',
+      );
+    } finally {
+      setAdjustSubmitting(false);
+    }
+  };
+
+  const handleOpenHistoryModal = async (item: UserWalletItem) => {
+    setHistoryTargetUser(item);
+    setHistoryLoading(true);
+    try {
+      const res = await walletService.getUserTransactions(item.userId);
+      setUserTransactions(res.transactions);
+    } catch (err) {
+      console.error('Failed to load transaction history:', err);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleProcessWithdrawal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetWithdrawal) return;
+
+    setWithdrawalSubmitting(true);
+    try {
+      await walletService.processWithdrawal(targetWithdrawal.id, {
+        action: withdrawalAction,
+        payoutReference: payoutReference.trim() || undefined,
+        adminNotes: withdrawalAdminNote.trim() || undefined,
+        failureReason: withdrawalAction === 'REJECT' ? withdrawalFailureReason.trim() : undefined,
+      });
+
+      showAlert(
+        `Withdrawal request ${withdrawalAction === 'APPROVE' ? 'Approved' : 'Rejected'} successfully!`,
+        'success',
+      );
+      setTargetWithdrawal(null);
+      fetchWithdrawals();
+      fetchSummary();
+    } catch (err: any) {
+      showAlert(err.response?.data?.message || 'Failed to process withdrawal', 'error');
+    } finally {
+      setWithdrawalSubmitting(false);
+    }
+  };
+
+  // Projected balance calculation
+  const currentBal = adjustTargetUser ? adjustTargetUser.balance : 0;
+  const enteredAmount = parseFloat(adjustAmount) || 0;
+  const projectedBal =
+    adjustType === 'CREDIT' ? currentBal + enteredAmount : Math.max(0, currentBal - enteredAmount);
+
+  return (
+    <div className="space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
+            <Wallet className="w-7 h-7 text-blue-400" />
+            Wallets & Financial Management
+          </h1>
+          <p className="text-slate-400 text-sm mt-1">
+            Control user wallet balances, audit transactions, process withdrawals, and monitor platform liquidity.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={() => {
+              fetchSummary();
+              if (activeTab === 'wallets') fetchWallets();
+              else fetchWithdrawals();
+            }}
+          >
+            <RotateCw className={`w-4 h-4 mr-2 ${walletsLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      {/* Alert Banner */}
+      {alertMessage && (
+        <div
+          className={`p-4 rounded-xl border text-sm font-medium transition-all shadow-lg flex items-center gap-3 ${
+            alertMessage.type === 'success'
+              ? 'bg-emerald-950/60 border-emerald-700 text-emerald-200'
+              : 'bg-rose-950/60 border-rose-700 text-rose-200'
+          }`}
+        >
+          {alertMessage.type === 'success' ? (
+            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+          )}
+          <span>{alertMessage.text}</span>
+        </div>
+      )}
+
+      {/* Financial Metrics Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <Card className="p-4 bg-slate-900 border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Total Wallet Balances
+            </span>
+            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+              <Wallet className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-slate-100">
+              {summaryLoading ? '...' : formatCurrency(summary?.totalBalanceLiability)}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">Platform user liquidity</p>
+          </div>
+        </Card>
+
+        <Card className="p-4 bg-slate-900 border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Total Money Added
+            </span>
+            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
+              <ArrowDownLeft className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-blue-400">
+              {summaryLoading ? '...' : formatCurrency(summary?.totalMoneyAdded)}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">UPI & Razorpay top-ups</p>
+          </div>
+        </Card>
+
+        <Card className="p-4 bg-slate-900 border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Total Money Spent
+            </span>
+            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
+              <ArrowUpRight className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-purple-400">
+              {summaryLoading ? '...' : formatCurrency(summary?.totalMoneySpent)}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">Ground & coach bookings</p>
+          </div>
+        </Card>
+
+        <Card className="p-4 bg-slate-900 border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Total Wallets
+            </span>
+            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+              <Users className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-slate-100">
+              {summaryLoading ? '...' : summary?.totalWallets ?? 0}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">Active customer wallets</p>
+          </div>
+        </Card>
+
+        <Card className="p-4 bg-slate-900 border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Pending Payouts
+            </span>
+            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="text-xl font-bold text-amber-400">
+              {summaryLoading ? '...' : formatCurrency(summary?.pendingWithdrawalAmount)}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">
+              {summary?.pendingWithdrawalCount ?? 0} requests awaiting review
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      {/* Navigation Tabs */}
+      <div className="flex border-b border-slate-800 gap-6">
+        <button
+          onClick={() => setActiveTab('wallets')}
+          className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 ${
+            activeTab === 'wallets'
+              ? 'text-blue-400 border-b-2 border-blue-500'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Wallet className="w-4 h-4" />
+          User Wallets & Balances ({pagination.total})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('withdrawals')}
+          className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 ${
+            activeTab === 'withdrawals'
+              ? 'text-blue-400 border-b-2 border-blue-500'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Building2 className="w-4 h-4" />
+          Withdrawal Requests
+          {summary && summary.pendingWithdrawalCount > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30">
+              {summary.pendingWithdrawalCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* TAB 1: User Wallets List */}
+      {activeTab === 'wallets' && (
+        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
+          {/* Search bar */}
+          <div className="p-4 border-b border-slate-800 flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-96">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search by User Name, Mobile, or Email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 bg-slate-800/80 border border-slate-700/80 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+              />
+            </form>
+
+            <div className="text-xs text-slate-500">
+              Showing page {pagination.page} of {pagination.totalPages} ({pagination.total} users)
+            </div>
+          </div>
+
+          {/* Wallets Table */}
+          {walletsLoading ? (
+            <div className="p-6">
+              <TableSkeleton rows={6} />
+            </div>
+          ) : wallets.length === 0 ? (
+            <div className="p-12">
+              <EmptyState
+                icon={<Wallet className="w-10 h-10 text-slate-500" />}
+                title="No User Wallets Found"
+                description={
+                  search
+                    ? `No users matching "${search}". Try searching with another name or mobile number.`
+                    : 'No registered user accounts found.'
+                }
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+                  <tr>
+                    <th className="py-3 px-4">User Details</th>
+                    <th className="py-3 px-4">Contact</th>
+                    <th className="py-3 px-4 text-right">Current Balance</th>
+                    <th className="py-3 px-4 text-right">Locked (Payout)</th>
+                    <th className="py-3 px-4 text-right">Total Added / Spent</th>
+                    <th className="py-3 px-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {wallets.map((item) => (
+                    <tr
+                      key={item.userId}
+                      className="hover:bg-slate-800/40 transition-colors group"
+                    >
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-sm shrink-0">
+                            {item.name ? item.name.charAt(0).toUpperCase() : 'U'}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-slate-200 flex items-center gap-2">
+                              {item.name || 'Unnamed User'}
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60 font-mono">
+                                {item.role}
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-500 font-mono mt-0.5">
+                              ID: {item.userId.slice(0, 8)}...
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <div className="text-slate-300 font-medium">{item.mobile || '—'}</div>
+                        <div className="text-xs text-slate-500">{item.email}</div>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right">
+                        <span className="text-base font-bold text-emerald-400 font-mono">
+                          {formatCurrency(item.balance)}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right">
+                        <span
+                          className={`font-mono text-xs ${
+                            item.lockedAmount > 0 ? 'text-amber-400 font-semibold' : 'text-slate-500'
+                          }`}
+                        >
+                          {formatCurrency(item.lockedAmount)}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="text-xs font-mono text-blue-400">
+                          +{formatCurrency(item.totalAdded)}
+                        </div>
+                        <div className="text-xs font-mono text-purple-400">
+                          -{formatCurrency(item.totalSpent)}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            onClick={() => handleOpenAdjustModal(item)}
+                            className="bg-blue-600 hover:bg-blue-500 text-xs py-1.5 px-3 flex items-center gap-1.5"
+                          >
+                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            Adjust Balance
+                          </Button>
+
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenHistoryModal(item)}
+                            className="text-xs py-1.5 px-2.5 text-slate-300 hover:text-white"
+                            title="View Transaction Audit Ledger"
+                          >
+                            <History className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Pagination Controls */}
+          {pagination.totalPages > 1 && (
+            <div className="p-4 border-t border-slate-800 flex items-center justify-between">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </Button>
+              <span className="text-xs text-slate-400">
+                Page {page} of {pagination.totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* TAB 2: Withdrawal Requests */}
+      {activeTab === 'withdrawals' && (
+        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
+          <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400 font-semibold uppercase">Status Filter:</span>
+              <select
+                value={withdrawalStatusFilter}
+                onChange={(e) => setWithdrawalStatusFilter(e.target.value)}
+                className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500"
+              >
+                <option value="">All Statuses</option>
+                <option value="PENDING">PENDING</option>
+                <option value="COMPLETED">COMPLETED</option>
+                <option value="REVERSED">REVERSED / REJECTED</option>
+              </select>
+            </div>
+
+            <div className="text-xs text-slate-500">
+              Total Requests: {withdrawals.length}
+            </div>
+          </div>
+
+          {withdrawalsLoading ? (
+            <div className="p-6">
+              <TableSkeleton rows={4} />
+            </div>
+          ) : withdrawals.length === 0 ? (
+            <div className="p-12">
+              <EmptyState
+                icon={<Building2 className="w-10 h-10 text-slate-500" />}
+                title="No Withdrawal Requests"
+                description="No users have requested bank account payouts matching this filter."
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+                  <tr>
+                    <th className="py-3 px-4">User</th>
+                    <th className="py-3 px-4">Bank & Account Details</th>
+                    <th className="py-3 px-4 text-right">Amount</th>
+                    <th className="py-3 px-4 text-center">Status</th>
+                    <th className="py-3 px-4">Requested Date</th>
+                    <th className="py-3 px-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {withdrawals.map((w) => (
+                    <tr key={w.id} className="hover:bg-slate-800/40 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-slate-200">{w.user?.name || 'User'}</div>
+                        <div className="text-xs text-slate-500">{w.user?.mobile || w.user?.email}</div>
+                      </td>
+
+                      <td className="py-3.5 px-4 font-mono text-xs">
+                        <div className="text-slate-200 font-semibold">{w.bankName}</div>
+                        <div className="text-slate-400">A/C: {w.accountNumber}</div>
+                        <div className="text-slate-500">IFSC: {w.ifscCode} • {w.accountHolderName}</div>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-base text-amber-400">
+                        {formatCurrency(w.amount)}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-semibold uppercase ${
+                            w.status === 'COMPLETED'
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                              : w.status === 'PENDING'
+                              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                              : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          }`}
+                        >
+                          {w.status}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-xs text-slate-400">
+                        {formatDate(w.createdAt)}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        {w.status === 'PENDING' ? (
+                          <div className="flex items-center justify-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() => {
+                                setTargetWithdrawal(w);
+                                setWithdrawalAction('APPROVE');
+                                setPayoutReference('');
+                                setWithdrawalAdminNote('');
+                              }}
+                              className="bg-emerald-600 hover:bg-emerald-500 text-xs py-1 px-2.5"
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setTargetWithdrawal(w);
+                                setWithdrawalAction('REJECT');
+                                setWithdrawalFailureReason('');
+                                setWithdrawalAdminNote('');
+                              }}
+                              className="border-rose-700/60 text-rose-400 hover:bg-rose-950/40 text-xs py-1 px-2.5"
+                            >
+                              Reject
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-500 font-mono">
+                            {w.payoutReference || 'Processed'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* MODAL 1: Adjust Balance */}
+      <Modal
+        isOpen={!!adjustTargetUser}
+        onClose={() => setAdjustTargetUser(null)}
+        title="Admin Balance Control & Adjustment"
+        maxWidth="md"
+      >
+        {adjustTargetUser && (
+          <form onSubmit={handleExecuteAdjustment} className="space-y-5">
+            {/* User Info Header */}
+            <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between">
+              <div>
+                <div className="font-semibold text-slate-100">{adjustTargetUser.name}</div>
+                <div className="text-xs text-slate-400">
+                  {adjustTargetUser.mobile} • {adjustTargetUser.email}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[11px] uppercase tracking-wider text-slate-400">Current Balance</div>
+                <div className="text-lg font-bold text-emerald-400 font-mono">
+                  {formatCurrency(adjustTargetUser.balance)}
+                </div>
+              </div>
+            </div>
+
+            {/* Action Type Toggle: CREDIT vs DEBIT */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                Action Type
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setAdjustType('CREDIT')}
+                  className={`p-3 rounded-xl border flex items-center justify-center gap-2.5 font-semibold text-sm transition-all ${
+                    adjustType === 'CREDIT'
+                      ? 'bg-emerald-950/40 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-500/10'
+                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <PlusCircle className="w-5 h-5 text-emerald-400" />
+                  <span>Credit (+ Add Funds)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAdjustType('DEBIT')}
+                  className={`p-3 rounded-xl border flex items-center justify-center gap-2.5 font-semibold text-sm transition-all ${
+                    adjustType === 'DEBIT'
+                      ? 'bg-rose-950/40 border-rose-500 text-rose-300 shadow-md shadow-rose-500/10'
+                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <MinusCircle className="w-5 h-5 text-rose-400" />
+                  <span>Debit (- Deduct Funds)</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Amount Input & Quick Chips */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Amount (INR ₹)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base">
+                  ₹
+                </span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  placeholder="0.00"
+                  value={adjustAmount}
+                  onChange={(e) => setAdjustAmount(e.target.value)}
+                  required
+                  className="w-full pl-8 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-slate-100 font-mono text-lg font-bold focus:outline-none focus:border-blue-500 transition-colors"
+                />
+              </div>
+
+              {/* Quick Preset Buttons */}
+              <div className="flex gap-2 mt-2">
+                {[100, 500, 1000, 2000, 5000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setAdjustAmount(amt.toString())}
+                    className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono text-slate-300 transition-colors"
+                  >
+                    +₹{amt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Mandatory Reason */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Audit Reason <span className="text-rose-400">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Offline cash collected, tournament reward, goodwill compensation"
+                value={adjustReason}
+                onChange={(e) => setAdjustReason(e.target.value)}
+                required
+                className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+              />
+
+              {/* Reason presets */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {[
+                  'Offline Cash Received',
+                  'Tournament Winning Prize',
+                  'Goodwill Compensation',
+                  'Dispute Resolution',
+                  'Booking Overcharge Refund',
+                ].map((reasonChip) => (
+                  <button
+                    key={reasonChip}
+                    type="button"
+                    onClick={() => setAdjustReason(reasonChip)}
+                    className="text-[11px] px-2 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-slate-400 hover:text-slate-200 transition-colors"
+                  >
+                    {reasonChip}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Projected Impact Preview */}
+            <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs">
+              <span className="text-slate-400">Balance After Adjustment:</span>
+              <div className="flex items-center gap-2 font-mono">
+                <span className="line-through text-slate-500">
+                  {formatCurrency(adjustTargetUser.balance)}
+                </span>
+                <span className="text-slate-400">➔</span>
+                <span
+                  className={`font-bold text-sm ${
+                    adjustType === 'CREDIT' ? 'text-emerald-400' : 'text-amber-400'
+                  }`}
+                >
+                  {formatCurrency(projectedBal)}
+                </span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-3 pt-2">
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setAdjustTargetUser(null)}
+                disabled={adjustSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                isLoading={adjustSubmitting}
+                className={
+                  adjustType === 'CREDIT'
+                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                    : 'bg-rose-600 hover:bg-rose-500'
+                }
+              >
+                {adjustType === 'CREDIT' ? 'Confirm Credit (+)' : 'Confirm Debit (-)'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* MODAL 2: User Transaction Ledger */}
+      <Modal
+        isOpen={!!historyTargetUser}
+        onClose={() => setHistoryTargetUser(null)}
+        title={`Audit Trail: ${historyTargetUser?.name || 'User'} (${userTransactions.length} events)`}
+        maxWidth="lg"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-800/60 border border-slate-700/60 text-xs">
+            <div>
+              <span className="text-slate-400">User ID: </span>
+              <span className="font-mono text-slate-200">{historyTargetUser?.userId}</span>
+            </div>
+            <div>
+              <span className="text-slate-400">Available Balance: </span>
+              <span className="font-bold text-emerald-400 font-mono">
+                {formatCurrency(historyTargetUser?.balance)}
+              </span>
+            </div>
+          </div>
+
+          {historyLoading ? (
+            <div className="py-8">
+              <TableSkeleton rows={4} />
+            </div>
+          ) : userTransactions.length === 0 ? (
+            <div className="py-8 text-center text-slate-500 text-sm">
+              No transactions recorded in the ledger for this user yet.
+            </div>
+          ) : (
+            <div className="max-h-96 overflow-y-auto space-y-2 pr-1">
+              {userTransactions.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="p-3 rounded-lg bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs hover:border-slate-700 transition-colors"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          tx.type === 'CREDIT'
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                        }`}
+                      >
+                        {tx.type}
+                      </span>
+                      <span className="font-semibold text-slate-200">
+                        {tx.description || tx.category || 'Transaction'}
+                      </span>
+                    </div>
+
+                    <div className="text-slate-500 text-[11px] flex items-center gap-3">
+                      <span>{formatDate(tx.createdAt)}</span>
+                      {tx.referenceType && (
+                        <span>
+                          Ref: <span className="font-mono text-slate-400">{tx.referenceType}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <div
+                      className={`text-sm font-bold font-mono ${
+                        tx.type === 'CREDIT' ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {tx.type === 'CREDIT' ? '+' : '-'}
+                      {formatCurrency(tx.amount)}
+                    </div>
+                    {tx.balanceAfter !== null && (
+                      <div className="text-[11px] text-slate-500 font-mono">
+                        Bal: {formatCurrency(tx.balanceAfter)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex justify-end pt-2">
+            <Button variant="outline" size="sm" onClick={() => setHistoryTargetUser(null)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* MODAL 3: Process Withdrawal */}
+      <Modal
+        isOpen={!!targetWithdrawal}
+        onClose={() => setTargetWithdrawal(null)}
+        title={`${withdrawalAction === 'APPROVE' ? 'Approve' : 'Reject'} Withdrawal Request`}
+        maxWidth="md"
+      >
+        {targetWithdrawal && (
+          <form onSubmit={handleProcessWithdrawal} className="space-y-4">
+            <div className="p-3.5 rounded-lg bg-slate-800/80 border border-slate-700/80 text-xs space-y-1">
+              <div className="flex justify-between">
+                <span className="text-slate-400">User:</span>
+                <span className="font-semibold text-slate-200">{targetWithdrawal.user?.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Requested Amount:</span>
+                <span className="font-bold text-amber-400 font-mono text-sm">
+                  {formatCurrency(targetWithdrawal.amount)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Target Bank:</span>
+                <span className="text-slate-200">
+                  {targetWithdrawal.bankName} (A/C: {targetWithdrawal.accountNumber})
+                </span>
+              </div>
+            </div>
+
+            {withdrawalAction === 'APPROVE' ? (
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Bank Transfer Reference / UTR
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. UTR-20261020898877"
+                  value={payoutReference}
+                  onChange={(e) => setPayoutReference(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 font-mono focus:outline-none focus:border-blue-500"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Rejection Reason <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Account number mismatch or IFSC invalid"
+                  value={withdrawalFailureReason}
+                  onChange={(e) => setWithdrawalFailureReason(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-rose-500"
+                />
+                <p className="text-[11px] text-amber-400/90 mt-1">
+                  Note: Rejecting will automatically unlock and restore ₹{targetWithdrawal.amount} back
+                  into the user's wallet!
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Internal Admin Note (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="Optional notes for audit logs..."
+                value={withdrawalAdminNote}
+                onChange={(e) => setWithdrawalAdminNote(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setTargetWithdrawal(null)}
+                disabled={withdrawalSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                isLoading={withdrawalSubmitting}
+                className={
+                  withdrawalAction === 'APPROVE'
+                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                    : 'bg-rose-600 hover:bg-rose-500'
+                }
+              >
+                {withdrawalAction === 'APPROVE' ? 'Confirm Approval & Release' : 'Confirm Rejection'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </div>
+  );
+};

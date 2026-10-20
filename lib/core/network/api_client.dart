@@ -7,6 +7,25 @@ class ApiClient {
 
   ApiClient(this._dioClient);
 
+  String _normalizePath(String path) {
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+    final base = _dioClient.dio.options.baseUrl;
+    final baseHasApiV1 = base.contains('/api/v1');
+    final pathHasApiV1 = path.startsWith('/api/v1') || path.startsWith('api/v1');
+
+    if (baseHasApiV1 && pathHasApiV1) {
+      // Strip /api/v1 from path so baseUrl's /api/v1 is never duplicated
+      final clean = path.replaceFirst(RegExp(r'^/?api/v1'), '');
+      return clean.startsWith('/') ? clean : '/$clean';
+    } else if (!baseHasApiV1 && !pathHasApiV1) {
+      // Prepend /api/v1 if neither baseUrl nor path has it
+      return path.startsWith('/') ? '/api/v1$path' : '/api/v1/$path';
+    }
+    return path.startsWith('/') ? path : '/$path';
+  }
+
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? queryParameters,
@@ -14,7 +33,7 @@ class ApiClient {
   }) async {
     try {
       final response = await _dioClient.dio.get(
-        path,
+        _normalizePath(path),
         queryParameters: queryParameters,
         options: options,
       );
@@ -35,7 +54,7 @@ class ApiClient {
     try {
       final opts = (options ?? Options()).copyWith(contentType: 'application/json');
       final response = await _dioClient.dio.post(
-        path,
+        _normalizePath(path),
         data: data,
         queryParameters: queryParameters,
         options: opts,
@@ -56,7 +75,7 @@ class ApiClient {
   }) async {
     try {
       final response = await _dioClient.dio.post(
-        path,
+        _normalizePath(path),
         data: formData,
         queryParameters: queryParameters,
         options: options,
@@ -78,7 +97,7 @@ class ApiClient {
     try {
       final opts = (options ?? Options()).copyWith(contentType: 'application/json');
       final response = await _dioClient.dio.put(
-        path,
+        _normalizePath(path),
         data: data,
         queryParameters: queryParameters,
         options: opts,
@@ -100,7 +119,7 @@ class ApiClient {
     try {
       final opts = (options ?? Options()).copyWith(contentType: 'application/json');
       final response = await _dioClient.dio.patch(
-        path,
+        _normalizePath(path),
         data: data,
         queryParameters: queryParameters,
         options: opts,
@@ -121,7 +140,7 @@ class ApiClient {
   }) async {
     try {
       final response = await _dioClient.dio.delete(
-        path,
+        _normalizePath(path),
         data: data,
         queryParameters: queryParameters,
         options: options,

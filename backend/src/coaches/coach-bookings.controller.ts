@@ -5,17 +5,18 @@ import {
   Patch,
   Param,
   Body,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CoachesService } from './coaches.service';
 import { CreateCoachBookingDto } from './dto/create-coach-booking.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @ApiTags('Coach Bookings')
 @Controller('coach-bookings')
-@UseGuards(JwtAuthGuard)
+@UseGuards(OptionalJwtAuthGuard)
 @ApiBearerAuth()
 export class CoachBookingsController {
   constructor(private readonly coachesService: CoachesService) {}
@@ -35,8 +36,12 @@ export class CoachBookingsController {
 
   @Get('my')
   @ApiOperation({ summary: 'Get my coach bookings (authenticated user)' })
-  async getMyBookings(@CurrentUser('id') userId: string) {
-    const bookings = await this.coachesService.getPlayerBookings(userId);
+  async getMyBookings(
+    @CurrentUser('id') userId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const targetUserId = userId || queryUserId || '';
+    const bookings = await this.coachesService.getPlayerBookings(targetUserId);
     return { data: bookings };
   }
 

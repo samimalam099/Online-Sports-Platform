@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/shipping_address.dart';
 import '../providers/marketplace_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
@@ -23,7 +23,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   bool _isApplyingCoupon = false;
   String? _couponError;
 
-  String _selectedPaymentMethod = 'WALLET';
+  String _selectedPaymentMethod = 'COD';
 
   List<ShippingAddress> _savedAddresses = [];
   ShippingAddress? _selectedAddress;
@@ -52,137 +52,545 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             _selectedAddress = addrs.firstWhere((a) => a.isDefault, orElse: () => addrs.first);
             ref.read(checkoutNotifierProvider.notifier).selectAddress(_selectedAddress!);
           } else {
-            // Default placeholder address
-            _selectedAddress = const ShippingAddress(
-              id: 'addr_default',
-              userId: 'current_user',
-              name: 'Sports Fan',
-              phone: '+91 9876543210',
-              addressLine1: 'Flat 402, Highrise Sports Enclave',
-              city: 'Bengaluru',
-              state: 'Karnataka',
-              postalCode: '560038',
-              isDefault: true,
-            );
-            ref.read(checkoutNotifierProvider.notifier).selectAddress(_selectedAddress!);
+            _selectedAddress = null;
           }
           _isLoadingAddresses = false;
         });
+
+        // If no address is found, prompt user to add their address (Flipkart style)
+        if (addrs.isEmpty && mounted) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showAddressFormModal(context);
+          });
+        }
       }
     } catch (_) {
       if (mounted) setState(() => _isLoadingAddresses = false);
     }
   }
 
-  void _showAddAddressDialog(BuildContext context) {
-    final nameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final addr1Ctrl = TextEditingController();
-    final addr2Ctrl = TextEditingController();
-    final cityCtrl = TextEditingController();
-    final stateCtrl = TextEditingController();
-    final pinCtrl = TextEditingController();
-
-    showDialog(
+  void _showAddressSelectorSheet(BuildContext context) {
+    showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (ctx) {
-        return AlertDialog(
-          title: const Text('Add Delivery Address'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Full Name *', isDense: true),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Mobile Number *', isDense: true),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: addr1Ctrl,
-                  decoration: const InputDecoration(labelText: 'Address Line 1 (House/Street) *', isDense: true),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: addr2Ctrl,
-                  decoration: const InputDecoration(labelText: 'Landmark / Area (Optional)', isDense: true),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: cityCtrl,
-                        decoration: const InputDecoration(labelText: 'City *', isDense: true),
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.82,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Select Delivery Address',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(20),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.add, color: AppColors.primary),
+                    ),
+                    title: const Text(
+                      'Add a new address',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _showAddressFormModal(context);
+                    },
+                  ),
+                  const Divider(),
+                  if (_savedAddresses.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: Text('No addresses saved yet.')),
+                    )
+                  else
                     Expanded(
-                      child: TextField(
-                        controller: stateCtrl,
-                        decoration: const InputDecoration(labelText: 'State *', isDense: true),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: _savedAddresses.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (ctx, i) {
+                          final addr = _savedAddresses[i];
+                          final isSelected = _selectedAddress?.id == addr.id;
+
+                          return InkWell(
+                            onTap: () {
+                              setState(() {
+                                _selectedAddress = addr;
+                              });
+                              ref.read(checkoutNotifierProvider.notifier).selectAddress(addr);
+                              Navigator.pop(ctx);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Radio<String>(
+                                    value: addr.id,
+                                    groupValue: _selectedAddress?.id,
+                                    activeColor: AppColors.primary,
+                                    onChanged: (val) {
+                                      setState(() {
+                                        _selectedAddress = addr;
+                                      });
+                                      ref.read(checkoutNotifierProvider.notifier).selectAddress(addr);
+                                      Navigator.pop(ctx);
+                                    },
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(
+                                              addr.name,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.grey.shade200,
+                                                borderRadius: BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                addr.addressType.toUpperCase(),
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.grey.shade800,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          addr.formattedAddress,
+                                          style: TextStyle(
+                                            color: Colors.grey.shade700,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Phone: ${addr.phone}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        if (isSelected) ...[
+                                          const SizedBox(height: 8),
+                                          ElevatedButton(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: AppColors.primary,
+                                              foregroundColor: Colors.white,
+                                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                              minimumSize: Size.zero,
+                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                            ),
+                                            onPressed: () => Navigator.pop(ctx),
+                                            child: const Text('Deliver to this address'),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline, size: 20, color: Colors.grey),
+                                    onPressed: () async {
+                                      final confirm = await showDialog<bool>(
+                                        context: context,
+                                        builder: (c) => AlertDialog(
+                                          title: const Text('Delete Address?'),
+                                          content: const Text('Are you sure you want to remove this delivery address?'),
+                                          actions: [
+                                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                                            ElevatedButton(
+                                              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+                                              onPressed: () => Navigator.pop(c, true),
+                                              child: const Text('Delete'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+
+                                      if (confirm == true) {
+                                        await ref.read(marketplaceRemoteDataSourceProvider).deleteAddress(addr.id);
+                                        setState(() {
+                                          _savedAddresses.removeWhere((a) => a.id == addr.id);
+                                          if (_selectedAddress?.id == addr.id) {
+                                            _selectedAddress = _savedAddresses.isNotEmpty ? _savedAddresses.first : null;
+                                            if (_selectedAddress != null) {
+                                              ref.read(checkoutNotifierProvider.notifier).selectAddress(_selectedAddress!);
+                                            }
+                                          }
+                                        });
+                                        setModalState(() {});
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: pinCtrl,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  decoration: const InputDecoration(labelText: 'PIN Code *', counterText: '', isDense: true),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                if (nameCtrl.text.isEmpty ||
-                    phoneCtrl.text.isEmpty ||
-                    addr1Ctrl.text.isEmpty ||
-                    cityCtrl.text.isEmpty ||
-                    pinCtrl.text.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please fill all required fields')),
-                  );
-                  return;
-                }
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
-                Navigator.pop(ctx);
-                final newAddr = ShippingAddress(
-                  id: 'addr_${DateTime.now().millisecondsSinceEpoch}',
-                  userId: 'current_user',
-                  name: nameCtrl.text.trim(),
-                  phone: phoneCtrl.text.trim(),
-                  addressLine1: addr1Ctrl.text.trim(),
-                  addressLine2: addr2Ctrl.text.trim(),
-                  city: cityCtrl.text.trim(),
-                  state: stateCtrl.text.trim(),
-                  postalCode: pinCtrl.text.trim(),
-                  country: 'India',
-                  isDefault: true,
-                );
+  void _showAddressFormModal(BuildContext context, {ShippingAddress? editAddress}) {
+    final formKey = GlobalKey<FormState>();
+    final nameCtrl = TextEditingController(text: editAddress?.name ?? '');
+    final phoneCtrl = TextEditingController(text: editAddress?.phone ?? '');
+    final pinCtrl = TextEditingController(text: editAddress?.postalCode ?? '');
+    final addr1Ctrl = TextEditingController(text: editAddress?.addressLine1 ?? '');
+    final addr2Ctrl = TextEditingController(text: editAddress?.addressLine2 ?? '');
+    final landmarkCtrl = TextEditingController(text: editAddress?.landmark ?? '');
+    final cityCtrl = TextEditingController(text: editAddress?.city ?? '');
+    final stateCtrl = TextEditingController(text: editAddress?.state ?? '');
+    String addressType = editAddress?.addressType ?? 'HOME';
+    bool isSaving = false;
 
-                final saved = await ref.read(marketplaceRemoteDataSourceProvider).addAddress(newAddr);
-                setState(() {
-                  _savedAddresses.insert(0, saved);
-                  _selectedAddress = saved;
-                });
-                ref.read(checkoutNotifierProvider.notifier).selectAddress(saved);
-              },
-              child: const Text('Save Address'),
-            ),
-          ],
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setFormState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                left: 20,
+                right: 20,
+                top: 16,
+              ),
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            editAddress == null ? 'Add Delivery Address' : 'Edit Delivery Address',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
+                      const Divider(),
+                      const SizedBox(height: 8),
+
+                      // Full Name
+                      TextFormField(
+                        controller: nameCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Full Name *',
+                          hintText: 'Enter your full name',
+                          prefixIcon: Icon(Icons.person_outline),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter full name' : null,
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Mobile Number & Pincode
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: TextFormField(
+                              controller: phoneCtrl,
+                              keyboardType: TextInputType.phone,
+                              maxLength: 10,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: const InputDecoration(
+                                labelText: '10-Digit Mobile *',
+                                prefixText: '+91 ',
+                                border: OutlineInputBorder(),
+                                counterText: '',
+                                isDense: true,
+                              ),
+                              validator: (v) {
+                                if (v == null || v.trim().length != 10) {
+                                  return 'Enter 10 digits';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 2,
+                            child: TextFormField(
+                              controller: pinCtrl,
+                              keyboardType: TextInputType.number,
+                              maxLength: 6,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: const InputDecoration(
+                                labelText: 'Pincode *',
+                                border: OutlineInputBorder(),
+                                counterText: '',
+                                isDense: true,
+                              ),
+                              validator: (v) {
+                                if (v == null || v.trim().length != 6) {
+                                  return 'Enter 6 digits';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Flat, House No, Building
+                      TextFormField(
+                        controller: addr1Ctrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Flat, House No., Building, Apartment *',
+                          hintText: 'e.g. Flat 304, Green Heights',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter house/building' : null,
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Area, Street, Sector
+                      TextFormField(
+                        controller: addr2Ctrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Area, Colony, Street, Sector *',
+                          hintText: 'e.g. 100ft Road, Indiranagar',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter area/colony' : null,
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Landmark (Optional)
+                      TextFormField(
+                        controller: landmarkCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Landmark (Optional)',
+                          hintText: 'e.g. Near Apollo Pharmacy, Behind City Mall',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // City & State
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: cityCtrl,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: const InputDecoration(
+                                labelText: 'Town / City *',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter city' : null,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextFormField(
+                              controller: stateCtrl,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: const InputDecoration(
+                                labelText: 'State *',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter state' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Address Type (Home vs Work)
+                      const Text(
+                        'Address Type',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.home_outlined, size: 16),
+                                SizedBox(width: 4),
+                                Text('Home (All day)'),
+                              ],
+                            ),
+                            selected: addressType == 'HOME',
+                            onSelected: (selected) {
+                              if (selected) setFormState(() => addressType = 'HOME');
+                            },
+                          ),
+                          ChoiceChip(
+                            label: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.work_outline, size: 16),
+                                SizedBox(width: 4),
+                                Text('Work (10 AM - 5 PM)'),
+                              ],
+                            ),
+                            selected: addressType == 'WORK',
+                            onSelected: (selected) {
+                              if (selected) setFormState(() => addressType = 'WORK');
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Submit Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  if (!formKey.currentState!.validate()) return;
+                                  setFormState(() => isSaving = true);
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  final navigator = Navigator.of(ctx);
+
+                                  try {
+                                    final newAddr = ShippingAddress(
+                                      id: editAddress?.id ?? 'addr_${DateTime.now().millisecondsSinceEpoch}',
+                                      userId: 'current_user',
+                                      name: nameCtrl.text.trim(),
+                                      phone: phoneCtrl.text.trim(),
+                                      addressLine1: addr1Ctrl.text.trim(),
+                                      addressLine2: addr2Ctrl.text.trim(),
+                                      landmark: landmarkCtrl.text.trim().isNotEmpty ? landmarkCtrl.text.trim() : null,
+                                      city: cityCtrl.text.trim(),
+                                      state: stateCtrl.text.trim(),
+                                      postalCode: pinCtrl.text.trim(),
+                                      country: 'India',
+                                      isDefault: true,
+                                      addressType: addressType,
+                                    );
+
+                                    final saved = await ref.read(marketplaceRemoteDataSourceProvider).addAddress(newAddr);
+                                    if (mounted) {
+                                      setState(() {
+                                        _savedAddresses.removeWhere((a) => a.id == saved.id);
+                                        _savedAddresses.insert(0, saved);
+                                        _selectedAddress = saved;
+                                      });
+                                      ref.read(checkoutNotifierProvider.notifier).selectAddress(saved);
+                                      navigator.pop();
+                                      messenger.showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Delivery address saved successfully!'),
+                                          backgroundColor: Colors.green,
+                                        ),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    setFormState(() => isSaving = false);
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text('Failed to save address: $e'),
+                                        backgroundColor: AppColors.error,
+                                      ),
+                                    );
+                                  }
+                                },
+                          child: isSaving
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Text(
+                                  'SAVE AND DELIVER HERE',
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -256,19 +664,39 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     );
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        title: const Text('Checkout & Order Summary'),
+        title: const Text('Order Summary & Checkout'),
+        elevation: 1,
       ),
       body: cartAsync.when(
         data: (cartItems) {
           if (cartItems.isEmpty) {
-            return const Center(child: Text('No items in cart for checkout.'));
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.remove_shopping_cart_outlined, size: 72, color: Colors.grey.shade400),
+                  const SizedBox(height: 16),
+                  const Text('Your cart is empty', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: () => context.pop(),
+                    child: const Text('Explore Sports Gear'),
+                  ),
+                ],
+              ),
+            );
           }
 
           var subtotalPaise = 0;
+          var originalSubtotalPaise = 0;
           for (final i in cartItems) {
             subtotalPaise += i.subtotalInPaise;
+            final origPaise = (i.productSnapshot.compareAtPriceInPaise ?? i.unitPriceInPaise) * i.quantity;
+            originalSubtotalPaise += origPaise;
           }
+
           final deliveryFeePaise = subtotalPaise >= 99900 ? 0 : 4900;
           final taxPaise = (subtotalPaise * 0.05).round(); // 5% GST
           final discountPaise = _couponDiscountInPaise;
@@ -283,448 +711,822 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           }
 
           final finalPayablePaise = (totalBeforeWalletPaise - walletDeductionPaise).clamp(0, 999999999);
+          final totalSavingsPaise = (originalSubtotalPaise - subtotalPaise) + discountPaise + (deliveryFeePaise == 0 ? 4900 : 0);
 
-          return SingleChildScrollView(
-            padding: AppSpacing.insetAllLg,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Error Alert Banner
-                if (checkoutState.error != null) ...[
-                  Container(
-                    padding: AppSpacing.insetAllMd,
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withAlpha(20),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.error),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.error_outline, color: AppColors.error),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            checkoutState.error!,
-                            style: const TextStyle(color: AppColors.error),
+          return Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Steps Indicator (Flipkart style)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildStepItem(number: '1', title: 'Address', isActive: true, isDone: _selectedAddress != null),
+                            Container(width: 32, height: 1.5, color: Colors.grey.shade300),
+                            _buildStepItem(number: '2', title: 'Summary', isActive: true, isDone: true),
+                            Container(width: 32, height: 1.5, color: Colors.grey.shade300),
+                            _buildStepItem(number: '3', title: 'Payment', isActive: true, isDone: false),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Error Alert Banner
+                      if (checkoutState.error != null) ...[
+                        Container(
+                          padding: AppSpacing.insetAllMd,
+                          decoration: BoxDecoration(
+                            color: AppColors.error.withAlpha(20),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.error),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.error_outline, color: AppColors.error),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  checkoutState.error!,
+                                  style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(height: 12),
                       ],
-                    ),
-                  ),
-                  AppSpacing.gapMd,
-                ],
 
-                // 1. Delivery Address Section
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('1. Delivery Address', style: AppTypography.h2),
-                    TextButton.icon(
-                      icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-                      label: const Text('Add New'),
-                      onPressed: () => _showAddAddressDialog(context),
+                      // ============================================
+                      // 1. FLIPKART STYLE DELIVERY ADDRESS CARD
+                      // ============================================
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 20),
+                                    const SizedBox(width: 6),
+                                    const Text(
+                                      'Deliver to:',
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                    ),
+                                    if (_selectedAddress != null) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade200,
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: Text(
+                                          _selectedAddress!.addressType.toUpperCase(),
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.grey.shade800,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.primary,
+                                    side: const BorderSide(color: AppColors.primary),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                  ),
+                                  onPressed: () {
+                                    if (_savedAddresses.isEmpty) {
+                                      _showAddressFormModal(context);
+                                    } else {
+                                      _showAddressSelectorSheet(context);
+                                    }
+                                  },
+                                  child: Text(_selectedAddress == null ? 'ADD ADDRESS' : 'CHANGE'),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 20),
+                            if (_isLoadingAddresses)
+                              const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: Center(child: CircularProgressIndicator()),
+                              )
+                            else if (_selectedAddress != null) ...[
+                              Row(
+                                children: [
+                                  Text(
+                                    _selectedAddress!.name,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _selectedAddress!.postalCode,
+                                    style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _selectedAddress!.formattedAddress,
+                                style: TextStyle(color: Colors.grey.shade800, fontSize: 13, height: 1.3),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Mobile: ${_selectedAddress!.phone}',
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                            ] else ...[
+                              Row(
+                                children: [
+                                  Icon(Icons.warning_amber_rounded, color: Colors.orange.shade800, size: 20),
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      'No address selected. Please add your delivery address.',
+                                      style: TextStyle(color: Colors.black87, fontSize: 13),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                                  label: const Text('Add Delivery Address'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  onPressed: () => _showAddressFormModal(context),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // ============================================
+                      // 2. ORDER ITEMS SUMMARY
+                      // ============================================
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Order Items (${cartItems.length})',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                ),
+                                const Row(
+                                  children: [
+                                    Icon(Icons.local_shipping_outlined, color: Colors.green, size: 16),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Delivery in 3-5 days',
+                                      style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.bold),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 16),
+                            ...cartItems.map((item) {
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        width: 64,
+                                        height: 64,
+                                        color: Colors.grey.shade100,
+                                        child: Image.network(
+                                          item.productSnapshot.primaryImageUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(
+                                            Icons.sports_baseball_rounded,
+                                            color: AppColors.primary,
+                                            size: 32,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.productSnapshot.name,
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 4),
+                                          if (item.variantSnapshot != null)
+                                            Text(
+                                              'Size/Option: ${item.variantSnapshot!.name}',
+                                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                            ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              Text(
+                                                '₹${item.subtotalInRupees.toStringAsFixed(0)}',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                  color: Colors.black,
+                                                ),
+                                              ),
+                                              if (item.productSnapshot.compareAtPriceInRupees != null &&
+                                                  item.productSnapshot.compareAtPriceInRupees! > item.unitPriceInRupees) ...[
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  '₹${(item.productSnapshot.compareAtPriceInRupees! * item.quantity).toStringAsFixed(0)}',
+                                                  style: TextStyle(
+                                                    decoration: TextDecoration.lineThrough,
+                                                    color: Colors.grey.shade500,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                              const Spacer(),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.grey.shade200,
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
+                                                child: Text(
+                                                  'Qty: ${item.quantity}',
+                                                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // ============================================
+                      // 3. COUPONS & PROMOS
+                      // ============================================
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.local_offer_outlined, color: AppColors.primary, size: 20),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Coupons & Offers',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _couponController,
+                                    textCapitalization: TextCapitalization.characters,
+                                    decoration: InputDecoration(
+                                      hintText: 'Enter promo code (e.g. PLAY10)',
+                                      isDense: true,
+                                      border: const OutlineInputBorder(),
+                                      errorText: _couponError,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  ),
+                                  onPressed: _isApplyingCoupon ? null : () => _applyCoupon(subtotalPaise),
+                                  child: _isApplyingCoupon
+                                      ? const SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                        )
+                                      : const Text('APPLY'),
+                                ),
+                              ],
+                            ),
+                            if (_appliedCoupon != null) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withAlpha(20),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.check_circle, color: Colors.green, size: 16),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Coupon "$_appliedCoupon" applied: Saved ₹${(_couponDiscountInPaise / 100).toStringAsFixed(0)}!',
+                                      style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12),
+                                    ),
+                                    const Spacer(),
+                                    GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _appliedCoupon = null;
+                                          _couponDiscountInPaise = 0;
+                                          _couponController.clear();
+                                        });
+                                      },
+                                      child: const Text('Remove', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // ============================================
+                      // 4. PAYMENT OPTIONS
+                      // ============================================
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.payment_rounded, color: AppColors.primary, size: 20),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Payment Options',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 16),
+
+                            // Option: COD (Cash on Delivery)
+                            _buildPaymentTile(
+                              value: 'COD',
+                              icon: Icons.payments_outlined,
+                              title: 'Cash on Delivery (COD)',
+                              subtitle: 'Pay via cash or UPI to delivery agent at your door',
+                              badgeText: 'POPULAR',
+                              badgeColor: Colors.blue,
+                            ),
+
+                            // Option: Playxera Wallet
+                            _buildPaymentTile(
+                              value: 'WALLET',
+                              icon: Icons.account_balance_wallet_rounded,
+                              title: 'Playxera Wallet',
+                              subtitle: walletBalanceInRupees >= (totalBeforeWalletPaise / 100)
+                                  ? 'Sufficient balance. Instant 1-click order confirmation.'
+                                  : 'Balance: ₹${walletBalanceInRupees.toStringAsFixed(0)}. Need ₹${(totalBeforeWalletPaise / 100).toStringAsFixed(0)}.',
+                              badgeText: '₹${walletBalanceInRupees.toStringAsFixed(0)}',
+                              badgeColor: walletBalanceInRupees >= (totalBeforeWalletPaise / 100) ? Colors.green : Colors.orange,
+                            ),
+
+                            // Option: UPI
+                            _buildPaymentTile(
+                              value: 'UPI',
+                              icon: Icons.qr_code_2_rounded,
+                              title: 'UPI (GPay, PhonePe, Paytm, BHIM)',
+                              subtitle: 'Fast and secure payment directly from your bank',
+                            ),
+
+                            // Option: Cards
+                            _buildPaymentTile(
+                              value: 'CARD',
+                              icon: Icons.credit_card_rounded,
+                              title: 'Credit / Debit / ATM Card',
+                              subtitle: 'Visa, MasterCard, RuPay, Maestro',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // ============================================
+                      // 5. PRICE DETAILS (FLIPKART CARD)
+                      // ============================================
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'PRICE DETAILS',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.grey),
+                            ),
+                            const Divider(height: 20),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('Price (${cartItems.length} items)', style: const TextStyle(fontSize: 14)),
+                                Text('₹${(originalSubtotalPaise / 100.0).toStringAsFixed(0)}', style: const TextStyle(fontSize: 14)),
+                              ],
+                            ),
+                            if (originalSubtotalPaise > subtotalPaise) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Product Discount', style: TextStyle(fontSize: 14)),
+                                  Text(
+                                    '-₹${((originalSubtotalPaise - subtotalPaise) / 100.0).toStringAsFixed(0)}',
+                                    style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Delivery Charges', style: TextStyle(fontSize: 14)),
+                                Text(
+                                  deliveryFeePaise == 0 ? 'FREE' : '₹${(deliveryFeePaise / 100.0).toStringAsFixed(0)}',
+                                  style: TextStyle(
+                                    color: deliveryFeePaise == 0 ? Colors.green : Colors.black,
+                                    fontWeight: deliveryFeePaise == 0 ? FontWeight.bold : FontWeight.normal,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Taxes & GST (5%)', style: TextStyle(fontSize: 14)),
+                                Text('₹${(taxPaise / 100.0).toStringAsFixed(0)}', style: const TextStyle(fontSize: 14)),
+                              ],
+                            ),
+                            if (_couponDiscountInPaise > 0) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Coupon Discount ($_appliedCoupon)', style: const TextStyle(color: Colors.green, fontSize: 14)),
+                                  Text(
+                                    '-₹${(_couponDiscountInPaise / 100.0).toStringAsFixed(0)}',
+                                    style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (walletDeductionPaise > 0) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Wallet Balance Applied', style: TextStyle(color: AppColors.primary, fontSize: 14)),
+                                  Text(
+                                    '-₹${(walletDeductionPaise / 100.0).toStringAsFixed(0)}',
+                                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const Divider(height: 24),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Total Amount',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                ),
+                                Text(
+                                  '₹${(finalPayablePaise / 100.0).toStringAsFixed(0)}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (totalSavingsPaise > 0) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withAlpha(20),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'You will save ₹${(totalSavingsPaise / 100.0).toStringAsFixed(0)} on this order!',
+                                  style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 13),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+              ),
+
+              // ============================================
+              // FLIPKART FIXED BOTTOM ACTION BAR
+              // ============================================
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(15),
+                      blurRadius: 8,
+                      offset: const Offset(0, -3),
                     ),
                   ],
                 ),
-                AppSpacing.gapSm,
-
-                if (_isLoadingAddresses)
-                  const Center(child: CircularProgressIndicator())
-                else if (_selectedAddress != null)
-                  Card(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    child: Padding(
-                      padding: AppSpacing.insetAllMd,
-                      child: Column(
+                child: SafeArea(
+                  child: Row(
+                    children: [
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(_selectedAddress!.name, style: AppTypography.h3),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withAlpha(20),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'Deliver Here',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          Text(
+                            '₹${(finalPayablePaise / 100.0).toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
                           ),
-                          AppSpacing.gapXs,
-                          Text(_selectedAddress!.formattedAddress, style: AppTypography.bodyMedium),
-                          const SizedBox(height: 4),
-                          Text('Contact: ${_selectedAddress!.phone}', style: AppTypography.caption),
+                          Text(
+                            _selectedPaymentMethod == 'COD' ? 'Pay on Delivery' : 'Pay Online',
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          ),
                         ],
                       ),
-                    ),
-                  ),
-                AppSpacing.gapLg,
-
-                // 2. Order Items Summary
-                Text('2. Ordered Products (${cartItems.length})', style: AppTypography.h2),
-                AppSpacing.gapSm,
-                Card(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: Column(
-                    children: cartItems.map((item) {
-                      return ListTile(
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            color: Colors.grey.shade100,
-                            child: Image.network(
-                              item.productSnapshot.primaryImageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.sports_baseball_rounded,
-                                color: AppColors.primary,
-                              ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
+                            onPressed: checkoutState.isProcessing
+                                ? null
+                                : () async {
+                                    // 1. Validation: Ensure address exists
+                                    if (_selectedAddress == null) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Please add or select a delivery address to proceed!'),
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                      );
+                                      _showAddressFormModal(context);
+                                      return;
+                                    }
+
+                                    // 2. Validation: Wallet check
+                                    if (_selectedPaymentMethod == 'WALLET' &&
+                                        walletBalanceInRupees < (totalBeforeWalletPaise / 100)) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Insufficient wallet balance. Please select COD, UPI or Card.'),
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                      );
+                                      return;
+                                    }
+
+                                    ref.read(checkoutNotifierProvider.notifier).selectPaymentMethod(_selectedPaymentMethod);
+
+                                    final order = await ref.read(checkoutNotifierProvider.notifier).placeOrderAndPay();
+
+                                    if (order != null && context.mounted) {
+                                      ref.invalidate(userWalletProvider);
+                                      ref.invalidate(cartNotifierProvider);
+                                      ref.invalidate(marketplaceOrdersProvider);
+                                      context.go(
+                                        AppRoutes.orderConfirmation.replaceAll(':id', order.id),
+                                      );
+                                    } else if (context.mounted) {
+                                      final err = ref.read(checkoutNotifierProvider).error ?? 'Order could not be placed. Please check details and try again.';
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(err),
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                      );
+                                    }
+                                  },
+                            child: checkoutState.isProcessing
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                  )
+                                : Text(
+                                    _selectedPaymentMethod == 'COD' ? 'PLACE ORDER (COD)' : 'CONTINUE & PAY',
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                                  ),
                           ),
                         ),
-                        title: Text(item.productSnapshot.name, style: AppTypography.h3),
-                        subtitle: Text(
-                          '${item.variantSnapshot != null ? "Variant: ${item.variantSnapshot!.name} • " : ""}Qty: ${item.quantity}',
-                          style: AppTypography.caption,
-                        ),
-                        trailing: Text(
-                          '₹${item.subtotalInRupees.toStringAsFixed(0)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                        ),
-                      );
-                    }).toList(),
+                      ),
+                    ],
                   ),
                 ),
-                AppSpacing.gapLg,
-
-                // 3. Coupon & Promo Code Section
-                Text('3. Promo Code & Offers', style: AppTypography.h2),
-                AppSpacing.gapSm,
-                Card(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: Padding(
-                    padding: AppSpacing.insetAllMd,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _couponController,
-                                textCapitalization: TextCapitalization.characters,
-                                decoration: InputDecoration(
-                                  hintText: 'Enter code (e.g. PLAY10, PLAYXERA)',
-                                  isDense: true,
-                                  border: const OutlineInputBorder(),
-                                  errorText: _couponError,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            ElevatedButton(
-                              onPressed: _isApplyingCoupon ? null : () => _applyCoupon(subtotalPaise),
-                              child: _isApplyingCoupon
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
-                                    )
-                                  : const Text('Apply'),
-                            ),
-                          ],
-                        ),
-                        if (_appliedCoupon != null) ...[
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Icon(Icons.check_circle, color: Colors.green, size: 16),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Applied $_appliedCoupon: Saved ₹${(_couponDiscountInPaise / 100).toStringAsFixed(0)}',
-                                style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12),
-                              ),
-                              const Spacer(),
-                              TextButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _appliedCoupon = null;
-                                    _couponDiscountInPaise = 0;
-                                    _couponController.clear();
-                                  });
-                                },
-                                child: const Text('Remove', style: TextStyle(fontSize: 11, color: Colors.red)),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                AppSpacing.gapLg,
-
-                // 4. Payment Method Selection
-                Text('4. Payment Method', style: AppTypography.h2),
-                AppSpacing.gapSm,
-
-                // Playxera Wallet Option Card
-                Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: _selectedPaymentMethod == 'WALLET' ? AppColors.primary : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: RadioListTile<String>(
-                    value: 'WALLET',
-                    groupValue: _selectedPaymentMethod,
-                    onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
-                    title: Row(
-                      children: [
-                        const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primary, size: 22),
-                        const SizedBox(width: 8),
-                        const Text('Playxera Wallet', style: TextStyle(fontWeight: FontWeight.bold)),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: walletBalanceInRupees >= (totalBeforeWalletPaise / 100)
-                                ? Colors.green.withAlpha(20)
-                                : Colors.orange.withAlpha(20),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'Balance: ₹${walletBalanceInRupees.toStringAsFixed(0)}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: walletBalanceInRupees >= (totalBeforeWalletPaise / 100)
-                                  ? Colors.green.shade800
-                                  : Colors.orange.shade800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    subtitle: Text(
-                      walletBalanceInRupees >= (totalBeforeWalletPaise / 100)
-                          ? 'Sufficient balance for instant 1-click checkout'
-                          : 'Shortfall: ₹${((totalBeforeWalletPaise / 100) - walletBalanceInRupees).toStringAsFixed(0)}. Choose UPI or COD.',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                ),
-
-                // UPI Option
-                Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: _selectedPaymentMethod == 'UPI' ? AppColors.primary : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: RadioListTile<String>(
-                    value: 'UPI',
-                    groupValue: _selectedPaymentMethod,
-                    onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
-                    title: const Text('UPI (Google Pay, PhonePe, Paytm)', style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Instant gateway payment via any UPI app', style: TextStyle(fontSize: 11)),
-                  ),
-                ),
-
-                // Cards Option
-                Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: _selectedPaymentMethod == 'CARD' ? AppColors.primary : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: RadioListTile<String>(
-                    value: 'CARD',
-                    groupValue: _selectedPaymentMethod,
-                    onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
-                    title: const Text('Debit / Credit Card', style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Visa, MasterCard, RuPay, Maestro', style: TextStyle(fontSize: 11)),
-                  ),
-                ),
-
-                // COD Option
-                Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: _selectedPaymentMethod == 'COD' ? AppColors.primary : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: RadioListTile<String>(
-                    value: 'COD',
-                    groupValue: _selectedPaymentMethod,
-                    onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
-                    title: const Text('Cash on Delivery (COD)', style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Pay cash or UPI to delivery executive', style: TextStyle(fontSize: 11)),
-                  ),
-                ),
-                AppSpacing.gapLg,
-
-                // 5. Price Breakdown Summary Card
-                Text('5. Payment Breakdown', style: AppTypography.h2),
-                AppSpacing.gapSm,
-                Card(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: Padding(
-                    padding: AppSpacing.insetAllMd,
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Items Subtotal', style: AppTypography.caption),
-                            Text('₹${(subtotalPaise / 100.0).toStringAsFixed(0)}'),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Delivery Charges', style: AppTypography.caption),
-                            Text(
-                              deliveryFeePaise == 0 ? 'FREE' : '₹${(deliveryFeePaise / 100.0).toStringAsFixed(0)}',
-                              style: TextStyle(
-                                color: deliveryFeePaise == 0 ? Colors.green : Colors.black,
-                                fontWeight: deliveryFeePaise == 0 ? FontWeight.bold : FontWeight.normal,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('GST & Taxes (5%)', style: AppTypography.caption),
-                            Text('₹${(taxPaise / 100.0).toStringAsFixed(0)}'),
-                          ],
-                        ),
-                        if (_couponDiscountInPaise > 0) ...[
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Coupon Discount ($_appliedCoupon)', style: const TextStyle(color: Colors.green, fontSize: 12)),
-                              Text('-₹${(_couponDiscountInPaise / 100.0).toStringAsFixed(0)}',
-                                  style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-                            ],
-                          ),
-                        ],
-                        if (walletDeductionPaise > 0) ...[
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text('Wallet Balance Applied', style: TextStyle(color: AppColors.primary, fontSize: 12)),
-                              Text('-₹${(walletDeductionPaise / 100.0).toStringAsFixed(0)}',
-                                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                            ],
-                          ),
-                        ],
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Final Payable Amount', style: AppTypography.h2),
-                            Text(
-                              '₹${(finalPayablePaise / 100.0).toStringAsFixed(0)}',
-                              style: AppTypography.h1.copyWith(
-                                color: AppColors.primary,
-                                fontSize: 22,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                AppSpacing.gapLg,
-
-                // Place Order Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: checkoutState.isProcessing
-                        ? null
-                        : () async {
-                            if (_selectedAddress == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please select or add a delivery address')),
-                              );
-                              return;
-                            }
-
-                            // If wallet chosen with insufficient balance
-                            if (_selectedPaymentMethod == 'WALLET' && walletBalanceInRupees < (totalBeforeWalletPaise / 100)) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Insufficient wallet balance. Please select UPI, Card, or COD.'),
-                                  backgroundColor: AppColors.error,
-                                ),
-                              );
-                              return;
-                            }
-
-                            ref.read(checkoutNotifierProvider.notifier).selectPaymentMethod(_selectedPaymentMethod);
-
-                            final order = await ref.read(checkoutNotifierProvider.notifier).placeOrderAndPay();
-
-                            if (order != null && context.mounted) {
-                              ref.invalidate(userWalletProvider);
-                              ref.invalidate(cartNotifierProvider);
-                              context.go(
-                                AppRoutes.orderConfirmation.replaceAll(':id', order.id),
-                              );
-                            }
-                          },
-                    child: checkoutState.isProcessing
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                          )
-                        : Text(
-                            _selectedPaymentMethod == 'COD'
-                                ? 'Place Order (Pay ₹${(finalPayablePaise / 100.0).toStringAsFixed(0)} on Delivery)'
-                                : 'Pay ₹${(finalPayablePaise / 100.0).toStringAsFixed(0)} & Confirm Order',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-              ],
-            ),
+              ),
+            ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),
+      ),
+    );
+  }
+
+  Widget _buildStepItem({
+    required String number,
+    required String title,
+    required bool isActive,
+    required bool isDone,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            color: isDone
+                ? Colors.green
+                : isActive
+                    ? AppColors.primary
+                    : Colors.grey.shade400,
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: isDone
+                ? const Icon(Icons.check, size: 14, color: Colors.white)
+                : Text(
+                    number,
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+            color: isActive ? Colors.black87 : Colors.grey.shade500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPaymentTile({
+    required String value,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    String? badgeText,
+    Color? badgeColor,
+  }) {
+    final isSelected = _selectedPaymentMethod == value;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: isSelected ? AppColors.primary.withAlpha(10) : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isSelected ? AppColors.primary : Colors.grey.shade200,
+          width: isSelected ? 1.5 : 1,
+        ),
+      ),
+      child: RadioListTile<String>(
+        value: value,
+        groupValue: _selectedPaymentMethod,
+        activeColor: AppColors.primary,
+        onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        secondary: Icon(icon, color: isSelected ? AppColors.primary : Colors.grey.shade700),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            if (badgeText != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: (badgeColor ?? Colors.blue).withAlpha(25),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  badgeText,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: badgeColor ?? Colors.blue,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+        ),
       ),
     );
   }

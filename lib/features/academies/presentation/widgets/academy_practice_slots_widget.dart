@@ -242,8 +242,7 @@ class _AcademyPracticeSlotsWidgetState
                           Text(isBooked ? '• Status: BOOKED / FULL 🔴' : '• Status: AVAILABLE FOR PLAYER BOOKING 🟢'),
                           if (isBooked) ...[
                             const SizedBox(height: 4),
-                            const Text('• Student Name: Aarav Sharma'),
-                            const Text('• Contact: +91 9876543210'),
+                            Text('• Student: ' + (slot['studentName'] ?? 'Enrolled Member')),
                             const Text('• Plan: Active Monthly Practice Membership'),
                           ] else ...[
                             const SizedBox(height: 4),

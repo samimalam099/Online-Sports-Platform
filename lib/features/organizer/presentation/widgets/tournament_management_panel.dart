@@ -588,8 +588,25 @@ class _TournamentManagementPanelState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Title Header (Removed + Create Event button as requested)
-        Text('Tournament Management Hub', style: AppTypography.h3),
-        const SizedBox(height: 12),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppColors.primaryGreen.withAlpha(20),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.hub_rounded,
+                size: 18,
+                color: AppColors.primaryGreen,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text('Tournament Management Hub', style: AppTypography.h3),
+          ],
+        ),
+        const SizedBox(height: 14),
 
         // Main Management Adaptive Card
         Container(

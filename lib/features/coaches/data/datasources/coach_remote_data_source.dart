@@ -385,7 +385,7 @@ class CoachRemoteDataSourceImpl implements CoachRemoteDataSource {
   @override
   Future<List<CoachBooking>> getMyBookings(String userId) async {
     try {
-      final res = await _apiClient.get('/coach-bookings/my');
+      final res = await _apiClient.get('/coach-bookings/my', queryParameters: userId.isNotEmpty ? {'userId': userId} : null);
       final list = _unwrapList(res);
       return list.whereType<Map>().map((m) {
         final bId = (m['id'] ?? '').toString();

@@ -21,6 +21,7 @@ import {
   WithdrawalStatus,
   TopupStatus,
   BookingStatus,
+  Prisma,
 } from '@prisma/client';
 
 @Injectable()
@@ -43,7 +44,6 @@ export class WalletService {
     if (userId && userId !== 'system-user-id' && userId !== 'current_user' && userId !== 'guest') {
       const user = await this.prisma.user.findUnique({ where: { id: userId } });
       if (user) return user.id;
-      throw new NotFoundException(`User with ID '${userId}' not found.`);
     }
     const firstUser = await this.prisma.user.findFirst();
     if (firstUser) return firstUser.id;
@@ -78,10 +78,10 @@ export class WalletService {
       wallet = await this.prisma.wallet.create({
         data: {
           userId,
-          balance: 1000.0, // Welcome credit
+          balance: 0.0,
           lockedAmount: 0.0,
           currency: 'INR',
-          totalAdded: 1000.0,
+          totalAdded: 0.0,
           totalSpent: 0.0,
           totalRefunded: 0.0,
           totalWithdrawn: 0.0,
@@ -95,22 +95,6 @@ export class WalletService {
             take: 5,
             orderBy: { createdAt: 'desc' },
           },
-        },
-      });
-
-      // Immutable welcome ledger entry
-      await this.prisma.walletTransaction.create({
-        data: {
-          walletId: wallet.id,
-          userId,
-          type: TransactionType.CREDIT,
-          category: WalletTransactionCategory.ADD_FUNDS,
-          amount: 1000.0,
-          amountPaise: 100000,
-          balanceAfter: 1000.0,
-          description: 'Playxera Wallet Initial Welcome Credit',
-          referenceType: 'WELCOME_BONUS',
-          status: TransactionStatus.SUCCESS,
         },
       });
     }
@@ -1055,6 +1039,20 @@ export class WalletService {
         },
       });
 
+      try {
+        await tx.notification.create({
+          data: {
+            userId: user.id,
+            title: dto.type === 'CREDIT' ? 'Wallet Credited! 💰' : 'Wallet Debited 💳',
+            message:
+              dto.type === 'CREDIT'
+                ? `₹${dto.amount} has been credited to your wallet by Admin. Reason: ${dto.reason}`
+                : `₹${dto.amount} has been debited from your wallet by Admin. Reason: ${dto.reason}`,
+            type: 'PAYMENT',
+          },
+        });
+      } catch (_) {}
+
       return {
         message: 'Wallet adjustment executed successfully',
         transaction: txn,
@@ -1064,5 +1062,112 @@ export class WalletService {
 
     this.clearUserWalletCache(user.id);
     return res;
+  }
+
+  // 13. Admin: Get all user wallets with search & pagination
+  async adminGetWallets(params: { search?: string; page?: number; limit?: number }) {
+    const page = Math.max(1, Number(params.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
+    const skip = (page - 1) * limit;
+
+    const whereUser: Prisma.UserWhereInput = {};
+    if (params.search && params.search.trim() !== '') {
+      const q = params.search.trim();
+      whereUser.OR = [
+        { name: { contains: q } },
+        { email: { contains: q } },
+        { mobile: { contains: q } },
+        { id: { contains: q } },
+      ];
+    }
+
+    const [total, users] = await Promise.all([
+      this.prisma.user.count({ where: whereUser }),
+      this.prisma.user.findMany({
+        where: whereUser,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          mobile: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          wallet: {
+            select: {
+              id: true,
+              balance: true,
+              lockedAmount: true,
+              currency: true,
+              totalAdded: true,
+              totalSpent: true,
+              totalRefunded: true,
+              totalWithdrawn: true,
+              updatedAt: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    const items = users.map((u) => ({
+      userId: u.id,
+      name: u.name,
+      email: u.email,
+      mobile: u.mobile,
+      role: u.role,
+      isActive: u.isActive,
+      userCreatedAt: u.createdAt,
+      walletId: u.wallet?.id || null,
+      balance: u.wallet?.balance ?? 0,
+      lockedAmount: u.wallet?.lockedAmount ?? 0,
+      availableBalance: Math.max(0, (u.wallet?.balance ?? 0) - (u.wallet?.lockedAmount ?? 0)),
+      currency: u.wallet?.currency || 'INR',
+      totalAdded: u.wallet?.totalAdded ?? 0,
+      totalSpent: u.wallet?.totalSpent ?? 0,
+      totalRefunded: u.wallet?.totalRefunded ?? 0,
+      totalWithdrawn: u.wallet?.totalWithdrawn ?? 0,
+      walletUpdatedAt: u.wallet?.updatedAt || null,
+    }));
+
+    return {
+      items,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  // 14. Admin: Get transactions ledger for specific user
+  async adminGetUserTransactions(userId: string, page = 1, limit = 20) {
+    const p = Math.max(1, Number(page) || 1);
+    const l = Math.min(100, Math.max(1, Number(limit) || 20));
+    const skip = (p - 1) * l;
+
+    const [total, transactions] = await Promise.all([
+      this.prisma.walletTransaction.count({ where: { userId } }),
+      this.prisma.walletTransaction.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: l,
+      }),
+    ]);
+
+    return {
+      transactions,
+      pagination: {
+        total,
+        page: p,
+        limit: l,
+        totalPages: Math.ceil(total / l),
+      },
+    };
   }
 }

@@ -27,18 +27,18 @@ class StatCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onViewDetails,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkSurfaceVariant : Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isDark ? Colors.white.withAlpha(12) : const Color(0xFFE2E8F0),
+              color: isDark ? Colors.white.withAlpha(15) : const Color(0xFFE2E8F0),
             ),
             boxShadow: [
               BoxShadow(
-                color: color.withAlpha(12),
+                color: color.withAlpha(14),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -47,8 +47,8 @@ class StatCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            mainAxisSize: MainAxisSize.min,
             children: [
+              // Header: Title & Category Icon
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -56,63 +56,69 @@ class StatCard extends StatelessWidget {
                     child: Text(
                       title,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: isDark ? Colors.white70 : const Color(0xFF64748B),
                       ),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: 4),
                   Container(
-                    padding: const EdgeInsets.all(5),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: color.withAlpha(22),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Icon(icon, color: color, size: 18),
+                    child: Icon(icon, color: color, size: 16),
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
+
+              // KPI Metric Number
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
                   value,
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: 24,
                     fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
                     color: isDark ? Colors.white : AppColors.lightTextPrimary,
                   ),
                 ),
               ),
-              const SizedBox(height: 2),
+
+              // Footer: Description & Tap Arrow Indicator
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
                     child: Text(
                       description,
-                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                      ),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (onViewDetails != null)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'View Details',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: color,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(Icons.arrow_forward_rounded, size: 11, color: color),
-                      ],
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: color.withAlpha(20),
+                      shape: BoxShape.circle,
                     ),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 10,
+                      color: color,
+                    ),
+                  ),
                 ],
               ),
             ],

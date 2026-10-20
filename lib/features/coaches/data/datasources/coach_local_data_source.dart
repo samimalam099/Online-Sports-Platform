@@ -41,65 +41,8 @@ class CoachLocalDataSource {
 
   List<TimeSlot> getCoachAvailability(
       String coachId, String date, CoachingType type) {
-    final key = '${coachId}_$date';
-    if (_availability.containsKey(key)) {
-      return _availability[key]!;
-    }
-
-    // Generate standard hourly slots for demo date
-    final generatedSlots = [
-      const TimeSlot(
-        id: 'c_slot_1',
-        resourceId: 'coach_res',
-        startTime: '06:00 AM',
-        endTime: '07:00 AM',
-        status: SlotStatus.available,
-        priceInPaise: 80000,
-      ),
-      const TimeSlot(
-        id: 'c_slot_2',
-        resourceId: 'coach_res',
-        startTime: '07:00 AM',
-        endTime: '08:00 AM',
-        status: SlotStatus.available,
-        priceInPaise: 80000,
-      ),
-      const TimeSlot(
-        id: 'c_slot_3',
-        resourceId: 'coach_res',
-        startTime: '08:00 AM',
-        endTime: '09:00 AM',
-        status: SlotStatus.booked,
-        priceInPaise: 80000,
-      ),
-      const TimeSlot(
-        id: 'c_slot_4',
-        resourceId: 'coach_res',
-        startTime: '05:00 PM',
-        endTime: '06:00 PM',
-        status: SlotStatus.available,
-        priceInPaise: 80000,
-      ),
-      const TimeSlot(
-        id: 'c_slot_5',
-        resourceId: 'coach_res',
-        startTime: '06:00 PM',
-        endTime: '07:00 PM',
-        status: SlotStatus.available,
-        priceInPaise: 80000,
-      ),
-      const TimeSlot(
-        id: 'c_slot_6',
-        resourceId: 'coach_res',
-        startTime: '07:00 PM',
-        endTime: '08:00 PM',
-        status: SlotStatus.available,
-        priceInPaise: 80000,
-      ),
-    ];
-
-    _availability[key] = generatedSlots;
-    return generatedSlots;
+    final key = '_';
+    return _availability[key] ?? const [];
   }
 
   CoachSlotReservation reserveCoachSlot({

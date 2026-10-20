@@ -8,14 +8,20 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/navigation_utils.dart';
 import '../../domain/entities/venue_slot.dart';
 import '../providers/venue_management_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../providers/ground_providers.dart';
 
 class VenueOwnerDashboardPage extends ConsumerWidget {
   const VenueOwnerDashboardPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const ownerId = 'owner_101';
-    const venueId = 'venue_101';
+    final user = ref.watch(currentUserProvider);
+    final ownerId = user?.id ?? '';
+    final myGroundsAsync = ref.watch(myGroundsProvider);
+    final myVenues = myGroundsAsync.valueOrNull ?? [];
+    final venueId = myVenues.isNotEmpty ? myVenues.first.id : '';
+
 
     final profileAsync = ref.watch(venueOwnerProfileProvider(ownerId));
     final selectedDate = ref.watch(venueSelectedDateProvider);

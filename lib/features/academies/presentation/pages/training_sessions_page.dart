@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/academy_system_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
 class TrainingSessionsPage extends ConsumerWidget {
   final String academyId;
@@ -66,8 +67,8 @@ class TrainingSessionsPage extends ConsumerWidget {
                             final repo = ref.read(trainingSessionRepoProvider);
                             final res = await repo.bookTrainingSession(
                               sessionId: s.id,
-                              playerId: 'usr_101',
-                              membershipId: 'mem_101',
+                              playerId: ref.read(currentUserProvider)?.id ?? '',
+                              membershipId: '',
                             );
                             if (context.mounted) {
                               if (res.isSuccess) {

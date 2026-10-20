@@ -77,7 +77,7 @@ class CartRepositoryImpl implements CartRepository {
       var currentPrice = product.priceInPaise;
       var availableStock = 99;
 
-      if (item.variantId != null) {
+      if (item.variantId != null && product.variants.isNotEmpty) {
         final variant = product.variants.firstWhere(
           (v) => v.id == item.variantId,
           orElse: () => product.variants.first,

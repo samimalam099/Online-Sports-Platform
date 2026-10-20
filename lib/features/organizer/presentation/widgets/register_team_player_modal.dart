@@ -73,8 +73,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
           ? 'Nayara BTech XI'
           : 'Strikers Club',
     );
-    _captainNameController = TextEditingController(text: 'Samim Alam');
-    _captainPhoneController = TextEditingController(text: '9876543210');
+    _captainNameController = TextEditingController(text: '');
+    _captainPhoneController = TextEditingController(text: '');
 
     // Initialize player names, ages, phones, and role selections with pre-filled defaults
     _playerNamesControllers = List.generate(
@@ -100,9 +100,9 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
       },
     );
 
-    _soloPlayerNameController = TextEditingController(text: 'Samim Alam');
-    _soloPlayerAgeController = TextEditingController(text: '22');
-    _soloPlayerPhoneController = TextEditingController(text: '9876543210');
+    _soloPlayerNameController = TextEditingController(text: '');
+    _soloPlayerAgeController = TextEditingController(text: '');
+    _soloPlayerPhoneController = TextEditingController(text: '');
     _soloTeamAssignController = TextEditingController(text: 'Free Agent / Assign to Team');
     _soloSelectedRole = _sportRequirement.officialRoles.first;
   }

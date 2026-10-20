@@ -25,7 +25,7 @@ final videoStorageRepositoryProvider =
 
 final activePlayerIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProvider);
-  return (user?.id != null && user!.id.isNotEmpty) ? user.id : 'usr_101';
+  return user?.id ?? '';
 });
 
 final playerPerformanceProfileProvider =

@@ -132,7 +132,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     // 2. Also record in local repository state
     final repo = ref.read(academyMembershipRepoProvider);
     await repo.joinAcademy(
-      userId: currentUser?.id ?? 'usr_101',
+      userId: currentUser?.id ?? '',
       academyId: widget.academyId,
       sportId: resolvedSportId,
       batchId: _slotId,

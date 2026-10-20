@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/player_performance_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
 class VideoAnalysisDetailPage extends ConsumerStatefulWidget {
   final String videoId;
@@ -196,10 +197,11 @@ class _VideoAnalysisDetailPageState
                         if (_commentController.text.trim().isNotEmpty) {
                           final dataSource =
                               ref.read(playerPerformanceDataSourceProvider);
+                          final user = ref.read(currentUserProvider);
                           await dataSource.addCoachReview(
                             analysisId: analysis.id,
-                            coachId: 'coach_1',
-                            coachName: 'Coach Rajesh Kumar',
+                            coachId: user?.id ?? '',
+                            coachName: user?.name ?? 'Coach',
                             comment: _commentController.text.trim(),
                           );
                           _commentController.clear();

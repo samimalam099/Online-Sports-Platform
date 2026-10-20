@@ -57,12 +57,14 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
                   onPressed: () => Scaffold.of(context).openDrawer(),
                 )
               : null),
-      titleSpacing: (isSubTab || hasDrawer) ? 0 : 16,
+      titleSpacing: (isSubTab || hasDrawer) ? 4 : 16,
       title: Text(
-        title,
+        screenWidth < 600 && title == 'Organizer Dashboard'
+            ? 'Organizer Hub'
+            : title,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 18,
+          fontSize: screenWidth < 600 ? 17 : 19,
           fontWeight: FontWeight.bold,
           color: isDark ? Colors.white : AppColors.primary,
         ),
@@ -147,8 +149,9 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
         ),
         const SizedBox(width: 4),
 
-        // Language Selector Pill Button
-        Consumer(
+        // Language Selector Pill Button (Shown on tablets/desktops to prevent mobile appbar squeeze)
+        if (screenWidth >= 600)
+          Consumer(
           builder: (context, ref, _) {
             final currentLang = ref.watch(currentLanguageProvider);
             return InkWell(

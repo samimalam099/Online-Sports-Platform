@@ -222,7 +222,7 @@ final coachBookingDetailProvider =
 
 // Favorite Coaches Notifier
 class FavoriteCoachesNotifier extends StateNotifier<Set<String>> {
-  FavoriteCoachesNotifier() : super({'coach_1'});
+  FavoriteCoachesNotifier() : super({});
 
   void toggleFavorite(String coachId) {
     if (state.contains(coachId)) {

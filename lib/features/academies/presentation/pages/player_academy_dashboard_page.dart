@@ -70,7 +70,17 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
             title: const Text('Book Academy Facilities'),
             subtitle: const Text('Courts, nets, & practice areas'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/academies/academy_101/facilities'),
+            onTap: () {
+              final activeAcademyId =
+                  membershipsAsync.valueOrNull?.firstOrNull?.academyId ?? '';
+              if (activeAcademyId.isNotEmpty) {
+                context.push('/academies/$activeAcademyId/facilities');
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please join an academy first')),
+                );
+              }
+            },
           ),
           const Divider(),
           ListTile(
@@ -78,8 +88,17 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
             title: const Text('Training Sessions'),
             subtitle: const Text('View schedule & reserve seats'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () =>
-                context.push('/academies/academy_101/training-sessions'),
+            onTap: () {
+              final activeAcademyId =
+                  membershipsAsync.valueOrNull?.firstOrNull?.academyId ?? '';
+              if (activeAcademyId.isNotEmpty) {
+                context.push('/academies/$activeAcademyId/training-sessions');
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please join an academy first')),
+                );
+              }
+            },
           ),
           const Divider(),
           ListTile(
@@ -87,7 +106,17 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
             title: const Text('Academy Announcements'),
             subtitle: const Text('Stay updated on notices & trials'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/academies/academy_101/announcements'),
+            onTap: () {
+              final activeAcademyId =
+                  membershipsAsync.valueOrNull?.firstOrNull?.academyId ?? '';
+              if (activeAcademyId.isNotEmpty) {
+                context.push('/academies/$activeAcademyId/announcements');
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please join an academy first')),
+                );
+              }
+            },
           ),
         ],
       ),

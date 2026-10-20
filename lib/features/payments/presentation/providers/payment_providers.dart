@@ -27,7 +27,7 @@ final activeUserIdProvider = Provider<String>((ref) {
 });
 final activePartnerIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProvider);
-  return (user?.id != null && user!.id.isNotEmpty) ? user.id : 'coach_1';
+  return user?.id ?? '';
 });
 
 final paymentHistoryProvider =

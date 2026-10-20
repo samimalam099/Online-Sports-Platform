@@ -13,9 +13,11 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/data/india_locations_data.dart';
 import '../../../../core/maps/playxera_map_markers.dart';
 import '../../../../core/maps/playxera_unified_map.dart';
+import '../../../../core/widgets/location_autocomplete_field.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
 import '../../../sports/presentation/providers/location_provider.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import '../../domain/entities/sports_venue.dart';
 import '../providers/ground_providers.dart';
 import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
@@ -136,7 +138,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
     _peakHourPriceController = TextEditingController(
       text: (v != null && v.peakHourPriceInPaise != null) ? (v.peakHourPriceInPaise! / 100).toStringAsFixed(0) : '1200',
     );
-    _contactPhoneController = TextEditingController(text: v?.contactPhone ?? '+91 9876543210');
+    _contactPhoneController = TextEditingController(text: v?.contactPhone ?? '');
     _contactEmailController = TextEditingController(text: v?.contactEmail ?? '');
     _openingTimeController = TextEditingController(text: v?.operatingHours.openingTime ?? '06:00');
     _closingTimeController = TextEditingController(text: v?.operatingHours.closingTime ?? '23:00');
@@ -730,7 +732,15 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                 value: t.id,
                 child: Row(
                   children: [
-                    Text(t.icon, style: const TextStyle(fontSize: 16)),
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: SportImageResolver.buildSportImage(
+                        slugOrName: t.primarySport,
+                        size: 22,
+                        fallback: Text(t.icon, style: const TextStyle(fontSize: 16)),
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -940,16 +950,29 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           ),
           const SizedBox(height: 14),
 
-          // Street Address
-          TextFormField(
+          // Street Address / Landmark Autocomplete
+          LocationAutocompleteField(
             controller: _addressController,
-            decoration: const InputDecoration(
-              labelText: 'Street Address / Landmark *',
-              hintText: 'e.g., Near City Stadium, Ring Road',
-              prefixIcon: Icon(Icons.home_work_outlined),
-              border: OutlineInputBorder(),
-            ),
+            labelText: 'Street Address / Landmark *',
+            hintText: 'e.g., Near City Stadium, Ring Road, SKIT',
+            prefixIcon: const Icon(Icons.home_work_outlined),
+            userLat: _latitude,
+            userLng: _longitude,
             validator: (val) => val == null || val.trim().isEmpty ? 'Enter street address' : null,
+            onSuggestionSelected: (suggestion) {
+              setState(() {
+                _addressController.text = suggestion.address.isNotEmpty ? suggestion.address : suggestion.name;
+                _latitude = suggestion.latitude;
+                _longitude = suggestion.longitude;
+                if (suggestion.state != null && suggestion.state!.isNotEmpty) {
+                  _onStateSelected(suggestion.state);
+                }
+                if (suggestion.city != null && suggestion.city!.isNotEmpty) {
+                  _onCitySelected(suggestion.city);
+                }
+                _mapController.move(LatLng(_latitude, _longitude), 15.0);
+              });
+            },
           ),
           const SizedBox(height: 14),
 

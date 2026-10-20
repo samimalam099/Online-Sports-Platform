@@ -67,116 +67,22 @@ class TournamentLocalDataSource {
   }
 
   List<TournamentStanding> getTournamentStandings(String tournamentId) {
-    return _standings[tournamentId] ??
-        [
-          const TournamentStanding(
-            id: 'st_1',
-            tournamentId: 'tourn_1',
-            teamId: 'team_1',
-            teamName: 'Jaipur Royals CC',
-            teamLogo: '🏏',
-            played: 3,
-            won: 3,
-            lost: 0,
-            drawn: 0,
-            points: 6,
-            scoreDifference: 45,
-            netRunRate: 1.45,
-          ),
-          const TournamentStanding(
-            id: 'st_2',
-            tournamentId: 'tourn_1',
-            teamId: 'team_2',
-            teamName: 'Pink City Strikers',
-            teamLogo: '⚡',
-            played: 3,
-            won: 2,
-            lost: 1,
-            drawn: 0,
-            points: 4,
-            scoreDifference: 12,
-            netRunRate: 0.32,
-          ),
-        ];
+    return _standings[tournamentId] ?? const [];
   }
 
   PointsTable getPointsTable(String tournamentId) {
     return PointsTable(
       tournamentId: tournamentId,
       groupName: 'Group A',
-      entries: const [
-        PointsTableEntry(
-          rank: 1,
-          participantId: 'team_1',
-          participantName: 'Jaipur Royals CC',
-          participantLogo: '🏏',
-          played: 3,
-          won: 3,
-          lost: 0,
-          drawn: 0,
-          points: 6,
-          netRunRate: 1.45,
-          recentForm: 'W-W-W',
-        ),
-        PointsTableEntry(
-          rank: 2,
-          participantId: 'team_2',
-          participantName: 'Pink City Strikers',
-          participantLogo: '⚡',
-          played: 3,
-          won: 2,
-          lost: 1,
-          drawn: 0,
-          points: 4,
-          netRunRate: 0.32,
-          recentForm: 'W-L-W',
-        ),
-      ],
+      entries: const [],
     );
   }
 
   TournamentLeaderboard getLeaderboard(String tournamentId) {
     return TournamentLeaderboard(
       tournamentId: tournamentId,
-      topPlayers: const [
-        TournamentPlayerStat(
-          id: 'ps_1',
-          tournamentId: 'tourn_1',
-          playerId: 'user_101',
-          playerName: 'Rahul Sharma',
-          playerAvatar: 'https://i.pravatar.cc/150?img=11',
-          sportId: 'cricket',
-          matches: 3,
-          wins: 3,
-          losses: 0,
-          sportMetrics: {'runs': 185, 'wickets': 6},
-        ),
-        TournamentPlayerStat(
-          id: 'ps_2',
-          tournamentId: 'tourn_1',
-          playerId: 'user_103',
-          playerName: 'Karan Patel',
-          playerAvatar: 'https://i.pravatar.cc/150?img=12',
-          sportId: 'cricket',
-          matches: 3,
-          wins: 2,
-          losses: 1,
-          sportMetrics: {'runs': 142, 'wickets': 4},
-        ),
-      ],
-      topTeams: const [
-        TournamentTeamStat(
-          teamId: 'team_1',
-          teamName: 'Jaipur Royals CC',
-          teamLogo: '🏏',
-          matches: 3,
-          wins: 3,
-          draws: 0,
-          losses: 0,
-          points: 6,
-          sportMetrics: {'netRunRate': 1.45},
-        ),
-      ],
+      topPlayers: const [],
+      topTeams: const [],
     );
   }
 
@@ -331,22 +237,6 @@ class TournamentLocalDataSource {
   }
 
   List<Fixture> getCompetitionFixtures(String competitionId) {
-    if (_fixtures.isEmpty) {
-      final generated = FixtureGenerator.generateKnockout(
-        competitionId: competitionId,
-        participantIds: ['team_101', 'team_102', 'team_103', 'team_104'],
-        participantNames: [
-          'Jaipur Royals CC',
-          'Pink City Strikers',
-          'Marwar Warriors',
-          'Udaipur Titans'
-        ],
-        venueId: 'venue_101',
-        venueName: 'Sawai Mansingh Stadium',
-        startDate: DateTime.now().add(const Duration(days: 2)),
-      );
-      _fixtures.addAll(generated);
-    }
     return _fixtures.where((f) => f.competitionId == competitionId).toList();
   }
 
@@ -369,36 +259,7 @@ class TournamentLocalDataSource {
   }
 
   List<Standing> getCompetitionStandings(String competitionId) {
-    return [
-      Standing(
-        competitionId: competitionId,
-        participantId: 'team_101',
-        participantName: 'Jaipur Royals CC',
-        played: 3,
-        won: 3,
-        drawn: 0,
-        lost: 0,
-        points: 9,
-        scoreFor: 520,
-        scoreAgainst: 410,
-        difference: 110,
-        rank: 1,
-      ),
-      Standing(
-        competitionId: competitionId,
-        participantId: 'team_102',
-        participantName: 'Pink City Strikers',
-        played: 3,
-        won: 2,
-        drawn: 0,
-        lost: 1,
-        points: 6,
-        scoreFor: 480,
-        scoreAgainst: 450,
-        difference: 30,
-        rank: 2,
-      ),
-    ];
+    return const [];
   }
 
   TournamentOrganizerProfile getOrganizerProfile(String organizerId) {
@@ -414,17 +275,6 @@ class TournamentLocalDataSource {
   }
 
   List<TournamentReview> getTournamentReviews(String competitionId) {
-    return [
-      TournamentReview(
-        id: 'rev_t1',
-        competitionId: competitionId,
-        userId: 'usr_101',
-        userName: 'Vikram Singh',
-        rating: 5.0,
-        comment: 'Great organization and prompt fixture schedules!',
-        createdAt: DateTime.now().subtract(const Duration(days: 2)),
-        isVerifiedParticipant: true,
-      ),
-    ];
+    return const [];
   }
 }

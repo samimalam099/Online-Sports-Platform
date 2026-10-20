@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/academy_system_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../domain/entities/attendance_record.dart';
 
 class MyAttendancePage extends ConsumerWidget {
@@ -8,8 +9,9 @@ class MyAttendancePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final currentUserId = ref.watch(currentUserProvider)?.id ?? '';
     final attendanceAsync =
-        ref.watch(playerAttendanceRecordsProvider('usr_101'));
+        ref.watch(playerAttendanceRecordsProvider(currentUserId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('My Attendance Dashboard')),

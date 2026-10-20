@@ -18,223 +18,50 @@ import '../../../coaches/domain/entities/coach_enums.dart';
 import '../../../coaches/domain/entities/coach_review.dart';
 
 class AcademyManagementLocalDataSource {
-  final List<AcademySport> _sports = [
-    const AcademySport(
-        id: 'as_1',
-        academyId: 'academy_101',
-        sportId: 'badminton',
-        skillLevels: ['beginner', 'intermediate', 'advanced']),
-    const AcademySport(
-        id: 'as_2',
-        academyId: 'academy_101',
-        sportId: 'cricket',
-        skillLevels: ['intermediate', 'advanced']),
-  ];
-
-  final List<AcademyFacility> _facilities = [
-    const AcademyFacility(
-      id: 'af_1',
-      academyId: 'academy_101',
-      venueId: 'v_badminton_1',
-      name: 'Indoor Wooden Courts',
-      sportId: 'badminton',
-      description: '4 BWF standard wooden courts with LED lights',
-      accessPolicy: FacilityAccessPolicy.membersOnly,
-    ),
-    const AcademyFacility(
-      id: 'af_2',
-      academyId: 'academy_101',
-      venueId: 'v_gym_1',
-      name: 'High Performance Gym',
-      sportId: 'fitness',
-      description: 'Equipped for strength & agility conditioning',
-      accessPolicy: FacilityAccessPolicy.public,
-    ),
-  ];
-
-  final List<AcademyFeePlan> _feePlans = [
-    const AcademyFeePlan(
-      id: 'afp_1',
-      academyId: 'academy_101',
-      sportId: 'badminton',
-      name: 'Monthly Regular Batch',
-      amount: 2500.0,
-      billingPeriod: FeeBillingPeriod.monthly,
-      description: '3 sessions per week (Mon, Wed, Fri)',
-    ),
-  ];
-
-  final List<AcademyMembershipPlan> _membershipPlans = [
-    const AcademyMembershipPlan(
-      id: 'plan_101_monthly',
-      academyId: 'academy_101',
-      sportId: 'badminton',
-      name: 'Monthly Pro Training',
-      description: 'Full access to intermediate batch & BWF courts',
-      duration: 'Monthly',
-      durationDays: 30,
-      price: 2500.0,
-      benefits: [
-        MembershipBenefit(
-          id: 'ben_1',
-          planId: 'plan_101_monthly',
-          type: 'freeFacilityBooking',
-          value: 2.0,
-          rules: '2 hours of free court booking per month',
-        ),
-      ],
-    ),
-    const AcademyMembershipPlan(
-      id: 'plan_101_quarterly',
-      academyId: 'academy_101',
-      sportId: 'badminton',
-      name: 'Quarterly Championship Batch',
-      description: 'Quarterly training with 15% discount & tournament entry',
-      duration: 'Quarterly',
-      durationDays: 90,
-      price: 6500.0,
-    ),
-  ];
-
-  final List<AcademyBatch> _batches = [
-    const AcademyBatch(
-      id: 'batch_101',
-      academyId: 'academy_101',
-      sportId: 'badminton',
-      sportName: 'Badminton',
-      coachId: 'coach_1',
-      coachName: 'Coach Suresh',
-      name: 'Morning Junior Badminton',
-      level: 'Intermediate',
-      ageGroup: 'Under 16',
-      daysOfWeek: ['Mon', 'Wed', 'Fri'],
-      startTime: '06:00 AM',
-      endTime: '07:30 AM',
-      capacity: 15,
-      currentEnrollment: 12,
-      price: 2500.0,
-    ),
-  ];
-
-  final List<BatchSchedule> _schedules = [
-    const BatchSchedule(
-        id: 'bs_1',
-        batchId: 'batch_101',
-        dayOfWeek: 'Monday',
-        startTime: '06:00 AM',
-        endTime: '07:30 AM'),
-  ];
-
+  final List<AcademySport> _sports = [];
+  final List<AcademyFacility> _facilities = [];
+  final List<AcademyFeePlan> _feePlans = [];
+  final List<AcademyMembershipPlan> _membershipPlans = [];
+  final List<AcademyBatch> _batches = [];
+  final List<BatchSchedule> _schedules = [];
   final List<AcademyMembership> _memberships = [];
-
-  final List<AcademyCoachRelationship> _coachRelationships = [
-    AcademyCoachRelationship(
-      id: 'acr_1',
-      academyId: 'academy_101',
-      coachId: 'coach_1',
-      role: AcademyCoachRole.headCoach,
-      status: RelationshipStatus.active,
-      startDate: DateTime.now().subtract(const Duration(days: 180)),
-    ),
-  ];
+  final List<AcademyCoachRelationship> _coachRelationships = [];
 
   List<AcademyCoachRelationship> get coachRelationships => _coachRelationships;
 
-  final List<AttendanceRecord> _attendanceRecords = [
-    AttendanceRecord(
-      id: 'att_1',
-      playerId: 'usr_101',
-      batchId: 'batch_101',
-      sessionId: 'sess_badminton_mon',
-      status: AttendanceStatus.present,
-      markedBy: 'coach_1',
-      markedAt: DateTime.now().subtract(const Duration(days: 2)),
-    ),
-  ];
-
-  final List<AcademyAnnouncement> _announcements = [
-    AcademyAnnouncement(
-      id: 'ann_1',
-      academyId: 'academy_101',
-      title: 'Summer Tournament Selection Trials',
-      content:
-          'Trials for upcoming inter-academy championship will take place on Saturday at 8 AM.',
-      createdBy: 'academy_admin_1',
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-    ),
-  ];
-
-  final List<CoachAvailability> _coachAvailabilities = [
-    const CoachAvailability(
-        coachId: 'coach_1',
-        dayOfWeek: 'Monday',
-        startTime: '06:00 AM',
-        endTime: '11:00 AM'),
-    const CoachAvailability(
-        coachId: 'coach_1',
-        dayOfWeek: 'Wednesday',
-        startTime: '06:00 AM',
-        endTime: '11:00 AM'),
-  ];
-
-  final List<CoachCertification> _coachCertifications = [
-    CoachCertification(
-      id: 'cert_1',
-      coachId: 'coach_1',
-      title: 'BWF Level 2 Certified Coach',
-      issuingOrganization: 'Badminton World Federation',
-      issueDate: DateTime(2021, 5, 10),
-      verificationStatus: 'verified',
-      documentReference: 'docs/bwf_cert_101.pdf',
-    ),
-  ];
-
-  final List<TrainingSession> _trainingSessions = [
-    TrainingSession(
-      id: 'sess_badminton_mon',
-      academyId: 'academy_101',
-      batchId: 'batch_101',
-      coachId: 'coach_1',
-      venueId: 'v_badminton_1',
-      startTime: DateTime.now().add(const Duration(days: 1, hours: 2)),
-      endTime: DateTime.now().add(const Duration(days: 1, hours: 4)),
-      capacity: 15,
-      currentEnrolled: 12,
-    ),
-  ];
-
+  final List<AttendanceRecord> _attendanceRecords = [];
+  final List<AcademyAnnouncement> _announcements = [];
+  final List<CoachAvailability> _coachAvailabilities = [];
+  final List<CoachCertification> _coachCertifications = [];
+  final List<TrainingSession> _trainingSessions = [];
   final List<TrainingSessionBooking> _sessionBookings = [];
   final List<CoachReview> _coachReviews = [];
   final List<CoachBooking> _coachBookings = [];
 
   Future<List<AcademySport>> getAcademySports(String academyId) async {
-    final list = _sports.where((s) => s.academyId == academyId).toList();
-    return list.isNotEmpty || academyId.isEmpty ? list : _sports;
+    return _sports.where((s) => s.academyId == academyId).toList();
   }
 
   Future<List<AcademyFacility>> getAcademyFacilities(String academyId,
       {String? sportId}) async {
-    final list = _facilities.where((f) {
+    return _facilities.where((f) {
       if (academyId.isNotEmpty && f.academyId != academyId) return false;
       if (sportId != null && f.sportId != sportId) return false;
       return true;
     }).toList();
-    return list.isNotEmpty || academyId.isEmpty ? list : _facilities;
   }
 
   Future<List<AcademyFeePlan>> getAcademyFeePlans(String academyId) async {
-    final list = _feePlans.where((p) => p.academyId == academyId).toList();
-    return list.isNotEmpty || academyId.isEmpty ? list : _feePlans;
+    return _feePlans.where((p) => p.academyId == academyId).toList();
   }
 
   Future<List<AcademyMembershipPlan>> getMembershipPlans(String academyId,
       {String? sportId}) async {
-    final list = _membershipPlans.where((p) {
+    return _membershipPlans.where((p) {
       if (academyId.isNotEmpty && p.academyId != academyId) return false;
       if (sportId != null && p.sportId != sportId) return false;
       return true;
     }).toList();
-    return list.isNotEmpty || academyId.isEmpty ? list : _membershipPlans;
   }
 
   Future<List<AcademyBatch>> getAcademyBatches(String academyId,
@@ -484,6 +311,10 @@ class AcademyManagementLocalDataSource {
     return _attendanceRecords.where((a) => a.playerId == playerId).toList();
   }
 
+  Future<List<AttendanceRecord>> getSessionAttendance(String sessionId) async {
+    return _attendanceRecords.where((a) => a.sessionId == sessionId).toList();
+  }
+
   Future<List<AcademyAnnouncement>> getAnnouncements(String academyId) async {
     return _announcements.where((a) => a.academyId == academyId).toList();
   }
@@ -542,7 +373,7 @@ class AcademyManagementLocalDataSource {
       startTime: startTime,
       endTime: endTime,
       status: CoachBookingStatus.confirmed,
-      paymentId: 'pay_coach_1',
+      paymentId: 'pay_${DateTime.now().millisecondsSinceEpoch}',
       amountInPaise: (price * 100).toInt(),
       platformFeeInPaise: 5000,
       taxInPaise: 9000,

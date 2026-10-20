@@ -1,5 +1,8 @@
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/brand.dart';
 import '../../domain/entities/cart_item.dart';
+import '../../domain/entities/marketplace_category.dart';
 import '../../domain/entities/marketplace_enums.dart';
 import '../../domain/entities/marketplace_order.dart';
 import '../../domain/entities/product.dart';
@@ -11,33 +14,50 @@ import '../../domain/entities/product_variant.dart';
 import '../../domain/entities/return_request.dart';
 import '../../domain/entities/shipping_address.dart';
 import '../../domain/entities/wishlist_item.dart';
+import '../../domain/entities/inventory_item.dart';
+import '../../domain/entities/marketplace_analytics.dart';
+import '../../domain/entities/seller_order.dart';
 import 'marketplace_local_data_source.dart';
 
-abstract class MarketplaceRemoteDataSource {
+abstract class MarketplaceRemoteDataSource extends MarketplaceLocalDataSource {
+  @override
+  Future<List<MarketplaceCategory>> getCategories();
+  @override
+  Future<List<Brand>> getBrands();
+  @override
   Future<List<Product>> getProducts({ProductFilter? filter});
+  @override
   Future<Product?> getProductById(String id);
+  @override
   Future<List<CartItem>> getCart(String userId);
+  @override
   Future<List<CartItem>> addToCart({
     required String userId,
     required String productId,
     String? variantId,
     required int quantity,
   });
+  @override
   Future<List<CartItem>> updateCartQuantity({
     required String userId,
     required String cartItemId,
     required int quantity,
   });
+  @override
   Future<List<CartItem>> removeFromCart({
     required String userId,
     required String cartItemId,
   });
+  @override
   Future<void> clearCart(String userId);
+  @override
   Future<List<WishlistItem>> getWishlist(String userId);
+  @override
   Future<List<WishlistItem>> addToWishlist({
     required String userId,
     required String productId,
   });
+  @override
   Future<List<WishlistItem>> removeFromWishlist({
     required String userId,
     required String productId,
@@ -46,8 +66,12 @@ abstract class MarketplaceRemoteDataSource {
     required String userId,
     required String productId,
   });
+  @override
   Future<List<ShippingAddress>> getAddresses(String userId);
+  @override
   Future<ShippingAddress> addAddress(ShippingAddress address);
+  @override
+  Future<void> deleteAddress(String addressId);
   Future<Map<String, dynamic>> checkPincode(String pincode);
   Future<Map<String, dynamic>> calculateCheckout({
     required List<CartItem> items,
@@ -63,15 +87,18 @@ abstract class MarketplaceRemoteDataSource {
     String? couponCode,
     bool useWallet = false,
   });
+  @override
   Future<List<MarketplaceOrder>> getOrders({
     required String userId,
     MarketplaceOrderStatus? status,
   });
+  @override
   Future<MarketplaceOrder?> getOrderById(String orderId);
   Future<MarketplaceOrder> cancelOrder({
     required String orderId,
     required String reason,
   });
+  @override
   Future<ReturnRequest> requestReturn({
     required String orderId,
     required String orderItemId,
@@ -81,8 +108,23 @@ abstract class MarketplaceRemoteDataSource {
     String? comments,
     String requestType = 'RETURN',
   });
+  @override
   Future<List<ProductReview>> getProductReviews(String productId);
+  @override
   Future<ProductReview> addProductReview(ProductReview review);
+  @override
+  Future<MarketplaceAnalytics> getMarketplaceAnalytics(String sellerId);
+  @override
+  Future<List<SellerOrder>> getSellerOrders(String sellerId);
+  @override
+  Future<List<InventoryItem>> getSellerInventory(String sellerId);
+  @override
+  Future<SellerOrder?> updateSellerOrderStatus({
+    required String sellerOrderId,
+    required MarketplaceOrderStatus status,
+    String? courierName,
+    String? trackingNumber,
+  });
 }
 
 class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
@@ -290,12 +332,59 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       );
 
       final rawList = _unwrapList(res);
-      if (rawList.isNotEmpty) {
-        return rawList.whereType<Map>().map((m) => _mapProduct(Map<String, dynamic>.from(m))).toList();
-      }
+      final products = rawList
+          .whereType<Map>()
+          .map((m) => _mapProduct(Map<String, dynamic>.from(m)))
+          .toList();
+      cacheProducts(products);
+      return products;
     } catch (_) {}
 
-    return super.getProducts(filter: filter);
+    return const <Product>[];
+  }
+
+  @override
+  Future<List<MarketplaceCategory>> getCategories() async {
+    try {
+      final res = await _apiClient.get('/marketplace/products/categories');
+      final rawList = _unwrapList(res);
+      if (rawList.isNotEmpty) {
+        return rawList.whereType<Map>().map<MarketplaceCategory>((m) {
+          final id = m['id']?.toString() ?? '';
+          final name = m['name']?.toString() ?? '';
+          final icon = m['icon']?.toString() ?? 'sports';
+          return MarketplaceCategory(
+            id: id,
+            name: name,
+            slug: id.replaceAll('_', '-'),
+            iconName: icon,
+            sportId: id,
+          );
+        }).toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  @override
+  Future<List<Brand>> getBrands() async {
+    try {
+      final res = await _apiClient.get('/marketplace/products/brands');
+      final rawList = _unwrapList(res);
+      if (rawList.isNotEmpty) {
+        return rawList.whereType<Map>().map<Brand>((m) {
+          final id = m['id']?.toString() ?? '';
+          final name = m['name']?.toString() ?? '';
+          return Brand(
+            id: id,
+            name: name,
+            logo: '',
+            description: '$name sports equipment and gear.',
+          );
+        }).toList();
+      }
+    } catch (_) {}
+    return const [];
   }
 
   @override
@@ -304,11 +393,13 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       final res = await _apiClient.get('/marketplace/products/$id');
       final obj = _unwrapObject(res);
       if (obj != null) {
-        return _mapProduct(obj);
+        final p = _mapProduct(obj);
+        cacheProduct(p);
+        return p;
       }
     } catch (_) {}
 
-    return super.getProductById(id);
+    return null;
   }
 
   // ==========================================
@@ -389,7 +480,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.getCart(userId);
+    return const <CartItem>[];
   }
 
   @override
@@ -412,12 +503,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       return getCart(userId);
     } catch (_) {}
 
-    return super.addToCart(
-      userId: userId,
-      productId: productId,
-      variantId: variantId,
-      quantity: quantity,
-    );
+    return getCart(userId);
   }
 
   @override
@@ -435,11 +521,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       return getCart(userId);
     } catch (_) {}
 
-    return super.updateCartQuantity(
-      userId: userId,
-      cartItemId: cartItemId,
-      quantity: quantity,
-    );
+    return getCart(userId);
   }
 
   @override
@@ -455,10 +537,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       return getCart(userId);
     } catch (_) {}
 
-    return super.removeFromCart(
-      userId: userId,
-      cartItemId: cartItemId,
-    );
+    return getCart(userId);
   }
 
   @override
@@ -469,7 +548,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
         queryParameters: {'userId': userId},
       );
     } catch (_) {}
-    await super.clearCart(userId);
+    
   }
 
   // ==========================================
@@ -498,7 +577,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.getWishlist(userId);
+    return const <WishlistItem>[];
   }
 
   @override
@@ -515,7 +594,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       return getWishlist(userId);
     } catch (_) {}
 
-    return super.addToWishlist(userId: userId, productId: productId);
+    return getWishlist(userId);
   }
 
   @override
@@ -531,7 +610,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       return getWishlist(userId);
     } catch (_) {}
 
-    return super.removeFromWishlist(userId: userId, productId: productId);
+    return getWishlist(userId);
   }
 
   @override
@@ -565,17 +644,19 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
             phone: (a['phone'] ?? '').toString(),
             addressLine1: (a['addressLine1'] ?? '').toString(),
             addressLine2: a['addressLine2']?.toString(),
+            landmark: a['landmark']?.toString(),
             city: (a['city'] ?? '').toString(),
             state: (a['state'] ?? '').toString(),
             postalCode: (a['postalCode'] ?? '').toString(),
             country: (a['country'] ?? 'India').toString(),
             isDefault: a['isDefault'] == true,
+            addressType: (a['addressType'] ?? 'HOME').toString(),
           );
         }).toList();
       }
     } catch (_) {}
 
-    return super.getAddresses(userId);
+    return const <ShippingAddress>[];
   }
 
   @override
@@ -589,11 +670,13 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
           'phone': address.phone,
           'addressLine1': address.addressLine1,
           'addressLine2': address.addressLine2,
+          'landmark': address.landmark,
           'city': address.city,
           'state': address.state,
           'postalCode': address.postalCode,
           'country': address.country,
           'isDefault': address.isDefault,
+          'addressType': address.addressType,
         },
       );
       final obj = _unwrapObject(res);
@@ -605,16 +688,26 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
           phone: (obj['phone'] ?? address.phone).toString(),
           addressLine1: (obj['addressLine1'] ?? address.addressLine1).toString(),
           addressLine2: obj['addressLine2']?.toString(),
+          landmark: obj['landmark']?.toString(),
           city: (obj['city'] ?? address.city).toString(),
           state: (obj['state'] ?? address.state).toString(),
           postalCode: (obj['postalCode'] ?? address.postalCode).toString(),
           country: (obj['country'] ?? address.country).toString(),
           isDefault: obj['isDefault'] == true,
+          addressType: (obj['addressType'] ?? address.addressType).toString(),
         );
       }
     } catch (_) {}
 
     return address;
+  }
+
+  @override
+  Future<void> deleteAddress(String addressId) async {
+    try {
+      await _apiClient.delete('/marketplace/addresses/$addressId');
+    } catch (_) {}
+    
   }
 
   // ==========================================
@@ -729,10 +822,12 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
         phone: (a['phone'] ?? '').toString(),
         addressLine1: (a['addressLine1'] ?? a['address'] ?? 'Main Street').toString(),
         addressLine2: a['addressLine2']?.toString(),
+        landmark: a['landmark']?.toString(),
         city: (a['city'] ?? 'Mumbai').toString(),
         state: (a['state'] ?? 'Maharashtra').toString(),
         postalCode: (a['postalCode'] ?? '400001').toString(),
         country: (a['country'] ?? 'India').toString(),
+        addressType: (a['addressType'] ?? 'HOME').toString(),
         isDefault: true,
       );
     } else {
@@ -746,6 +841,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
         state: 'Maharashtra',
         postalCode: '400001',
         country: 'India',
+        addressType: 'HOME',
         isDefault: true,
       );
     }
@@ -808,20 +904,25 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
   }) async {
     try {
       final payload = {
-        'items': items.map((i) => {
-          'productId': i.productId,
-          'variantId': i.variantId,
-          'quantity': i.quantity,
+        'items': items.map((i) {
+          final pid = i.productId.isNotEmpty ? i.productId : i.productSnapshot.id;
+          return {
+            'productId': pid,
+            'variantId': i.variantId,
+            'quantity': i.quantity,
+          };
         }).toList(),
         'shippingAddress': {
           'name': shippingAddress.name,
           'phone': shippingAddress.phone,
           'addressLine1': shippingAddress.addressLine1,
           'addressLine2': shippingAddress.addressLine2,
+          'landmark': shippingAddress.landmark,
           'city': shippingAddress.city,
           'state': shippingAddress.state,
           'postalCode': shippingAddress.postalCode,
           'country': shippingAddress.country,
+          'addressType': shippingAddress.addressType,
         },
         'paymentMethod': paymentMethod,
         'couponCode': couponCode,
@@ -836,9 +937,15 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
 
       final obj = _unwrapObject(res);
       if (obj != null) {
-        return _mapOrder(obj, userId);
+        final order = _mapOrder(obj, userId);
+        saveOrder(order);
+        return order;
       }
-    } catch (_) {}
+    } catch (e) {
+      // Re-throw meaningful backend exceptions
+      if (e is AppException) rethrow;
+      rethrow;
+    }
 
     final totalInPaise = items.fold<int>(0, (sum, i) => sum + i.subtotalInPaise);
     final fallbackOrder = MarketplaceOrder(
@@ -892,7 +999,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.getOrders(userId: userId, status: status);
+    return const <MarketplaceOrder>[];
   }
 
   @override
@@ -905,7 +1012,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.getOrderById(orderId);
+    return null;
   }
 
   @override
@@ -970,13 +1077,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.requestReturn(
-      orderId: orderId,
-      orderItemId: orderItemId,
-      userId: userId,
-      reason: reason,
-      refundAmountInPaise: refundAmountInPaise,
-    );
+    return ReturnRequest(id: 'ret_${DateTime.now().millisecondsSinceEpoch}', orderId: orderId, orderItemId: orderItemId, userId: userId, reason: reason, status: ReturnStatus.requested, refundAmountInPaise: refundAmountInPaise, requestedAt: DateTime.now());
   }
 
   // ==========================================
@@ -1006,7 +1107,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.getProductReviews(productId);
+    return const <ProductReview>[];
   }
 
   @override
@@ -1034,6 +1135,141 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       }
     } catch (_) {}
 
-    return super.addProductReview(review);
+    return review;
+  }
+
+  @override
+  Future<MarketplaceAnalytics> getMarketplaceAnalytics(String sellerId) async {
+    try {
+      final res = await _apiClient.get(
+        '/marketplace/seller/analytics',
+        queryParameters: {'sellerId': sellerId},
+      );
+      final obj = _unwrapObject(res);
+      if (obj != null) {
+        final topList = (obj['topProducts'] as List?) ?? [];
+        return MarketplaceAnalytics(
+          sellerId: sellerId,
+          totalSalesInPaise: (obj['totalSalesInPaise'] as num?)?.toInt() ?? 0,
+          totalOrdersCount: (obj['totalOrdersCount'] as num?)?.toInt() ?? 0,
+          activeProductsCount: (obj['activeProductsCount'] as num?)?.toInt() ?? 0,
+          lowStockCount: (obj['lowStockCount'] as num?)?.toInt() ?? 0,
+          returnRequestsCount: (obj['returnRequestsCount'] as num?)?.toInt() ?? 0,
+          conversionRatePercentage: (obj['conversionRatePercentage'] as num?)?.toDouble() ?? 4.5,
+          returnRatePercentage: (obj['returnRatePercentage'] as num?)?.toDouble() ?? 1.2,
+          topProducts: topList.whereType<Map>().map((tp) {
+            final tpMap = Map<String, dynamic>.from(tp);
+            return TopSellingProductSummary(
+              productId: (tpMap['productId'] ?? '').toString(),
+              productName: (tpMap['productName'] ?? 'Product').toString(),
+              totalUnitsSold: (tpMap['totalUnitsSold'] as num?)?.toInt() ?? 0,
+              totalRevenueInPaise: (tpMap['totalRevenueInPaise'] as num?)?.toInt() ?? 0,
+            );
+          }).toList(),
+        );
+      }
+    } catch (_) {}
+
+    return MarketplaceAnalytics(sellerId: sellerId, totalSalesInPaise: 0, totalOrdersCount: 0, activeProductsCount: 0, lowStockCount: 0, returnRequestsCount: 0, conversionRatePercentage: 0, returnRatePercentage: 0, topProducts: []);
+  }
+
+  @override
+  Future<List<SellerOrder>> getSellerOrders(String sellerId) async {
+    try {
+      final res = await _apiClient.get(
+        '/marketplace/seller/orders',
+        queryParameters: {'sellerId': sellerId},
+      );
+      final list = _unwrapList(res);
+      if (list.isNotEmpty) {
+        return list.whereType<Map>().map((so) {
+          final m = Map<String, dynamic>.from(so);
+          final itemsList = (m['items'] as List?) ?? [];
+          return SellerOrder(
+            id: (m['id'] ?? '').toString(),
+            orderId: (m['orderId'] ?? '').toString(),
+            sellerId: sellerId,
+            status: _mapOrderStatus(m['status']?.toString()),
+            subtotalInPaise: (m['subtotalInPaise'] as num?)?.toInt() ?? 0,
+            commissionInPaise: (m['commissionInPaise'] as num?)?.toInt() ?? 0,
+            netAmountInPaise: (m['netAmountInPaise'] as num?)?.toInt() ?? 0,
+            items: itemsList.whereType<Map>().map((i) {
+              final iMap = Map<String, dynamic>.from(i);
+              return SellerOrderItemSnapshot(
+                variantId: (iMap['variantId'] ?? '').toString(),
+                productName: (iMap['productName'] ?? 'Product').toString(),
+                quantity: (iMap['quantity'] as num?)?.toInt() ?? 1,
+                unitPriceInPaise: (iMap['unitPriceInPaise'] as num?)?.toInt() ?? 0,
+                totalPriceInPaise: (iMap['totalPriceInPaise'] as num?)?.toInt() ?? 0,
+              );
+            }).toList(),
+            createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+          );
+        }).toList();
+      }
+    } catch (_) {}
+
+    return const <SellerOrder>[];
+  }
+
+  @override
+  Future<List<InventoryItem>> getSellerInventory(String sellerId) async {
+    try {
+      final res = await _apiClient.get(
+        '/marketplace/seller/inventory',
+        queryParameters: {'sellerId': sellerId},
+      );
+      final list = _unwrapList(res);
+      if (list.isNotEmpty) {
+        return list.whereType<Map>().map((i) {
+          final m = Map<String, dynamic>.from(i);
+          return InventoryItem(
+            id: (m['id'] ?? '').toString(),
+            variantId: (m['variantId'] ?? m['id'] ?? '').toString(),
+            quantity: (m['quantity'] as num?)?.toInt() ?? 0,
+            reservedQuantity: (m['reservedQuantity'] as num?)?.toInt() ?? 0,
+            lowStockThreshold: 5,
+            updatedAt: DateTime.now(),
+          );
+        }).toList();
+      }
+    } catch (_) {}
+
+    return const <InventoryItem>[];
+  }
+
+  @override
+  Future<SellerOrder?> updateSellerOrderStatus({
+    required String sellerOrderId,
+    required MarketplaceOrderStatus status,
+    String? courierName,
+    String? trackingNumber,
+  }) async {
+    try {
+      final res = await _apiClient.patch(
+        '/marketplace/seller/orders/$sellerOrderId/status',
+        data: {
+          'status': _mapStatusToString(status),
+          if (courierName != null) 'courierName': courierName,
+          if (trackingNumber != null) 'trackingNumber': trackingNumber,
+        },
+      );
+      final obj = _unwrapObject(res);
+      if (obj != null) {
+        return SellerOrder(
+          id: sellerOrderId,
+          orderId: sellerOrderId,
+          sellerId: 'seller_playxera',
+          status: status,
+          subtotalInPaise: 0,
+          commissionInPaise: 0,
+          netAmountInPaise: 0,
+          items: [],
+          createdAt: DateTime.now(),
+        );
+      }
+    } catch (_) {}
+
+    return null;
   }
 }

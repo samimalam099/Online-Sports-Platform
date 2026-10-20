@@ -479,19 +479,25 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.tune_rounded, size: 18, color: selectedBlue),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Slide to check availability',
-                        style: AppTypography.bodySmall.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : AppColors.textPrimary,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.tune_rounded, size: 18, color: selectedBlue),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Slide to check availability',
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : AppColors.textPrimary,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(

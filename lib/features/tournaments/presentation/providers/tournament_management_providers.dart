@@ -14,12 +14,12 @@ final tournamentDataSourceProvider = Provider<TournamentLocalDataSource>((ref) {
 
 final activePlayerIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProvider);
-  return user?.id.isNotEmpty == true ? user!.id : 'usr_101';
+  return user?.id ?? '';
 });
 
 final activeOrganizerIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProvider);
-  return user?.id.isNotEmpty == true ? user!.id : 'org_1';
+  return user?.id ?? '';
 });
 
 final teamInvitationsProvider =
@@ -105,7 +105,7 @@ final organizerProfileProvider =
         organizationName: tourn.organizer.name.isNotEmpty ? tourn.organizer.name : tourn.name,
         description: tourn.organizer.description.isNotEmpty ? tourn.organizer.description : tourn.description,
         verificationStatus: tourn.organizer.isVerified ? 'verified' : 'pending',
-        contact: '+91 9876543210',
+        contact: '',
         createdAt: tourn.createdAt,
       );
     }

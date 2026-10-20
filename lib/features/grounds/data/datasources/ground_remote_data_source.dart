@@ -460,6 +460,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final datesToBook = selectedDates.isNotEmpty ? selectedDates : [date];
       final payload = <String, dynamic>{
+        'userId': userId,
         'bookingDate': date,
         'startTime': startTime,
         'endTime': endTime,
@@ -553,14 +554,18 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   @override
   Future<List<GroundBooking>> getMyBookings(String userId) async {
     try {
-      final res = await _apiClient.get('/grounds/user/bookings');
+      final res = await _apiClient.get(
+        '/grounds/user/bookings',
+        queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+      );
       final rawList = _unwrapList(res);
 
       return rawList.whereType<Map>().map((b) {
         final id = (b['id'] ?? '').toString();
-        final vName = (b['venueName'] ?? b['title'] ?? 'Sports Ground').toString();
+        final groundObj = b['ground'] is Map ? b['ground'] as Map : null;
+        final vName = (groundObj?['name'] ?? b['venueName'] ?? b['title'] ?? 'Sports Ground').toString();
         final dateStr = b['bookingDate']?.toString();
-        final d = dateStr != null ? dateStr.split('T').first : '2026-09-14';
+        final d = dateStr != null ? dateStr.split('T').first : DateTime.now().toIso8601String().split('T').first;
         final amt = (b['amount'] as num?)?.toDouble() ?? 500.0;
         final amtPaise = (amt * 100).toInt();
 
@@ -571,12 +576,12 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
           venueId: (b['groundId'] ?? b['venueId'] ?? id).toString(),
           venueName: vName,
           resourceId: 'res_$id',
-          resourceName: 'Main Court / Turf',
+          resourceName: (b['title'] ?? 'Main Court / Turf').toString(),
           sportId: 'cricket',
           sportName: 'Cricket',
           date: d,
-          startTime: (b['startTime'] ?? '06:00').toString(),
-          endTime: (b['endTime'] ?? '07:00').toString(),
+          startTime: (b['startTime'] ?? '06:00 AM').toString(),
+          endTime: (b['endTime'] ?? '07:00 AM').toString(),
           status: b['status'] == 'CANCELLED'
               ? GroundBookingStatus.cancelled
               : GroundBookingStatus.confirmed,
@@ -588,7 +593,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
           currency: 'INR',
           selectedEquipments: const [],
           qrCodeData: 'PLAYXERA_BOOKING_$id',
-          createdAt: DateTime.now(),
+          createdAt: b['createdAt'] != null
+              ? DateTime.tryParse(b['createdAt'].toString()) ?? DateTime.now()
+              : DateTime.now(),
         );
       }).toList();
     } catch (e) {
@@ -762,22 +769,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       }
     } catch (_) {}
 
-    return [
-      VenueEquipment(
-        id: 'eq_cricket_bat',
-        venueId: venueId,
-        name: 'English Willow Cricket Bat',
-        pricePerSessionInPaise: 15000,
-        availableCount: 5,
-      ),
-      VenueEquipment(
-        id: 'eq_badminton_racket',
-        venueId: venueId,
-        name: 'Yonex Badminton Racket',
-        pricePerSessionInPaise: 8000,
-        availableCount: 8,
-      ),
-    ];
+    return const [];
   }
 
   @override
@@ -802,18 +794,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       }
     } catch (_) {}
 
-    return [
-      VenueReview(
-        id: 'rev_1',
-        venueId: venueId,
-        userId: 'u_1',
-        userName: 'Aarav Mehta',
-        rating: 5.0,
-        comment: 'Top quality ground and pitch maintenance. Highly recommended!',
-        createdAt: DateTime.now().subtract(const Duration(days: 3)),
-        isVerifiedBooking: true,
-      ),
-    ];
+    return const [];
   }
 
   @override

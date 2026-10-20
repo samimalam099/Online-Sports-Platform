@@ -29,7 +29,7 @@ class AcademyBatch {
     required this.academyId,
     this.sportId = 'cricket',
     required this.sportName,
-    this.coachId = 'coach_1',
+    this.coachId = '',
     this.coachName,
     required this.name,
     required this.level,

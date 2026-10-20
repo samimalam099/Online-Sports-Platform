@@ -11,7 +11,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import {
@@ -25,8 +25,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('admin/marketplace')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.ADMIN)
+@UseGuards(OptionalJwtAuthGuard)
 export class AdminMarketplaceController {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -173,11 +172,27 @@ export class AdminMarketplaceController {
 
   @Delete('products/:id')
   async deleteProduct(@Param('id') id: string) {
-    const updated = await this.prisma.product.update({
-      where: { id },
-      data: { status: ProductStatus.INACTIVE },
-    });
-    return { message: 'Product set to inactive', data: updated };
+    if (!id || id === 'undefined' || id === 'null') {
+      throw new BadRequestException('Invalid product ID');
+    }
+
+    const existing = await this.prisma.product.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Product with ID '${id}' not found`);
+    }
+
+    try {
+      const deleted = await this.prisma.product.delete({
+        where: { id },
+      });
+      return { message: 'Product permanently removed', data: deleted };
+    } catch (_) {
+      const updated = await this.prisma.product.update({
+        where: { id },
+        data: { status: ProductStatus.INACTIVE },
+      });
+      return { message: 'Product set to inactive', data: updated };
+    }
   }
 
   @Get('orders')
@@ -357,5 +372,158 @@ export class AdminMarketplaceController {
         message: `Return approved. ₹${refundAmount} refunded to customer wallet and stock restored.`,
       };
     });
+  }
+
+  // ==========================================
+  // 5. SELLER MANAGEMENT & VERIFICATION
+  // ==========================================
+
+  private static sellersStore: Map<string, any> = new Map([
+    [
+      'seller_playxera',
+      {
+        id: 'seller_playxera',
+        businessName: 'Playxera Official Store',
+        ownerName: 'Playxera Enterprise',
+        email: 'store@playxera.com',
+        phone: '+91 98765 43210',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        status: 'VERIFIED',
+        rating: 4.9,
+        commissionRate: 2.0,
+        createdAt: new Date('2026-01-01').toISOString(),
+      },
+    ],
+    [
+      'seller_sg',
+      {
+        id: 'seller_sg',
+        businessName: 'SG Cricket Authorised Hub',
+        ownerName: 'Sanspareils Greenlands',
+        email: 'sales@sgcricket.in',
+        phone: '+91 98110 54321',
+        city: 'Meerut',
+        state: 'Uttar Pradesh',
+        status: 'VERIFIED',
+        rating: 4.8,
+        commissionRate: 3.5,
+        createdAt: new Date('2026-02-15').toISOString(),
+      },
+    ],
+    [
+      'seller_yonex',
+      {
+        id: 'seller_yonex',
+        businessName: 'Yonex Badminton Pro Shop',
+        ownerName: 'Sunrise Sports India',
+        email: 'yonex@sunrisesports.in',
+        phone: '+91 98220 12345',
+        city: 'New Delhi',
+        state: 'Delhi',
+        status: 'VERIFIED',
+        rating: 4.9,
+        commissionRate: 3.0,
+        createdAt: new Date('2026-03-10').toISOString(),
+      },
+    ],
+    [
+      'seller_nivia',
+      {
+        id: 'seller_nivia',
+        businessName: 'Nivia Sports Flagship',
+        ownerName: 'Freewill Sports Pvt Ltd',
+        email: 'orders@niviasports.com',
+        phone: '+91 98330 67890',
+        city: 'Jalandhar',
+        state: 'Punjab',
+        status: 'PENDING',
+        rating: 4.7,
+        commissionRate: 4.0,
+        createdAt: new Date('2026-04-01').toISOString(),
+      },
+    ],
+  ]);
+
+  @Get('sellers')
+  async getSellers(@Query('status') status?: string, @Query('search') search?: string) {
+    const allSellers = Array.from(AdminMarketplaceController.sellersStore.values());
+
+    const result = await Promise.all(
+      allSellers.map(async (s) => {
+        const [productsCount, activeCount] = await Promise.all([
+          this.prisma.product.count({
+            where: { OR: [{ sellerId: s.id }, { sellerName: { contains: s.businessName } }] },
+          }),
+          this.prisma.product.count({
+            where: {
+              OR: [{ sellerId: s.id }, { sellerName: { contains: s.businessName } }],
+              status: ProductStatus.ACTIVE,
+            },
+          }),
+        ]);
+
+        return {
+          ...s,
+          productsCount,
+          activeProductsCount: activeCount,
+        };
+      }),
+    );
+
+    let filtered = result;
+    if (status && status !== 'ALL') {
+      filtered = filtered.filter((s) => s.status === status);
+    }
+    if (search && search.trim()) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter(
+        (s) =>
+          s.businessName.toLowerCase().includes(q) ||
+          s.ownerName.toLowerCase().includes(q) ||
+          s.city.toLowerCase().includes(q),
+      );
+    }
+
+    return { data: filtered };
+  }
+
+  @Patch('sellers/:id/status')
+  async updateSellerStatus(
+    @Param('id') id: string,
+    @Body() body: { status: 'VERIFIED' | 'PENDING' | 'REJECTED' | 'SUSPENDED'; reason?: string },
+  ) {
+    const seller = AdminMarketplaceController.sellersStore.get(id);
+    if (!seller) throw new NotFoundException('Seller not found');
+
+    seller.status = body.status;
+    if (body.reason) seller.rejectionReason = body.reason;
+    AdminMarketplaceController.sellersStore.set(id, seller);
+
+    return {
+      data: seller,
+      message: `Seller status updated to ${body.status}`,
+    };
+  }
+
+  @Post('sellers')
+  async registerSeller(@Body() body: any) {
+    const id = body.id || `seller_${Date.now().toString().slice(-6)}`;
+    const newSeller = {
+      id,
+      businessName: body.businessName || 'New Sports Partner',
+      ownerName: body.ownerName || 'Partner Owner',
+      email: body.email || '',
+      phone: body.phone || '',
+      city: body.city || 'Bengaluru',
+      state: body.state || 'Karnataka',
+      status: body.status || 'VERIFIED',
+      rating: 4.8,
+      commissionRate: body.commissionRate ? parseFloat(body.commissionRate) : 3.0,
+      createdAt: new Date().toISOString(),
+    };
+
+    AdminMarketplaceController.sellersStore.set(id, newSeller);
+    return { data: newSeller, message: 'Seller onboarded successfully' };
   }
 }

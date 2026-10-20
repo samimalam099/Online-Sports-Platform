@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../utils/sport_image_resolver.dart';
 
 /// Comprehensive visual configuration for each sport in Playxera.
 class SportVisualConfig {
@@ -884,6 +885,7 @@ class SportLogoWidget extends StatelessWidget {
   final bool isCircular;
   final bool showGlow;
   final bool showBorder;
+  final bool transparentBackground;
 
   const SportLogoWidget({
     super.key,
@@ -893,12 +895,34 @@ class SportLogoWidget extends StatelessWidget {
     this.isCircular = false,
     this.showGlow = true,
     this.showBorder = true,
+    this.transparentBackground = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final identifier = sportSlug ?? sportName ?? 'multi-sport';
     final config = SportVisualRegistry.getConfig(identifier);
+
+    final imageWidget = SportImageResolver.buildSportImage(
+      slugOrName: identifier,
+      size: transparentBackground ? size : size * 0.76,
+      fit: BoxFit.contain,
+      fallback: config.customPainter != null
+          ? config.customPainter!(size * 0.72, config.accentColor)
+          : Icon(
+              config.fallbackIcon ?? Icons.sports_rounded,
+              size: size * 0.52,
+              color: transparentBackground ? config.accentColor : Colors.white,
+            ),
+    );
+
+    if (transparentBackground) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(child: imageWidget),
+      );
+    }
 
     final borderRadius = isCircular
         ? BorderRadius.circular(size / 2)
@@ -933,15 +957,9 @@ class SportLogoWidget extends StatelessWidget {
       ),
       child: Center(
         child: SizedBox(
-          width: size * 0.72,
-          height: size * 0.72,
-          child: config.customPainter != null
-              ? config.customPainter!(size * 0.72, config.accentColor)
-              : Icon(
-                  config.fallbackIcon ?? Icons.sports_rounded,
-                  size: size * 0.52,
-                  color: Colors.white,
-                ),
+          width: size * 0.76,
+          height: size * 0.76,
+          child: imageWidget,
         ),
       ),
     );

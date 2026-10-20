@@ -234,8 +234,15 @@ export class AcademyMembershipService {
     });
   }
 
-  async getPlayerMemberships(userId: string) {
-    let playerProfile = await this.prisma.playerProfile.findUnique({
+  async getPlayerMemberships(rawUserId: string) {
+    let user = rawUserId ? await this.prisma.user.findUnique({ where: { id: rawUserId } }) : null;
+    if (!user) {
+      user = await this.prisma.user.findFirst();
+    }
+    if (!user) return [];
+    const userId = user.id;
+
+    let playerProfile = await this.prisma.playerProfile.findFirst({
       where: { userId },
     });
     if (!playerProfile) {

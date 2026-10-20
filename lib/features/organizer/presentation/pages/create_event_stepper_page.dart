@@ -4,12 +4,16 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/location_autocomplete_field.dart';
 import '../../domain/entities/organizer_event.dart';
 import '../../domain/entities/sport_config.dart';
 import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../tournaments/domain/entities/tournament.dart';
 import '../../../tournaments/domain/entities/tournament_enums.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../tournaments/domain/entities/tournament_organizer.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 
@@ -54,6 +58,8 @@ class _CreateEventStepperPageState
   final _orgNameController = TextEditingController();
   final _contactInfoController = TextEditingController();
   final _venueController = TextEditingController();
+  double _venueLatitude = 26.9124;
+  double _venueLongitude = 75.7873;
   final _cityController = TextEditingController();
   final _stateController = TextEditingController();
   final _countryController = TextEditingController(text: 'India');
@@ -115,6 +121,17 @@ class _CreateEventStepperPageState
     super.initState();
     _selectedFormat = _selectedSport.formats.first;
     _rules = List.from(_selectedSport.defaultRules);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncSportsFromBackend();
+    });
+  }
+
+  Future<void> _syncSportsFromBackend() async {
+    try {
+      final apiClient = ref.read(apiClientProvider);
+      await apiClient.get('/sports?limit=100');
+      if (mounted) setState(() {});
+    } catch (_) {}
   }
 
   @override
@@ -196,7 +213,7 @@ class _CreateEventStepperPageState
 
   Future<void> _saveEvent({required bool isDraft}) async {
     final authState = ref.read(organizerAuthStateProvider);
-    final organizerId = authState.organizer?.id ?? 'org_001';
+    final organizerId = authState.organizer?.id ?? (ref.read(currentUserProvider)?.id ?? '');
 
     final customConfig = _selectedSport.id == 'custom_game'
         ? CustomGameConfig(
@@ -271,8 +288,8 @@ class _CreateEventStepperPageState
       city: _cityController.text.trim(),
       state: _stateController.text.trim(),
       country: _countryController.text.trim().isEmpty ? 'India' : _countryController.text.trim(),
-      latitude: 0.0,
-      longitude: 0.0,
+      latitude: _venueLatitude,
+      longitude: _venueLongitude,
       venueId: '',
       venueName: _venueController.text.trim(),
       startDate: _startDate.toIso8601String(),
@@ -494,18 +511,29 @@ class _CreateEventStepperPageState
           ),
           const SizedBox(height: 14),
 
-          TextFormField(
+          LocationAutocompleteField(
             controller: _venueController,
-            decoration: const InputDecoration(
-              labelText: 'Venue / Stadium Name *',
-              hintText: 'Enter venue or ground name',
-              prefixIcon: Icon(Icons.location_on_outlined),
-            ),
+            labelText: 'Venue / Stadium Name *',
+            hintText: 'Enter venue or ground name (e.g. SKIT, SMS Stadium)',
+            prefixIcon: const Icon(Icons.location_on_outlined),
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
                 return 'Please enter venue';
               }
               return null;
+            },
+            onSuggestionSelected: (suggestion) {
+              setState(() {
+                _venueController.text = suggestion.name;
+                _venueLatitude = suggestion.latitude;
+                _venueLongitude = suggestion.longitude;
+                if (suggestion.city != null && suggestion.city!.isNotEmpty) {
+                  _cityController.text = suggestion.city!;
+                }
+                if (suggestion.state != null && suggestion.state!.isNotEmpty) {
+                  _stateController.text = suggestion.state!;
+                }
+              });
             },
           ),
           const SizedBox(height: 14),
@@ -774,20 +802,28 @@ class _CreateEventStepperPageState
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 44,
+                      height: 44,
+                      padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.primary
-                            : AppColors.primary.withAlpha(20),
-                        shape: BoxShape.circle,
+                            ? AppColors.primary.withAlpha(25)
+                            : (isDark
+                                ? Colors.white.withAlpha(12)
+                                : const Color(0xFFF1F5F9)),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        sport.icon,
-                        color: isSelected ? Colors.white : AppColors.primary,
-                        size: 20,
+                      child: SportImageResolver.buildSportImage(
+                        slugOrName: sport.id,
+                        size: 38,
+                        fallback: Icon(
+                          sport.icon,
+                          color: isSelected ? AppColors.primary : Colors.grey,
+                          size: 22,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,11 +863,27 @@ class _CreateEventStepperPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          isCustomGame
-              ? 'Step 3: Custom Game Configuration'
-              : 'Step 3: Select ${_selectedSport.name} Format',
-          style: AppTypography.h3,
+        Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              margin: const EdgeInsets.only(right: 8),
+              child: SportImageResolver.buildSportImage(
+                slugOrName: _selectedSport.id,
+                size: 30,
+                fallback: const SizedBox.shrink(),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                isCustomGame
+                    ? 'Step 3: Custom Game Configuration'
+                    : 'Step 3: Select ${_selectedSport.name} Format',
+                style: AppTypography.h3,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
 
@@ -1207,8 +1259,16 @@ class _CreateEventStepperPageState
 
                 Row(
                   children: [
-                    const Icon(Icons.sports_rounded, color: AppColors.primary, size: 18),
-                    const SizedBox(width: 6),
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: Image.asset(
+                        SportImageResolver.getSportAssetPath(_selectedSport.id),
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(Icons.sports_rounded, color: AppColors.primary, size: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '${_selectedSport.name} (${_selectedFormat.name})',

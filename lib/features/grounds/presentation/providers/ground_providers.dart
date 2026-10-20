@@ -210,11 +210,7 @@ class MyGroundBookingsNotifier
     try {
       if (!mounted) return;
       state = const AsyncValue.loading();
-      if (_userId.isEmpty) {
-        if (!mounted) return;
-        state = const AsyncValue.data([]);
-        return;
-      }
+      
       final bookings = await _repo.getMyBookings(_userId);
       if (!mounted) return;
       state = AsyncValue.data(bookings);
@@ -276,7 +272,7 @@ final groundBookingDetailProvider =
 
 // Favorite Venues Notifier
 class FavoriteVenuesNotifier extends StateNotifier<Set<String>> {
-  FavoriteVenuesNotifier() : super({'venue_1'});
+  FavoriteVenuesNotifier() : super({});
 
   void toggleFavorite(String venueId) {
     if (state.contains(venueId)) {
@@ -292,4 +288,10 @@ class FavoriteVenuesNotifier extends StateNotifier<Set<String>> {
 final favoriteVenuesProvider =
     StateNotifierProvider<FavoriteVenuesNotifier, Set<String>>((ref) {
   return FavoriteVenuesNotifier();
+});
+
+
+final myGroundsProvider = FutureProvider<List<SportsVenue>>((ref) async {
+  final remote = ref.watch(groundRemoteDataSourceProvider);
+  return remote.fetchMyGrounds();
 });

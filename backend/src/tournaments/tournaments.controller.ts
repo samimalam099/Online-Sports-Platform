@@ -99,8 +99,11 @@ export class TournamentsController {
   @ApiBearerAuth()
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'List team registrations for current logged-in user' })
-  async getMyRegistrations(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || '';
+  async getMyRegistrations(
+    @CurrentUser('id') currentUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || queryUserId || '';
     const regs = await this.registrationService.getUserRegistrations(userId);
     return { data: regs };
   }

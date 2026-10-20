@@ -269,12 +269,16 @@ export class AcademiesController {
   }
 
   // Academy Membership APIs
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('me/memberships')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current player academy memberships' })
-  async getMyMemberships(@CurrentUser('id') userId: string) {
-    const memberships = await this.membershipService.getPlayerMemberships(userId);
+  async getMyMemberships(
+    @CurrentUser('id') userId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const targetUserId = userId || queryUserId || '';
+    const memberships = await this.membershipService.getPlayerMemberships(targetUserId);
     return { data: memberships };
   }
 

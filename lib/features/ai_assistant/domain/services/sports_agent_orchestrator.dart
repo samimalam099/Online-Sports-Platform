@@ -46,9 +46,9 @@ class SportsAgentOrchestrator {
         final confirmation = AiActionConfirmation(
           id: 'conf_${DateTime.now().millisecondsSinceEpoch}',
           action: 'join_academy',
-          referenceId: 'academy_101',
+          referenceId: '',
           summary:
-              'Join Apex Sports Academy Monthly Pro Training for ₹2,500/month?',
+              'Join Academy training membership for ₹2,500/month?',
           amount: 2500.0,
           expiresAt: DateTime.now().add(const Duration(minutes: 5)),
         );
@@ -106,8 +106,8 @@ class SportsAgentOrchestrator {
       final confirmation = AiActionConfirmation(
         id: 'conf_${DateTime.now().millisecondsSinceEpoch}',
         action: 'book_venue',
-        referenceId: 'venue_101',
-        summary: 'Book Sawai Mansingh Stadium tomorrow at 06:00 PM for ₹450?',
+        referenceId: '',
+        summary: 'Confirm sports venue slot booking for ₹450?',
         amount: 450.0,
         expiresAt: DateTime.now().add(const Duration(minutes: 5)),
       );

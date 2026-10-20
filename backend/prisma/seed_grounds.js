@@ -17,8 +17,8 @@ const grounds = [
     description: 'High-density European artificial turf with night floodlights, netting on all sides, and live video recording for box cricket tournaments.',
     facilities: ['Floodlights', 'Cricket Kit', 'Live Scoring', 'Changing Room', 'Parking'],
     images: [
-      'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80'
+      '/uploads/grounds/box_cricket_turf.jpg',
+      'assets/images/box_cricket_turf.jpg',
     ],
     ratingFloat: 4.8,
     isVerified: true,
@@ -40,7 +40,8 @@ const grounds = [
     description: 'Premium enclosed box turf with shock-absorbent base, LED glare-free lights, dugout seating, and commentary box.',
     facilities: ['Astro Turf', 'Night Lights', 'Dugout', 'Cafeteria', 'Parking'],
     images: [
-      'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80'
+      '/uploads/grounds/box_cricket_turf.jpg',
+      'assets/images/box_cricket_turf.jpg',
     ],
     ratingFloat: 4.7,
     isVerified: true,

@@ -729,8 +729,8 @@ class _DetailImageCarouselState extends State<_DetailImageCarousel> {
 
     if (matches('box')) {
       return [
+        'assets/images/box_cricket_turf.jpg',
         'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80',
       ];
     }
     if (matches('leather')) {
@@ -845,25 +845,44 @@ class _DetailImageCarouselState extends State<_DetailImageCarousel> {
             itemCount: images.length,
             onPageChanged: (idx) => setState(() => _currentIndex = idx),
             itemBuilder: (context, idx) {
-              return Image.network(
-                images[idx],
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: AppColors.surfaceContainerHigh,
-                  child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
-                ),
-              );
+              final img = images[idx];
+              return img.startsWith('assets/')
+                  ? Image.asset(
+                      img,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: AppColors.surfaceContainerHigh,
+                        child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
+                      ),
+                    )
+                  : Image.network(
+                      img,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: AppColors.surfaceContainerHigh,
+                        child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
+                      ),
+                    );
             },
           )
         else
-          Image.network(
-            images.first,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              color: AppColors.surfaceContainerHigh,
-              child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
-            ),
-          ),
+          images.first.startsWith('assets/')
+              ? Image.asset(
+                  images.first,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: AppColors.surfaceContainerHigh,
+                    child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
+                  ),
+                )
+              : Image.network(
+                  images.first,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: AppColors.surfaceContainerHigh,
+                    child: const Icon(Icons.sports_soccer, size: 64, color: AppColors.textSecondary),
+                  ),
+                ),
         Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(

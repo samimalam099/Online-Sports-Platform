@@ -14,6 +14,7 @@ enum StatType {
   registeredPlayers,
   completedMatches,
   pendingApprovals,
+  totalMatches,
 }
 
 class StatDetailModal extends ConsumerStatefulWidget {
@@ -72,6 +73,8 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
           return !a.isApproved;
         }).length;
         return 'Pending Verification Requests ($remaining)';
+      case StatType.totalMatches:
+        return 'All Matches & Fixtures (${d.upcomingMatchesCount + d.completedMatchesCount})';
     }
   }
 
@@ -91,6 +94,8 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
         return Icons.check_circle_rounded;
       case StatType.pendingApprovals:
         return Icons.pending_actions_rounded;
+      case StatType.totalMatches:
+        return Icons.sports_score_rounded;
     }
   }
 
@@ -110,6 +115,8 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
         return Colors.blue;
       case StatType.pendingApprovals:
         return Colors.deepOrange;
+      case StatType.totalMatches:
+        return const Color(0xFF6366F1);
     }
   }
 
@@ -395,6 +402,56 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
           itemBuilder: (ctx, idx) {
             final act = pendingActions[idx];
             return _buildApprovalCard(context, act);
+          },
+        );
+
+      case StatType.totalMatches:
+        final matches = data.upcomingMatches;
+        if (matches.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.sports_score_outlined, size: 48, color: Colors.grey),
+                  SizedBox(height: 12),
+                  Text('No Matches Scheduled', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  SizedBox(height: 4),
+                  Text('Generated fixtures and scheduled tournament matches will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: matches.length,
+          itemBuilder: (ctx, idx) {
+            final m = matches[idx];
+            final isCompleted = m.status == 'COMPLETED' || m.status == 'FINISHED';
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                leading: Icon(
+                  Icons.sports_score_rounded,
+                  color: isCompleted ? Colors.blue : Colors.orange,
+                ),
+                title: Text('${m.teamA} vs ${m.teamB}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('${m.sport} • ${m.date} at ${m.time} • ${m.venue}'),
+                trailing: Chip(
+                  label: Text(
+                    isCompleted ? 'Completed' : 'Scheduled',
+                    style: TextStyle(
+                      color: isCompleted ? Colors.blue[800] : Colors.orange[800],
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  backgroundColor: (isCompleted ? Colors.blue : Colors.orange).withAlpha(30),
+                ),
+              ),
+            );
           },
         );
     }
