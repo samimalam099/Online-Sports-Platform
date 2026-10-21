@@ -103,9 +103,7 @@ class SportCardWidget extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final iconData = _getIconData(sport.iconName);
-    final imageUrl = SportImageResolver.getSportImageUrl(sport.slug, customUrl: sport.imageUrl);
     final highlightBadge = SportImageResolver.getSportHighlightBadge(sport.slug);
-    final gradientColors = SportImageResolver.getSportGradient(sport.slug);
 
     // 1. Compact Carousel View
     if (isCompact) {
@@ -120,49 +118,22 @@ class SportCardWidget extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                child: Stack(
-                  children: [
-                    Image.network(
-                      imageUrl,
-                      height: 72,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 72,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: gradientColors,
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                        child: Center(child: Icon(iconData, size: 28, color: Colors.white)),
+                child: Container(
+                  height: 76,
+                  width: double.infinity,
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(6.0),
+                      child: SportImageResolver.buildSportImage(
+                        slugOrName: sport.slug,
+                        customUrl: sport.imageUrl,
+                        size: 56,
+                        fit: BoxFit.contain,
+                        fallback: Icon(iconData, size: 28, color: AppColors.primary),
                       ),
                     ),
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black.withOpacity(0.6)],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.5),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(iconData, size: 12, color: Colors.white),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               Padding(
@@ -209,82 +180,88 @@ class SportCardWidget extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-              child: Stack(
-                children: [
-                  Image.network(
-                    imageUrl,
-                    height: 110,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      height: 110,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: gradientColors,
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: Center(child: Icon(iconData, size: 36, color: Colors.white)),
+              child: Container(
+                height: 110,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isDark ? Colors.white10 : Colors.grey.withOpacity(0.15),
+                      width: 1,
                     ),
                   ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Colors.black.withOpacity(0.65)],
+                ),
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: SportImageResolver.buildSportImage(
+                          slugOrName: sport.slug,
+                          customUrl: sport.imageUrl,
+                          size: 78,
+                          fit: BoxFit.contain,
+                          fallback: Icon(iconData, size: 36, color: AppColors.primary),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(iconData, size: 12, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            sport.categories.map((c) => c.displayName).take(1).join(),
-                            style: const TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (sport.isPopular)
                     Positioned(
                       top: 8,
-                      right: 8,
+                      left: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.warning.withOpacity(0.9),
+                          color: isDark
+                              ? Colors.black.withOpacity(0.6)
+                              : Colors.white.withOpacity(0.9),
                           borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: isDark ? Colors.white12 : Colors.grey.withOpacity(0.2),
+                          ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.local_fire_department_rounded, size: 12, color: Colors.white),
-                            SizedBox(width: 2),
+                            Icon(iconData, size: 12, color: AppColors.primary),
+                            const SizedBox(width: 4),
                             Text(
-                              'HOT',
-                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white),
+                              sport.categories.map((c) => c.displayName).take(1).join(),
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: isDark ? Colors.white : AppColors.textPrimary,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                ],
+                    if (sport.isPopular)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.local_fire_department_rounded, size: 12, color: Colors.white),
+                              SizedBox(width: 2),
+                              Text(
+                                'HOT',
+                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             Padding(
@@ -353,104 +330,82 @@ class SportCardWidget extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Dynamic Photorealistic Action Image
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              width: 96,
-              height: 96,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Container(
-                        color: isDark ? AppColors.darkSurface : AppColors.lightSurfaceVariant,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            value: loadingProgress.expectedTotalBytes != null
-                                ? loadingProgress.cumulativeBytesLoaded /
-                                    (loadingProgress.expectedTotalBytes ?? 1)
-                                : null,
-                          ),
-                        ),
-                      );
-                    },
-                    errorBuilder: (_, __, ___) => Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: gradientColors,
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: Center(
-                        child: Icon(iconData, size: 36, color: Colors.white),
-                      ),
-                    ),
-                  ),
-                  // Dark Vignette Gradient
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withOpacity(0.55),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Top Floating Icon Badge
-                  Positioned(
-                    top: 6,
-                    left: 6,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(iconData, size: 14, color: Colors.white),
-                    ),
-                  ),
-                  // Bottom Tag Overlay
-                  if (sport.isPopular)
-                    Positioned(
-                      bottom: 6,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.warning.withOpacity(0.9),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.local_fire_department_rounded, size: 10, color: Colors.white),
-                            SizedBox(width: 2),
-                            Text(
-                              'HOT',
-                              style: TextStyle(
-                                fontSize: 8,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+          // 3D Sport Equipment Thumbnail (matching 2nd logo style)
+          Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isDark ? Colors.white12 : Colors.grey.withOpacity(0.2),
+                width: 1,
               ),
+            ),
+            child: Stack(
+              children: [
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(6.0),
+                    child: SportImageResolver.buildSportImage(
+                      slugOrName: sport.slug,
+                      customUrl: sport.imageUrl,
+                      size: 70,
+                      fit: BoxFit.contain,
+                      fallback: Icon(iconData, size: 36, color: AppColors.primary),
+                    ),
+                  ),
+                ),
+                // Top Floating Icon Badge
+                Positioned(
+                  top: 5,
+                  left: 5,
+                  child: Container(
+                    padding: const EdgeInsets.all(3.5),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.12)
+                          : Colors.white.withOpacity(0.9),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.06),
+                          blurRadius: 3,
+                        ),
+                      ],
+                    ),
+                    child: Icon(iconData, size: 11, color: AppColors.primary),
+                  ),
+                ),
+                // Bottom Hot Badge Overlay
+                if (sport.isPopular)
+                  Positioned(
+                    bottom: 5,
+                    right: 5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.local_fire_department_rounded, size: 10, color: Colors.white),
+                          SizedBox(width: 2),
+                          Text(
+                            'HOT',
+                            style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           AppSpacing.gapMd,

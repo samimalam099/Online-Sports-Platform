@@ -35,7 +35,6 @@ class SportDiscoveryPage extends ConsumerWidget {
               (s) => s.id == normId || s.slug == sportId.toLowerCase(),
               orElse: () => sports.first,
             );
-            final imageUrl = SportImageResolver.getSportImageUrl(sport.slug, customUrl: sport.imageUrl);
             final highlightBadge = SportImageResolver.getSportHighlightBadge(sport.slug);
             final gradientColors = SportImageResolver.getSportGradient(sport.slug);
 
@@ -52,41 +51,44 @@ class SportDiscoveryPage extends ConsumerWidget {
                       children: [
                         ClipRRect(
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                          child: Stack(
-                            children: [
-                              Image.network(
-                                imageUrl,
-                                height: 180,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                  height: 180,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: gradientColors,
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                  ),
-                                  child: const Center(
-                                    child: Icon(Icons.sports_rounded, size: 56, color: Colors.white),
-                                  ),
-                                ),
+                          child: Container(
+                            height: 180,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: gradientColors,
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                               ),
-                              Positioned.fill(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.black.withOpacity(0.1),
-                                        Colors.black.withOpacity(0.85),
-                                      ],
+                            ),
+                            child: Stack(
+                              children: [
+                                Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16.0),
+                                    child: SportImageResolver.buildSportImage(
+                                      slugOrName: sport.slug,
+                                      customUrl: sport.imageUrl,
+                                      size: 130,
+                                      fit: BoxFit.contain,
+                                      fallback: const Icon(Icons.sports_rounded, size: 56, color: Colors.white),
                                     ),
                                   ),
                                 ),
-                              ),
+                                Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.transparent,
+                                          Colors.black.withOpacity(0.65),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Positioned(
                                 top: 12,
                                 right: 12,
@@ -155,7 +157,8 @@ class SportDiscoveryPage extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        Padding(
+                      ),
+                      Padding(
                           padding: const EdgeInsets.all(14.0),
                           child: Text(
                             sport.description.isNotEmpty
