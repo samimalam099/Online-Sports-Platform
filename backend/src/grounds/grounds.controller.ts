@@ -37,6 +37,7 @@ export class GroundsController {
   @ApiOperation({ summary: 'List and filter active grounds' })
   @ApiQuery({ name: 'city', required: false })
   @ApiQuery({ name: 'groundType', required: false })
+  @ApiQuery({ name: 'sport', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'latitude', required: false })
   @ApiQuery({ name: 'longitude', required: false })
@@ -44,6 +45,7 @@ export class GroundsController {
   async findAll(
     @Query('city') city?: string,
     @Query('groundType') groundType?: string,
+    @Query('sport') sport?: string,
     @Query('search') search?: string,
     @Query('latitude') latitude?: string,
     @Query('longitude') longitude?: string,
@@ -52,6 +54,7 @@ export class GroundsController {
     const grounds = await this.groundsService.findAll({
       city,
       groundType,
+      sport,
       search,
       latitude: latitude ? parseFloat(latitude) : undefined,
       longitude: longitude ? parseFloat(longitude) : undefined,

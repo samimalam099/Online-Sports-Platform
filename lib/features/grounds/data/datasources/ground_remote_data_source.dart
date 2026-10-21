@@ -15,7 +15,7 @@ import '../../../../core/utils/image_url_helper.dart';
 
 abstract class GroundRemoteDataSource {
   Future<String> uploadPhoto(String filePath);
-  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? search});
+  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? sport, String? search});
   Future<SportsVenue?> getVenueById(String id);
   Future<List<SportsVenue>> fetchMyGrounds();
   Future<SportsVenue> registerGround(Map<String, dynamic> data);
@@ -275,11 +275,12 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   }
 
   @override
-  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? search}) async {
+  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? sport, String? search}) async {
     try {
       final queryParams = <String, dynamic>{};
       if (city != null && city.isNotEmpty) queryParams['city'] = city;
       if (groundType != null && groundType.isNotEmpty) queryParams['groundType'] = groundType;
+      if (sport != null && sport.isNotEmpty) queryParams['sport'] = sport;
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
 
       final res = await _apiClient.get('/grounds', queryParameters: queryParams);

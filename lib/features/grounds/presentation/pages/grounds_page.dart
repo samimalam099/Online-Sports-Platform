@@ -19,6 +19,7 @@ import '../widgets/ground_card.dart';
 import '../widgets/ground_filter_sheet.dart';
 import 'package:sports_platform/features/sports/presentation/widgets/location_selector_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
 
 class GroundsPage extends ConsumerStatefulWidget {
   const GroundsPage({super.key});
@@ -35,151 +36,127 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
     'all': (
       label: 'All Grounds',
       icon: '🏆',
-      imageUrl:
-          'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/custom_game.png',
     ),
     'box-cricket': (
       label: 'Box Cricket Turf',
       icon: '🥅',
-      imageUrl: 'assets/images/box_cricket_turf.jpg',
+      imageUrl: '/public/sports/box_cricket.png',
     ),
     'leather-cricket': (
       label: 'Leather Cricket Ground',
       icon: '🏏',
-      imageUrl:
-          'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/cricket.png',
     ),
     'tennis-cricket': (
       label: 'Tennis Cricket Ground',
       icon: '🎾',
-      imageUrl:
-          'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/cricket.png',
     ),
     'cricket': (
       label: 'Cricket Ground',
       icon: '🏏',
-      imageUrl:
-          'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/cricket.png',
     ),
     'football': (
       label: 'Football Turf',
       icon: '⚽',
-      imageUrl:
-          'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/football.png',
     ),
     'badminton': (
       label: 'Badminton Court',
       icon: '🏸',
-      imageUrl:
-          'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/badminton.png',
     ),
     'tennis': (
       label: 'Tennis Court',
       icon: '🎾',
-      imageUrl:
-          'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/tennis.png',
     ),
     'basketball': (
       label: 'Basketball Court',
       icon: '🏀',
-      imageUrl:
-          'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/basketball.png',
     ),
     'kabaddi': (
       label: 'Kabaddi Ground',
       icon: '🤼',
-      imageUrl:
-          'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/kabaddi.png',
     ),
     'kho-kho': (
       label: 'Kho-Kho Ground',
       icon: '🏃',
-      imageUrl:
-          'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/kho_kho.png',
     ),
     'volleyball': (
       label: 'Volleyball Court',
       icon: '🏐',
-      imageUrl:
-          'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/volleyball.png',
     ),
     'swimming': (
       label: 'Swimming Pool',
       icon: '🏊',
-      imageUrl:
-          'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/swimming.png',
     ),
     'table-tennis': (
       label: 'Table Tennis Court',
       icon: '🏓',
-      imageUrl:
-          'https://images.unsplash.com/photo-1534158914592-062992fbe900?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/table_tennis.png',
     ),
     'pickleball': (
       label: 'Pickleball Court',
       icon: '🏓',
-      imageUrl:
-          'https://images.unsplash.com/photo-1622163642998-1ea32b0bbc67?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/pickleball.png',
     ),
     'squash': (
       label: 'Squash Court',
       icon: '🧱',
-      imageUrl:
-          'https://images.unsplash.com/photo-1558365849-6ebd8b0454b2?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/squash.png',
     ),
     'hockey': (
       label: 'Hockey Ground',
       icon: '🏑',
-      imageUrl:
-          'https://images.unsplash.com/photo-1580748141549-71748dbe0bdc?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/hockey.png',
     ),
     'athletics': (
       label: 'Athletics Track',
       icon: '🏃',
-      imageUrl:
-          'https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/athletics.png',
     ),
     'padel': (
       label: 'Padel Court',
       icon: '🎾',
-      imageUrl:
-          'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/padel.png',
     ),
     'snooker': (
       label: 'Snooker & Pool',
       icon: '🎱',
-      imageUrl:
-          'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/billiard.png',
     ),
     'skating': (
       label: 'Skating Rink',
       icon: '⛸️',
-      imageUrl:
-          'https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/skating.png',
     ),
     'mma': (
       label: 'MMA & Combat',
       icon: '🥊',
-      imageUrl:
-          'https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/mma.png',
     ),
     'wrestling': (
       label: 'Wrestling Arena',
       icon: '🤼',
-      imageUrl:
-          'https://images.unsplash.com/photo-1574680096145-d05b474e2155?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/wrestling.png',
     ),
     'yoga': (
       label: 'Yoga Studio',
       icon: '🧘',
-      imageUrl:
-          'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/yoga.png',
     ),
     'multi-sport': (
       label: 'Multi-Sport Arena',
       icon: '🏟️',
-      imageUrl:
-          'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=200&q=80',
+      imageUrl: '/public/sports/custom_game.png',
     ),
   };
 
@@ -242,12 +219,14 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
         if (!existingIds.contains(slug) &&
             !existingIds.contains(sport.name.toLowerCase())) {
           final meta = _sportMetadata[slug];
+          final backendImg = (sport.imageUrl != null && sport.imageUrl!.isNotEmpty)
+              ? sport.imageUrl!
+              : (meta?.imageUrl ?? '/public/sports/${SportImageResolver.getSportFileName(slug)}');
           items.add((
             id: sport.slug,
             label: meta?.label ?? sport.name,
             icon: meta?.icon ?? '🏅',
-            imageUrl: meta?.imageUrl ??
-                'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=200&q=80',
+            imageUrl: backendImg,
           ));
           existingIds.add(slug);
         }
@@ -461,72 +440,41 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Circular Sport Thumbnail
+                              // 3D Sport Equipment Thumbnail matching Image 2
                               Container(
                                 width: 34,
                                 height: 34,
+                                padding: const EdgeInsets.all(3.5),
                                 decoration: BoxDecoration(
+                                  color: Colors.white,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: isSelected
                                         ? Colors.white.withOpacity(0.9)
-                                        : AppColors.border
-                                            .withOpacity(0.4),
+                                        : AppColors.border.withOpacity(0.4),
                                     width: 1.5,
                                   ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.08),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
                                 ),
                                 child: ClipOval(
-                                  child: item.imageUrl.startsWith('assets/')
-                                      ? Image.asset(
-                                          item.imageUrl,
-                                          width: 34,
-                                          height: 34,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => Container(
-                                            color: isSelected
-                                                ? AppColors.secondary
-                                                : AppColors.surfaceContainerHigh,
-                                            child: Center(
-                                              child: Text(
-                                                item.icon,
-                                                style: const TextStyle(fontSize: 16),
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      : Image.network(
-                                          item.imageUrl,
-                                          width: 34,
-                                          height: 34,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => Container(
-                                            color: isSelected
-                                                ? AppColors.secondary
-                                                : AppColors.surfaceContainerHigh,
-                                            child: Center(
-                                              child: Text(
-                                                item.icon,
-                                                style:
-                                                    const TextStyle(fontSize: 16),
-                                              ),
-                                            ),
-                                          ),
-                                          loadingBuilder:
-                                              (context, child, loadingProgress) {
-                                            if (loadingProgress == null) return child;
-                                            return Container(
-                                              color:
-                                                  AppColors.surfaceContainerHigh,
-                                              child: Center(
-                                                child: Text(
-                                                  item.icon,
-                                                  style:
-                                                      const TextStyle(fontSize: 14),
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
+                                  child: SportImageResolver.buildSportImage(
+                                    slugOrName: item.id,
+                                    customUrl: item.imageUrl,
+                                    size: 26,
+                                    fit: BoxFit.contain,
+                                    fallback: Center(
+                                      child: Text(
+                                        item.icon,
+                                        style: const TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),

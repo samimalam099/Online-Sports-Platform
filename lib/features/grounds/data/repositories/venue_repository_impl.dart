@@ -28,9 +28,14 @@ class VenueRepositoryImpl implements VenueRepository {
   }) async {
     List<SportsVenue> list;
     if (_remoteDataSource != null) {
+      final activeSport = filter?.selectedSportIds.isNotEmpty == true &&
+              filter!.selectedSportIds.first != 'all'
+          ? filter.selectedSportIds.first
+          : null;
       list = await _remoteDataSource.getVenues(
         city: filter?.city,
         search: filter?.searchQuery,
+        sport: activeSport,
       );
     } else {
       list = await _localDataSource!.getVenues();

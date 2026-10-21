@@ -99,15 +99,21 @@ class SportImageResolver {
         .replaceAll(' ', '_')
         .replaceAll('-', '_');
 
-    if (key.contains('badminton')) return 'badminton.png';
-    if (key == 'box_cricket' || key.contains('box_cricket') || key.contains('cricket_nets') || key.contains('leather_cricket')) {
-      return 'cricket_nets.png';
+    if (key == 'all' || key == 'all_grounds' || key.contains('trophy')) {
+      return 'custom_game.png';
     }
-    if (key.contains('tennis_cricket') ||
-        (key.contains('tennis') && key.contains('ball'))) {
+    if (key.contains('badminton')) return 'badminton.png';
+    if (key.contains('box_cricket')) {
       return 'box_cricket.png';
     }
-    if (key.contains('cricket')) return 'cricket.png';
+    if (key.contains('cricket_nets') || key.contains('nets')) {
+      return 'cricket_nets.png';
+    }
+    if (key.contains('leather_cricket') ||
+        key.contains('tennis_cricket') ||
+        key.contains('cricket')) {
+      return 'cricket.png';
+    }
     if (key.contains('football') || key.contains('soccer')) {
       return 'football.png';
     }
@@ -183,12 +189,16 @@ class SportImageResolver {
   /// 3. Fallback widget
   static Widget buildSportImage({
     required String slugOrName,
+    String? customUrl,
     double size = 44,
     BoxFit fit = BoxFit.contain,
     Widget? fallback,
   }) {
     final fileName = getSportFileName(slugOrName);
-    final networkUrl = ImageUrlHelper.normalize('/public/sports/$fileName');
+    final rawUrl = (customUrl != null && customUrl.trim().isNotEmpty)
+        ? customUrl.trim()
+        : '/public/sports/$fileName';
+    final networkUrl = ImageUrlHelper.normalize(rawUrl);
     final assetPath = 'assets/images/sports/$fileName';
 
     Widget fallbackWidget = fallback ??

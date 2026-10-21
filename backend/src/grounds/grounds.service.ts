@@ -27,6 +27,7 @@ export class GroundsService {
   async findAll(query?: {
     city?: string;
     groundType?: string;
+    sport?: string;
     search?: string;
     latitude?: number;
     longitude?: number;
@@ -59,6 +60,21 @@ export class GroundsService {
       where,
       orderBy: { createdAt: 'desc' },
     });
+
+    if (query?.sport && query.sport.trim() !== '' && query.sport.toLowerCase() !== 'all') {
+      const s = query.sport.toLowerCase().replace(/_/g, '-');
+      grounds = grounds.filter((g) => {
+        const gt = (g.groundType || '').toLowerCase().replace(/_/g, '-');
+        if (gt.includes(s) || s.includes(gt)) return true;
+        if (Array.isArray(g.sports)) {
+          return (g.sports as any[]).some((sp) => {
+            const str = String(sp).toLowerCase().replace(/_/g, '-');
+            return str.includes(s) || s.includes(str);
+          });
+        }
+        return false;
+      });
+    }
 
     if (query?.latitude !== undefined && query?.longitude !== undefined) {
       const lat = Number(query.latitude);
