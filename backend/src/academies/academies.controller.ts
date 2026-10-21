@@ -503,4 +503,25 @@ export class AcademiesController {
       data: academy,
     };
   }
+
+  @Get(':id/sessions/:sessionId/attendance')
+  @ApiOperation({ summary: 'Get session attendance list' })
+  async getSessionAttendance(
+    @Param('id') id: string,
+    @Param('sessionId') sessionId: string,
+  ) {
+    const data = await this.academiesService.getSessionAttendance(id, sessionId);
+    return { data };
+  }
+
+  @Post(':id/sessions/:sessionId/attendance')
+  @ApiOperation({ summary: 'Record session attendance' })
+  async markSessionAttendance(
+    @Param('id') id: string,
+    @Param('sessionId') sessionId: string,
+    @Body('records') records: any[],
+  ) {
+    const data = await this.academiesService.markSessionAttendance(id, sessionId, records || []);
+    return { message: 'Attendance recorded successfully', data };
+  }
 }

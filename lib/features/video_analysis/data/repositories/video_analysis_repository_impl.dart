@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/network/api_client.dart';
 import '../../domain/entities/coach_video_review.dart';
 import '../../domain/entities/progress_comparison.dart';
 import '../../domain/entities/share_analysis.dart';
@@ -12,6 +13,7 @@ import '../../domain/services/video_ai_analysis_service.dart';
 import '../datasources/video_analysis_local_data_source.dart';
 
 class VideoAnalysisRepositoryImpl implements VideoAnalysisRepository {
+  final ApiClient? _apiClient;
   final VideoAnalysisLocalDataSource _dataSource;
   final PoseAnalysisService _poseService;
   final VideoAiAnalysisService _aiService;
@@ -20,9 +22,11 @@ class VideoAnalysisRepositoryImpl implements VideoAnalysisRepository {
     required VideoAnalysisLocalDataSource dataSource,
     required PoseAnalysisService poseService,
     required VideoAiAnalysisService aiService,
+    ApiClient? apiClient,
   })  : _dataSource = dataSource,
         _poseService = poseService,
-        _aiService = aiService;
+        _aiService = aiService,
+        _apiClient = apiClient;
 
   @override
   Future<VideoAnalysisSession> createSession({
@@ -31,6 +35,32 @@ class VideoAnalysisRepositoryImpl implements VideoAnalysisRepository {
     required String analysisType,
     required String videoId,
   }) async {
+    if (_apiClient != null) {
+      try {
+        final res = await _apiClient.post('/video-analysis/sessions', data: {
+          'sportId': sportId,
+          'analysisType': analysisType,
+          'videoId': videoId,
+        });
+        final data = res is Map && res['data'] is Map ? res['data'] as Map : (res is Map ? res : {});
+        if (data.isNotEmpty) {
+          final id = (data['id'] ?? 'session_${DateTime.now().millisecondsSinceEpoch}').toString();
+          final session = VideoAnalysisSession(
+            id: id,
+            userId: userId,
+            sportId: sportId,
+            analysisType: analysisType,
+            videoId: videoId,
+            status: SessionStatus.draft,
+            createdAt: DateTime.tryParse(data['createdAt']?.toString() ?? '') ?? DateTime.now(),
+            updatedAt: DateTime.tryParse(data['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+          );
+          await _dataSource.saveSession(session);
+          return session;
+        }
+      } catch (_) {}
+    }
+
     final session = VideoAnalysisSession(
       id: 'session_${DateTime.now().millisecondsSinceEpoch}',
       userId: userId,
@@ -167,6 +197,28 @@ class VideoAnalysisRepositoryImpl implements VideoAnalysisRepository {
     String? sportId,
     String? analysisType,
   }) async {
+    if (_apiClient != null) {
+      try {
+        final res = await _apiClient.get('/video-analysis/sessions');
+        final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+        if (raw.isNotEmpty) {
+          final items = raw.map((item) {
+            final m = Map<String, dynamic>.from(item as Map);
+            return VideoAnalysisSession(
+              id: (m['id'] ?? '').toString(),
+              userId: (m['userId'] ?? userId).toString(),
+              sportId: (m['sportId'] ?? 'cricket').toString(),
+              analysisType: (m['analysisType'] ?? 'biomechanical').toString(),
+              videoId: (m['videoId'] ?? '').toString(),
+              status: SessionStatus.completed,
+              createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+              updatedAt: DateTime.tryParse(m['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+            );
+          }).toList();
+          return items;
+        }
+      } catch (_) {}
+    }
     return _dataSource.getSessionsForUser(
       userId,
       sportId: sportId,
@@ -203,6 +255,13 @@ class VideoAnalysisRepositoryImpl implements VideoAnalysisRepository {
     required String coachName,
     required String comment,
   }) async {
+    if (_apiClient != null) {
+      try {
+        await _apiClient.post('/video-analysis/sessions/$sessionId/feedback', data: {
+          'feedback': comment,
+        });
+      } catch (_) {}
+    }
     final review = CoachVideoReview(
       id: 'review_${DateTime.now().millisecondsSinceEpoch}',
       videoAnalysisId: sessionId,

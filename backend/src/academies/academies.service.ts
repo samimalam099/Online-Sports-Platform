@@ -563,4 +563,26 @@ export class AcademiesService {
     this.academyCancellationPolicies.set(academyId, updated);
     return updated;
   }
+
+  private static sessionAttendanceStore = new Map<string, Array<{ playerId: string; playerName?: string; status: string; remarks?: string; markedAt: string }>>();
+
+  async getSessionAttendance(academyId: string, sessionId: string) {
+    const key = `${academyId}_${sessionId}`;
+    return AcademiesService.sessionAttendanceStore.get(key) || [];
+  }
+
+  async markSessionAttendance(
+    academyId: string,
+    sessionId: string,
+    records: Array<{ playerId: string; playerName?: string; status: string; remarks?: string }>,
+  ) {
+    const key = `${academyId}_${sessionId}`;
+    const now = new Date().toISOString();
+    const updated = records.map((r) => ({
+      ...r,
+      markedAt: now,
+    }));
+    AcademiesService.sessionAttendanceStore.set(key, updated);
+    return updated;
+  }
 }

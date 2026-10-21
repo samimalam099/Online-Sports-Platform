@@ -130,7 +130,9 @@ class AcademyAttendanceNotifier
     extends StateNotifier<AsyncValue<List<AttendanceRecord>>> {
   final PartnerLocalDataSource _ds;
 
-  AcademyAttendanceNotifier(this._ds) : super(const AsyncValue.loading());
+  final Ref? _ref;
+
+  AcademyAttendanceNotifier(this._ds, [this._ref]) : super(const AsyncValue.loading());
 
   Future<void> loadAttendance({
     required String academyId,
@@ -138,6 +140,36 @@ class AcademyAttendanceNotifier
   }) async {
     try {
       state = const AsyncValue.loading();
+      if (_ref != null) {
+        try {
+          final apiClient = _ref!.read(apiClientProvider);
+          final res = await apiClient.get('/academies/$academyId/sessions/$batchId/attendance');
+          final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+          if (raw.isNotEmpty) {
+            final records = raw.map((item) {
+              final m = Map<String, dynamic>.from(item as Map);
+              final statusStr = (m['status'] ?? 'PRESENT').toString().toLowerCase();
+              final status = statusStr == 'absent'
+                  ? AttendanceStatus.absent
+                  : (statusStr == 'late'
+                      ? AttendanceStatus.late
+                      : (statusStr == 'excused' ? AttendanceStatus.excused : AttendanceStatus.present));
+              return AttendanceRecord(
+                id: (m['id'] ?? 'att_${m['playerId']}').toString(),
+                academyId: academyId,
+                batchId: batchId,
+                playerId: (m['playerId'] ?? '').toString(),
+                sessionId: batchId,
+                status: status,
+                markedAt: DateTime.tryParse(m['markedAt']?.toString() ?? '') ?? DateTime.now(),
+                markedBy: (m['markedBy'] ?? 'Coach/Admin').toString(),
+              );
+            }).toList();
+            state = AsyncValue.data(records);
+            return;
+          }
+        } catch (_) {}
+      }
       final records = await _ds.getAttendance(
         academyId: academyId,
         batchId: batchId,
@@ -149,6 +181,23 @@ class AcademyAttendanceNotifier
   }
 
   Future<void> markAttendance(AttendanceRecord record) async {
+    if (_ref != null) {
+      try {
+        final apiClient = _ref!.read(apiClientProvider);
+        await apiClient.post(
+          '/academies/${record.academyId}/sessions/${record.batchId}/attendance',
+          data: {
+            'records': [
+              {
+                'playerId': record.playerId,
+                'status': record.status.name.toUpperCase(),
+                'markedBy': record.markedBy,
+              }
+            ]
+          },
+        );
+      } catch (_) {}
+    }
     await _ds.markAttendance(record);
     await loadAttendance(
       academyId: record.academyId,
@@ -161,6 +210,23 @@ class AcademyAttendanceNotifier
     required String batchId,
     required List<AttendanceRecord> records,
   }) async {
+    if (_ref != null) {
+      try {
+        final apiClient = _ref!.read(apiClientProvider);
+        await apiClient.post(
+          '/academies/$academyId/sessions/$batchId/attendance',
+          data: {
+            'records': records
+                .map((r) => {
+                      'playerId': r.playerId,
+                      'status': r.status.name.toUpperCase(),
+                      'markedBy': r.markedBy,
+                    })
+                .toList(),
+          },
+        );
+      } catch (_) {}
+    }
     await _ds.markBulkAttendance(records);
     await loadAttendance(
       academyId: academyId,
@@ -172,7 +238,7 @@ class AcademyAttendanceNotifier
 final academyAttendanceProvider = StateNotifierProvider<
     AcademyAttendanceNotifier, AsyncValue<List<AttendanceRecord>>>((ref) {
   final ds = ref.watch(partnerLocalDataSourceProvider);
-  return AcademyAttendanceNotifier(ds);
+  return AcademyAttendanceNotifier(ds, ref);
 });
 
 // Coach Providers
@@ -206,7 +272,9 @@ class CoachNotesNotifier
   final PartnerLocalDataSource _ds;
   final String _coachId;
 
-  CoachNotesNotifier(this._ds, this._coachId)
+  final Ref? _ref;
+
+  CoachNotesNotifier(this._ds, this._coachId, [this._ref])
       : super(const AsyncValue.loading()) {
     loadNotes();
   }
@@ -214,6 +282,28 @@ class CoachNotesNotifier
   Future<void> loadNotes() async {
     try {
       state = const AsyncValue.loading();
+      if (_ref != null) {
+        try {
+          final apiClient = _ref!.read(apiClientProvider);
+          final res = await apiClient.get('/coaches/$_coachId/notes');
+          final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+          if (raw.isNotEmpty) {
+            final notes = raw.map((item) {
+              final m = Map<String, dynamic>.from(item as Map);
+              return CoachSessionNote(
+                id: (m['id'] ?? '').toString(),
+                coachId: _coachId,
+                sessionId: (m['sessionId'] ?? 'general').toString(),
+                title: (m['title'] ?? 'Session Note').toString(),
+                content: (m['content'] ?? '').toString(),
+                createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+              );
+            }).toList();
+            state = AsyncValue.data(notes);
+            return;
+          }
+        } catch (_) {}
+      }
       final notes = await _ds.getCoachSessionNotes(_coachId);
       state = AsyncValue.data(notes);
     } catch (e, st) {
@@ -222,6 +312,19 @@ class CoachNotesNotifier
   }
 
   Future<void> createNote(CoachSessionNote note) async {
+    if (_ref != null) {
+      try {
+        final apiClient = _ref!.read(apiClientProvider);
+        await apiClient.post(
+          '/coaches/$_coachId/notes',
+          data: {
+            'title': note.title,
+            'content': note.content,
+            'sessionId': note.sessionId,
+          },
+        );
+      } catch (_) {}
+    }
     await _ds.createSessionNote(note);
     await loadNotes();
   }
@@ -230,7 +333,7 @@ class CoachNotesNotifier
 final coachNotesProvider = StateNotifierProvider.family<CoachNotesNotifier,
     AsyncValue<List<CoachSessionNote>>, String>((ref, coachId) {
   final ds = ref.watch(partnerLocalDataSourceProvider);
-  return CoachNotesNotifier(ds, coachId);
+  return CoachNotesNotifier(ds, coachId, ref);
 });
 
 final coachEarningsProvider =

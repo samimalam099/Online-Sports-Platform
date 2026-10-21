@@ -88,15 +88,64 @@ final performanceMetricsProvider =
 });
 
 final playerGoalsProvider = FutureProvider<List<PlayerGoal>>((ref) async {
-  final dataSource = ref.watch(playerPerformanceDataSourceProvider);
   final playerId = ref.watch(activePlayerIdProvider);
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/players/$playerId/training-plans');
+    final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+    if (raw.isNotEmpty) {
+      return raw.map((item) {
+        final m = Map<String, dynamic>.from(item as Map);
+        final coach = m['coach'] is Map ? m['coach'] as Map : {};
+        final coachUser = coach['user'] is Map ? coach['user'] as Map : {};
+        return PlayerGoal(
+          id: (m['id'] ?? '').toString(),
+          playerId: playerId,
+          title: (m['title'] ?? 'Training Goal').toString(),
+          category: GoalCategory.skills,
+          targetValue: 100.0,
+          currentValue: 65.0,
+          unit: '%',
+          targetDate: DateTime.tryParse(m['endDate']?.toString() ?? '') ??
+              DateTime.now().add(const Duration(days: 30)),
+          createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+          status: GoalStatus.active,
+          notes: (m['instructions'] ?? m['description'] ?? 'Assigned by Coach ${coachUser['name'] ?? ''}').toString(),
+        );
+      }).toList();
+    }
+  } catch (_) {}
+  final dataSource = ref.watch(playerPerformanceDataSourceProvider);
   return dataSource.getGoals(playerId);
 });
 
 final trainingHistoryProvider =
     FutureProvider<List<TrainingSession>>((ref) async {
-  final dataSource = ref.watch(playerPerformanceDataSourceProvider);
   final playerId = ref.watch(activePlayerIdProvider);
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/players/$playerId/training-sessions');
+    final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
+    if (raw.isNotEmpty) {
+      return raw.map((item) {
+        final m = Map<String, dynamic>.from(item as Map);
+        return TrainingSession(
+          id: (m['id'] ?? '').toString(),
+          playerId: playerId,
+          sportId: (m['sport'] ?? 'cricket').toString(),
+          title: (m['title'] ?? 'Training Session').toString(),
+          conductedAt: DateTime.tryParse(m['date']?.toString() ?? '') ?? DateTime.now(),
+          durationMinutes: 60,
+          intensity: TrainingIntensity.high,
+          coachNotes: (m['coachName'] != null
+                  ? 'Coach: ${m['coachName']} - ${m['description'] ?? ""}'
+                  : (m['description'] ?? ""))
+              .toString(),
+        );
+      }).toList();
+    }
+  } catch (_) {}
+  final dataSource = ref.watch(playerPerformanceDataSourceProvider);
   return dataSource.getTrainingHistory(playerId);
 });
 
@@ -161,7 +210,27 @@ final playerPersonalRecordsProvider =
 
 final playerPerformanceReportProvider =
     FutureProvider<PlayerPerformanceReport>((ref) async {
-  final dataSource = ref.watch(playerPerformanceDataSourceProvider);
   final playerId = ref.watch(activePlayerIdProvider);
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final profile = await ref.watch(playerPerformanceProfileProvider.future);
+    final metrics = await ref.watch(performanceMetricsProvider.future);
+    final goals = await ref.watch(playerGoalsProvider.future);
+    final res = await apiClient.get('/players/$playerId/career-statistics');
+    final data = res is Map && res['data'] is Map ? res['data'] as Map : (res is Map ? res : {});
+
+    return PlayerPerformanceReport(
+      profile: profile,
+      metrics: metrics,
+      goals: goals,
+      videos: const [],
+      recentComparisons: const [],
+      generatedAt: DateTime.now(),
+      summaryNotes: data.isNotEmpty
+          ? 'Verified Player Profile. Total Matches: ${data['totalMatches'] ?? 0}, Career Runs: ${data['totalRuns'] ?? 0}, Wickets: ${data['totalWickets'] ?? 0}.'
+          : 'Consistent athlete with steady tactical progress across sessions.',
+    );
+  } catch (_) {}
+  final dataSource = ref.watch(playerPerformanceDataSourceProvider);
   return dataSource.getPerformanceReport(playerId);
 });

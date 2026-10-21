@@ -53,6 +53,13 @@ export class SportsController {
     };
   }
 
+  @Get('news')
+  @ApiOperation({ summary: 'Get latest sports news and tournament announcements' })
+  async getSportsNews(@Query('sportId') sportId?: string) {
+    const news = await this.sportsService.getSportsNews(sportId);
+    return { data: news };
+  }
+
   @Get(':identifier')
   @ApiOperation({ summary: 'Get sport details by ID or slug' })
   @ApiResponse({ status: 200, description: 'Return sport details with rules and achievements' })

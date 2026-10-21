@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/network/api_client.dart';
 import '../../domain/entities/ai_action.dart';
 import '../../domain/entities/ai_conversation.dart';
 import '../../domain/entities/ai_enums.dart';
@@ -8,12 +9,14 @@ import '../../domain/services/ai_gateway.dart';
 import '../../domain/services/ai_tool_registry.dart';
 
 class MockAiGateway implements AiGateway {
+  final ApiClient? _apiClient;
   final AiToolRegistry _toolRegistry;
   final List<AiConversation> _conversations = [];
   final Map<String, List<AiMessage>> _messagesMap = {};
 
-  MockAiGateway({AiToolRegistry? toolRegistry})
-      : _toolRegistry = toolRegistry ?? AiToolRegistry();
+  MockAiGateway({AiToolRegistry? toolRegistry, ApiClient? apiClient})
+      : _toolRegistry = toolRegistry ?? AiToolRegistry(),
+        _apiClient = apiClient;
 
   @override
   Future<AiMessage> sendMessage({
@@ -34,6 +37,68 @@ class MockAiGateway implements AiGateway {
     );
 
     _messagesMap.putIfAbsent(conversationId, () => []).add(userMessage);
+
+    if (_apiClient != null) {
+      try {
+        final res = await _apiClient.post('/ai/chat', data: {
+          'message': sanitizedInput,
+          'conversationId': conversationId,
+          if (userLocation != null) 'location': userLocation,
+        });
+        final data = res is Map && res['data'] is Map ? res['data'] as Map : (res is Map ? res : {});
+        if (data.isNotEmpty && data['content'] != null) {
+          final rawResults = data['searchResults'] as List? ?? [];
+          final rawActions = data['actions'] as List? ?? [];
+
+          final parsedResults = rawResults.map((r) {
+            final rm = Map<String, dynamic>.from(r as Map);
+            AiSearchResultType type = AiSearchResultType.academy;
+            final tStr = (rm['type'] ?? '').toString();
+            if (tStr == 'ground') type = AiSearchResultType.ground;
+            if (tStr == 'coach') type = AiSearchResultType.coach;
+            if (tStr == 'tournament') type = AiSearchResultType.tournament;
+
+            return AiSearchResult(
+              type: type,
+              id: (rm['id'] ?? '').toString(),
+              title: (rm['title'] ?? '').toString(),
+              subtitle: (rm['subtitle'] ?? '').toString(),
+              priceText: (rm['priceText'] ?? '').toString(),
+              ratingText: (rm['ratingText'] ?? '').toString(),
+              rawEntity: rm['rawEntity'] is Map ? Map<String, dynamic>.from(rm['rawEntity']) : {},
+            );
+          }).toList();
+
+          final parsedActions = rawActions.map((a) {
+            final am = Map<String, dynamic>.from(a as Map);
+            AiActionType type = AiActionType.viewAcademy;
+            final aStr = (am['type'] ?? '').toString();
+            if (aStr == 'viewGround') type = AiActionType.viewGround;
+            if (aStr == 'viewCoach') type = AiActionType.viewCoach;
+            if (aStr == 'viewTournament') type = AiActionType.viewTournament;
+
+            return AiAction(
+              type: type,
+              label: (am['label'] ?? 'View').toString(),
+              payload: am['payload'] is Map ? Map<String, dynamic>.from(am['payload']) : {},
+            );
+          }).toList();
+
+          final assistantMessage = AiMessage(
+            id: (data['id'] ?? 'msg_ai_${DateTime.now().millisecondsSinceEpoch}').toString(),
+            conversationId: conversationId,
+            role: AiRole.assistant,
+            content: data['content'].toString(),
+            timestamp: DateTime.tryParse(data['timestamp']?.toString() ?? '') ?? DateTime.now(),
+            searchResults: parsedResults,
+            actions: parsedActions,
+          );
+
+          _messagesMap.putIfAbsent(conversationId, () => []).add(assistantMessage);
+          return assistantMessage;
+        }
+      } catch (_) {}
+    }
 
     // 2. Intent Detection & Entity Extraction
     final lowerText = sanitizedInput.toLowerCase();

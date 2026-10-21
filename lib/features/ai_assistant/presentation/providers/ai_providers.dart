@@ -27,11 +27,13 @@ import '../../domain/services/ai_gateway.dart';
 import '../../domain/services/ai_tool_registry.dart';
 
 import '../../data/services/mock_voice_assistant_service.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../domain/services/sports_recommendation_engine.dart';
 
 final aiGatewayProvider = Provider<AiGateway>((ref) {
   final registry = ref.watch(aiToolRegistryProvider);
-  return MockAiGateway(toolRegistry: registry);
+  final apiClient = ref.watch(apiClientProvider);
+  return MockAiGateway(toolRegistry: registry, apiClient: apiClient);
 });
 
 final aiToolRegistryProvider = Provider<AiToolRegistry>((ref) {

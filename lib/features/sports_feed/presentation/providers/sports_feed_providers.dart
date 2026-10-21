@@ -17,11 +17,13 @@ final sportsFeedRepositoryProvider = Provider<SportsFeedRepository>((ref) {
 });
 
 final sportsNewsRepositoryProvider = Provider<SportsNewsRepository>((ref) {
-  return SportsNewsRepositoryImpl();
+  final apiClient = ref.watch(apiClientProvider);
+  return SportsNewsRepositoryImpl(apiClient);
 });
 
 final followRepositoryProvider = Provider<FollowRepository>((ref) {
-  return FollowRepositoryImpl();
+  final apiClient = ref.watch(apiClientProvider);
+  return FollowRepositoryImpl(apiClient);
 });
 
 // Sports Feed Provider

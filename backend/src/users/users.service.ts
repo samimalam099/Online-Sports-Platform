@@ -252,4 +252,26 @@ export class UsersService {
       preferredSports: preferredSportsList,
     };
   }
+
+  private static userFollowsStore = new Map<string, Array<{ entityType: string; entityId: string; createdAt: string }>>();
+
+  async getFollows(userId: string) {
+    return UsersService.userFollowsStore.get(userId) || [];
+  }
+
+  async addFollow(userId: string, entityType: string, entityId: string) {
+    const list = UsersService.userFollowsStore.get(userId) || [];
+    if (!list.some((f) => f.entityType === entityType && f.entityId === entityId)) {
+      list.push({ entityType, entityId, createdAt: new Date().toISOString() });
+      UsersService.userFollowsStore.set(userId, list);
+    }
+    return list;
+  }
+
+  async removeFollow(userId: string, entityType: string, entityId: string) {
+    const list = UsersService.userFollowsStore.get(userId) || [];
+    const filtered = list.filter((f) => !(f.entityType === entityType && f.entityId === entityId));
+    UsersService.userFollowsStore.set(userId, filtered);
+    return filtered;
+  }
 }

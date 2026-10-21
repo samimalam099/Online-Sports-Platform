@@ -307,4 +307,64 @@ export class PlayersService {
       careerStats,
     };
   }
+
+  async getPlayerTrainingSessions(playerIdOrUserId: string) {
+    const profile = await this.getPlayerProfile(playerIdOrUserId);
+    const userId = profile.userId;
+    const participants = await this.prisma.sessionParticipant.findMany({
+      where: { playerId: userId },
+      include: {
+        session: {
+          include: {
+            coach: { include: { user: { select: { id: true, name: true, email: true } } } },
+            sport: true,
+          },
+        },
+      },
+      orderBy: { joinedAt: 'desc' },
+    });
+    return participants.map((p) => ({
+      id: p.session.id,
+      title: p.session.title,
+      description: p.session.description,
+      date: p.session.date,
+      startTime: p.session.startTime,
+      endTime: p.session.endTime,
+      mode: p.session.mode,
+      location: p.session.location,
+      status: p.session.status,
+      trainingType: p.session.trainingType,
+      coachName: p.session.coach?.user?.name || 'Coach',
+      sport: p.session.sport?.name || 'General',
+      participantStatus: p.status,
+      joinedAt: p.joinedAt,
+    }));
+  }
+
+  async getPlayerPerformances(playerIdOrUserId: string) {
+    const profile = await this.getPlayerProfile(playerIdOrUserId);
+    const userId = profile.userId;
+    return this.prisma.playerPerformance.findMany({
+      where: { playerId: userId },
+      include: {
+        coach: { include: { user: { select: { id: true, name: true } } } },
+        sport: true,
+        session: true,
+      },
+      orderBy: { performanceDate: 'desc' },
+    });
+  }
+
+  async getPlayerTrainingPlans(playerIdOrUserId: string) {
+    const profile = await this.getPlayerProfile(playerIdOrUserId);
+    const userId = profile.userId;
+    return this.prisma.trainingPlan.findMany({
+      where: { assignedPlayerId: userId },
+      include: {
+        coach: { include: { user: { select: { id: true, name: true } } } },
+        sport: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }

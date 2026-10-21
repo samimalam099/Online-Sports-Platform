@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/video_analysis_local_data_source.dart';
 import '../../data/repositories/mock_video_storage_repository.dart';
 import '../../data/repositories/player_video_repository_impl.dart';
@@ -96,10 +97,12 @@ final videoAnalysisRepositoryProvider =
   final ds = ref.watch(videoAnalysisLocalDataSourceProvider);
   final pose = ref.watch(poseAnalysisServiceProvider);
   final ai = ref.watch(videoAiAnalysisServiceProvider);
+  final apiClient = ref.watch(apiClientProvider);
   return VideoAnalysisRepositoryImpl(
     dataSource: ds,
     poseService: pose,
     aiService: ai,
+    apiClient: apiClient,
   );
 });
 

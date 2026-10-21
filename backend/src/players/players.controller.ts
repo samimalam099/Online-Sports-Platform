@@ -63,4 +63,25 @@ export class PlayersController {
     const stats = await this.playersService.getPlayerCareerStatistics(id);
     return { data: stats };
   }
+
+  @Get(':id/training-sessions')
+  @ApiOperation({ summary: 'Get player training session attendance and history' })
+  async getTrainingSessions(@Param('id') id: string) {
+    const sessions = await this.playersService.getPlayerTrainingSessions(id);
+    return { data: sessions };
+  }
+
+  @Get(':id/performances')
+  @ApiOperation({ summary: 'Get player coach performance reviews and rating history' })
+  async getPerformances(@Param('id') id: string) {
+    const perfs = await this.playersService.getPlayerPerformances(id);
+    return { data: perfs };
+  }
+
+  @Get(':id/training-plans')
+  @ApiOperation({ summary: 'Get player assigned training goals and workout plans' })
+  async getTrainingPlans(@Param('id') id: string) {
+    const plans = await this.playersService.getPlayerTrainingPlans(id);
+    return { data: plans };
+  }
 }

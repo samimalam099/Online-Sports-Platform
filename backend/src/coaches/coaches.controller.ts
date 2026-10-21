@@ -479,4 +479,18 @@ export class CoachesController {
       data: coach,
     };
   }
+
+  @Get(':id/notes')
+  @ApiOperation({ summary: 'Get notes created by coach' })
+  async getCoachNotes(@Param('id') coachId: string) {
+    const notes = await this.coachesService.getCoachNotes(coachId);
+    return { data: notes };
+  }
+
+  @Post(':id/notes')
+  @ApiOperation({ summary: 'Create note for coach session' })
+  async createCoachNote(@Param('id') coachId: string, @Body() dto: any) {
+    const note = await this.coachesService.createCoachNote(coachId, dto);
+    return { message: 'Note recorded successfully', data: note };
+  }
 }

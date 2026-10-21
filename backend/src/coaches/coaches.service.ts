@@ -1331,4 +1331,29 @@ export class CoachesService {
       take: 20,
     });
   }
+
+  private static coachNotesStore = new Map<string, Array<{ id: string; coachId: string; sessionId?: string; title: string; content: string; createdAt: string }>>();
+
+  async getCoachNotes(coachIdOrUserId: string) {
+    const coach = await this.getOrCreateProfileByUserId(coachIdOrUserId).catch(() => null);
+    const id = coach ? coach.id : coachIdOrUserId;
+    return CoachesService.coachNotesStore.get(id) || [];
+  }
+
+  async createCoachNote(coachIdOrUserId: string, dto: { sessionId?: string; title: string; content: string }) {
+    const coach = await this.getOrCreateProfileByUserId(coachIdOrUserId).catch(() => null);
+    const id = coach ? coach.id : coachIdOrUserId;
+    const existing = CoachesService.coachNotesStore.get(id) || [];
+    const newNote = {
+      id: `note_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      coachId: id,
+      sessionId: dto.sessionId || 'general',
+      title: dto.title || 'Session Note',
+      content: dto.content || '',
+      createdAt: new Date().toISOString(),
+    };
+    existing.unshift(newNote);
+    CoachesService.coachNotesStore.set(id, existing);
+    return newNote;
+  }
 }

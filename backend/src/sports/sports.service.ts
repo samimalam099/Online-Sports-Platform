@@ -140,4 +140,69 @@ export class SportsService {
       data: { isActive: false },
     });
   }
+
+  async getSportsNews(sportId?: string) {
+    const news: any[] = [];
+
+    const tournaments = await this.prisma.tournament.findMany({
+      where: {
+        status: { in: ['UPCOMING', 'REGISTRATION_OPEN', 'ONGOING'] as any },
+        ...(sportId ? { sportId } : {}),
+      },
+      include: { sport: true },
+      take: 5,
+      orderBy: { startDate: 'asc' },
+    });
+
+    for (const t of tournaments) {
+      news.push({
+        id: `news_trn_${t.id}`,
+        title: `🏆 ${t.name}: Registrations & Matches Scheduled`,
+        summary: `Tournament scheduled at ${t.city || 'State Arena'}. Entry fee: ₹${t.entryFee}. Max teams: ${t.maxTeams}. Join now with your squad!`,
+        sportId: t.sport?.slug || t.sportId || 'cricket',
+        source: 'Playxera Tournaments Desk',
+        publishedAt: t.createdAt.toISOString(),
+        image: 'assets/images/cricket_banner.jpg',
+        url: null,
+      });
+    }
+
+    const matches = await this.prisma.match.findMany({
+      where: {
+        status: { in: ['COMPLETED', 'LIVE'] as any },
+        ...(sportId ? { sportId } : {}),
+      },
+      include: { sport: true },
+      take: 5,
+      orderBy: { scheduledAt: 'desc' },
+    });
+
+    for (const m of matches) {
+      news.push({
+        id: `news_match_${m.id}`,
+        title: `⚡ Match Update: ${m.title || 'Official League Match'}`,
+        summary: `Match at ${m.venue || m.city || 'Playxera Turf'}. View verified player scorecards and statistics on Playxera.`,
+        sportId: m.sport?.slug || m.sportId || 'cricket',
+        source: 'Playxera Live Feed',
+        publishedAt: m.createdAt.toISOString(),
+        image: 'assets/images/cricket_banner.jpg',
+        url: null,
+      });
+    }
+
+    if (news.length === 0) {
+      news.push({
+        id: 'news_general_1',
+        title: '🌟 Playxera National Sports Championship 2026 Announced',
+        summary: 'Registrations are now open for inter-city Box Cricket, Badminton and Football tournaments with live digital scoring.',
+        sportId: 'cricket',
+        source: 'Playxera Editorial',
+        publishedAt: new Date().toISOString(),
+        image: 'assets/images/cricket_banner.jpg',
+        url: null,
+      });
+    }
+
+    return news;
+  }
 }
