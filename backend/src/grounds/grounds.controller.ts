@@ -267,10 +267,21 @@ export class GroundsController {
         },
         filename: (_req: any, file: any, cb: any) => {
           const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-          const ext = extname(file.originalname) || '.jpg';
-          cb(null, `ground-${uniqueSuffix}${ext}`);
+          const rawExt = extname(file.originalname).toLowerCase();
+          const cleanExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(rawExt) ? rawExt : '.jpg';
+          cb(null, `ground-${uniqueSuffix}${cleanExt}`);
         },
       }),
+      fileFilter: (_req: any, file: any, cb: any) => {
+        const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+        const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+        const ext = extname(file.originalname).toLowerCase();
+        if (allowedMimes.includes(file.mimetype) && allowedExts.includes(ext)) {
+          cb(null, true);
+        } else {
+          cb(new BadRequestException('Only valid image files (JPEG, PNG, WebP) are allowed'), false);
+        }
+      },
       limits: { fileSize: 10 * 1024 * 1024 },
     }),
   )
@@ -301,20 +312,18 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Put(':id')
   @Patch(':id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update ground details' })
   async update(
     @Param('id') id: string,
-    @CurrentUser('id') currentUserId: string | undefined,
-    @CurrentUser('role') currentRole: Role | undefined,
-    @Body() dto: Partial<CreateGroundDto> & { userId?: string; role?: Role },
+    @CurrentUser('id') currentUserId: string,
+    @CurrentUser('role') currentRole: Role,
+    @Body() dto: Partial<CreateGroundDto>,
   ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
-    const role = currentRole || dto.role || Role.GROUND_OWNER;
-    const ground = await this.groundsService.update(id, dto, userId, role);
+    const ground = await this.groundsService.update(id, dto, currentUserId, currentRole);
     return {
       message: 'Ground updated successfully',
       data: ground,

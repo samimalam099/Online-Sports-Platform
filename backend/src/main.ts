@@ -47,9 +47,24 @@ async function bootstrap() {
     process.exit(1);
   }
 
-  // Enable CORS with full cross-origin preflight support
+  // Enable CORS with secure origin validation
+  const isDev = (process.env.NODE_ENV || 'development') === 'development';
+  const configuredCorsOrigins = configService.get<string>('CORS_ORIGIN', '');
+  const allowedOriginsList = configuredCorsOrigins
+    ? configuredCorsOrigins.split(',').map((o) => o.trim())
+    : [];
+
   app.enableCors({
-    origin: true,
+    origin: (requestOrigin, callback) => {
+      // Allow requests with no origin (mobile apps, curl, native clients)
+      if (!requestOrigin || isDev) {
+        return callback(null, true);
+      }
+      if (allowedOriginsList.includes(requestOrigin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Cross-Origin Request Blocked by Security Policy'), false);
+    },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'X-Requested-With', 'clienteventid', 'x-client-id'],
     credentials: true,
@@ -99,8 +114,11 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+  const enableSwagger = isDev || configService.get<string>('ENABLE_SWAGGER', 'false') === 'true';
+  if (enableSwagger) {
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   // Enable global validation pipe
   app.useGlobalPipes(

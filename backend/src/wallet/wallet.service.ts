@@ -2,8 +2,10 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   InitiateTopupDto,
@@ -229,8 +231,36 @@ export class WalletService {
       throw new NotFoundException(`Order with ID '${dto.orderId}' not found`);
     }
 
-    if (order.userId !== userId && userId !== 'system-user-id' && order.userId !== 'system-user-id') {
-      throw new BadRequestException('Unauthorized order verification');
+    if (order.userId !== userId) {
+      throw new ForbiddenException('Unauthorized order verification: you do not own this order');
+    }
+
+    // Cryptographic Payment Signature Verification (HMAC-SHA256)
+    const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
+    const isDev = process.env.NODE_ENV === 'development';
+
+    if (razorpaySecret && razorpaySecret !== 'dummy_secret') {
+      const generatedSignature = crypto
+        .createHmac('sha256', razorpaySecret)
+        .update(`${dto.orderId}|${dto.paymentId}`)
+        .digest('hex');
+
+      const isSignatureValid =
+        dto.signature &&
+        dto.signature.length === generatedSignature.length &&
+        crypto.timingSafeEqual(
+          Buffer.from(dto.signature, 'utf8'),
+          Buffer.from(generatedSignature, 'utf8'),
+        );
+
+      if (!isSignatureValid) {
+        this.logger.error(`Razorpay signature mismatch for order ${dto.orderId}`);
+        throw new BadRequestException('Payment verification failed: Invalid transaction signature.');
+      }
+    } else if (!isDev) {
+      throw new BadRequestException('Payment gateway is not properly configured on server.');
+    } else {
+      this.logger.warn(`[WalletSecurity] Development simulated topup verification for order ${dto.orderId}`);
     }
 
     // Idempotency: If already credited, return existing success without double credit
@@ -990,7 +1020,7 @@ export class WalletService {
   }
 
   // 12. Admin: Manual Financial Adjustment with Audit
-  async adminAdjustWallet(dto: AdminWalletAdjustmentDto) {
+  async adminAdjustWallet(dto: AdminWalletAdjustmentDto, adminId?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: dto.userId },
       include: { wallet: true },
@@ -1035,7 +1065,7 @@ export class WalletService {
           description: `Admin Adjustment: ${dto.reason}`,
           referenceType: 'ADMIN_ADJUSTMENT',
           status: TransactionStatus.SUCCESS,
-          metadata: JSON.stringify({ reason: dto.reason }),
+          metadata: JSON.stringify({ reason: dto.reason, adjustedByAdminId: adminId || 'admin' }),
         },
       });
 

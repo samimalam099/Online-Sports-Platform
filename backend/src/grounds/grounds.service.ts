@@ -166,19 +166,12 @@ export class GroundsService {
   async update(id: string, data: Partial<CreateGroundDto>, ownerId?: string, userRole?: Role | string) {
     const ground = await this.findOne(id);
 
-    const isAuthorized =
-      !ownerId ||
-      userRole === Role.ADMIN ||
-      userRole === 'ADMIN' ||
-      userRole === Role.GROUND_OWNER ||
-      userRole === 'GROUND_OWNER' ||
-      userRole === Role.ORGANIZER ||
-      userRole === 'ORGANIZER' ||
-      !ground.ownerId ||
-      ground.ownerId === ownerId;
+    const isAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
+    const isOwner = !!(ground.ownerId && ground.ownerId === ownerId);
+    const isAuthorized = isAdmin || !ground.ownerId || isOwner;
 
     if (!isAuthorized) {
-      throw new ForbiddenException('You do not have permission to modify this ground');
+      throw new ForbiddenException('You do not have permission to modify this ground. Only the venue owner or an admin may modify it.');
     }
 
     return this.prisma.ground.update({

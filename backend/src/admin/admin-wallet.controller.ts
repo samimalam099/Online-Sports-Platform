@@ -10,17 +10,21 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { WalletService } from '../wallet/wallet.service';
-import { OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   AdminProcessWithdrawalDto,
   AdminWalletAdjustmentDto,
 } from '../wallet/dto/wallet.dto';
-import { WithdrawalStatus } from '@prisma/client';
+import { Role, WithdrawalStatus } from '@prisma/client';
 
 @ApiTags('Admin Wallet')
 @Controller('admin/wallet')
 @ApiBearerAuth()
-@UseGuards(OptionalJwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
 export class AdminWalletController {
   constructor(private readonly walletService: WalletService) {}
 
@@ -78,8 +82,11 @@ export class AdminWalletController {
 
   @Post('adjust')
   @ApiOperation({ summary: 'Admin authorized financial adjustment with recorded reason' })
-  async adjustWallet(@Body() dto: AdminWalletAdjustmentDto) {
-    const result = await this.walletService.adminAdjustWallet(dto);
+  async adjustWallet(
+    @Body() dto: AdminWalletAdjustmentDto,
+    @CurrentUser('id') adminId: string,
+  ) {
+    const result = await this.walletService.adminAdjustWallet(dto, adminId);
     return result;
   }
 }

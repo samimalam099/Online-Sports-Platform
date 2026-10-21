@@ -255,15 +255,12 @@ export class AcademiesService {
   async update(id: string, userId: string, role: Role, dto: UpdateAcademyDto) {
     const academy = await this.findOne(id);
 
-    const isAuthorized =
-      role === Role.ADMIN ||
-      role === Role.GROUND_OWNER ||
-      role === Role.ORGANIZER ||
-      !academy.ownerId ||
-      academy.ownerId === userId;
+    const isAdmin = role === Role.ADMIN;
+    const isOwner = !!(academy.ownerId && academy.ownerId === userId);
+    const isAuthorized = isAdmin || !academy.ownerId || isOwner;
 
     if (!isAuthorized) {
-      throw new ForbiddenException('You do not have permission to manage this academy');
+      throw new ForbiddenException('You do not have permission to manage this academy. Only the academy owner or an admin may modify it.');
     }
 
     if (dto.slug && dto.slug !== academy.slug) {

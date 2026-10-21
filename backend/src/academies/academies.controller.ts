@@ -74,7 +74,7 @@ export class AcademiesController {
     return { data: academy };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Post('upload')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Upload academy photo (JPG, PNG, WebP)' })
@@ -102,10 +102,21 @@ export class AcademiesController {
         },
         filename: (_req: any, file: any, cb: any) => {
           const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-          const ext = extname(file.originalname) || '.jpg';
-          cb(null, `academy-${uniqueSuffix}${ext}`);
+          const rawExt = extname(file.originalname).toLowerCase();
+          const cleanExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(rawExt) ? rawExt : '.jpg';
+          cb(null, `academy-${uniqueSuffix}${cleanExt}`);
         },
       }),
+      fileFilter: (_req: any, file: any, cb: any) => {
+        const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+        const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+        const ext = extname(file.originalname).toLowerCase();
+        if (allowedMimes.includes(file.mimetype) && allowedExts.includes(ext)) {
+          cb(null, true);
+        } else {
+          cb(new BadRequestException('Only valid image files (JPEG, PNG, WebP) are allowed'), false);
+        }
+      },
       limits: { fileSize: 10 * 1024 * 1024 },
     }),
   )
@@ -122,14 +133,13 @@ export class AcademiesController {
 
   @Post()
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Create new academy' })
   async create(
-    @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: CreateAcademyDto & { userId?: string },
+    @CurrentUser('id') currentUserId: string,
+    @Body() dto: CreateAcademyDto,
   ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
-    const academy = await this.academiesService.create(userId, dto);
+    const academy = await this.academiesService.create(currentUserId, dto);
     return {
       message: 'Academy created successfully',
       data: academy,
@@ -138,17 +148,15 @@ export class AcademiesController {
 
   @Patch(':id')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Update academy details' })
   async update(
     @Param('id') id: string,
-    @CurrentUser('id') currentUserId: string | undefined,
-    @CurrentUser('role') currentRole: Role | undefined,
-    @Body() dto: UpdateAcademyDto & { userId?: string; role?: Role },
+    @CurrentUser('id') currentUserId: string,
+    @CurrentUser('role') currentRole: Role,
+    @Body() dto: UpdateAcademyDto,
   ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
-    const role = currentRole || dto.role || Role.GROUND_OWNER;
-    const academy = await this.academiesService.update(id, userId, role, dto);
+    const academy = await this.academiesService.update(id, currentUserId, currentRole, dto);
     return {
       message: 'Academy updated successfully',
       data: academy,

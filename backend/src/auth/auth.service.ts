@@ -375,7 +375,7 @@ export class AuthService {
 
     const stored = this.otpStore.get(phone);
     const isDev = process.env.NODE_ENV === 'development';
-    const isMasterOtp = otp === '123456';
+    const isMasterOtp = isDev && otp === '123456';
     const isValidOtp = isMasterOtp || (stored && stored.otp === otp && stored.expiresAt > Date.now());
 
     if (!isValidOtp) {
