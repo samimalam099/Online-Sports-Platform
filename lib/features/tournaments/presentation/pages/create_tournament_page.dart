@@ -8,26 +8,7 @@ import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_organizer.dart';
 import '../providers/tournament_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
-
-const List<String> kIndianStates = [
-  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
-  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
-  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
-  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Chandigarh', 'Puducherry'
-];
-
-const List<String> kIndianCities = [
-  'Jaipur', 'Delhi', 'Mumbai', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata',
-  'Ahmedabad', 'Pune', 'Surat', 'Lucknow', 'Kanpur', 'Indore', 'Bhopal',
-  'Chandigarh', 'Noida', 'Gurgaon', 'Ghaziabad', 'Faridabad', 'Kota',
-  'Jodhpur', 'Udaipur', 'Ajmer', 'Bikaner', 'Bhilwara', 'Alwar', 'Sikar',
-  'Patna', 'Ranchi', 'Dhanbad', 'Jamshedpur', 'Guwahati', 'Varanasi',
-  'Agra', 'Meerut', 'Allahabad', 'Ludhiana', 'Amritsar', 'Dehradun',
-  'Nagpur', 'Nashik', 'Thane', 'Vadodara', 'Rajkot', 'Visakhapatnam',
-  'Vijayawada', 'Coimbatore', 'Madurai', 'Kochi', 'Trivandrum', 'Raipur'
-];
+import '../../../../core/constants/indian_cities.dart';
 
 class CreateTournamentPage extends ConsumerStatefulWidget {
   const CreateTournamentPage({super.key});
@@ -190,7 +171,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                           child: SportImageResolver.buildSportImage(
                             slugOrName: s['id']!,
                             size: 22,
-                            fallback: const Icon(Icons.sports_rounded, size: 20),
+                            fallback:
+                                const Icon(Icons.sports_rounded, size: 20),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -278,9 +260,9 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                             if (textEditingValue.text.isEmpty) {
                               return kIndianCities;
                             }
-                            return kIndianCities.where((String city) =>
-                                city.toLowerCase().contains(
-                                    textEditingValue.text.toLowerCase()));
+                            return kIndianCities.where((String city) => city
+                                .toLowerCase()
+                                .contains(textEditingValue.text.toLowerCase()));
                           },
                           onSelected: (String selection) {
                             _cityController.text = selection;
@@ -305,7 +287,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                 borderRadius: BorderRadius.circular(12),
                                 child: Container(
                                   width: constraints.maxWidth,
-                                  constraints: const BoxConstraints(maxHeight: 200),
+                                  constraints:
+                                      const BoxConstraints(maxHeight: 200),
                                   decoration: BoxDecoration(
                                     color: Theme.of(context).cardColor,
                                     borderRadius: BorderRadius.circular(12),
@@ -348,9 +331,9 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                             if (textEditingValue.text.isEmpty) {
                               return kIndianStates;
                             }
-                            return kIndianStates.where((String state) =>
-                                state.toLowerCase().contains(
-                                    textEditingValue.text.toLowerCase()));
+                            return kIndianStates.where((String state) => state
+                                .toLowerCase()
+                                .contains(textEditingValue.text.toLowerCase()));
                           },
                           onSelected: (String selection) {
                             _stateController.text = selection;
@@ -375,7 +358,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                                 borderRadius: BorderRadius.circular(12),
                                 child: Container(
                                   width: constraints.maxWidth,
-                                  constraints: const BoxConstraints(maxHeight: 200),
+                                  constraints:
+                                      const BoxConstraints(maxHeight: 200),
                                   decoration: BoxDecoration(
                                     color: Theme.of(context).cardColor,
                                     borderRadius: BorderRadius.circular(12),

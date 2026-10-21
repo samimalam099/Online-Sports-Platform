@@ -16,26 +16,7 @@ import '../../../tournaments/domain/entities/tournament_enums.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../tournaments/domain/entities/tournament_organizer.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
-
-const List<String> kIndianStates = [
-  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
-  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
-  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
-  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Chandigarh', 'Puducherry'
-];
-
-const List<String> kIndianCities = [
-  'Jaipur', 'Delhi', 'Mumbai', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata',
-  'Ahmedabad', 'Pune', 'Surat', 'Lucknow', 'Kanpur', 'Indore', 'Bhopal',
-  'Chandigarh', 'Noida', 'Gurgaon', 'Ghaziabad', 'Faridabad', 'Kota',
-  'Jodhpur', 'Udaipur', 'Ajmer', 'Bikaner', 'Bhilwara', 'Alwar', 'Sikar',
-  'Patna', 'Ranchi', 'Dhanbad', 'Jamshedpur', 'Guwahati', 'Varanasi',
-  'Agra', 'Meerut', 'Allahabad', 'Ludhiana', 'Amritsar', 'Dehradun',
-  'Nagpur', 'Nashik', 'Thane', 'Vadodara', 'Rajkot', 'Visakhapatnam',
-  'Vijayawada', 'Coimbatore', 'Madurai', 'Kochi', 'Trivandrum', 'Raipur'
-];
+import '../../../../core/constants/indian_cities.dart';
 
 class CreateEventStepperPage extends ConsumerStatefulWidget {
   const CreateEventStepperPage({super.key});
@@ -72,7 +53,8 @@ class _CreateEventStepperPageState
   DateTime _registrationEnd = DateTime.now().add(const Duration(days: 10));
 
   // Step 2: Selected Sport
-  SportConfig _selectedSport = SportConfigRegistry.allSports.first; // Cricket default
+  SportConfig _selectedSport =
+      SportConfigRegistry.allSports.first; // Cricket default
 
   // Step 3: Format & Custom Game
   late SportFormatConfig _selectedFormat;
@@ -81,8 +63,10 @@ class _CreateEventStepperPageState
   final _customPlayersCountController = TextEditingController(text: '2');
   final _customDurationController = TextEditingController(text: '30 mins');
   final _customScoringController = TextEditingController(text: 'Points System');
-  final _customMatchFormatController = TextEditingController(text: 'Best of 3 Sets');
-  final _customSubsRulesController = TextEditingController(text: 'Rolling Substitutions');
+  final _customMatchFormatController =
+      TextEditingController(text: 'Best of 3 Sets');
+  final _customSubsRulesController =
+      TextEditingController(text: 'Rolling Substitutions');
   final _customRulesTextController = TextEditingController();
   bool _customIsTeamBased = true;
 
@@ -213,7 +197,8 @@ class _CreateEventStepperPageState
 
   Future<void> _saveEvent({required bool isDraft}) async {
     final authState = ref.read(organizerAuthStateProvider);
-    final organizerId = authState.organizer?.id ?? (ref.read(currentUserProvider)?.id ?? '');
+    final organizerId =
+        authState.organizer?.id ?? (ref.read(currentUserProvider)?.id ?? '');
 
     final customConfig = _selectedSport.id == 'custom_game'
         ? CustomGameConfig(
@@ -252,7 +237,9 @@ class _CreateEventStepperPageState
           : _venueController.text.trim(),
       city: _cityController.text.trim(),
       state: _stateController.text.trim(),
-      country: _countryController.text.trim().isEmpty ? 'India' : _countryController.text.trim(),
+      country: _countryController.text.trim().isEmpty
+          ? 'India'
+          : _countryController.text.trim(),
       startDate: _startDate,
       endDate: _endDate,
       registrationStart: _registrationStart,
@@ -274,7 +261,8 @@ class _CreateEventStepperPageState
       createdAt: DateTime.now(),
     );
 
-    final feeInt = _isFreeEvent ? 0 : (int.tryParse(_registrationFeeController.text) ?? 0);
+    final feeInt =
+        _isFreeEvent ? 0 : (int.tryParse(_registrationFeeController.text) ?? 0);
     final tournamentToCreate = Tournament(
       id: '',
       organizerId: organizerId,
@@ -287,7 +275,9 @@ class _CreateEventStepperPageState
       location: _venueController.text.trim(),
       city: _cityController.text.trim(),
       state: _stateController.text.trim(),
-      country: _countryController.text.trim().isEmpty ? 'India' : _countryController.text.trim(),
+      country: _countryController.text.trim().isEmpty
+          ? 'India'
+          : _countryController.text.trim(),
       latitude: _venueLatitude,
       longitude: _venueLongitude,
       venueId: '',
@@ -300,7 +290,8 @@ class _CreateEventStepperPageState
       currentRegisteredTeams: 0,
       entryFee: feeInt,
       entryFeeInPaise: feeInt * 100,
-      status: isDraft ? TournamentStatus.draft : TournamentStatus.registrationOpen,
+      status:
+          isDraft ? TournamentStatus.draft : TournamentStatus.registrationOpen,
       verificationStatus: TournamentVerificationStatus.verified,
       coverImage: event.bannerUrl,
       prizePoolText: '₹10,000 Cash Prize',
@@ -316,7 +307,9 @@ class _CreateEventStepperPageState
     );
 
     try {
-      await ref.read(tournamentRepositoryProvider).createTournament(tournamentToCreate);
+      await ref
+          .read(tournamentRepositoryProvider)
+          .createTournament(tournamentToCreate);
       ref.invalidate(organizerDashboardDataProvider);
       ref.invalidate(tournamentsListProvider);
 
@@ -483,7 +476,8 @@ class _CreateEventStepperPageState
             maxLines: 3,
             decoration: const InputDecoration(
               labelText: 'Event Description *',
-              hintText: 'Describe tournament format, prize pool, and eligibility criteria...',
+              hintText:
+                  'Describe tournament format, prize pool, and eligibility criteria...',
               prefixIcon: Icon(Icons.description_outlined),
             ),
             validator: (val) {
@@ -552,15 +546,15 @@ class _CreateEventStepperPageState
                         if (textEditingValue.text.isEmpty) {
                           return kIndianCities;
                         }
-                        return kIndianCities.where((String city) =>
-                            city.toLowerCase().contains(
-                                textEditingValue.text.toLowerCase()));
+                        return kIndianCities.where((String city) => city
+                            .toLowerCase()
+                            .contains(textEditingValue.text.toLowerCase()));
                       },
                       onSelected: (String selection) {
                         _cityController.text = selection;
                       },
-                      fieldViewBuilder: (context, controller, focusNode,
-                          onEditingComplete) {
+                      fieldViewBuilder:
+                          (context, controller, focusNode, onEditingComplete) {
                         return TextFormField(
                           controller: controller,
                           focusNode: focusNode,
@@ -630,15 +624,15 @@ class _CreateEventStepperPageState
                         if (textEditingValue.text.isEmpty) {
                           return kIndianStates;
                         }
-                        return kIndianStates.where((String state) =>
-                            state.toLowerCase().contains(
-                                textEditingValue.text.toLowerCase()));
+                        return kIndianStates.where((String state) => state
+                            .toLowerCase()
+                            .contains(textEditingValue.text.toLowerCase()));
                       },
                       onSelected: (String selection) {
                         _stateController.text = selection;
                       },
-                      fieldViewBuilder: (context, controller, focusNode,
-                          onEditingComplete) {
+                      fieldViewBuilder:
+                          (context, controller, focusNode, onEditingComplete) {
                         return TextFormField(
                           controller: controller,
                           focusNode: focusNode,
@@ -703,7 +697,8 @@ class _CreateEventStepperPageState
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _selectDate(context, _registrationStart, (d) {
+                  onPressed: () =>
+                      _selectDate(context, _registrationStart, (d) {
                     setState(() => _registrationStart = d);
                   }),
                   icon: const Icon(Icons.timer_outlined, size: 16),
@@ -766,7 +761,6 @@ class _CreateEventStepperPageState
         const SizedBox(height: 6),
         const Text('Choose the primary sport or select Other / Custom Game.'),
         const SizedBox(height: 16),
-
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -834,14 +828,13 @@ class _CreateEventStepperPageState
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : null,
+                              color: isSelected ? AppColors.primary : null,
                             ),
                           ),
                           Text(
                             sport.isTeamSport ? 'Team Sport' : 'Individual',
-                            style: const TextStyle(fontSize: 10, color: Colors.grey),
+                            style: const TextStyle(
+                                fontSize: 10, color: Colors.grey),
                           ),
                         ],
                       ),
@@ -886,7 +879,6 @@ class _CreateEventStepperPageState
           ],
         ),
         const SizedBox(height: 16),
-
         if (!isCustomGame) ...[
           const Text('Available Sport Formats:'),
           const SizedBox(height: 12),
@@ -916,7 +908,8 @@ class _CreateEventStepperPageState
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
+                const Icon(Icons.info_outline_rounded,
+                    color: AppColors.primary, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1009,7 +1002,8 @@ class _CreateEventStepperPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Step 4: Tournament & Registration Settings', style: AppTypography.h3),
+        Text('Step 4: Tournament & Registration Settings',
+            style: AppTypography.h3),
         const SizedBox(height: 16),
 
         // Tournament Format Dropdown
@@ -1097,7 +1091,8 @@ class _CreateEventStepperPageState
         // Registration Fee Settings
         SwitchListTile(
           title: const Text('Free Registration Event?'),
-          subtitle: const Text('No entry fee will be collected from participants.'),
+          subtitle:
+              const Text('No entry fee will be collected from participants.'),
           value: _isFreeEvent,
           onChanged: (val) {
             setState(() => _isFreeEvent = val);
@@ -1118,7 +1113,8 @@ class _CreateEventStepperPageState
 
         SwitchListTile(
           title: const Text('Require Organizer Approval for Registration?'),
-          subtitle: const Text('Review team roster details before accepting entry.'),
+          subtitle:
+              const Text('Review team roster details before accepting entry.'),
           value: _isApprovalRequired,
           onChanged: (val) {
             setState(() => _isApprovalRequired = val);
@@ -1137,7 +1133,8 @@ class _CreateEventStepperPageState
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text('Step 5: Event Rules & Regulations', style: AppTypography.h3),
+              child: Text('Step 5: Event Rules & Regulations',
+                  style: AppTypography.h3),
             ),
             TextButton.icon(
               onPressed: () {
@@ -1151,9 +1148,9 @@ class _CreateEventStepperPageState
           ],
         ),
         const SizedBox(height: 8),
-        Text('Default rules loaded for ${_selectedSport.name} (${_selectedFormat.name}). Customize as needed.'),
+        Text(
+            'Default rules loaded for ${_selectedSport.name} (${_selectedFormat.name}). Customize as needed.'),
         const SizedBox(height: 14),
-
         Row(
           children: [
             Expanded(
@@ -1180,7 +1177,6 @@ class _CreateEventStepperPageState
           ],
         ),
         const SizedBox(height: 16),
-
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -1197,9 +1193,11 @@ class _CreateEventStepperPageState
                     style: const TextStyle(color: Colors.white, fontSize: 11),
                   ),
                 ),
-                title: Text(_rules[index], style: const TextStyle(fontSize: 13)),
+                title:
+                    Text(_rules[index], style: const TextStyle(fontSize: 13)),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.red, size: 18),
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      color: Colors.red, size: 18),
                   onPressed: () {
                     setState(() {
                       _rules.removeAt(index);
@@ -1221,10 +1219,10 @@ class _CreateEventStepperPageState
       children: [
         Text('Step 6: Event Summary & Preview', style: AppTypography.h3),
         const SizedBox(height: 16),
-
         Card(
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -1238,13 +1236,15 @@ class _CreateEventStepperPageState
                         _eventNameController.text.isEmpty
                             ? 'Jaipur Championship 2026'
                             : _eventNameController.text,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                     ),
                     Chip(
                       label: Text(_eventStatus),
                       backgroundColor: AppColors.primaryGreen,
-                      labelStyle: const TextStyle(color: Colors.white, fontSize: 11),
+                      labelStyle:
+                          const TextStyle(color: Colors.white, fontSize: 11),
                     ),
                   ],
                 ),
@@ -1256,7 +1256,6 @@ class _CreateEventStepperPageState
                   style: const TextStyle(fontSize: 13, color: Colors.grey),
                 ),
                 const Divider(height: 24),
-
                 Row(
                   children: [
                     SizedBox(
@@ -1265,7 +1264,10 @@ class _CreateEventStepperPageState
                       child: Image.asset(
                         SportImageResolver.getSportAssetPath(_selectedSport.id),
                         fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.sports_rounded, color: AppColors.primary, size: 18),
+                        errorBuilder: (_, __, ___) => const Icon(
+                            Icons.sports_rounded,
+                            color: AppColors.primary,
+                            size: 18),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1277,7 +1279,8 @@ class _CreateEventStepperPageState
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(Icons.account_tree_outlined, color: Colors.purple, size: 18),
+                    const Icon(Icons.account_tree_outlined,
+                        color: Colors.purple, size: 18),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -1288,10 +1291,10 @@ class _CreateEventStepperPageState
                   ],
                 ),
                 const SizedBox(height: 12),
-
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, color: Colors.red, size: 18),
+                    const Icon(Icons.location_on_outlined,
+                        color: Colors.red, size: 18),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -1302,10 +1305,10 @@ class _CreateEventStepperPageState
                   ],
                 ),
                 const SizedBox(height: 12),
-
                 Row(
                   children: [
-                    const Icon(Icons.currency_rupee_rounded, color: Colors.teal, size: 18),
+                    const Icon(Icons.currency_rupee_rounded,
+                        color: Colors.teal, size: 18),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -1322,7 +1325,6 @@ class _CreateEventStepperPageState
           ),
         ),
         const SizedBox(height: 20),
-
         DropdownButtonFormField<String>(
           value: _eventStatus,
           decoration: const InputDecoration(
@@ -1330,7 +1332,8 @@ class _CreateEventStepperPageState
             prefixIcon: Icon(Icons.publish_rounded),
           ),
           items: const [
-            DropdownMenuItem(value: 'Registration Open', child: Text('Registration Open')),
+            DropdownMenuItem(
+                value: 'Registration Open', child: Text('Registration Open')),
             DropdownMenuItem(value: 'Published', child: Text('Published')),
             DropdownMenuItem(value: 'Draft', child: Text('Save as Draft')),
           ],
@@ -1360,7 +1363,8 @@ class _CreateEventStepperPageState
               Navigator.pop(ctx);
               _saveEvent(isDraft: false);
             },
-            child: const Text('Publish Event', style: TextStyle(color: Colors.white)),
+            child: const Text('Publish Event',
+                style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
