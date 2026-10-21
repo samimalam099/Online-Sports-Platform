@@ -34,7 +34,8 @@ abstract class AppRoutes {
   static const String organizerSignup = '/organizer/signup';
   static const String organizerLogin = '/organizer/login';
   static const String organizerForgotPassword = '/organizer/forgot-password';
-  static const String organizerGroundsAcademies = '/organizer/grounds-academies';
+  static const String organizerGroundsAcademies =
+      '/organizer/grounds-academies';
   static const String organizerEvents = '/organizer/events';
   static const String organizerEventsCreate = '/organizer/events/create';
   static const String organizerTeams = '/organizer/teams';
@@ -185,7 +186,8 @@ abstract class AppRoutes {
 
   // Local Matches & Tournament Management System
   static const String playerTournamentDashboard = '/player/tournaments';
-  static const String organizerTournamentDashboard = '/organizer/tournament-dashboard';
+  static const String organizerTournamentDashboard =
+      '/organizer/tournament-dashboard';
 
   // AI Sports Intelligence System
   static const String aiVoice = '/ai/voice';
