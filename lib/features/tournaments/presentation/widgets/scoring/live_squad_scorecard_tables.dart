@@ -154,9 +154,10 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                         selected: _scorecardViewTeamId == widget.homeTeamId,
                         selectedColor: AppColors.primary.withAlpha(40),
                         onSelected: (val) {
-                          if (val)
+                          if (val) {
                             setState(
                                 () => _scorecardViewTeamId = widget.homeTeamId);
+                          }
                         },
                       ),
                       const SizedBox(width: 6),
@@ -166,9 +167,10 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                         selected: _scorecardViewTeamId == widget.awayTeamId,
                         selectedColor: AppColors.primary.withAlpha(40),
                         onSelected: (val) {
-                          if (val)
+                          if (val) {
                             setState(
                                 () => _scorecardViewTeamId = widget.awayTeamId);
+                          }
                         },
                       ),
                     ],
