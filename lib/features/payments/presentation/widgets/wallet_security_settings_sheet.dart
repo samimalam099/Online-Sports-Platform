@@ -1,0 +1,280 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../data/services/wallet_security_service.dart';
+
+class WalletSecuritySettingsSheet {
+  static void show(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            final secService = ref.read(walletSecurityServiceProvider);
+
+            return FutureBuilder<Map<String, dynamic>>(
+              future: Future.wait([
+                secService.isPinSet(),
+                secService.isPinEnabled(),
+                secService.requirePinForWithdrawals(),
+                secService.requirePinForHighValue(),
+              ]).then(
+                (results) => {
+                  'isPinSet': results[0],
+                  'isPinEnabled': results[1],
+                  'requireWithdraw': results[2],
+                  'requireHighValue': results[3],
+                },
+              ),
+              builder: (bCtx, snapshot) {
+                if (!snapshot.hasData) {
+                  return const Padding(
+                    padding: EdgeInsets.all(40),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+
+                final data = snapshot.data!;
+                final isPinSet = data['isPinSet'] as bool;
+                final requireWithdraw = data['requireWithdraw'] as bool;
+                final requireHighValue = data['requireHighValue'] as bool;
+
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.withAlpha(100),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.shield_rounded,
+                            color: AppColors.primary,
+                            size: 26,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Wallet PIN Security',
+                            style: AppTypography.heading2,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Hardware-encrypted PIN protection for withdrawals and high-value wallet debits.',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 20),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          isPinSet
+                              ? Icons.lock_rounded
+                              : Icons.lock_open_rounded,
+                          color:
+                              isPinSet ? AppColors.primaryGreen : Colors.grey,
+                        ),
+                        title: Text(
+                          isPinSet ? '4-Digit PIN Configured' : 'No PIN Set',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          isPinSet
+                              ? 'Your wallet is protected on this device'
+                              : 'Set a PIN to secure your wallet funds',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: OutlinedButton(
+                          onPressed: () async {
+                            final success = await promptSetNewPin(context, ref);
+                            if (success == true) {
+                              setModalState(() {});
+                            }
+                          },
+                          child: Text(isPinSet ? 'Change PIN' : 'Set PIN'),
+                        ),
+                      ),
+                      if (isPinSet) ...[
+                        const Divider(height: 24),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text(
+                            'Require PIN for Withdrawals',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Requires 4-digit PIN authorization for bank payouts',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          value: requireWithdraw,
+                          onChanged: (val) async {
+                            await secService.setRequirePinForWithdrawals(val);
+                            setModalState(() {});
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text(
+                            'Require PIN for Large Spends (> ₹1,000)',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Requires authorization for booking payments over ₹1,000',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          value: requireHighValue,
+                          onChanged: (val) async {
+                            await secService.setRequirePinForHighValue(val);
+                            setModalState(() {});
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.red,
+                          ),
+                          onPressed: () async {
+                            await secService.removePin();
+                            setModalState(() {});
+                          },
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text('Remove Security PIN'),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  static Future<bool?> promptSetNewPin(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final pinController = TextEditingController();
+    final confirmController = TextEditingController();
+    final secService = ref.read(walletSecurityServiceProvider);
+
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Set 4-Digit Wallet PIN',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Choose a 4-digit security PIN to authorize transactions.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: pinController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 22,
+                letterSpacing: 8,
+                fontWeight: FontWeight.bold,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                labelText: 'Enter 4-Digit PIN',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: confirmController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 22,
+                letterSpacing: 8,
+                fontWeight: FontWeight.bold,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                labelText: 'Confirm 4-Digit PIN',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final p1 = pinController.text.trim();
+              final p2 = confirmController.text.trim();
+              if (p1.length != 4 || p1 != p2) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('PINs do not match or are not 4 digits'),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+                return;
+              }
+              await secService.setPin(p1);
+              if (ctx.mounted) Navigator.pop(ctx, true);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Wallet PIN configured successfully! 🔒'),
+                    backgroundColor: AppColors.primaryGreen,
+                  ),
+                );
+              }
+            },
+            child: const Text('Save PIN'),
+          ),
+        ],
+      ),
+    );
+  }
+}
