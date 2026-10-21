@@ -5,6 +5,7 @@ import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../../academies/presentation/widgets/academy_practice_slots_widget.dart';
 import 'academy_bookings_modal.dart';
 import 'academy_form_dialog.dart';
+import 'ground_and_academy_booking_policy_modal.dart';
 
 class PartnerAcademyCard extends ConsumerWidget {
   final AcademyModel academy;
@@ -277,6 +278,47 @@ class PartnerAcademyCard extends ConsumerWidget {
                       ],
                     );
                   },
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+            // Academy Admission Policy Info Bar
+            InkWell(
+              onTap: () => GroundAndAcademyBookingPolicyModal.show(context),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.purple.withAlpha(8),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.purple.withAlpha(25)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.verified_outlined,
+                        size: 14, color: Colors.purple),
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Admission Policy: 100% Refund (>=24h prior to batch)',
+                        style: TextStyle(fontSize: 10.5, color: Colors.purple),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'View Policy',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.purple,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded,
+                        size: 14, color: Colors.purple),
+                  ],
                 ),
               ),
             ),

@@ -17,6 +17,8 @@ import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class GroundsService {
+  private readonly venueCancellationPolicies = new Map<string, any>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
@@ -801,6 +803,9 @@ export class GroundsService {
 
   async getCancellationPolicy(groundId: string) {
     await this.findOne(groundId);
+    if (this.venueCancellationPolicies.has(groundId)) {
+      return this.venueCancellationPolicies.get(groundId);
+    }
     return {
       id: `pol_${groundId}`,
       venueId: groundId,
@@ -817,6 +822,25 @@ export class GroundsService {
       description:
         'Cancellations at least 24 hours prior receive 100% refund. Cancellations between 12 and 24 hours receive 50% refund. Cancellations less than 12 hours prior receive 0% refund.',
     };
+  }
+
+  async updateCancellationPolicy(groundId: string, dto: any, ownerId?: string, userRole?: string) {
+    const ground = await this.findOne(groundId);
+    const isAdmin = userRole === 'ADMIN' || userRole === Role.ADMIN;
+    const isOwner = !!(ground.ownerId && ground.ownerId === ownerId);
+    if (!isAdmin && !isOwner && ground.ownerId) {
+      throw new ForbiddenException('Only the venue owner or an admin can update this booking policy.');
+    }
+
+    const current = await this.getCancellationPolicy(groundId);
+    const updated = {
+      ...current,
+      ...dto,
+      id: `pol_${groundId}`,
+      venueId: groundId,
+    };
+    this.venueCancellationPolicies.set(groundId, updated);
+    return updated;
   }
 
   async getEquipments(groundId: string) {

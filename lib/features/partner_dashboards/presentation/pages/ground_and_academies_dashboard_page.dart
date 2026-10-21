@@ -19,6 +19,7 @@ import '../widgets/academy_form_dialog.dart';
 import '../widgets/partner_academy_card.dart';
 import '../widgets/partner_ground_card.dart';
 import '../widgets/partner_notification_bell.dart';
+import '../widgets/ground_and_academy_booking_policy_modal.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -207,6 +208,12 @@ class _GroundAndAcademiesDashboardPageState
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (val) {
                 switch (val) {
+                  case 'booking_policy':
+                    GroundAndAcademyBookingPolicyModal.show(context);
+                    break;
+                  case 'settings':
+                    context.push(AppRoutes.settings);
+                    break;
                   case 'register_ground':
                     context.push(AppRoutes.groundAdd);
                     break;
@@ -225,6 +232,30 @@ class _GroundAndAcademiesDashboardPageState
                 }
               },
               itemBuilder: (ctx) => [
+                const PopupMenuItem(
+                  value: 'booking_policy',
+                  child: Row(
+                    children: [
+                      Icon(Icons.policy_rounded,
+                          color: AppColors.primary, size: 20),
+                      SizedBox(width: 10),
+                      Text('Booking Policy & Rules',
+                          style: TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'settings',
+                  child: Row(
+                    children: [
+                      Icon(Icons.settings_rounded,
+                          color: Color(0xFF4B5563), size: 20),
+                      SizedBox(width: 10),
+                      Text('Hub Settings'),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
                 const PopupMenuItem(
                   value: 'register_ground',
                   child: Row(

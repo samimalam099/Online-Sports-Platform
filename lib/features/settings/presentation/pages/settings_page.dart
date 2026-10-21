@@ -67,19 +67,26 @@ class SettingsPage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user.name.isNotEmpty ? user.name : context.tr('user_greeting'),
-                          style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
+                          user.name.isNotEmpty
+                              ? user.name
+                              : context.tr('user_greeting'),
+                          style: AppTypography.h3
+                              .copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          user.phone.isNotEmpty ? user.phone : (user.email ?? ''),
-                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                          user.phone.isNotEmpty
+                              ? user.phone
+                              : (user.email ?? ''),
+                          style: AppTypography.caption
+                              .copyWith(color: AppColors.textSecondary),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.blue.shade50,
                       borderRadius: BorderRadius.circular(12),
@@ -158,6 +165,15 @@ class SettingsPage extends ConsumerWidget {
                   subtitle: context.tr('booking_policy_sub'),
                   onTap: () => context.push('/policies/BOOKING_POLICY'),
                 ),
+                Divider(height: 1, indent: 56, color: Colors.grey.shade200),
+                _buildSettingsTile(
+                  icon: Icons.sports_gymnastics_rounded,
+                  iconColor: const Color(0xFF059669),
+                  title: 'Ground & Academy Policy',
+                  subtitle:
+                      'Facility standards, verification, floodlights & cancellation rules',
+                  onTap: () => context.push('/policies/GROUND_ACADEMY_POLICY'),
+                ),
               ],
             ),
           ),
@@ -193,7 +209,8 @@ class SettingsPage extends ConsumerWidget {
                   icon: Icons.language_rounded,
                   iconColor: Colors.blue.shade700,
                   title: context.tr('language_option'),
-                  subtitle: '${currentLang.flag}  ${currentLang.nativeName} (${currentLang.name})',
+                  subtitle:
+                      '${currentLang.flag}  ${currentLang.nativeName} (${currentLang.name})',
                   badge: currentLang.code.toUpperCase(),
                   onTap: () => showLanguageSelectorModal(context, ref),
                 ),
@@ -240,18 +257,21 @@ class SettingsPage extends ConsumerWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.verified_rounded, size: 16, color: AppColors.primary),
+                    const Icon(Icons.verified_rounded,
+                        size: 16, color: AppColors.primary),
                     const SizedBox(width: 4),
                     Text(
                       'Playxera Sports Platform v2.5.0',
-                      style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold),
+                      style: AppTypography.caption
+                          .copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Legally compliant & governed by Playxera Fair Play Policies',
-                  style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 11),
+                  style: AppTypography.caption
+                      .copyWith(color: AppColors.textSecondary, fontSize: 11),
                 ),
               ],
             ),
@@ -324,9 +344,11 @@ class SettingsPage extends ConsumerWidget {
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
+        style: const TextStyle(
+            fontSize: 12, color: AppColors.textSecondary, height: 1.3),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textSecondary),
+      trailing: const Icon(Icons.chevron_right_rounded,
+          size: 20, color: AppColors.textSecondary),
       onTap: onTap,
     );
   }
@@ -350,11 +372,13 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.support_agent_rounded, color: AppColors.primary, size: 24),
+                      Icon(Icons.support_agent_rounded,
+                          color: AppColors.primary, size: 24),
                       SizedBox(width: 8),
                       Text(
                         'Customer Support & Grievance',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                     ],
                   ),
@@ -384,11 +408,16 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 child: Column(
                   children: [
-                    _buildGrievanceRow(Icons.email_outlined, 'Grievance Email', 'grievance@playxera.com'),
+                    _buildGrievanceRow(Icons.email_outlined, 'Grievance Email',
+                        'grievance@playxera.com'),
                     const Divider(height: 16),
-                    _buildGrievanceRow(Icons.phone_outlined, 'Helpline Phone', '+91 9999999999'),
+                    _buildGrievanceRow(Icons.phone_outlined, 'Helpline Phone',
+                        '+91 9999999999'),
                     const Divider(height: 16),
-                    _buildGrievanceRow(Icons.access_time_rounded, 'Resolution SLA', '24h Acknowledgment, 15 days resolution'),
+                    _buildGrievanceRow(
+                        Icons.access_time_rounded,
+                        'Resolution SLA',
+                        '24h Acknowledgment, 15 days resolution'),
                   ],
                 ),
               ),
@@ -400,7 +429,8 @@ class SettingsPage extends ConsumerWidget {
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   icon: const Icon(Icons.policy_rounded, size: 18),
                   label: const Text('Open Legal & Policy Center'),
@@ -426,8 +456,11 @@ class SettingsPage extends ConsumerWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-            Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(label,
+                style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            Text(value,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           ],
         ),
       ],

@@ -12,6 +12,8 @@ import { Role, Prisma } from '@prisma/client';
 
 @Injectable()
 export class AcademiesService {
+  private readonly academyCancellationPolicies = new Map<string, any>();
+
   constructor(private readonly prisma: PrismaService) {}
 
   private calculateDistanceKm(
@@ -524,5 +526,41 @@ export class AcademiesService {
         isVerified: targetStatus === 'VERIFIED',
       },
     });
+  }
+
+  async getCancellationPolicy(academyId: string) {
+    await this.findOne(academyId);
+    if (this.academyCancellationPolicies.has(academyId)) {
+      return this.academyCancellationPolicies.get(academyId);
+    }
+    return {
+      id: `acad_pol_${academyId}`,
+      academyId,
+      cancellationWindowHours: 24,
+      refundPercentage: 100.0,
+      allowCancellation: true,
+      allowTransfer: true,
+      rulesDescription:
+        'Full refund if cancelled at least 24 hours before batch start date. Membership transfers allowed within 7 days.',
+    };
+  }
+
+  async updateCancellationPolicy(academyId: string, dto: any, ownerId?: string, userRole?: string) {
+    const academy = await this.findOne(academyId);
+    const isAdmin = userRole === 'ADMIN' || userRole === Role.ADMIN;
+    const isOwner = !!(academy.ownerId && academy.ownerId === ownerId);
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenException('Only the academy owner or an admin can update this policy.');
+    }
+
+    const current = await this.getCancellationPolicy(academyId);
+    const updated = {
+      ...current,
+      ...dto,
+      id: `acad_pol_${academyId}`,
+      academyId,
+    };
+    this.academyCancellationPolicies.set(academyId, updated);
+    return updated;
   }
 }

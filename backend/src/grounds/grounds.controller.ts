@@ -22,6 +22,7 @@ const multer = require('multer');
 import { GroundsService } from './grounds.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
 import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
+import { UpdateCancellationPolicyDto } from './dto/update-cancellation-policy.dto';
 import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -160,6 +161,20 @@ export class GroundsController {
   async getCancellationPolicy(@Param('id') id: string) {
     const policy = await this.groundsService.getCancellationPolicy(id);
     return { data: policy };
+  }
+
+  @Put(':id/cancellation-policy')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update venue booking & cancellation policy' })
+  async updateCancellationPolicy(
+    @Param('id') id: string,
+    @Body() dto: UpdateCancellationPolicyDto,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') userRole: string,
+  ) {
+    const policy = await this.groundsService.updateCancellationPolicy(id, dto, userId, userRole);
+    return { data: policy, message: 'Ground booking policy updated successfully' };
   }
 
   @Get(':id/equipments')

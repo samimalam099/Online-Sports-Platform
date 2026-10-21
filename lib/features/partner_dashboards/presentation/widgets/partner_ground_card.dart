@@ -8,6 +8,7 @@ import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../providers/business_owner_providers.dart';
 import 'ground_bookings_modal.dart';
 import 'ground_slots_modal.dart';
+import 'ground_and_academy_booking_policy_modal.dart';
 
 class PartnerGroundCard extends ConsumerWidget {
   final SportsVenue venue;
@@ -330,6 +331,47 @@ class PartnerGroundCard extends ConsumerWidget {
                       ],
                     );
                   },
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+            // Venue Booking Policy Info Bar
+            InkWell(
+              onTap: () => GroundAndAcademyBookingPolicyModal.show(context),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.shield_outlined,
+                        size: 14, color: AppColors.primaryGreen),
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Booking Policy: 100% (>=24h) • 50% (12-24h) • RBI Protected',
+                        style: TextStyle(fontSize: 10.5, color: Colors.black87),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'View / Edit',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded,
+                        size: 14, color: AppColors.primary),
+                  ],
                 ),
               ),
             ),

@@ -3,9 +3,11 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/academy_model.dart';
 import '../../domain/entities/academy_membership.dart';
+import '../../domain/entities/cancellation_policy.dart';
 
 abstract class AcademyRemoteDataSource {
-  Future<List<AcademyModel>> getAllAcademies({String? search, String? city, String? sportId});
+  Future<List<AcademyModel>> getAllAcademies(
+      {String? search, String? city, String? sportId});
   Future<List<AcademyModel>> fetchMyAcademies();
   Future<AcademyModel> createAcademy(Map<String, dynamic> data);
   Future<AcademyModel?> getAcademyById(String id);
@@ -20,8 +22,12 @@ abstract class AcademyRemoteDataSource {
   Future<List<Map<String, dynamic>>> fetchAcademyMemberships(String academyId);
   Future<List<AcademyMembership>> fetchMyMemberships();
   Future<bool> leaveAcademy(String membershipId);
-  Future<bool> updateMembershipStatus(String academyId, String membershipId, String status);
+  Future<bool> updateMembershipStatus(
+      String academyId, String membershipId, String status);
   Future<String> uploadPhoto(String filePath);
+  Future<CancellationPolicy> getCancellationPolicy(String academyId);
+  Future<CancellationPolicy> updateCancellationPolicy(
+      String academyId, Map<String, dynamic> data);
 }
 
 class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
@@ -61,11 +67,13 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
   }
 
   @override
-  Future<AcademyModel> updateAcademy(String id, Map<String, dynamic> data) async {
+  Future<AcademyModel> updateAcademy(
+      String id, Map<String, dynamic> data) async {
     try {
       final res = await _apiClient.patch('/academies/$id', data: data);
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to update academy');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to update academy');
       return AcademyModel.fromJson(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -97,7 +105,8 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
     try {
       final res = await _apiClient.post('/academies', data: data);
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to create academy');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to create academy');
       return AcademyModel.fromJson(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -106,18 +115,22 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
   }
 
   @override
-  Future<List<AcademyModel>> getAllAcademies({String? search, String? city, String? sportId}) async {
+  Future<List<AcademyModel>> getAllAcademies(
+      {String? search, String? city, String? sportId}) async {
     try {
       final queryParams = <String, dynamic>{
         'limit': 50,
       };
-      if (search != null && search.trim().isNotEmpty) queryParams['search'] = search.trim();
-      if (city != null && city.trim().isNotEmpty) queryParams['city'] = city.trim();
+      if (search != null && search.trim().isNotEmpty)
+        queryParams['search'] = search.trim();
+      if (city != null && city.trim().isNotEmpty)
+        queryParams['city'] = city.trim();
       if (sportId != null && sportId.trim().isNotEmpty && sportId != 'all') {
         queryParams['sportId'] = sportId.trim();
       }
 
-      final res = await _apiClient.get('/academies', queryParameters: queryParams);
+      final res =
+          await _apiClient.get('/academies', queryParameters: queryParams);
       final rawList = _unwrapList(res);
 
       return rawList
@@ -164,11 +177,15 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchAcademyMemberships(String academyId) async {
+  Future<List<Map<String, dynamic>>> fetchAcademyMemberships(
+      String academyId) async {
     try {
       final res = await _apiClient.get('/academies/$academyId/members');
       final rawList = _unwrapList(res);
-      return rawList.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      return rawList
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     } catch (_) {
       return [];
     }
@@ -181,7 +198,8 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       final rawList = _unwrapList(res);
       return rawList
           .whereType<Map>()
-          .map((item) => AcademyMembership.fromJson(Map<String, dynamic>.from(item)))
+          .map((item) =>
+              AcademyMembership.fromJson(Map<String, dynamic>.from(item)))
           .toList();
     } catch (e) {
       if (e is AppException) rethrow;
@@ -201,9 +219,12 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
   }
 
   @override
-  Future<bool> updateMembershipStatus(String academyId, String membershipId, String status) async {
+  Future<bool> updateMembershipStatus(
+      String academyId, String membershipId, String status) async {
     try {
-      await _apiClient.patch('/academies/$academyId/members/$membershipId/status', data: {'status': status});
+      await _apiClient.patch(
+          '/academies/$academyId/members/$membershipId/status',
+          data: {'status': status});
       return true;
     } catch (e) {
       if (e is AppException) rethrow;
@@ -218,12 +239,67 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(filePath, filename: fileName),
       });
-      final res = await _apiClient.upload('/academies/upload', formData: formData);
+      final res =
+          await _apiClient.upload('/academies/upload', formData: formData);
       final obj = _unwrapObject(res);
       return obj?['url']?.toString() ?? '';
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());
     }
+  }
+
+  @override
+  Future<CancellationPolicy> getCancellationPolicy(String academyId) async {
+    try {
+      final res =
+          await _apiClient.get('/academies/$academyId/cancellation-policy');
+      final obj = _unwrapObject(res);
+      if (obj != null) {
+        return CancellationPolicy(
+          id: (obj['id'] ?? 'acad_pol_$academyId').toString(),
+          academyId: academyId,
+          cancellationWindowHours:
+              (obj['cancellationWindowHours'] as num?)?.toInt() ?? 24,
+          refundPercentage:
+              (obj['refundPercentage'] as num?)?.toDouble() ?? 100.0,
+          rulesDescription: (obj['rulesDescription'] ??
+                  'Full refund if cancelled at least 24 hours before batch start date.')
+              .toString(),
+        );
+      }
+    } catch (_) {}
+    return CancellationPolicy(
+      id: 'acad_pol_$academyId',
+      academyId: academyId,
+      cancellationWindowHours: 24,
+      refundPercentage: 100.0,
+      rulesDescription:
+          'Full refund if cancelled at least 24 hours before batch start date.',
+    );
+  }
+
+  @override
+  Future<CancellationPolicy> updateCancellationPolicy(
+    String academyId,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final res = await _apiClient
+          .put('/academies/$academyId/cancellation-policy', data: data);
+      final obj = _unwrapObject(res);
+      if (obj != null) {
+        return CancellationPolicy(
+          id: (obj['id'] ?? 'acad_pol_$academyId').toString(),
+          academyId: academyId,
+          cancellationWindowHours:
+              (obj['cancellationWindowHours'] as num?)?.toInt() ?? 24,
+          refundPercentage:
+              (obj['refundPercentage'] as num?)?.toDouble() ?? 100.0,
+          rulesDescription: (obj['rulesDescription'] ?? '').toString(),
+        );
+      }
+    } catch (_) {}
+    return getCancellationPolicy(academyId);
   }
 }

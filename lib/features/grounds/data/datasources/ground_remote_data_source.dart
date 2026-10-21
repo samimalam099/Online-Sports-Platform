@@ -15,7 +15,8 @@ import '../../../../core/utils/image_url_helper.dart';
 
 abstract class GroundRemoteDataSource {
   Future<String> uploadPhoto(String filePath);
-  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? sport, String? search});
+  Future<List<SportsVenue>> getVenues(
+      {String? city, String? groundType, String? sport, String? search});
   Future<SportsVenue?> getVenueById(String id);
   Future<List<SportsVenue>> fetchMyGrounds();
   Future<SportsVenue> registerGround(Map<String, dynamic> data);
@@ -27,7 +28,8 @@ abstract class GroundRemoteDataSource {
   Future<SportsVenue> suspendGround(String id, String reason);
   Future<SportsVenue> restoreGround(String id);
   Future<List<BookableResource>> getResourcesForVenue(String venueId);
-  Future<List<TimeSlot>> getAvailability({required String resourceId, required String date});
+  Future<List<TimeSlot>> getAvailability(
+      {required String resourceId, required String date});
   Future<SlotReservation> reserveSlot({
     required String userId,
     required String venueId,
@@ -60,7 +62,8 @@ abstract class GroundRemoteDataSource {
   Future<List<GroundBooking>> getMyBookings(String userId);
   Future<List<Map<String, dynamic>>> fetchOwnerBookings(String groundId);
   Future<GroundBooking?> getBookingById(String bookingId);
-  Future<GroundBooking> cancelBooking({required String bookingId, required String reason});
+  Future<GroundBooking> cancelBooking(
+      {required String bookingId, required String reason});
   Future<GroundBooking> rescheduleBooking({
     required String bookingId,
     required String newDate,
@@ -68,6 +71,8 @@ abstract class GroundRemoteDataSource {
     required String newEndTime,
   });
   Future<VenueCancellationPolicy> getCancellationPolicy(String venueId);
+  Future<VenueCancellationPolicy> updateCancellationPolicy(
+      String venueId, Map<String, dynamic> data);
   Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId);
   Future<List<VenueReview>> getVenueReviews(String venueId);
   Future<void> deleteGround(String id);
@@ -101,11 +106,13 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   }
 
   SportsVenue _mapJsonToVenue(Map<String, dynamic> json) {
-    final groundType = (json['groundType'] ?? 'OUTDOOR').toString().toUpperCase();
+    final groundType =
+        (json['groundType'] ?? 'OUTDOOR').toString().toUpperCase();
 
     List<String> facilities = [];
     if (json['facilities'] is List) {
-      facilities = (json['facilities'] as List).map((e) => e.toString()).toList();
+      facilities =
+          (json['facilities'] as List).map((e) => e.toString()).toList();
     }
 
     List<String> sports = [];
@@ -130,7 +137,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     final weekendPrice = (json['weekendPrice'] as num?)?.toDouble();
     final peakHourPrice = (json['peakHourPrice'] as num?)?.toDouble();
 
-    final status = (json['verificationStatus'] ?? (json['isVerified'] == true ? 'VERIFIED' : 'PENDING_VERIFICATION')).toString();
+    final status = (json['verificationStatus'] ??
+            (json['isVerified'] == true ? 'VERIFIED' : 'PENDING_VERIFICATION'))
+        .toString();
     final isVerifiedBool = status == 'VERIFIED' || json['isVerified'] == true;
 
     final openTime = json['openingTime']?.toString() ?? '06:00 AM';
@@ -148,7 +157,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       facilityType = 'Box Cricket Turf';
     } else if (groundType.contains('TENNIS_CRICKET')) {
       facilityType = 'Tennis Cricket Ground';
-    } else if (groundType.contains('LEATHER') || groundType == 'CRICKET_GROUND' || groundType == 'STADIUM') {
+    } else if (groundType.contains('LEATHER') ||
+        groundType == 'CRICKET_GROUND' ||
+        groundType == 'STADIUM') {
       facilityType = 'Leather Cricket Ground';
     } else if (groundType.contains('TABLE_TENNIS')) {
       facilityType = 'Table Tennis Court';
@@ -156,7 +167,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       facilityType = 'Pickleball Court';
     } else if (groundType.contains('TENNIS')) {
       facilityType = 'Tennis Court';
-    } else if (groundType.contains('FOOTBALL') || groundType.contains('FUTSAL')) {
+    } else if (groundType.contains('FOOTBALL') ||
+        groundType.contains('FUTSAL')) {
       facilityType = 'Football Turf';
     } else if (groundType.contains('BADMINTON')) {
       facilityType = 'Badminton Court';
@@ -170,7 +182,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       facilityType = 'Squash Court';
     } else if (groundType.contains('HOCKEY')) {
       facilityType = 'Hockey Ground';
-    } else if (groundType.contains('ATHLETICS') || groundType.contains('TRACK')) {
+    } else if (groundType.contains('ATHLETICS') ||
+        groundType.contains('TRACK')) {
       facilityType = 'Athletics Track';
     } else if (groundType.contains('MULTI')) {
       facilityType = 'Multi-Sport Arena';
@@ -218,9 +231,13 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       }
     }
 
-    final hasIndoor = facilities.any((f) => f.toLowerCase() == 'indoor') || groundType == 'INDOOR' || groundType == 'BADMINTON_COURT';
-    final hasOutdoor = facilities.any((f) => f.toLowerCase() == 'outdoor') || groundType.contains('LEATHER') || groundType.contains('STADIUM');
-    
+    final hasIndoor = facilities.any((f) => f.toLowerCase() == 'indoor') ||
+        groundType == 'INDOOR' ||
+        groundType == 'BADMINTON_COURT';
+    final hasOutdoor = facilities.any((f) => f.toLowerCase() == 'outdoor') ||
+        groundType.contains('LEATHER') ||
+        groundType.contains('STADIUM');
+
     IndoorOutdoorType environmentType;
     if (hasIndoor && hasOutdoor) {
       environmentType = IndoorOutdoorType.both;
@@ -233,7 +250,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     return SportsVenue(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? '').toString(),
-      description: (json['description'] ?? 'Modern sports ground facility.').toString(),
+      description:
+          (json['description'] ?? 'Modern sports ground facility.').toString(),
       facilityType: facilityType,
       isVerified: isVerifiedBool,
       verificationStatus: status,
@@ -266,24 +284,33 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         'Please report 10 minutes prior to slot start',
       ],
       startingPriceInPaise: startingPriceInPaise,
-      weekendPriceInPaise: weekendPrice != null ? (weekendPrice * 100).toInt() : null,
-      peakHourPriceInPaise: peakHourPrice != null ? (peakHourPrice * 100).toInt() : null,
+      weekendPriceInPaise:
+          weekendPrice != null ? (weekendPrice * 100).toInt() : null,
+      peakHourPriceInPaise:
+          peakHourPrice != null ? (peakHourPrice * 100).toInt() : null,
       indoorOutdoor: environmentType,
-      createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr) ?? DateTime.now() : DateTime.now(),
-      updatedAt: updatedAtStr != null ? DateTime.tryParse(updatedAtStr) ?? DateTime.now() : DateTime.now(),
+      createdAt: createdAtStr != null
+          ? DateTime.tryParse(createdAtStr) ?? DateTime.now()
+          : DateTime.now(),
+      updatedAt: updatedAtStr != null
+          ? DateTime.tryParse(updatedAtStr) ?? DateTime.now()
+          : DateTime.now(),
     );
   }
 
   @override
-  Future<List<SportsVenue>> getVenues({String? city, String? groundType, String? sport, String? search}) async {
+  Future<List<SportsVenue>> getVenues(
+      {String? city, String? groundType, String? sport, String? search}) async {
     try {
       final queryParams = <String, dynamic>{};
       if (city != null && city.isNotEmpty) queryParams['city'] = city;
-      if (groundType != null && groundType.isNotEmpty) queryParams['groundType'] = groundType;
+      if (groundType != null && groundType.isNotEmpty)
+        queryParams['groundType'] = groundType;
       if (sport != null && sport.isNotEmpty) queryParams['sport'] = sport;
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
 
-      final res = await _apiClient.get('/grounds', queryParameters: queryParams);
+      final res =
+          await _apiClient.get('/grounds', queryParameters: queryParams);
       final list = _unwrapList(res);
       return list
           .whereType<Map>()
@@ -314,18 +341,21 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final list = _unwrapList(res);
       if (list.isNotEmpty) {
         return list.whereType<Map>().map((r) {
-          final isIndoor = (r['resourceType'] ?? '').toString().toUpperCase() == 'INDOOR';
+          final isIndoor =
+              (r['resourceType'] ?? '').toString().toUpperCase() == 'INDOOR';
           return BookableResource(
             id: (r['id'] ?? 'res_${venueId}_main').toString(),
             venueId: venueId,
             name: (r['name'] ?? 'Main Turf').toString(),
             sportId: (r['sportId'] ?? 'cricket').toString(),
             resourceType: isIndoor ? ResourceType.court : ResourceType.ground,
-            indoorOutdoor: isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
+            indoorOutdoor:
+                isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
             capacity: (r['capacity'] as num?)?.toInt() ?? 22,
             description: (r['description'] ?? '').toString(),
             isActive: r['isActive'] == true,
-            hourlyPriceInPaise: (r['hourlyPriceInPaise'] as num?)?.toInt() ?? 50000,
+            hourlyPriceInPaise:
+                (r['hourlyPriceInPaise'] as num?)?.toInt() ?? 50000,
           );
         }).toList();
       }
@@ -348,9 +378,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     ];
   }
 
-
   @override
-  Future<List<TimeSlot>> getAvailability({required String resourceId, required String date}) async {
+  Future<List<TimeSlot>> getAvailability(
+      {required String resourceId, required String date}) async {
     try {
       // Extract groundId from resourceId if formatted as res_{groundId}_*
       final parts = resourceId.split('_');
@@ -360,7 +390,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       if (resourceId.isNotEmpty) {
         query['resourceId'] = resourceId;
       }
-      final res = await _apiClient.get('/grounds/$groundId/slots', queryParameters: query);
+      final res = await _apiClient.get('/grounds/$groundId/slots',
+          queryParameters: query);
       final rawList = _unwrapList(res);
 
       if (rawList.isEmpty) {
@@ -385,7 +416,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         final end = s['endTime']?.toString() ?? '07:00';
         final isAvail = s['isAvailable'] == true;
         final isBooked = s['isBooked'] == true || s['status'] == 'BOOKED';
-        final isPast = s['isPast'] == true || s['status'] == 'EXPIRED' || s['status'] == 'PAST';
+        final isPast = s['isPast'] == true ||
+            s['status'] == 'EXPIRED' ||
+            s['status'] == 'PAST';
         final price = (s['price'] as num?)?.toDouble() ?? 500.0;
 
         SlotStatus status;
@@ -475,13 +508,16 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         payload['dateSlots'] = dateSlots;
       }
 
-      final res = await _apiClient.post('/grounds/$venueId/bookings', data: payload);
+      final res =
+          await _apiClient.post('/grounds/$venueId/bookings', data: payload);
 
       List<dynamic> backendBookings = [];
       final obj = _unwrapObject(res);
       if (res is Map && res['bookings'] is List) {
         backendBookings = res['bookings'] as List;
-      } else if (res is Map && res['data'] is Map && (res['data'] as Map)['bookings'] is List) {
+      } else if (res is Map &&
+          res['data'] is Map &&
+          (res['data'] as Map)['bookings'] is List) {
         backendBookings = (res['data'] as Map)['bookings'] as List;
       } else if (res is Map && res['data'] is List) {
         backendBookings = res['data'] as List;
@@ -491,10 +527,12 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         return backendBookings.map((b) {
           final bMap = Map<String, dynamic>.from(b as Map);
           final id = (bMap['id'] ?? '').toString();
-          final bDate = (bMap['bookingDate']?.toString() ?? date).split('T').first;
+          final bDate =
+              (bMap['bookingDate']?.toString() ?? date).split('T').first;
           return GroundBooking(
             id: id,
-            bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
+            bookingNumber:
+                'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
             userId: userId,
             venueId: venueId,
             venueName: venueName,
@@ -508,9 +546,11 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
             status: GroundBookingStatus.confirmed,
             paymentId: paymentId,
             amountInPaise: (amountInPaise / datesToBook.length).round(),
-            platformFeeInPaise: (platformFeeInPaise / datesToBook.length).round(),
+            platformFeeInPaise:
+                (platformFeeInPaise / datesToBook.length).round(),
             taxInPaise: (taxInPaise / datesToBook.length).round(),
-            totalAmountInPaise: (totalAmountInPaise / datesToBook.length).round(),
+            totalAmountInPaise:
+                (totalAmountInPaise / datesToBook.length).round(),
             currency: 'INR',
             selectedEquipments: selectedEquipments,
             qrCodeData: 'PLAYXERA_BOOKING_$id',
@@ -520,10 +560,12 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       }
 
       return datesToBook.map((d) {
-        final id = obj?['id']?.toString() ?? 'bk_${DateTime.now().millisecondsSinceEpoch}_$d';
+        final id = obj?['id']?.toString() ??
+            'bk_${DateTime.now().millisecondsSinceEpoch}_$d';
         return GroundBooking(
           id: id,
-          bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
+          bookingNumber:
+              'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
           userId: userId,
           venueId: venueId,
           venueName: venueName,
@@ -564,15 +606,22 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       return rawList.whereType<Map>().map((b) {
         final id = (b['id'] ?? '').toString();
         final groundObj = b['ground'] is Map ? b['ground'] as Map : null;
-        final vName = (groundObj?['name'] ?? b['venueName'] ?? b['title'] ?? 'Sports Ground').toString();
+        final vName = (groundObj?['name'] ??
+                b['venueName'] ??
+                b['title'] ??
+                'Sports Ground')
+            .toString();
         final dateStr = b['bookingDate']?.toString();
-        final d = dateStr != null ? dateStr.split('T').first : DateTime.now().toIso8601String().split('T').first;
+        final d = dateStr != null
+            ? dateStr.split('T').first
+            : DateTime.now().toIso8601String().split('T').first;
         final amt = (b['amount'] as num?)?.toDouble() ?? 500.0;
         final amtPaise = (amt * 100).toInt();
 
         return GroundBooking(
           id: id,
-          bookingNumber: 'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
+          bookingNumber:
+              'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
           userId: (b['userId'] ?? userId).toString(),
           venueId: (b['groundId'] ?? b['venueId'] ?? id).toString(),
           venueName: vName,
@@ -600,7 +649,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         );
       }).toList();
     } catch (e) {
-      if (e is UnauthorizedError || (e is AppException && e.statusCode == 401)) {
+      if (e is UnauthorizedError ||
+          (e is AppException && e.statusCode == 401)) {
         return [];
       }
       if (e is AppException) rethrow;
@@ -613,7 +663,10 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.get('/grounds/$groundId/owner-bookings');
       final list = _unwrapList(res);
-      return list.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+      return list
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
     } catch (_) {
       return [];
     }
@@ -629,7 +682,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   }
 
   @override
-  Future<GroundBooking> cancelBooking({required String bookingId, required String reason}) async {
+  Future<GroundBooking> cancelBooking(
+      {required String bookingId, required String reason}) async {
     try {
       await _apiClient.patch('/grounds/bookings/$bookingId/cancel');
       final existing = await getBookingById(bookingId);
@@ -732,11 +786,15 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         return VenueCancellationPolicy(
           id: (obj['id'] ?? 'pol_$venueId').toString(),
           venueId: venueId,
-          minimumCancellationHours: (obj['minimumCancellationHours'] as num?)?.toInt() ?? 6,
-          refundPercentage: (obj['refundPercentage'] as num?)?.toDouble() ?? 80.0,
+          minimumCancellationHours:
+              (obj['minimumCancellationHours'] as num?)?.toInt() ?? 6,
+          refundPercentage:
+              (obj['refundPercentage'] as num?)?.toDouble() ?? 80.0,
           allowCancellation: obj['allowCancellation'] != false,
           allowReschedule: obj['allowReschedule'] != false,
-          description: (obj['description'] ?? 'Cancellations allowed up to 6 hours before start time.').toString(),
+          description: (obj['description'] ??
+                  'Cancellations allowed up to 6 hours before start time.')
+              .toString(),
         );
       }
     } catch (_) {}
@@ -753,6 +811,30 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   }
 
   @override
+  Future<VenueCancellationPolicy> updateCancellationPolicy(
+      String venueId, Map<String, dynamic> data) async {
+    try {
+      final res = await _apiClient.put('/grounds/$venueId/cancellation-policy',
+          data: data);
+      final obj = _unwrapObject(res);
+      if (obj != null) {
+        return VenueCancellationPolicy(
+          id: (obj['id'] ?? 'pol_$venueId').toString(),
+          venueId: venueId,
+          minimumCancellationHours:
+              (obj['minimumCancellationHours'] as num?)?.toInt() ?? 12,
+          refundPercentage:
+              (obj['refundPercentage'] as num?)?.toDouble() ?? 100.0,
+          allowCancellation: obj['allowCancellation'] != false,
+          allowReschedule: obj['allowReschedule'] != false,
+          description: (obj['description'] ?? '').toString(),
+        );
+      }
+    } catch (_) {}
+    return getCancellationPolicy(venueId);
+  }
+
+  @override
   Future<List<VenueEquipment>> getEquipmentsForVenue(String venueId) async {
     try {
       final res = await _apiClient.get('/grounds/$venueId/equipments');
@@ -763,7 +845,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
             id: (eq['id'] ?? '').toString(),
             venueId: venueId,
             name: (eq['name'] ?? '').toString(),
-            pricePerSessionInPaise: (eq['pricePerSessionInPaise'] as num?)?.toInt() ?? 10000,
+            pricePerSessionInPaise:
+                (eq['pricePerSessionInPaise'] as num?)?.toInt() ?? 10000,
             availableCount: (eq['availableCount'] as num?)?.toInt() ?? 5,
           );
         }).toList();
@@ -780,7 +863,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final list = _unwrapList(res);
       if (list.isNotEmpty) {
         return list.whereType<Map>().map((rv) {
-          final created = DateTime.tryParse(rv['createdAt']?.toString() ?? '') ?? DateTime.now();
+          final created =
+              DateTime.tryParse(rv['createdAt']?.toString() ?? '') ??
+                  DateTime.now();
           return VenueReview(
             id: (rv['id'] ?? '').toString(),
             venueId: venueId,
@@ -822,7 +907,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.post('/grounds', data: data);
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to create ground');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to create ground');
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -835,7 +921,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.put('/grounds/$id', data: data);
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to update ground');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to update ground');
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -848,7 +935,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.patch('/grounds/$id/submit-verification');
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to resubmit ground');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to resubmit ground');
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -857,11 +945,13 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   }
 
   @override
-  Future<List<SportsVenue>> fetchGroundVerificationRequests({String? status}) async {
+  Future<List<SportsVenue>> fetchGroundVerificationRequests(
+      {String? status}) async {
     try {
       final queryParams = <String, dynamic>{};
       if (status != null && status.isNotEmpty) queryParams['status'] = status;
-      final res = await _apiClient.get('/admin/grounds/verification-requests', queryParameters: queryParams);
+      final res = await _apiClient.get('/admin/grounds/verification-requests',
+          queryParameters: queryParams);
       final list = _unwrapList(res);
       return list
           .whereType<Map>()
@@ -878,7 +968,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.patch('/admin/grounds/$id/verify');
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to verify ground');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to verify ground');
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -889,9 +980,11 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   @override
   Future<SportsVenue> rejectGround(String id, String reason) async {
     try {
-      final res = await _apiClient.patch('/admin/grounds/$id/reject', data: {'reason': reason});
+      final res = await _apiClient
+          .patch('/admin/grounds/$id/reject', data: {'reason': reason});
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to reject ground');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to reject ground');
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -902,9 +995,11 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   @override
   Future<SportsVenue> suspendGround(String id, String reason) async {
     try {
-      final res = await _apiClient.patch('/admin/grounds/$id/suspend', data: {'reason': reason});
+      final res = await _apiClient
+          .patch('/admin/grounds/$id/suspend', data: {'reason': reason});
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to suspend ground');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to suspend ground');
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -917,7 +1012,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.patch('/admin/grounds/$id/restore');
       final obj = _unwrapObject(res);
-      if (obj == null) throw const UnknownError(message: 'Failed to restore ground');
+      if (obj == null)
+        throw const UnknownError(message: 'Failed to restore ground');
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -932,7 +1028,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(filePath, filename: fileName),
       });
-      final res = await _apiClient.upload('/grounds/upload', formData: formData);
+      final res =
+          await _apiClient.upload('/grounds/upload', formData: formData);
       final obj = _unwrapObject(res);
       return obj?['url']?.toString() ?? '';
     } catch (e) {

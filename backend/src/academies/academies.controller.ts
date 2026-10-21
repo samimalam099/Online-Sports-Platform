@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Patch,
   Delete,
   Param,
@@ -460,6 +461,30 @@ export class AcademiesController {
     return {
       message: 'Academy session deactivated successfully',
       data: session,
+    };
+  }
+
+  @Get(':id/cancellation-policy')
+  @ApiOperation({ summary: 'Get academy booking & admission cancellation policy' })
+  async getCancellationPolicy(@Param('id') id: string) {
+    const policy = await this.academiesService.getCancellationPolicy(id);
+    return { data: policy };
+  }
+
+  @Put(':id/cancellation-policy')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Update academy booking & admission cancellation policy' })
+  async updateCancellationPolicy(
+    @Param('id') id: string,
+    @Body() dto: any,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: string,
+  ) {
+    const policy = await this.academiesService.updateCancellationPolicy(id, dto, userId, role);
+    return {
+      message: 'Academy booking policy updated successfully',
+      data: policy,
     };
   }
 
