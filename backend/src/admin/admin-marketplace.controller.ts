@@ -8,9 +8,15 @@ import {
   Body,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { extname, join } from 'path';
+import * as fs from 'fs';
+const multer = require('multer');
 import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -97,6 +103,48 @@ export class AdminMarketplaceController {
         total,
         totalPages: Math.ceil(total / limitNum),
       },
+    };
+  }
+
+  @Post('upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: multer.diskStorage({
+        destination: (_req: any, _file: any, cb: any) => {
+          const uploadDir = join(process.cwd(), 'uploads', 'products');
+          if (!fs.existsSync(uploadDir)) {
+            fs.mkdirSync(uploadDir, { recursive: true });
+          }
+          cb(null, uploadDir);
+        },
+        filename: (_req: any, file: any, cb: any) => {
+          const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+          const rawExt = extname(file.originalname).toLowerCase();
+          const cleanExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(rawExt) ? rawExt : '.jpg';
+          cb(null, `product-${uniqueSuffix}${cleanExt}`);
+        },
+      }),
+      fileFilter: (_req: any, file: any, cb: any) => {
+        const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+        const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+        const ext = extname(file.originalname).toLowerCase();
+        if (allowedMimes.includes(file.mimetype) && allowedExts.includes(ext)) {
+          cb(null, true);
+        } else {
+          cb(new BadRequestException('Only valid image files (JPEG, PNG, WebP) are allowed'), false);
+        }
+      },
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  uploadProductImage(@UploadedFile() file: any) {
+    if (!file) {
+      throw new BadRequestException('No image file provided');
+    }
+    return {
+      url: `/uploads/products/${file.filename}`,
+      filename: file.filename,
+      message: 'Product image uploaded successfully',
     };
   }
 

@@ -4,7 +4,35 @@ import { Badge } from '../../components/common/Badge';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Modal } from '../../components/common/Modal';
 import { marketplaceApi } from '../../api/marketplace.api';
-import { ShoppingBag, Package, DollarSign, Plus, RefreshCw, Tag, Trash2, MapPin, Phone, ExternalLink, Eye, Truck, User, Calendar, CheckCircle, Navigation } from 'lucide-react';
+import {
+  ShoppingBag,
+  Package,
+  DollarSign,
+  Plus,
+  RefreshCw,
+  Tag,
+  Trash2,
+  MapPin,
+  Phone,
+  ExternalLink,
+  Eye,
+  Truck,
+  User,
+  Calendar,
+  CheckCircle,
+  Navigation,
+  Upload,
+  Image as ImageIcon,
+  Loader2,
+  X,
+} from 'lucide-react';
+
+const getImageUrl = (url?: string) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const backendBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1').replace('/api/v1', '');
+  return `${backendBase}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 export const MarketplacePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'products' | 'orders'>('products');
@@ -23,6 +51,27 @@ export const MarketplacePage: React.FC = () => {
     description: '',
   });
   const [submitting, setSubmitting] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleImageFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    setIsUploadingImage(true);
+    try {
+      const res = await marketplaceApi.uploadProductImage(file);
+      if (res?.url) {
+        setNewProduct((prev) => ({ ...prev, imageUrl: res.url }));
+      }
+    } catch (err: any) {
+      console.error('Failed to upload product image:', err);
+      setUploadError(err?.response?.data?.message || 'Failed to upload image. Please try again.');
+    } finally {
+      setIsUploadingImage(false);
+      e.target.value = '';
+    }
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -59,6 +108,7 @@ export const MarketplacePage: React.FC = () => {
         description: newProduct.description || undefined,
       });
       setModalOpen(false);
+      setUploadError(null);
       setNewProduct({ name: '', category: 'Cricket', price: '', stock: '', imageUrl: '', description: '' });
       fetchData();
     } catch (err) {
@@ -237,8 +287,26 @@ export const MarketplacePage: React.FC = () => {
                   {products.map((p) => (
                     <tr key={p.id} className="hover:bg-slate-800/40 transition-colors">
                       <td className="px-4 py-3.5">
-                        <p className="font-semibold text-slate-100">{p.name}</p>
-                        <p className="text-[11px] text-slate-400 line-clamp-1">{p.description || 'No description'}</p>
+                        <div className="flex items-center gap-3">
+                          {p.imageUrl || (p.images && p.images[0]) ? (
+                            <img
+                              src={getImageUrl(p.imageUrl || p.images[0])}
+                              alt={p.name}
+                              className="w-10 h-10 object-cover rounded-lg border border-slate-700 bg-slate-900 shrink-0"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80';
+                              }}
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shrink-0">
+                              <Package className="w-5 h-5 text-slate-500" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-100 truncate">{p.name}</p>
+                            <p className="text-[11px] text-slate-400 line-clamp-1">{p.description || 'No description'}</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-xs text-slate-300">
                         <Badge variant="neutral">{p.category}</Badge>
@@ -474,6 +542,111 @@ export const MarketplacePage: React.FC = () => {
             />
           </div>
 
+          {/* Product Image Upload Section */}
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">
+              Product Image (Photo)
+            </label>
+
+            {newProduct.imageUrl ? (
+              <div className="relative rounded-lg border border-slate-700 bg-slate-900/90 p-3 flex items-center gap-3">
+                <img
+                  src={getImageUrl(newProduct.imageUrl)}
+                  alt="Product Preview"
+                  className="w-16 h-16 object-cover rounded-lg border border-slate-700 bg-slate-950 shrink-0 shadow"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src =
+                      'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200';
+                  }}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    <span>Image Attached</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 truncate mt-0.5">{newProduct.imageUrl}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewProduct({ ...newProduct, imageUrl: '' });
+                      setUploadError(null);
+                    }}
+                    className="mt-1 text-[11px] text-red-400 hover:text-red-300 font-medium inline-flex items-center gap-1 transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remove / Replace Image</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label
+                  className={`flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-slate-700 hover:border-blue-500 bg-slate-950/60 hover:bg-slate-900/50 cursor-pointer transition-all group ${
+                    isUploadingImage ? 'opacity-50 pointer-events-none' : ''
+                  }`}
+                >
+                  {isUploadingImage ? (
+                    <div className="flex items-center gap-2 text-xs text-blue-400 font-medium">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Uploading image to server...</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="p-2 rounded-full bg-blue-500/10 text-blue-400 group-hover:scale-110 transition-transform mb-1.5">
+                        <Upload className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-medium text-slate-200">
+                        Click to upload photo from your device
+                      </span>
+                      <span className="text-[10px] text-slate-500 mt-0.5">
+                        JPEG, PNG, or WebP (Max 10MB)
+                      </span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/jpg"
+                    className="hidden"
+                    onChange={handleImageFileUpload}
+                    disabled={isUploadingImage}
+                  />
+                </label>
+
+                <div className="flex items-center gap-2 text-[10px] text-slate-500 font-semibold tracking-wider uppercase">
+                  <div className="h-px bg-slate-800 flex-1" />
+                  <span>OR PASTE IMAGE URL</span>
+                  <div className="h-px bg-slate-800 flex-1" />
+                </div>
+
+                <div className="relative">
+                  <input
+                    type="url"
+                    value={newProduct.imageUrl}
+                    onChange={(e) => {
+                      setNewProduct({ ...newProduct, imageUrl: e.target.value });
+                      setUploadError(null);
+                    }}
+                    placeholder="https://example.com/sports-gear.jpg"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-3 pr-8 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-blue-500"
+                  />
+                  {newProduct.imageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setNewProduct({ ...newProduct, imageUrl: '' })}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {uploadError && (
+              <p className="text-[11px] text-red-400 mt-1 font-medium">{uploadError}</p>
+            )}
+          </div>
+
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">Description</label>
             <textarea
@@ -488,17 +661,21 @@ export const MarketplacePage: React.FC = () => {
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={() => {
+                setModalOpen(false);
+                setUploadError(null);
+              }}
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={submitting}
-              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg disabled:opacity-50"
+              disabled={submitting || isUploadingImage}
+              className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
             >
-              {submitting ? 'Creating...' : 'Save Product'}
+              {(submitting || isUploadingImage) && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {submitting ? 'Creating...' : isUploadingImage ? 'Uploading Image...' : 'Save Product'}
             </button>
           </div>
         </form>

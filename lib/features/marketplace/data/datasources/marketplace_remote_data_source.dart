@@ -1,5 +1,6 @@
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../domain/entities/brand.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/marketplace_category.dart';
@@ -178,7 +179,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
     if (json['images'] is List) {
       final imgList = json['images'] as List;
       for (var i = 0; i < imgList.length; i++) {
-        final url = imgList[i].toString();
+        final url = ImageUrlHelper.normalize(imgList[i]?.toString());
         images.add(ProductImage(
           id: 'img_${id}_$i',
           productId: id,
@@ -191,7 +192,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       images.add(ProductImage(
         id: 'img_${id}_0',
         productId: id,
-        url: json['imageUrl'].toString(),
+        url: ImageUrlHelper.normalize(json['imageUrl']?.toString()),
         sortOrder: 0,
       ));
     }
@@ -863,7 +864,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
             sellerId: (iMap['sellerId'] ?? 'seller_official').toString(),
             productNameSnapshot: (iMap['productName'] ?? iMap['product']?['name'] ?? 'Sports Gear').toString(),
             variantSnapshot: iMap['variantName']?.toString(),
-            productImageSnapshot: (iMap['productImage'] ?? iMap['product']?['imageUrl'] ?? '').toString(),
+            productImageSnapshot: ImageUrlHelper.normalize((iMap['productImage'] ?? iMap['product']?['imageUrl'] ?? '').toString()),
             quantity: (iMap['quantity'] as num?)?.toInt() ?? 1,
             unitPriceInPaise: (uPriceNum * 100).round(),
           ));

@@ -15,6 +15,17 @@ export const marketplaceApi = {
     };
   },
 
+  async uploadProductImage(file: File): Promise<{ url: string; filename: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await api.post('/admin/marketplace/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data.data || res.data;
+  },
+
   async createProduct(data: {
     name: string;
     category: string;
