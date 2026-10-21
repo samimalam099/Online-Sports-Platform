@@ -33,6 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       items: [
         { label: 'Dashboard', path: '/', icon: LayoutDashboard },
         { label: 'Users / Customers', path: '/users', icon: Users },
+        { label: 'Wallets & Finances', path: '/wallets', icon: Wallet },
       ],
     },
     {
@@ -57,7 +58,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       title: 'Services & Operations',
       items: [
         { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
-        { label: 'Wallets & Finances', path: '/wallets', icon: Wallet },
         { label: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
         { label: 'Notifications', path: '/notifications', icon: Bell },
         { label: 'Reports & Analytics', path: '/reports', icon: BarChart3 },

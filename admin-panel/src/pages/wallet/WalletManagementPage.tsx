@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { walletService } from '../../services/wallet.service';
 import {
   WalletSummary,
@@ -35,6 +36,7 @@ import {
 import { formatDate } from '../../utils/formatters';
 
 export const WalletManagementPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'wallets' | 'withdrawals'>('wallets');
 
   // Summary State
@@ -44,7 +46,7 @@ export const WalletManagementPage: React.FC = () => {
   // Wallets State
   const [wallets, setWallets] = useState<UserWalletItem[]>([]);
   const [walletsLoading, setWalletsLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 20, totalPages: 1 });
 
@@ -139,6 +141,14 @@ export const WalletManagementPage: React.FC = () => {
       fetchWithdrawals();
     }
   }, [activeTab, fetchWallets, fetchWithdrawals]);
+
+  useEffect(() => {
+    const q = searchParams.get('search');
+    if (q !== null && q !== search) {
+      setSearch(q);
+      setPage(1);
+    }
+  }, [searchParams]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

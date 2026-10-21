@@ -1,12 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/admin.service';
+import { walletService } from '../../services/wallet.service';
 import { User, Role, UserStats } from '../../types/user';
+import { UserWalletItem } from '../../types/wallet';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
+import { Modal } from '../../components/common/Modal';
 import { MetricCard } from '../../components/charts/MetricCard';
 import {
   Search,
@@ -23,10 +27,16 @@ import {
   X,
   RotateCw,
   Filter,
+  Wallet,
+  CreditCard,
+  ArrowDownLeft,
+  ArrowUpRight,
+  CheckCircle2,
+  ExternalLink,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
 export const UsersListPage: React.FC = () => {
+  const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
@@ -47,6 +57,64 @@ export const UsersListPage: React.FC = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Wallet Quick Control State
+  const [walletTargetUser, setWalletTargetUser] = useState<User | null>(null);
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [userWalletData, setUserWalletData] = useState<UserWalletItem | null>(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletAdjustType, setWalletAdjustType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
+  const [walletAdjustAmount, setWalletAdjustAmount] = useState('');
+  const [walletAdjustReason, setWalletAdjustReason] = useState('');
+  const [walletAdjustSubmitting, setWalletAdjustSubmitting] = useState(false);
+  const [walletSuccessMessage, setWalletSuccessMessage] = useState('');
+
+  const handleOpenWallet = async (u: User) => {
+    setWalletTargetUser(u);
+    setWalletModalOpen(true);
+    setWalletLoading(true);
+    setWalletSuccessMessage('');
+    setWalletAdjustAmount('');
+    setWalletAdjustReason('');
+    try {
+      const res = await walletService.getWallets({ search: u.id, limit: 1 });
+      const item = res.items.find((w) => w.userId === u.id) || res.items[0] || null;
+      setUserWalletData(item);
+    } catch (e) {
+      console.error('Failed to load wallet for user:', e);
+    } finally {
+      setWalletLoading(false);
+    }
+  };
+
+  const handleAdjustWallet = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!walletTargetUser) return;
+    const amountNum = parseFloat(walletAdjustAmount);
+    if (!amountNum || amountNum <= 0) {
+      alert('Please enter a valid amount greater than ₹0');
+      return;
+    }
+    setWalletAdjustSubmitting(true);
+    try {
+      await walletService.adjustBalance({
+        userId: walletTargetUser.id,
+        amount: amountNum,
+        type: walletAdjustType,
+        reason: walletAdjustReason || `Admin manual adjustment (${walletAdjustType})`,
+      });
+      setWalletSuccessMessage(`Successfully ${walletAdjustType === 'CREDIT' ? 'credited' : 'debited'} ₹${amountNum.toFixed(2)}!`);
+      setWalletAdjustAmount('');
+      setWalletAdjustReason('');
+      const res = await walletService.getWallets({ search: walletTargetUser.id, limit: 1 });
+      const item = res.items.find((w) => w.userId === walletTargetUser.id) || res.items[0] || null;
+      setUserWalletData(item);
+    } catch (err: any) {
+      alert(`Adjustment failed: ${err.message || 'Unknown error'}`);
+    } finally {
+      setWalletAdjustSubmitting(false);
+    }
+  };
 
   const fetchStats = async () => {
     setStatsLoading(true);
@@ -384,6 +452,14 @@ export const UsersListPage: React.FC = () => {
                         {new Date(u.createdAt).toLocaleDateString()}
                       </td>
                       <td className="py-3 px-4 text-right space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Manage User Wallet & Financial Balance"
+                          onClick={() => handleOpenWallet(u)}
+                        >
+                          <Wallet className="w-3.5 h-3.5 text-emerald-400" />
+                        </Button>
                         <Link to={`/users/${u.id}`}>
                           <Button variant="ghost" size="sm" title="View Complete Customer Profile">
                             <Eye className="w-3.5 h-3.5 text-blue-400" />
@@ -466,6 +542,14 @@ export const UsersListPage: React.FC = () => {
                       Joined: {new Date(u.createdAt).toLocaleDateString()}
                     </span>
                     <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenWallet(u)}
+                        className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                      >
+                        <Wallet className="w-3.5 h-3.5 mr-1" /> Wallet
+                      </Button>
                       <Link to={`/users/${u.id}`}>
                         <Button variant="outline" size="sm">
                           <Eye className="w-3.5 h-3.5 mr-1" /> View Details
@@ -562,6 +646,181 @@ export const UsersListPage: React.FC = () => {
         confirmVariant="danger"
         isLoading={actionLoading}
       />
+
+      {/* User Quick Wallet Control Modal */}
+      <Modal
+        isOpen={walletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+        title={`Wallet Control • ${walletTargetUser?.name || 'Customer'}`}
+        maxWidth="lg"
+      >
+        <div className="space-y-5">
+          {/* User Profile Pill */}
+          <div className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-sm border border-emerald-500/30">
+                {walletTargetUser?.name?.slice(0, 2).toUpperCase() || 'US'}
+              </div>
+              <div>
+                <h4 className="font-bold text-sm text-slate-100">{walletTargetUser?.name}</h4>
+                <p className="text-xs text-slate-400">{walletTargetUser?.email} {walletTargetUser?.mobile ? `• ${walletTargetUser.mobile}` : ''}</p>
+              </div>
+            </div>
+            {walletTargetUser?.role && (
+              <Badge variant={walletTargetUser.role === 'ADMIN' ? 'danger' : walletTargetUser.role === 'COACH' ? 'info' : walletTargetUser.role === 'ORGANIZER' ? 'warning' : 'neutral'}>
+                {walletTargetUser.role}
+              </Badge>
+            )}
+          </div>
+
+          {/* Wallet Balance Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-4 bg-slate-950 border border-emerald-500/30 rounded-xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
+              <p className="text-xs text-slate-400 font-medium">Available Balance</p>
+              <h3 className="text-2xl font-black text-emerald-400 mt-1">
+                {walletLoading ? '...' : `₹${Number(userWalletData?.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              </h3>
+              <p className="text-[10px] text-slate-500 mt-0.5">INR • Unrestricted Funds</p>
+            </div>
+
+            <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl">
+              <p className="text-xs text-slate-400 font-medium flex items-center gap-1">
+                <ArrowDownLeft className="w-3.5 h-3.5 text-blue-400" /> Total Deposited
+              </p>
+              <h3 className="text-lg font-bold text-slate-200 mt-1">
+                {walletLoading ? '...' : `₹${Number(userWalletData?.totalAdded || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              </h3>
+              <p className="text-[10px] text-slate-500 mt-0.5">Lifetime Top-ups</p>
+            </div>
+
+            <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl">
+              <p className="text-xs text-slate-400 font-medium flex items-center gap-1">
+                <ArrowUpRight className="w-3.5 h-3.5 text-amber-400" /> Total Spent
+              </p>
+              <h3 className="text-lg font-bold text-slate-200 mt-1">
+                {walletLoading ? '...' : `₹${Number(userWalletData?.totalSpent || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              </h3>
+              <p className="text-[10px] text-slate-500 mt-0.5">Bookings & Entries</p>
+            </div>
+          </div>
+
+          {/* Success Banner */}
+          {walletSuccessMessage && (
+            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{walletSuccessMessage}</span>
+            </div>
+          )}
+
+          {/* Adjustment Form */}
+          <form onSubmit={handleAdjustWallet} className="p-4 bg-slate-950/80 border border-slate-800 rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h5 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <CreditCard className="w-4 h-4 text-blue-400" /> Admin Financial Adjustment
+              </h5>
+              <div className="flex items-center p-0.5 bg-slate-900 border border-slate-700/60 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setWalletAdjustType('CREDIT')}
+                  className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
+                    walletAdjustType === 'CREDIT'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  + Credit Money
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWalletAdjustType('DEBIT')}
+                  className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
+                    walletAdjustType === 'DEBIT'
+                      ? 'bg-rose-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  - Debit Money
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Presets */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-semibold text-slate-400">Quick Presets (INR)</label>
+              <div className="flex flex-wrap gap-2">
+                {[100, 250, 500, 1000, 2500, 5000].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setWalletAdjustAmount(preset.toString())}
+                    className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded text-xs text-slate-300 font-mono transition-colors"
+                  >
+                    ₹{preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-300">Adjustment Amount (₹)</label>
+                <div className="relative">
+                  <span className="absolute left-3 top-2.5 text-slate-500 font-bold">₹</span>
+                  <input
+                    type="number"
+                    step="any"
+                    min="1"
+                    placeholder="Enter amount..."
+                    value={walletAdjustAmount}
+                    onChange={(e) => setWalletAdjustAmount(e.target.value)}
+                    required
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-300">Auditable Reason / Note</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Tournament reward, manual refund, adjustment..."
+                  value={walletAdjustReason}
+                  onChange={(e) => setWalletAdjustReason(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setWalletModalOpen(false);
+                  if (walletTargetUser?.email) {
+                    navigate(`/wallets?search=${encodeURIComponent(walletTargetUser.email)}`);
+                  }
+                }}
+                className="text-xs text-blue-400 hover:text-blue-300"
+              >
+                <ExternalLink className="w-3.5 h-3.5 mr-1" /> Open in Full Finance Hub
+              </Button>
+
+              <Button
+                type="submit"
+                variant={walletAdjustType === 'CREDIT' ? 'primary' : 'danger'}
+                size="sm"
+                isLoading={walletAdjustSubmitting}
+                className={walletAdjustType === 'CREDIT' ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : ''}
+              >
+                {walletAdjustType === 'CREDIT' ? '+ Confirm Credit' : '- Confirm Debit'}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </Modal>
     </div>
   );
 };

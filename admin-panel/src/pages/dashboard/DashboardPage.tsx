@@ -1,17 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/admin.service';
+import { walletService } from '../../services/wallet.service';
+import { WalletSummary } from '../../types/wallet';
 import { MetricCard } from '../../components/charts/MetricCard';
 import { PieDistributionChart, BarActivityChart } from '../../components/charts/Charts';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Skeleton } from '../../components/common/Skeleton';
-import { Users, Building2, UserCheck, Trophy, Swords, Award, AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  Users,
+  Building2,
+  UserCheck,
+  Trophy,
+  Swords,
+  Award,
+  AlertCircle,
+  RefreshCw,
+  Wallet,
+  ArrowRight,
+} from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState<any>(null);
   const [analytics, setAnalytics] = useState<any>(null);
+  const [walletSummary, setWalletSummary] = useState<WalletSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,12 +33,19 @@ export const DashboardPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [statsData, analyticsData] = await Promise.all([
+      const [statsData, analyticsData, walletData] = await Promise.all([
         adminService.getDashboardStats(),
         adminService.getDashboardAnalytics(),
+        walletService.getSummary().catch((err) => {
+          console.warn('Wallet summary load error:', err);
+          return null;
+        }),
       ]);
       setStats(statsData);
       setAnalytics(analyticsData);
+      if (walletData) {
+        setWalletSummary(walletData);
+      }
     } catch (err: any) {
       console.error('Failed to load admin dashboard:', err);
       setError('Failed to connect to NestJS backend APIs. Please verify MySQL database & backend status.');
@@ -145,6 +166,75 @@ export const DashboardPage: React.FC = () => {
           icon={<AlertCircle className="w-5 h-5" />}
           onClick={() => navigate('/academies?verified=false')}
         />
+      </div>
+
+      {/* Platform Financials & Wallet Overview */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <Wallet className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-100">Platform Wallets & Financial Controls</h3>
+              <p className="text-xs text-slate-400">Live platform customer balances, circulating funds, and transaction ledger</p>
+            </div>
+          </div>
+          <button
+            onClick={() => navigate('/wallets')}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors self-start sm:self-auto"
+          >
+            Open Wallets & Finances Hub <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div
+            onClick={() => navigate('/wallets')}
+            className="p-3.5 bg-slate-950/80 border border-emerald-500/20 hover:border-emerald-500/40 rounded-xl cursor-pointer transition-all space-y-1"
+          >
+            <span className="text-[11px] text-slate-400">Total User Balances (Liability)</span>
+            <div className="text-xl font-bold font-mono text-emerald-400">
+              ₹{Number(walletSummary?.totalBalanceLiability || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </div>
+            <p className="text-[10px] text-slate-500">{walletSummary?.totalWallets || 0} active wallets</p>
+          </div>
+
+          <div
+            onClick={() => navigate('/wallets')}
+            className="p-3.5 bg-slate-950/80 border border-slate-800 hover:border-slate-700 rounded-xl cursor-pointer transition-all space-y-1"
+          >
+            <span className="text-[11px] text-slate-400">Lifetime Top-ups & Added</span>
+            <div className="text-xl font-bold font-mono text-blue-400">
+              ₹{Number(walletSummary?.totalMoneyAdded || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </div>
+            <p className="text-[10px] text-slate-500">Platform inflow turnover</p>
+          </div>
+
+          <div
+            onClick={() => navigate('/wallets')}
+            className="p-3.5 bg-slate-950/80 border border-slate-800 hover:border-slate-700 rounded-xl cursor-pointer transition-all space-y-1"
+          >
+            <span className="text-[11px] text-slate-400">Platform Spending & Turnover</span>
+            <div className="text-xl font-bold font-mono text-purple-400">
+              ₹{Number(walletSummary?.totalMoneySpent || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </div>
+            <p className="text-[10px] text-slate-500">Bookings, registrations & debits</p>
+          </div>
+
+          <div
+            onClick={() => navigate('/wallets?tab=withdrawals')}
+            className="p-3.5 bg-slate-950/80 border border-slate-800 hover:border-slate-700 rounded-xl cursor-pointer transition-all space-y-1"
+          >
+            <span className="text-[11px] text-slate-400">Pending Withdrawals</span>
+            <div className="text-xl font-bold font-mono text-amber-400">
+              {walletSummary?.pendingWithdrawalCount || 0}
+            </div>
+            <p className="text-[10px] text-slate-500">
+              ₹{Number(walletSummary?.pendingWithdrawalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} pending payout
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Analytics Charts */}
