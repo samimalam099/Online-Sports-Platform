@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
+import '../utils/live_match_scoring_utils.dart';
 import '../providers/tournament_providers.dart';
 
 class LiveMatchScoringPage extends ConsumerStatefulWidget {
@@ -50,34 +51,6 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   String? _lastEventId;
   String? _selectedScorerId;
 
-  String _getNormalizedSport(String raw) {
-    final s = raw.toLowerCase().trim();
-    if (s.contains('cricket')) return 'Cricket';
-    if (s.contains('foot') || s.contains('soccer')) return 'Football';
-    if (s.contains('basket')) return 'Basketball';
-    if (s.contains('badminton')) return 'Badminton';
-    if (s.contains('tennis')) return 'Tennis';
-    if (s.contains('volley')) return 'Volleyball';
-    if (s.contains('kabaddi')) return 'Kabaddi';
-    if (s.contains('table') || s.contains('ping')) return 'Table Tennis';
-    if (s.contains('hockey')) return 'Hockey';
-    return 'Cricket';
-  }
-
-  String _getSportEmoji(String sport) {
-    final s = sport.toLowerCase();
-    if (s.contains('cricket')) return '🏏';
-    if (s.contains('foot') || s.contains('soccer')) return '⚽';
-    if (s.contains('basket')) return '🏀';
-    if (s.contains('badminton')) return '🏸';
-    if (s.contains('tennis')) return '🎾';
-    if (s.contains('volley')) return '🏐';
-    if (s.contains('kabaddi')) return '🤼';
-    if (s.contains('table') || s.contains('ping')) return '🏓';
-    if (s.contains('hockey')) return '🏑';
-    return '🎯';
-  }
-
   @override
   void initState() {
     super.initState();
@@ -100,7 +73,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       setState(() {
         final rawSport = (scorecard['sportName'] ?? scorecard['sport']?['name'] ?? scorecard['sport']?['title'] ?? '').toString();
         if (rawSport.isNotEmpty && !rawSport.contains('-')) {
-          _sportName = _getNormalizedSport(rawSport);
+          _sportName = LiveMatchScoringUtils.normalizeSport(rawSport);
         } else if (_sportName.contains('-') || _sportName.isEmpty) {
           _sportName = 'Cricket';
         }
@@ -203,7 +176,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       return _statusMessage;
     }
 
-    final normSport = _getNormalizedSport(_sportName);
+    final normSport = LiveMatchScoringUtils.normalizeSport(_sportName);
     if (normSport != 'Cricket') {
       if (_homeScore > _awayScore) {
         return '$_homeTeamName leading by ${_homeScore - _awayScore}';
@@ -448,7 +421,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     setState(() => _isSaving = true);
     final clientEventId = '${widget.matchId}_${DateTime.now().millisecondsSinceEpoch}';
 
-    final normSport = _getNormalizedSport(_sportName);
+    final normSport = LiveMatchScoringUtils.normalizeSport(_sportName);
     final isCricket = normSport == 'Cricket';
     final bool targetIsHome = isHome ?? (isCricket ? (_activeInnings == 'INNINGS_1') : _isHomeTeamSelected);
     final String targetTeamId = targetIsHome ? _homeTeamId : _awayTeamId;
@@ -1274,7 +1247,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   @override
   Widget build(BuildContext context) {
     final isOrganizer = ref.watch(organizerAuthStateProvider).isAuthenticated;
-    final normSport = _getNormalizedSport(_sportName);
+    final normSport = LiveMatchScoringUtils.normalizeSport(_sportName);
     final isCricket = normSport == 'Cricket';
     final isFootball = normSport == 'Football';
     final isBasketball = normSport == 'Basketball';
@@ -1372,7 +1345,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   }
 
   Widget _buildHeaderDeskCard(bool isOrganizer) {
-    final normSport = _getNormalizedSport(_sportName);
+    final normSport = LiveMatchScoringUtils.normalizeSport(_sportName);
     final isCricket = normSport == 'Cricket';
     final isFootball = normSport == 'Football';
     final isBasketball = normSport == 'Basketball';
@@ -1418,7 +1391,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '${_getSportEmoji(_sportName)} $_sportName',
+                          '${LiveMatchScoringUtils.sportEmoji(_sportName)} $_sportName',
                           style: const TextStyle(color: Colors.amber, fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(width: 4),
@@ -1437,7 +1410,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     'General',
                   ].map((s) => PopupMenuItem(
                     value: s,
-                    child: Text('${_getSportEmoji(s)} $s', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    child: Text('${LiveMatchScoringUtils.sportEmoji(s)} $s', style: const TextStyle(color: Colors.white, fontSize: 12)),
                   )).toList(),
                 ),
               ],
@@ -2386,7 +2359,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                               setState(() => _isSaving = true);
                               try {
                                 final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
-                                final isCricket = _getNormalizedSport(_sportName) == 'Cricket';
+                                final isCricket = LiveMatchScoringUtils.normalizeSport(_sportName) == 'Cricket';
                                 final t1Score = isCricket ? '$_homeScore/$_homeWickets ($_homeOvers)' : '$_homeScore';
                                 final t2Score = isCricket ? '$_awayScore/$_awayWickets ($_awayOvers)' : '$_awayScore';
 
@@ -3194,7 +3167,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   }
 
   Widget _buildLiveSquadScorecardSection() {
-    final normSport = _getNormalizedSport(_sportName);
+    final normSport = LiveMatchScoringUtils.normalizeSport(_sportName);
     final isCricket = normSport == 'Cricket';
     final isFootball = normSport == 'Football';
     final isBasketball = normSport == 'Basketball';
