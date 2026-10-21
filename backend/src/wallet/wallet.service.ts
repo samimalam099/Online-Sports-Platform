@@ -47,9 +47,11 @@ export class WalletService {
       const user = await this.prisma.user.findUnique({ where: { id: userId } });
       if (user) return user.id;
     }
-    const firstUser = await this.prisma.user.findFirst();
-    if (firstUser) return firstUser.id;
-    throw new NotFoundException('No valid user found in the system');
+    if (process.env.NODE_ENV === 'development') {
+      const firstUser = await this.prisma.user.findFirst();
+      if (firstUser) return firstUser.id;
+    }
+    throw new NotFoundException('Authentication required: Valid user session not found');
   }
 
   // 1. Get Wallet Overview

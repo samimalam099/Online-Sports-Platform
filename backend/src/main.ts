@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { rateLimiterMiddleware } from './common/middleware/rate-limiter.middleware';
 
 import { execSync } from 'child_process';
 import { join } from 'path';
@@ -84,6 +85,9 @@ async function bootstrap() {
     fs.mkdirSync(publicPath, { recursive: true });
   }
   app.use('/public', express.static(publicPath));
+
+  // Apply security rate limiting across all incoming requests
+  app.use(rateLimiterMiddleware);
 
   // URL Normalizer: Rewrite incoming paths without /api/v1 so any client or direct call never 404s, and sanitize duplicate /api/v1/api/v1
   app.use((req: any, res: any, next: any) => {

@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JoinAcademyDto } from './dto/academy-membership.dto';
@@ -19,22 +20,9 @@ export class AcademyMembershipService {
   ) {}
 
   async joinAcademy(academyId: string, currentUserId: string | null | undefined, dto: JoinAcademyDto) {
-    let userId = currentUserId;
+    const userId = currentUserId;
     if (!userId) {
-      let defaultUser = await this.prisma.user.findFirst({
-        where: { role: Role.PLAYER },
-      });
-      if (!defaultUser) {
-        defaultUser = await this.prisma.user.create({
-          data: {
-            email: `player_${Date.now()}@playxera.com`,
-            name: 'PlayXera Player',
-            role: Role.PLAYER,
-            passwordHash: 'hashed_password_placeholder',
-          },
-        });
-      }
-      userId = defaultUser.id;
+      throw new UnauthorizedException('Authentication required. Please log in to join an academy.');
     }
 
     let playerProfile = await this.prisma.playerProfile.findUnique({
@@ -235,10 +223,8 @@ export class AcademyMembershipService {
   }
 
   async getPlayerMemberships(rawUserId: string) {
-    let user = rawUserId ? await this.prisma.user.findUnique({ where: { id: rawUserId } }) : null;
-    if (!user) {
-      user = await this.prisma.user.findFirst();
-    }
+    if (!rawUserId) return [];
+    const user = await this.prisma.user.findUnique({ where: { id: rawUserId } });
     if (!user) return [];
     const userId = user.id;
 
