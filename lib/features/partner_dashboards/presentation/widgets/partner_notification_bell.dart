@@ -159,7 +159,9 @@ class PartnerNotificationBell extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontWeight: n.isRead ? FontWeight.w500 : FontWeight.bold,
+                                fontWeight: n.isRead
+                                    ? FontWeight.w500
+                                    : FontWeight.bold,
                                 fontSize: 13,
                               ),
                             ),
@@ -192,7 +194,7 @@ class PartnerNotificationBell extends ConsumerWidget {
           const PopupMenuDivider(),
           const PopupMenuItem<String>(
             value: '__view_all__',
-            child: const Center(
+            child: Center(
               child: Text(
                 'View All Notifications →',
                 style: TextStyle(
