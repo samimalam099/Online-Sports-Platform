@@ -9,7 +9,7 @@ import '../../../../core/utils/navigation_utils.dart';
 import '../../domain/entities/venue_slot.dart';
 import '../providers/venue_management_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
-import '../providers/ground_providers.dart';
+import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
 
 class VenueOwnerDashboardPage extends ConsumerWidget {
   const VenueOwnerDashboardPage({super.key});

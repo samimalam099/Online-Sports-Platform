@@ -290,8 +290,3 @@ final favoriteVenuesProvider =
   return FavoriteVenuesNotifier();
 });
 
-
-final myGroundsProvider = FutureProvider<List<SportsVenue>>((ref) async {
-  final remote = ref.watch(groundRemoteDataSourceProvider);
-  return remote.fetchMyGrounds();
-});
