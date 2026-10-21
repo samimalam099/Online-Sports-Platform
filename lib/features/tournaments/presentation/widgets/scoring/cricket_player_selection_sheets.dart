@@ -1,0 +1,884 @@
+import 'package:flutter/material.dart';
+import '../../../../../app/theme/app_colors.dart';
+import 'live_squad_scorecard_tables.dart';
+
+class CricketPlayerSelectionSheets {
+  static void openSelectBatterSheet({
+    required BuildContext context,
+    required bool isStriker,
+    bool isNewBatterAfterWicket = false,
+    required bool isFirstInnings,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required List<Map<String, dynamic>> registeredPlayers,
+    required String? currentStrikerId,
+    required String? currentNonStrikerId,
+    required void Function(Map<String, dynamic> player, bool isStriker)
+        onBatterSelected,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        final activeBattingTeamId = isFirstInnings ? homeTeamId : awayTeamId;
+        final activeBattingTeamName =
+            isFirstInnings ? homeTeamName : awayTeamName;
+        final battingTeamPlayers = registeredPlayers
+            .where((p) =>
+                p['teamId'] == activeBattingTeamId ||
+                activeBattingTeamId.isEmpty)
+            .toList();
+        final displayList = battingTeamPlayers.isNotEmpty
+            ? battingTeamPlayers
+            : registeredPlayers;
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          height: MediaQuery.of(context).size.height * 0.7,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: isNewBatterAfterWicket
+                              ? Colors.red.withAlpha(25)
+                              : AppColors.primary.withAlpha(25),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          isNewBatterAfterWicket
+                              ? Icons.person_add_alt_1_rounded
+                              : Icons.sports_cricket_rounded,
+                          color: isNewBatterAfterWicket
+                              ? Colors.red
+                              : AppColors.primary,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        isNewBatterAfterWicket
+                            ? 'SELECT NEXT INCOMING BATTER'
+                            : (isStriker
+                                ? 'SELECT STRIKER BATTER'
+                                : 'SELECT NON-STRIKER BATTER'),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                          color: isNewBatterAfterWicket ? Colors.red : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              Text(
+                'Showing registered squad for $activeBattingTeamName • Tap to send in batter',
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+              const Divider(),
+              Expanded(
+                child: displayList.isEmpty
+                    ? const Center(
+                        child:
+                            Text('No registered batters found for this team'))
+                    : ListView.builder(
+                        itemCount: displayList.length,
+                        itemBuilder: (context, index) {
+                          final p = displayList[index];
+                          final pId = p['id'].toString();
+                          final pName =
+                              p['name']?.toString() ?? 'Player ${index + 1}';
+                          final pRole = p['role']?.toString() ?? 'Batter';
+                          final pCode = p['code']?.toString() ??
+                              'PX-IND-${pId.substring(0, pId.length > 4 ? 4 : pId.length).toUpperCase()}';
+                          final isCurrentStriker = currentStrikerId == pId;
+                          final isCurrentNonStriker =
+                              currentNonStrikerId == pId;
+                          final isOut = p['isOut'] == true;
+                          final isCurrentlyAtCrease =
+                              isCurrentStriker || isCurrentNonStriker;
+                          final isAvailable = !isOut && !isCurrentlyAtCrease;
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            color: isOut
+                                ? Colors.red.withAlpha(10)
+                                : isCurrentlyAtCrease
+                                    ? AppColors.primary.withAlpha(15)
+                                    : Colors.green.withAlpha(10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              side: BorderSide(
+                                color: isOut
+                                    ? Colors.red.withAlpha(40)
+                                    : isCurrentlyAtCrease
+                                        ? AppColors.primary.withAlpha(50)
+                                        : Colors.green.withAlpha(50),
+                              ),
+                            ),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: isOut
+                                    ? Colors.red.withAlpha(30)
+                                    : isCurrentlyAtCrease
+                                        ? AppColors.primary.withAlpha(30)
+                                        : Colors.green.withAlpha(30),
+                                child: Text(
+                                  isOut
+                                      ? '✕'
+                                      : pName.substring(0, 1).toUpperCase(),
+                                  style: TextStyle(
+                                    color: isOut
+                                        ? Colors.red
+                                        : isCurrentlyAtCrease
+                                            ? AppColors.primary
+                                            : Colors.green.shade800,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              title: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      pName,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                        color: isOut ? Colors.grey : null,
+                                        decoration: isOut
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isOut)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red.shade100,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                            color: Colors.red.shade300),
+                                      ),
+                                      child: Text(
+                                        (p['dismissalText'] ?? 'OUT')
+                                            .toString()
+                                            .toUpperCase(),
+                                        style: TextStyle(
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.red.shade900),
+                                      ),
+                                    )
+                                  else
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.shade50,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                            color: Colors.blue.shade200),
+                                      ),
+                                      child: Text(
+                                        pRole.toUpperCase(),
+                                        style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.blue.shade900),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              subtitle: Text(
+                                isOut
+                                    ? 'Dismissed • ${p['runs'] ?? 0} runs (${p['balls'] ?? 0} balls)'
+                                    : 'ID: $pCode • ${p['teamName'] ?? "Squad"}',
+                                style: TextStyle(
+                                    fontSize: 10,
+                                    color: isOut
+                                        ? Colors.red.shade700
+                                        : Colors.grey),
+                              ),
+                              trailing: isOut
+                                  ? const Chip(
+                                      label: Text('DISMISSED',
+                                          style: TextStyle(
+                                              fontSize: 9,
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold)),
+                                      backgroundColor: Colors.red,
+                                    )
+                                  : isCurrentStriker
+                                      ? const Chip(
+                                          label: Text('⭐ Striker',
+                                              style: TextStyle(
+                                                  fontSize: 9,
+                                                  color: Colors.white)),
+                                          backgroundColor: AppColors.primary)
+                                      : isCurrentNonStriker
+                                          ? const Chip(
+                                              label: Text('Non-Striker',
+                                                  style:
+                                                      TextStyle(fontSize: 9)))
+                                          : ElevatedButton.icon(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    AppColors.primaryGreen,
+                                                foregroundColor: Colors.white,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 6),
+                                                minimumSize: Size.zero,
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .shrinkWrap,
+                                              ),
+                                              onPressed: () {
+                                                Navigator.pop(ctx);
+                                                onBatterSelected(p, isStriker);
+                                              },
+                                              icon: const Icon(
+                                                  Icons.sports_cricket_rounded,
+                                                  size: 12),
+                                              label: const Text('Send In',
+                                                  style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.bold)),
+                                            ),
+                              onTap: isAvailable
+                                  ? () {
+                                      Navigator.pop(ctx);
+                                      onBatterSelected(p, isStriker);
+                                    }
+                                  : null,
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static void openSelectBowlerSheet({
+    required BuildContext context,
+    required bool isFirstInnings,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required List<Map<String, dynamic>> registeredPlayers,
+    required String? currentBowlerId,
+    required void Function(Map<String, dynamic> bowler) onBowlerSelected,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        final activeBowlingTeamId = isFirstInnings ? awayTeamId : homeTeamId;
+        final activeBowlingTeamName =
+            isFirstInnings ? awayTeamName : homeTeamName;
+        final bowlingTeamPlayers = registeredPlayers
+            .where((p) =>
+                p['teamId'] == activeBowlingTeamId ||
+                activeBowlingTeamId.isEmpty)
+            .toList();
+        final displayList = bowlingTeamPlayers.isNotEmpty
+            ? bowlingTeamPlayers
+            : registeredPlayers;
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          height: MediaQuery.of(context).size.height * 0.65,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('SELECT BOWLER',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              Text(
+                'Showing registered squad for $activeBowlingTeamName',
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+              const Divider(),
+              Expanded(
+                child: displayList.isEmpty
+                    ? const Center(
+                        child: Text(
+                            'No registered bowlers found for bowling team'))
+                    : ListView.builder(
+                        itemCount: displayList.length,
+                        itemBuilder: (context, index) {
+                          final p = displayList[index];
+                          final pId = p['id'].toString();
+                          final pName =
+                              p['name']?.toString() ?? 'Bowler ${index + 1}';
+                          final pRole = p['role']?.toString() ?? 'Bowler';
+                          final pCode = p['code']?.toString() ??
+                              'PX-IND-${pId.substring(0, 4).toUpperCase()}';
+                          final isCurrentBowler = currentBowlerId == pId;
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            color: isCurrentBowler
+                                ? Colors.orange.withAlpha(15)
+                                : null,
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.orange.withAlpha(30),
+                                child: Text(pName.substring(0, 1).toUpperCase(),
+                                    style:
+                                        const TextStyle(color: Colors.orange)),
+                              ),
+                              title: Row(
+                                children: [
+                                  Expanded(
+                                      child: Text(pName,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13))),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange.shade50,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                          color: Colors.orange.shade200),
+                                    ),
+                                    child: Text(
+                                      pRole.toUpperCase(),
+                                      style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.orange.shade900),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              subtitle: Text(
+                                  'ID: $pCode • ${p['teamName'] ?? "Squad"}'),
+                              trailing: isCurrentBowler
+                                  ? const Chip(
+                                      label: Text('⚾ Bowler',
+                                          style: TextStyle(
+                                              fontSize: 9,
+                                              color: Colors.white)),
+                                      backgroundColor: Colors.orange)
+                                  : const Icon(Icons.add_circle_outline_rounded,
+                                      color: Colors.orange),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                onBowlerSelected({
+                                  'id': pId,
+                                  'name': pName,
+                                  'code': pCode,
+                                  'overs': p['overs'] ?? '0.0',
+                                  'runs': p['runsConceded'] ?? p['runs'] ?? 0,
+                                  'wickets':
+                                      p['wicketsTaken'] ?? p['wickets'] ?? 0,
+                                  'economy':
+                                      (p['economy'] as num?)?.toDouble() ?? 0.0,
+                                });
+                              },
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static void openBallByBallSheet({
+    required BuildContext context,
+    required List<Map<String, dynamic>> recentEvents,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Container(
+          padding: const EdgeInsets.all(16),
+          height: MediaQuery.of(context).size.height * 0.7,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('BALL-BY-BALL MATCH STREAM',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const Divider(),
+              Expanded(
+                child: recentEvents.isEmpty
+                    ? const Center(child: Text('No match events recorded yet'))
+                    : ListView.builder(
+                        itemCount: recentEvents.length,
+                        itemBuilder: (ctx, index) {
+                          final evt = recentEvents[index];
+                          final type = (evt['eventType'] ?? '').toString();
+                          final val = evt['eventValue'] ?? 0;
+                          final period = (evt['period'] ?? '').toString();
+                          final meta = evt['metadata'] is Map
+                              ? evt['metadata'] as Map
+                              : {};
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              dense: true,
+                              leading: CircleAvatar(
+                                radius: 14,
+                                backgroundColor: type == 'WICKET'
+                                    ? Colors.red
+                                    : type == 'SIX' || type == 'FOUR'
+                                        ? AppColors.primaryGreen
+                                        : Colors.blue,
+                                child: Text(
+                                  type == 'WICKET' ? 'W' : '$val',
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              title: Text('$type (+$val runs) • $period',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12)),
+                              subtitle: Text(
+                                  'Details: ${meta['extraType'] ?? meta['wicketType'] ?? "Standard delivery"}'),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static void openDeclareWinnerSheet({
+    required BuildContext context,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required int homeScore,
+    required int homeWickets,
+    required String homeOvers,
+    required int awayScore,
+    required int awayWickets,
+    required String awayOvers,
+    required bool isCricket,
+    required Future<void> Function(String winnerId, String resultText)
+        onDeclareWinner,
+  }) {
+    String selectedWinnerId = homeTeamId;
+    String winnerResultText = '🏆 $homeTeamName won match!';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Container(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.emoji_events_rounded,
+                              color: Colors.amber, size: 22),
+                          SizedBox(width: 8),
+                          Text(
+                            'DECLARE MATCH WINNER',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Select Winner Team:',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Column(
+                    children: [
+                      RadioListTile<String>(
+                        title: Text(homeTeamName,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(isCricket
+                            ? 'Score: $homeScore/$homeWickets ($homeOvers)'
+                            : 'Score: $homeScore'),
+                        value: homeTeamId,
+                        groupValue: selectedWinnerId,
+                        onChanged: (val) {
+                          if (val != null) {
+                            setSheetState(() {
+                              selectedWinnerId = val;
+                              winnerResultText = '🏆 $homeTeamName won match!';
+                            });
+                          }
+                        },
+                      ),
+                      RadioListTile<String>(
+                        title: Text(awayTeamName,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(isCricket
+                            ? 'Score: $awayScore/$awayWickets ($awayOvers)'
+                            : 'Score: $awayScore'),
+                        value: awayTeamId,
+                        groupValue: selectedWinnerId,
+                        onChanged: (val) {
+                          if (val != null) {
+                            setSheetState(() {
+                              selectedWinnerId = val;
+                              winnerResultText = '🏆 $awayTeamName won match!';
+                            });
+                          }
+                        },
+                      ),
+                      RadioListTile<String>(
+                        title: const Text('Match Tied / No Result',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: const Text('Mark as Draw / Tied'),
+                        value: 'TIED',
+                        groupValue: selectedWinnerId,
+                        onChanged: (val) {
+                          if (val != null) {
+                            setSheetState(() {
+                              selectedWinnerId = val;
+                              winnerResultText = '🤝 Match Tied!';
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        await onDeclareWinner(
+                            selectedWinnerId, winnerResultText);
+                      },
+                      icon: const Icon(Icons.check_circle_rounded),
+                      label: const Text('CONFIRM & END MATCH',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 14)),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  static void openFullScorecardSheet({
+    required BuildContext context,
+    required String homeTeamId,
+    required String homeTeamName,
+    required String awayTeamId,
+    required String awayTeamName,
+    required int homeScore,
+    required int homeWickets,
+    required String homeOvers,
+    required int awayScore,
+    required int awayWickets,
+    required String awayOvers,
+    required List<Map<String, dynamic>> registeredPlayers,
+    required Map<String, dynamic>? striker,
+    required Map<String, dynamic>? nonStriker,
+    required Map<String, dynamic>? bowler,
+  }) {
+    String selectedTeamId = homeTeamId;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isHome = selectedTeamId == homeTeamId;
+            final teamName = isHome ? homeTeamName : awayTeamName;
+            final teamScore =
+                isHome ? '$homeScore/$homeWickets' : '$awayScore/$awayWickets';
+            final teamOvers = isHome ? homeOvers : awayOvers;
+
+            final bowlingTeamId = isHome ? awayTeamId : homeTeamId;
+            final bowlingTeamName = isHome ? awayTeamName : homeTeamName;
+
+            return Container(
+              padding: const EdgeInsets.all(16),
+              height: MediaQuery.of(context).size.height * 0.85,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.bar_chart_rounded,
+                              color: AppColors.primary, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'FULL MATCH SCORECARD',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Team selector tabs (Home vs Away)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          avatar: const Icon(Icons.shield_rounded, size: 16),
+                          label: Text(
+                            homeTeamName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight:
+                                  isHome ? FontWeight.bold : FontWeight.normal,
+                              color: isHome ? Colors.white : null,
+                            ),
+                          ),
+                          selected: isHome,
+                          selectedColor: AppColors.primary,
+                          onSelected: (val) {
+                            if (val) {
+                              setSheetState(() => selectedTeamId = homeTeamId);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ChoiceChip(
+                          avatar: const Icon(Icons.shield_outlined, size: 16),
+                          label: Text(
+                            awayTeamName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight:
+                                  !isHome ? FontWeight.bold : FontWeight.normal,
+                              color: !isHome ? Colors.white : null,
+                            ),
+                          ),
+                          selected: !isHome,
+                          selectedColor: AppColors.primary,
+                          onSelected: (val) {
+                            if (val) {
+                              setSheetState(() => selectedTeamId = awayTeamId);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Team Score Header Banner
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withAlpha(20),
+                      borderRadius: BorderRadius.circular(12),
+                      border:
+                          Border.all(color: AppColors.primary.withAlpha(50)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              teamName,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: AppColors.primary),
+                            ),
+                            Text(
+                              'Innings • $teamOvers overs',
+                              style: const TextStyle(
+                                  fontSize: 11, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          teamScore,
+                          style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text('🏏 Batting Performance',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold)),
+                              const Spacer(),
+                              Text(teamName,
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          CricketBattingTable(
+                            teamId: selectedTeamId,
+                            registeredPlayers: registeredPlayers,
+                            striker: striker,
+                            nonStriker: nonStriker,
+                          ),
+                          const SizedBox(height: 16),
+                          const Divider(),
+                          Row(
+                            children: [
+                              const Text('⚾ Bowling Performance',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold)),
+                              const Spacer(),
+                              Text(bowlingTeamName,
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.deepOrange,
+                                      fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          CricketBowlingTable(
+                            teamId: bowlingTeamId,
+                            registeredPlayers: registeredPlayers,
+                            bowler: bowler,
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
