@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
 import '../utils/live_match_scoring_utils.dart';
+import '../providers/tournament_providers.dart';
 
 part '../widgets/live_match_scoring_page_builders.dart';
-import '../providers/tournament_providers.dart';
 
 class LiveMatchScoringPage extends ConsumerStatefulWidget {
   final String matchId;
