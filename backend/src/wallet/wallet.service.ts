@@ -240,8 +240,17 @@ export class WalletService {
     // Cryptographic Payment Signature Verification (HMAC-SHA256)
     const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
     const isDev = process.env.NODE_ENV === 'development';
+    const isDevSimulation =
+      isDev &&
+      (dto.signature?.startsWith('sig_') ||
+        dto.paymentId?.startsWith('pay_') ||
+        !dto.signature);
 
-    if (razorpaySecret && razorpaySecret !== 'dummy_secret') {
+    if (isDevSimulation) {
+      this.logger.warn(
+        `[WalletSecurity] Development simulated topup verification allowed for order ${dto.orderId}`,
+      );
+    } else if (razorpaySecret && razorpaySecret !== 'dummy_secret') {
       const generatedSignature = crypto
         .createHmac('sha256', razorpaySecret)
         .update(`${dto.orderId}|${dto.paymentId}`)
