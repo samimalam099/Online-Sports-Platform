@@ -16,30 +16,50 @@ class WalletPinDialog extends ConsumerStatefulWidget {
     this.amount,
   });
 
-  /// Prompts for wallet PIN if the user has configured PIN security on this device.
-  /// Returns `true` if PIN is not enabled OR if user enters the correct PIN.
-  /// Returns `false` if user cancels or fails verification.
+  /// Prompts for wallet PIN before ANY payment connects to backend.
+  /// If user hasn't configured a PIN yet, prompts them to create a 4-digit PIN first.
+  /// Returns `true` if authorized, or `false` if user cancels or fails verification.
   static Future<bool> promptPinIfRequired(
     BuildContext context,
     WidgetRef ref, {
     required double amount,
     String? title,
     String? subtitle,
+    bool force = false,
   }) async {
     final secService = ref.read(walletSecurityServiceProvider);
-    final isEnabled = await secService.isPinEnabled();
-    if (!isEnabled) {
+
+    if (!force && secService.isRecentlyAuthorized()) {
       return true;
     }
 
     if (!context.mounted) return false;
 
+    final isSet = await secService.isPinSet();
+    if (!context.mounted) return false;
+
+    // 1. If PIN is not set yet, prompt user to set their 4-digit security PIN first
+    if (!isSet) {
+      final setupSuccess = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => const SetupWalletPinDialog(),
+      );
+      if (setupSuccess != true) {
+        return false;
+      }
+      return true;
+    }
+
+    if (!context.mounted) return false;
+
+    // 2. Prompt user to enter their 4-digit PIN before proceeding to payment
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => WalletPinDialog(
         title: title ?? 'Authorize Wallet Payment',
-        subtitle: subtitle ?? 'Enter your 4-digit Wallet PIN to authorize payment',
+        subtitle: subtitle ?? 'Enter your 4-digit Security PIN to proceed with payment',
         amount: amount,
       ),
     );
@@ -248,6 +268,170 @@ class _WalletPinDialogState extends ConsumerState<WalletPinDialog> {
                   child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                 )
               : const Text('Verify & Pay', style: TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      ],
+    );
+  }
+}
+
+class SetupWalletPinDialog extends ConsumerStatefulWidget {
+  const SetupWalletPinDialog({super.key});
+
+  @override
+  ConsumerState<SetupWalletPinDialog> createState() => _SetupWalletPinDialogState();
+}
+
+class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
+  final _pinController = TextEditingController();
+  final _confirmController = TextEditingController();
+  String? _error;
+  bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSave() async {
+    final p1 = _pinController.text.trim();
+    final p2 = _confirmController.text.trim();
+
+    if (p1.length != 4) {
+      setState(() => _error = 'PIN must be exactly 4 digits');
+      return;
+    }
+    if (p1 != p2) {
+      setState(() => _error = 'PINs do not match');
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+
+    final secService = ref.read(walletSecurityServiceProvider);
+    await secService.setPin(p1);
+
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: isDark ? const Color(0xFF1E2630) : Colors.white,
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withAlpha(25),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.shield_rounded, color: AppColors.primary, size: 22),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Set 4-Digit Security PIN',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              'Please set a 4-digit security PIN before making payments to authorize transactions.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: isDark ? Colors.grey.shade400 : Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _pinController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              obscuringCharacter: '●',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 24,
+                letterSpacing: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                labelText: 'Enter 4-Digit PIN',
+                hintText: '••••',
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _confirmController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              obscuringCharacter: '●',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 24,
+                letterSpacing: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                labelText: 'Confirm 4-Digit PIN',
+                hintText: '••••',
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _error!,
+                style: const TextStyle(color: AppColors.error, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _isSaving ? null : _handleSave,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          ),
+          child: _isSaving
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+              : const Text('Save PIN & Authorize', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );

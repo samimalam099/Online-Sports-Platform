@@ -39,17 +39,38 @@ class WalletSecurityService {
     return val == 'true'; // Defaults to true when toggled
   }
 
+  DateTime? _lastAuthorizedAt;
+
+  bool isRecentlyAuthorized({int maxSeconds = 60}) {
+    if (_lastAuthorizedAt == null) return false;
+    final diff = DateTime.now().difference(_lastAuthorizedAt!).inSeconds;
+    return diff >= 0 && diff < maxSeconds;
+  }
+
+  void markAuthorized() {
+    _lastAuthorizedAt = DateTime.now();
+  }
+
+  void resetAuthorization() {
+    _lastAuthorizedAt = null;
+  }
+
   Future<void> setPin(String pin) async {
     final hashed = _hashPin(pin);
     await _storage.write(_pinKey, hashed);
     await _storage.write(_enabledKey, 'true');
     await _storage.write(_requireWithdrawKey, 'true');
+    markAuthorized();
   }
 
   Future<bool> verifyPin(String pin) async {
     final stored = await _storage.read(_pinKey);
     if (stored == null) return false;
-    return stored == _hashPin(pin);
+    final ok = stored == _hashPin(pin);
+    if (ok) {
+      markAuthorized();
+    }
+    return ok;
   }
 
   Future<void> removePin() async {

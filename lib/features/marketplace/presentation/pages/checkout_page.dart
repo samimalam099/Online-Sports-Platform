@@ -8,6 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../domain/entities/shipping_address.dart';
 import '../providers/marketplace_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
+import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 
 class CheckoutPage extends ConsumerStatefulWidget {
   const CheckoutPage({super.key});
@@ -1378,6 +1379,19 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     }
 
                                     ref.read(checkoutNotifierProvider.notifier).selectPaymentMethod(_selectedPaymentMethod);
+
+                                    // Prompt PIN if paying online or with wallet
+                                    if (_selectedPaymentMethod != 'COD') {
+                                      final orderAmount = (totalBeforeWalletPaise / 100).toDouble();
+                                      final pinOk = await WalletPinDialog.promptPinIfRequired(
+                                        context,
+                                        ref,
+                                        amount: orderAmount,
+                                        title: 'Authorize Order Payment',
+                                        subtitle: 'Enter your 4-digit Security PIN to confirm marketplace order',
+                                      );
+                                      if (!pinOk) return;
+                                    }
 
                                     final order = await ref.read(checkoutNotifierProvider.notifier).placeOrderAndPay();
 

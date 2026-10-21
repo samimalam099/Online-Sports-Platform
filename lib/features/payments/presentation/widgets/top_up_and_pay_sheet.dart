@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
+import 'wallet_pin_dialog.dart';
 
 class TopUpAndPaySheet extends ConsumerStatefulWidget {
   final double requiredAmount;
@@ -77,6 +78,18 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
       setState(() {
         _errorMessage = 'Amount to add must be at least ₹${_shortfall.toStringAsFixed(2)} to cover this booking.';
       });
+      return;
+    }
+
+    // Authorize with Wallet PIN BEFORE connecting to backend
+    final pinOk = await WalletPinDialog.promptPinIfRequired(
+      context,
+      ref,
+      amount: widget.requiredAmount,
+      title: 'Authorize Payment',
+      subtitle: 'Enter your 4-digit Security PIN to confirm payment',
+    );
+    if (!pinOk) {
       return;
     }
 
