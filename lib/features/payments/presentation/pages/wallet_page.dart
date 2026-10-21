@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../data/services/wallet_security_service.dart';
 import '../../domain/entities/user_wallet.dart';
 import '../providers/payment_providers.dart';
+import '../widgets/wallet_pin_dialog.dart';
 
 class WalletPage extends ConsumerStatefulWidget {
   const WalletPage({super.key});
@@ -1222,30 +1223,18 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                                 return;
                               }
 
-                              // Check Wallet PIN security if enabled
-                              final secService =
-                                  ref.read(walletSecurityServiceProvider);
-                              if (await secService.isPinEnabled() &&
-                                  await secService.requirePinForWithdrawals()) {
-                                if (!context.mounted) return;
-                                final verified = await _promptWalletPin(
-                                  context,
-                                  title: 'Authorize Withdrawal',
-                                  subtitle:
-                                      'Enter your 4-digit Wallet PIN to proceed with ₹${amt.toStringAsFixed(2)} withdrawal',
-                                );
-                                if (!verified) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'Withdrawal cancelled: PIN verification failed'),
-                                        backgroundColor: AppColors.error,
-                                      ),
-                                    );
-                                  }
-                                  return;
-                                }
+                              // Enforce 4-digit Wallet PIN verification before connecting to backend
+                              final pinOk = await WalletPinDialog.promptPinIfRequired(
+                                context,
+                                ref,
+                                amount: amt,
+                                title: 'Authorize Withdrawal',
+                                subtitle:
+                                    'Enter your 4-digit Wallet PIN to proceed with ₹${amt.toStringAsFixed(2)} withdrawal',
+                                force: true, // Always enforce PIN check for withdrawals
+                              );
+                              if (!pinOk) {
+                                return;
                               }
 
                               setModalState(() => isSubmitting = true);
@@ -2191,68 +2180,6 @@ class _WalletPageState extends ConsumerState<WalletPage> {
         );
       },
     );
-  }
-
-  Future<bool> _promptWalletPin(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-  }) async {
-    final pinController = TextEditingController();
-    final secService = ref.read(walletSecurityServiceProvider);
-    bool? result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(subtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: pinController,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              obscureText: true,
-              autofocus: true,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.bold),
-              decoration: InputDecoration(
-                counterText: '',
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                hintText: '••••',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final pin = pinController.text.trim();
-              if (pin.length != 4) return;
-              final isValid = await secService.verifyPin(pin);
-              if (ctx.mounted) {
-                Navigator.pop(ctx, isValid);
-              }
-            },
-            child: const Text('Verify'),
-          ),
-        ],
-      ),
-    );
-    return result == true;
   }
 
   Future<bool?> _promptSetNewPin(BuildContext context) async {
