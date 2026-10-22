@@ -1,40 +1,21 @@
 {
   "project_info": {
-    "project_number": "1033106922233",
-    "project_id": "play-b7896",
-    "storage_bucket": "play-b7896.firebasestorage.app"
+    "project_number": "458117110733",
+    "project_id": "play-ccbd7",
+    "storage_bucket": "play-ccbd7.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1033106922233:android:7a0724f91c28d529f02028",
+        "mobilesdk_app_id": "1:458117110733:android:9ca348831c79254233c284",
         "android_client_info": {
-          "package_name": "Play.com"
+          "package_name": "com.Playxera"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCPzq5DKFkmjk9gEFjxQawDx2X70OVtEGg"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:1033106922233:android:7a0724f91c28d529f02028",
-        "android_client_info": {
-          "package_name": "com.example.sports_platform"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyCPzq5DKFkmjk9gEFjxQawDx2X70OVtEGg"
+          "current_key": "AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo"
         }
       ],
       "services": {

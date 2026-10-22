@@ -5,6 +5,12 @@ import '../models/user_model.dart';
 
 abstract class AuthRemoteDataSource {
   Future<Map<String, dynamic>> loginWithEmail({required String email, required String password});
+  Future<Map<String, dynamic>> loginWithGoogle({
+    required String email,
+    String? name,
+    String? idToken,
+    String? photoUrl,
+  });
   Future<Map<String, dynamic>> register({
     required String name,
     required String email,
@@ -84,6 +90,43 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
       throw UnauthorizedError(
         message: e.toString().contains('Invalid') ? e.toString().replaceAll('Exception: ', '') : 'Invalid email address or password. Access denied.',
+      );
+    }
+  }
+
+    @override
+  Future<Map<String, dynamic>> loginWithGoogle({
+    required String email,
+    String? name,
+    String? idToken,
+    String? photoUrl,
+  }) async {
+    try {
+      final res = await _apiClient.post('/auth/google', data: {
+        'email': email,
+        if (name != null) 'name': name,
+        if (idToken != null) 'idToken': idToken,
+        if (photoUrl != null) 'photoUrl': photoUrl,
+      });
+
+      final data = _unwrapData(res);
+      final accessToken = data['accessToken']?.toString() ?? '';
+      final refreshToken = data['refreshToken']?.toString() ?? '';
+      final userRaw = data['user'];
+      final userMap = userRaw is Map ? Map<String, dynamic>.from(userRaw) : <String, dynamic>{};
+      final userModel = UserModel.fromJson(userMap);
+
+      return {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'user': userModel,
+      };
+    } catch (e) {
+      if (e is AppException) {
+        rethrow;
+      }
+      throw UnauthorizedError(
+        message: e.toString().contains('deactivated') ? 'Account is deactivated. Please contact support.' : 'Google Sign-In failed. Please try again.',
       );
     }
   }

@@ -4,6 +4,12 @@ import '../entities/user_role.dart';
 
 abstract class AuthRepository {
   Future<Result<UserEntity>> loginWithEmail({required String email, required String password});
+  Future<Result<UserEntity>> loginWithGoogle({
+    required String email,
+    String? name,
+    String? idToken,
+    String? photoUrl,
+  });
   Future<Result<UserEntity>> register({
     required String name,
     required String email,

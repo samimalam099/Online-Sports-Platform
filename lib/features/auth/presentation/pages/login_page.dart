@@ -513,12 +513,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                       ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Google Sign-In integration ready.'),
-                          ),
-                        );
+                      onPressed: () async {
+                        final success = await ref
+                            .read(authNotifierProvider.notifier)
+                            .loginWithGoogle();
+                        if (success && mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Google Sign-In successful! Welcome to Playxera.'),
+                              backgroundColor: AppColors.primaryGreen,
+                            ),
+                          );
+                          _navigateToUserDashboard();
+                        } else if (mounted) {
+                          final authState = ref.read(authNotifierProvider);
+                          if (authState is AuthError) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(authState.message),
+                                backgroundColor: AppColors.error,
+                              ),
+                            );
+                          }
+                        }
                       },
                       child: Row(
                         children: [

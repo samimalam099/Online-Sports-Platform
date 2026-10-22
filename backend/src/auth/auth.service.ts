@@ -447,6 +447,79 @@ export class AuthService {
     };
   }
 
+  async googleLogin(
+    dto: { email: string; name?: string; idToken?: string; photoUrl?: string },
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const email = (dto.email || '').trim().toLowerCase();
+    if (!email) {
+      throw new BadRequestException('Email is required for Google Sign-In');
+    }
+
+    let user = await this.prisma.user.findFirst({
+      where: { email },
+      include: {
+        playerProfile: true,
+        organizerProfile: true,
+        coachProfile: true,
+      },
+    });
+
+    if (!user) {
+      const name = (dto.name || email.split('@')[0] || 'Playxera User').trim();
+      const randomPassword = crypto.randomUUID();
+      const passwordHash = await this.hashPassword(randomPassword);
+
+      user = await this.prisma.$transaction(async (tx) => {
+        const newUser = await tx.user.create({
+          data: {
+            name,
+            email,
+            passwordHash,
+            role: Role.PLAYER,
+            isVerified: true,
+            onboardingCompleted: true,
+          },
+        });
+
+        await tx.playerProfile.create({
+          data: {
+            userId: newUser.id,
+            preferredSport: 'Cricket',
+          },
+        });
+
+        return tx.user.findUnique({
+          where: { id: newUser.id },
+          include: {
+            playerProfile: true,
+            organizerProfile: true,
+            coachProfile: true,
+          },
+        });
+      });
+    }
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Account is inactive or could not be found');
+    }
+
+    const { accessToken, refreshToken } = this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+    );
+
+    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
+
+    return {
+      user: this.sanitizeUser(user),
+      accessToken,
+      refreshToken,
+    };
+  }
+
   async getMe(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

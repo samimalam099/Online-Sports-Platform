@@ -1,3 +1,4 @@
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/core_providers.dart';
 
@@ -67,6 +68,46 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return false;
       },
     );
+  }
+
+  Future<bool> loginWithGoogle() async {
+    state = const Authenticating();
+    try {
+      final googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'],
+      );
+      final account = await googleSignIn.signIn();
+      if (account == null) {
+        state = const Unauthenticated();
+        return false;
+      }
+
+      final auth = await account.authentication;
+      final result = await _repository.loginWithGoogle(
+        email: account.email,
+        name: account.displayName,
+        idToken: auth.idToken,
+        photoUrl: account.photoUrl,
+      );
+
+      return result.fold(
+        onSuccess: (user) {
+          if (!user.isProfileCompleted) {
+            state = ProfileIncomplete(user: user);
+          } else {
+            state = Authenticated(user: user, activeRole: user.activeRole);
+          }
+          return true;
+        },
+        onFailure: (failure) {
+          state = AuthError(message: failure.message);
+          return false;
+        },
+      );
+    } catch (e) {
+      state = AuthError(message: 'Google Sign-In failed: $e');
+      return false;
+    }
   }
 
   Future<bool> register({

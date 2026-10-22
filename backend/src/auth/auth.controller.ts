@@ -15,6 +15,7 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -46,7 +47,6 @@ export class AuthController {
 
   @Post('register')
   async register(@Body() dto: RegisterDto, @Req() req: Request) {
-
     const ipAddress = req.ip;
     const userAgent = req.headers['user-agent'];
     const result = await this.authService.register(dto, ipAddress, userAgent);
@@ -64,6 +64,18 @@ export class AuthController {
     const result = await this.authService.login(dto, ipAddress, userAgent);
     return {
       message: 'Login successful',
+      data: result,
+    };
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('google')
+  async googleLogin(@Body() dto: GoogleLoginDto, @Req() req: Request) {
+    const ipAddress = req.ip;
+    const userAgent = req.headers['user-agent'];
+    const result = await this.authService.googleLogin(dto, ipAddress, userAgent);
+    return {
+      message: 'Google login successful',
       data: result,
     };
   }

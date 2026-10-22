@@ -36,6 +36,39 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<UserEntity>> loginWithGoogle({
+    required String email,
+    String? name,
+    String? idToken,
+    String? photoUrl,
+  }) async {
+    try {
+      final res = await _remoteDataSource.loginWithGoogle(
+        email: email,
+        name: name,
+        idToken: idToken,
+        photoUrl: photoUrl,
+      );
+      final accessToken = res['accessToken'] as String;
+      final refreshToken = res['refreshToken'] as String;
+      final userModel = res['user'] as UserModel;
+
+      await _localDataSource.saveAccessToken(accessToken);
+      await _localDataSource.saveRefreshToken(refreshToken);
+      final syncedUser = await _syncOnboarding(userModel);
+      await _localDataSource.cacheUser(syncedUser);
+
+      return Result.success(syncedUser.toEntity());
+    } on AppException catch (e) {
+      return Result.failure(Failure.fromException(e));
+    } catch (e) {
+      return Result.failure(
+        UIErrorFailure(message: 'Google Sign-In failed: $e'),
+      );
+    }
+  }
+
+  @override
   Future<Result<UserEntity>> register({
     required String name,
     required String email,
