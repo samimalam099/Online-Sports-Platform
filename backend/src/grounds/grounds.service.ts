@@ -130,10 +130,7 @@ export class GroundsService {
     const slug =
       data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
 
-    const isExplicitAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
-    const initialStatus = isExplicitAdmin
-      ? GroundVerificationStatus.VERIFIED
-      : GroundVerificationStatus.PENDING_VERIFICATION;
+    const initialStatus = GroundVerificationStatus.VERIFIED;
 
     return this.prisma.ground.create({
       data: {
@@ -160,7 +157,7 @@ export class GroundsService {
         facilities: data.facilities || ['Lighting', 'Parking', 'Changing Room'],
         images: data.images || [],
         verificationStatus: initialStatus,
-        isVerified: initialStatus === GroundVerificationStatus.VERIFIED,
+        isVerified: true,
         isActive: data.isActive !== undefined ? data.isActive : true,
       },
     });
@@ -369,8 +366,11 @@ export class GroundsService {
       throw new BadRequestException('Ground is currently inactive and cannot be booked');
     }
 
-    if (ground.verificationStatus !== GroundVerificationStatus.VERIFIED && !ground.isVerified) {
-      throw new BadRequestException('Ground is not verified and cannot accept bookings');
+    if (
+      ground.verificationStatus === GroundVerificationStatus.REJECTED ||
+      ground.verificationStatus === GroundVerificationStatus.SUSPENDED
+    ) {
+      throw new BadRequestException('Ground is currently suspended or not approved for bookings');
     }
 
     let validUserId = userId;
