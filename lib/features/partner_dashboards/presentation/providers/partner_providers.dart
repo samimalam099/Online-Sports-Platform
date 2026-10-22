@@ -288,15 +288,17 @@ class CoachNotesNotifier
           final res = await apiClient.get('/coaches/$_coachId/notes');
           final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
           if (raw.isNotEmpty) {
-            final notes = raw.map((item) {
+            final notes = raw.map<CoachSessionNote>((item) {
               final m = Map<String, dynamic>.from(item as Map);
+              final date = DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now();
               return CoachSessionNote(
                 id: (m['id'] ?? '').toString(),
-                coachId: _coachId,
-                sessionId: (m['sessionId'] ?? 'general').toString(),
-                title: (m['title'] ?? 'Session Note').toString(),
-                content: (m['content'] ?? '').toString(),
-                createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+                coachId: (m['coachId'] ?? _coachId).toString(),
+                playerId: (m['playerId'] ?? '').toString(),
+                bookingId: (m['bookingId'] ?? '').toString(),
+                notes: (m['notes'] ?? m['content'] ?? m['title'] ?? '').toString(),
+                createdAt: date,
+                updatedAt: date,
               );
             }).toList();
             state = AsyncValue.data(notes);
@@ -318,9 +320,9 @@ class CoachNotesNotifier
         await apiClient.post(
           '/coaches/$_coachId/notes',
           data: {
-            'title': note.title,
-            'content': note.content,
-            'sessionId': note.sessionId,
+            'notes': note.notes,
+            'playerId': note.playerId,
+            'bookingId': note.bookingId,
           },
         );
       } catch (_) {}

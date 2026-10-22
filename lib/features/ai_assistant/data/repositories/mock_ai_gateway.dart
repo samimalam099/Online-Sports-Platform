@@ -50,11 +50,11 @@ class MockAiGateway implements AiGateway {
           final rawResults = data['searchResults'] as List? ?? [];
           final rawActions = data['actions'] as List? ?? [];
 
-          final parsedResults = rawResults.map((r) {
+          final parsedResults = rawResults.map<AiSearchResult>((r) {
             final rm = Map<String, dynamic>.from(r as Map);
             AiSearchResultType type = AiSearchResultType.academy;
             final tStr = (rm['type'] ?? '').toString();
-            if (tStr == 'ground') type = AiSearchResultType.ground;
+            if (tStr == 'ground' || tStr == 'venue') type = AiSearchResultType.venue;
             if (tStr == 'coach') type = AiSearchResultType.coach;
             if (tStr == 'tournament') type = AiSearchResultType.tournament;
 
@@ -69,17 +69,17 @@ class MockAiGateway implements AiGateway {
             );
           }).toList();
 
-          final parsedActions = rawActions.map((a) {
+          final parsedActions = rawActions.map<AiAction>((a) {
             final am = Map<String, dynamic>.from(a as Map);
             AiActionType type = AiActionType.viewAcademy;
             final aStr = (am['type'] ?? '').toString();
-            if (aStr == 'viewGround') type = AiActionType.viewGround;
+            if (aStr == 'viewGround' || aStr == 'viewVenue') type = AiActionType.viewVenue;
             if (aStr == 'viewCoach') type = AiActionType.viewCoach;
             if (aStr == 'viewTournament') type = AiActionType.viewTournament;
 
             return AiAction(
               type: type,
-              label: (am['label'] ?? 'View').toString(),
+              title: (am['label'] ?? am['title'] ?? 'View').toString(),
               payload: am['payload'] is Map ? Map<String, dynamic>.from(am['payload']) : {},
             );
           }).toList();
