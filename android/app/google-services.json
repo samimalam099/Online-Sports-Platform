@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1033106922233",
+    "project_id": "play-b7896",
+    "storage_bucket": "play-b7896.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1033106922233:android:7a0724f91c28d529f02028",
+        "android_client_info": {
+          "package_name": "Play.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPzq5DKFkmjk9gEFjxQawDx2X70OVtEGg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1033106922233:android:7a0724f91c28d529f02028",
+        "android_client_info": {
+          "package_name": "com.example.sports_platform"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPzq5DKFkmjk9gEFjxQawDx2X70OVtEGg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
