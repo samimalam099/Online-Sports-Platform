@@ -32,6 +32,32 @@
 
   <title>sports_platform</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Firebase Web SDK (v10) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCJXsAbjli9V0Jc9tR4Q8LS5Ygsz86eFDE",
+      authDomain: "play-b7896.firebaseapp.com",
+      databaseURL: "https://play-b7896-default-rtdb.firebaseio.com",
+      projectId: "play-b7896",
+      storageBucket: "play-b7896.firebasestorage.app",
+      messagingSenderId: "1033106922233",
+      appId: "1:1033106922233:web:be001516b195af1ff02028",
+      measurementId: "G-1VHTE1QJ3N"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const analytics = getAnalytics(app);
+      window.firebaseApp = app;
+      window.firebaseAnalytics = analytics;
+    } catch (e) {
+      console.warn("Firebase initialization notice:", e);
+    }
+  </script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
