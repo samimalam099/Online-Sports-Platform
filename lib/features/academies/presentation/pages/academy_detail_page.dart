@@ -428,6 +428,7 @@ class AcademyDetailPage extends ConsumerWidget {
                               destinationLat: academy.latitude,
                               destinationLng: academy.longitude,
                               destinationTitle: academy.name,
+                              destinationAddress: '${academy.address}, ${academy.city}, ${academy.state}',
                             );
                           },
                         ),

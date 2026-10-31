@@ -1,3 +1,5 @@
+import '../../domain/entities/product_filter.dart';
+import '../../../../core/widgets/app_empty_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -69,6 +71,15 @@ class MarketplacePage extends ConsumerWidget {
 
     final sportTitlePrefix = activeSport.id != null ? '${activeSport.emoji} ${activeSport.name}' : '';
 
+    final featuredProducts = featuredAsync.valueOrNull ?? const [];
+    final popularProducts = popularAsync.valueOrNull ?? const [];
+    final offersProducts = offersAsync.valueOrNull ?? const [];
+    final isLoading = featuredAsync.isLoading || popularAsync.isLoading || offersAsync.isLoading;
+    final allEmpty = !isLoading &&
+        featuredProducts.isEmpty &&
+        popularProducts.isEmpty &&
+        offersProducts.isEmpty;
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -122,8 +133,16 @@ class MarketplacePage extends ConsumerWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: AppSpacing.insetAllLg,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(featuredProductsProvider);
+          ref.invalidate(popularProductsProvider);
+          ref.invalidate(discountOffersProvider);
+          ref.invalidate(productListProvider);
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: AppSpacing.insetAllLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -261,75 +280,97 @@ class MarketplacePage extends ConsumerWidget {
 
 
 
-            // Featured Products Section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Featured Gear' : 'Featured Sports Gear',
-                  style: AppTypography.h2,
-                ),
-                TextButton(
-                  onPressed: () => context.push(AppRoutes.marketplaceProducts),
-                  child: const Text('View All'),
-                ),
-              ],
-            ),
-            AppSpacing.gapSm,
-            featuredAsync.when(
-              data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Text('Error: $err'),
-            ),
-            AppSpacing.gapLg,
+            if (allEmpty) ...[
+              AppSpacing.gapLg,
+              AppEmptyView(
+                title: 'No Products Found',
+                subtitle: activeSportId != null
+                    ? 'No ${activeSport.name} products match your active search or filters.'
+                    : 'No sports products match your active search or filters.',
+                icon: Icons.inventory_2_outlined,
+                actionText: 'Clear All Filters',
+                onAction: () {
+                  ref.read(productFilterProvider.notifier).state =
+                      const ProductFilter();
+                  ref.read(productSearchQueryProvider.notifier).state = '';
+                  ref.invalidate(featuredProductsProvider);
+                  ref.invalidate(popularProductsProvider);
+                  ref.invalidate(discountOffersProvider);
+                  ref.invalidate(productListProvider);
+                },
+              ),
+            ] else ...[
+              // Featured Products Section
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Featured Gear' : 'Featured Sports Gear',
+                    style: AppTypography.h2,
+                  ),
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.marketplaceProducts),
+                    child: const Text('View All'),
+                  ),
+                ],
+              ),
+              AppSpacing.gapSm,
+              featuredAsync.when(
+                data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => Text('Error: $err'),
+              ),
+              AppSpacing.gapLg,
 
-            // Special Offers Section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Hot Deals' : 'Hot Discount Offers',
-                  style: AppTypography.h2,
-                ),
-                TextButton(
-                  onPressed: () => context.push(AppRoutes.marketplaceProducts),
-                  child: const Text('View All'),
-                ),
-              ],
-            ),
-            AppSpacing.gapSm,
-            offersAsync.when(
-              data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Text('Error: $err'),
-            ),
-            AppSpacing.gapLg,
+              // Special Offers Section
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Hot Deals' : 'Hot Discount Offers',
+                    style: AppTypography.h2,
+                  ),
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.marketplaceProducts),
+                    child: const Text('View All'),
+                  ),
+                ],
+              ),
+              AppSpacing.gapSm,
+              offersAsync.when(
+                data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => Text('Error: $err'),
+              ),
+              AppSpacing.gapLg,
 
-            // Popular Products Section
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Popular Gear' : 'Popular Products',
-                  style: AppTypography.h2,
-                ),
-                TextButton(
-                  onPressed: () => context.push(AppRoutes.marketplaceProducts),
-                  child: const Text('View All'),
-                ),
-              ],
-            ),
-            AppSpacing.gapSm,
-            popularAsync.when(
-              data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Text('Error: $err'),
-            ),
+              // Popular Products Section
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Popular Gear' : 'Popular Products',
+                    style: AppTypography.h2,
+                  ),
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.marketplaceProducts),
+                    child: const Text('View All'),
+                  ),
+                ],
+              ),
+              AppSpacing.gapSm,
+              popularAsync.when(
+                data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, _) => Text('Error: $err'),
+              ),
+            ],
             AppSpacing.gapLg,
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildHorizontalProductList(
@@ -337,24 +378,23 @@ class MarketplacePage extends ConsumerWidget {
     if (products.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         decoration: BoxDecoration(
           color: Colors.grey.shade50,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Colors.grey.shade200),
         ),
-        child: Column(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.inventory_2_outlined, color: Colors.grey, size: 36),
-            const SizedBox(height: 8),
-            Text(
-              'No $sportName products currently available.',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Check back soon or explore other sports equipment.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+            const Icon(Icons.inventory_2_outlined, color: Colors.grey, size: 24),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'No $sportName items in this section right now.',
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

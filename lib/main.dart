@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'app/app.dart';
 import 'app/config/app_environment.dart';
@@ -14,6 +15,14 @@ import 'features/notifications/presentation/providers/notification_providers.dar
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Load environment variables (.env file)
+  try {
+    await dotenv.load(fileName: '.env');
+    AppLogger.info('.env configuration loaded successfully');
+  } catch (e) {
+    AppLogger.warning('No .env file found or failed to load, fallback used: $e');
+  }
 
   // Filter out non-fatal offline image/map tile DNS resolution warnings from flooding debug output
   FlutterError.onError = (FlutterErrorDetails details) {

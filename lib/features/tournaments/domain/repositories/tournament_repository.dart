@@ -20,6 +20,7 @@ abstract class TournamentRepository {
     TournamentSortOption sortOption = TournamentSortOption.recommended,
     double? userLat,
     double? userLng,
+    String? organizerId,
   });
 
   Future<Tournament?> getTournamentById(String id);
@@ -44,6 +45,7 @@ abstract class TournamentRepository {
   });
 
   Future<Tournament> createTournament(Tournament tournament);
+  Future<String> uploadTournamentImage(String filePath);
   Future<MatchScore> updateMatchLiveScore({
     required String matchId,
     required String sportId,

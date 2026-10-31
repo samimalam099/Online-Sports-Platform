@@ -1,3 +1,4 @@
+import 'wallet_pin_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -8,7 +9,7 @@ class WalletAddMoneySheet extends StatelessWidget {
   const WalletAddMoneySheet({super.key});
 
   static void show(BuildContext context, WidgetRef ref) {
-    final amountController = TextEditingController(text: '500');
+    final amountController = TextEditingController();
     String selectedMethod = 'UPI';
     bool isSubmitting = false;
 
@@ -162,6 +163,20 @@ class WalletAddMoneySheet extends StatelessWidget {
                                   backgroundColor: AppColors.error,
                                 ),
                               );
+                              return;
+                            }
+
+                            // Enforce 4-digit Wallet PIN before connecting to backend
+                            final pinOk = await WalletPinDialog.promptPinIfRequired(
+                              context,
+                              ref,
+                              amount: entered,
+                              title: 'Authorize Add Money',
+                              subtitle:
+                                  'Enter your 4-digit PIN to authorize adding ₹${entered.toStringAsFixed(2)} to wallet.',
+                              force: true,
+                            );
+                            if (!pinOk) {
                               return;
                             }
 

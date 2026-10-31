@@ -5,10 +5,12 @@ import '../../../../features/academies/presentation/providers/academy_providers.
 import '../../../../features/grounds/data/datasources/ground_remote_data_source.dart';
 import '../../../../features/grounds/domain/entities/sports_venue.dart';
 import '../../../../features/grounds/presentation/providers/ground_providers.dart';
+import '../../../../features/auth/presentation/providers/auth_notifier.dart';
 
 final myGroundsProvider = FutureProvider<List<SportsVenue>>((ref) async {
   final ds = ref.watch(groundRemoteDataSourceProvider);
-  return ds.fetchMyGrounds();
+  final user = ref.watch(currentUserProvider);
+  return ds.fetchMyGrounds(ownerId: user?.id);
 });
 
 final myAcademiesProvider = FutureProvider<List<AcademyModel>>((ref) async {
@@ -18,15 +20,17 @@ final myAcademiesProvider = FutureProvider<List<AcademyModel>>((ref) async {
 
 class MyGroundsNotifier extends StateNotifier<AsyncValue<List<SportsVenue>>> {
   final GroundRemoteDataSource _ds;
+  final Ref _ref;
 
-  MyGroundsNotifier(this._ds) : super(const AsyncValue.loading()) {
+  MyGroundsNotifier(this._ds, this._ref) : super(const AsyncValue.loading()) {
     refresh();
   }
 
   Future<void> refresh() async {
     try {
       state = const AsyncValue.loading();
-      final grounds = await _ds.fetchMyGrounds();
+      final user = _ref.read(currentUserProvider);
+      final grounds = await _ds.fetchMyGrounds(ownerId: user?.id);
       state = AsyncValue.data(grounds);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -34,7 +38,13 @@ class MyGroundsNotifier extends StateNotifier<AsyncValue<List<SportsVenue>>> {
   }
 
   Future<SportsVenue> registerGround(Map<String, dynamic> data) async {
-    final result = await _ds.registerGround(data);
+    final user = _ref.read(currentUserProvider);
+    final currentUserId = user?.id ?? '';
+    final payload = Map<String, dynamic>.from(data);
+    if (currentUserId.isNotEmpty && !payload.containsKey('ownerId')) {
+      payload['ownerId'] = currentUserId;
+    }
+    final result = await _ds.registerGround(payload);
     await refresh();
     return result;
   }
@@ -42,7 +52,7 @@ class MyGroundsNotifier extends StateNotifier<AsyncValue<List<SportsVenue>>> {
 
 final myGroundsNotifierProvider = StateNotifierProvider<MyGroundsNotifier, AsyncValue<List<SportsVenue>>>((ref) {
   final ds = ref.watch(groundRemoteDataSourceProvider);
-  return MyGroundsNotifier(ds);
+  return MyGroundsNotifier(ds, ref);
 });
 
 class MyAcademiesNotifier extends StateNotifier<AsyncValue<List<AcademyModel>>> {

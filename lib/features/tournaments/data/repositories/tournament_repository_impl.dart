@@ -1,5 +1,4 @@
 import '../../../../core/utils/distance_calculator.dart';
-import '../../../matches/data/datasources/match_local_data_source.dart';
 import '../../../matches/domain/entities/sports_match.dart';
 import '../../domain/entities/match_official_assignment.dart';
 import '../../domain/entities/match_score.dart';
@@ -21,20 +20,17 @@ import '../datasources/tournament_remote_data_source.dart';
 class TournamentRepositoryImpl implements TournamentRepository {
   final TournamentRemoteDataSource? _remoteDataSource;
   final TournamentLocalDataSource? _localDataSource;
-  final MatchLocalDataSource? _matchDataSource;
 
-  TournamentRepositoryImpl([dynamic dataSource, MatchLocalDataSource? matchDataSource])
+  TournamentRepositoryImpl([dynamic dataSource])
       : _remoteDataSource =
             dataSource is TournamentRemoteDataSource ? dataSource : null,
         _localDataSource = dataSource is TournamentLocalDataSource
             ? dataSource
-            : (dataSource == null ? TournamentLocalDataSource() : null),
-        _matchDataSource = matchDataSource ?? MatchLocalDataSource();
+            : (dataSource == null ? TournamentLocalDataSource() : null);
 
   TournamentRepositoryImpl.remote(TournamentRemoteDataSource remoteDataSource)
       : _remoteDataSource = remoteDataSource,
-        _localDataSource = TournamentLocalDataSource(),
-        _matchDataSource = MatchLocalDataSource();
+        _localDataSource = TournamentLocalDataSource();
 
   @override
   Future<List<Tournament>> getTournaments({
@@ -44,26 +40,26 @@ class TournamentRepositoryImpl implements TournamentRepository {
     TournamentSortOption sortOption = TournamentSortOption.recommended,
     double? userLat,
     double? userLng,
+    String? organizerId,
   }) async {
     List<Tournament> list;
     if (_remoteDataSource != null) {
       List<Tournament> remoteList = [];
       try {
-        remoteList = await _remoteDataSource!.getTournaments(
+        remoteList = await _remoteDataSource.getTournaments(
           sportId: filter?.sportId,
           city: filter?.city,
           status: filter?.status?.toBackendString(),
           search: filter?.searchQuery,
+          organizerId: organizerId,
         );
-      } catch (_) {}
+      } catch (_) {
+        remoteList = [];
+      }
 
-      if (remoteList.isNotEmpty) {
-        list = remoteList;
-      } else {
-        final localList = _localDataSource?.getTournaments(
-              level: level, participantType: participantType) ??
-            [];
-        list = localList;
+      list = remoteList;
+      if (organizerId != null && organizerId.isNotEmpty) {
+        list = list.where((t) => t.organizerId == organizerId || t.organizer.id == organizerId).toList();
       }
       if (level != null) {
         list = list.where((t) => t.level == level).toList();
@@ -72,8 +68,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
         list = list.where((t) => t.participantType == participantType).toList();
       }
     } else {
-      list = List<Tournament>.from(_localDataSource!.getTournaments(
-          level: level, participantType: participantType));
+      list = [];
     }
 
     if (filter != null) {
@@ -138,62 +133,66 @@ class TournamentRepositoryImpl implements TournamentRepository {
   @override
   Future<Tournament?> getTournamentById(String id) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getTournamentById(id);
+      return _remoteDataSource.getTournamentById(id);
     }
-    return _localDataSource!.getTournamentById(id);
+    return null;
   }
 
   @override
   Future<Tournament> createTournament(Tournament tournament) async {
-    Tournament created = tournament;
     if (_remoteDataSource != null) {
-      created = await _remoteDataSource!.createTournament(tournament);
+      return _remoteDataSource.createTournament(tournament);
     }
-    if (_localDataSource != null) {
-      _localDataSource!.createTournament(created);
-    }
-    return created;
+    return tournament;
   }
 
   @override
   Future<List<SportsMatch>> getTournamentFixtures(String tournamentId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getTournamentFixtures(tournamentId);
+      return _remoteDataSource.getTournamentFixtures(tournamentId);
     }
-    return _matchDataSource!.getMatchesByTournament(tournamentId);
+    return [];
   }
 
   @override
   Future<List<TournamentStanding>> getTournamentStandings(
       String tournamentId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getTournamentStandings(tournamentId);
+      return _remoteDataSource.getTournamentStandings(tournamentId);
     }
-    return _localDataSource!.getTournamentStandings(tournamentId);
+    return [];
   }
 
   @override
   Future<PointsTable> getPointsTable(String tournamentId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getPointsTable(tournamentId);
+      return _remoteDataSource.getPointsTable(tournamentId);
     }
-    return _localDataSource!.getPointsTable(tournamentId);
+    return PointsTable(
+      tournamentId: tournamentId,
+      groupName: 'Overall',
+      entries: const [],
+    );
   }
 
   @override
   Future<TournamentLeaderboard> getLeaderboard(String tournamentId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getLeaderboard(tournamentId);
+      return _remoteDataSource.getLeaderboard(tournamentId);
     }
-    return _localDataSource!.getLeaderboard(tournamentId);
+    return TournamentLeaderboard(
+      tournamentId: tournamentId,
+      topPlayers: const [],
+      topTeams: const [],
+    );
   }
 
   @override
   Future<List<TournamentPlayerStat>> getPlayerStats(String tournamentId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getPlayerStats(tournamentId);
+      return _remoteDataSource.getPlayerStats(tournamentId);
     }
-    return _localDataSource!.getPlayerStats(tournamentId);
+    return [];
   }
 
   @override
@@ -368,4 +367,14 @@ class TournamentRepositoryImpl implements TournamentRepository {
     }
     return _localDataSource!.getFollowedTournamentIds(userId);
   }
+
+  @override
+  Future<String> uploadTournamentImage(String filePath) async {
+    final remote = _remoteDataSource;
+    if (remote != null) {
+      return remote.uploadTournamentImage(filePath);
+    }
+    return '';
+  }
+
 }

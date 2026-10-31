@@ -11,6 +11,8 @@ import '../../domain/entities/payment_intent.dart';
 import '../../domain/services/payment_provider.dart';
 
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
+import '../../data/services/wallet_security_service.dart';
 import '../../../../core/providers/core_providers.dart';
 
 final paymentDataSourceProvider = Provider<PaymentLocalDataSource>((ref) {
@@ -23,7 +25,14 @@ final paymentGatewayProvider = Provider<PaymentProvider>((ref) {
 
 final activeUserIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProvider);
-  return user?.id ?? '';
+  if (user != null && user.id.isNotEmpty) return user.id;
+  try {
+    final orgState = ref.watch(organizerAuthStateProvider);
+    if (orgState.organizer?.id != null && orgState.organizer!.id.isNotEmpty) {
+      return orgState.organizer!.id;
+    }
+  } catch (_) {}
+  return '';
 });
 final activePartnerIdProvider = Provider<String>((ref) {
   final user = ref.watch(currentUserProvider);
@@ -169,14 +178,18 @@ class WalletActions {
   Future<Map<String, dynamic>> initiateTopup({
     required double amount,
     String paymentMethod = 'UPI',
+    String? pin,
   }) async {
     final apiClient = ref.read(apiClientProvider);
     final userId = ref.read(activeUserIdProvider);
+    final secService = ref.read(walletSecurityServiceProvider);
+    final effectivePin = (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
     final res = await apiClient.post(
       '/wallet/topup/initiate',
       data: {
         'amount': amount,
         'paymentMethod': paymentMethod,
+        if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
         if (userId.isNotEmpty) 'userId': userId,
       },
     );
@@ -235,13 +248,17 @@ class WalletActions {
     String? ifscCode,
     String? bankName,
     String? upiId,
+    String? pin,
   }) async {
     final apiClient = ref.read(apiClientProvider);
     final userId = ref.read(activeUserIdProvider);
+    final secService = ref.read(walletSecurityServiceProvider);
+    final effectivePin = (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
     final res = await apiClient.post(
       '/wallet/withdraw',
       data: {
         'amount': amount,
+        if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
         if (userId.isNotEmpty) 'userId': userId,
         if (bankAccountId != null && bankAccountId.isNotEmpty) 'bankAccountId': bankAccountId,
         if (accountHolderName != null && accountHolderName.isNotEmpty) 'accountHolderName': accountHolderName,

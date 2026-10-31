@@ -89,6 +89,11 @@ class _TournamentManagementPanelState
         });
         ref.invalidate(organizerDashboardDataProvider);
         ref.invalidate(tournamentsListProvider);
+        if (_selectedTournamentId != null) {
+          ref.invalidate(tournamentDetailsProvider(_selectedTournamentId!));
+          ref.invalidate(tournamentRegistrationsProvider(_selectedTournamentId!));
+          ref.invalidate(approvedTeamsProvider(_selectedTournamentId!));
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Tournament status updated to "$newBackendStatus"'),
@@ -724,6 +729,7 @@ class _TournamentManagementPanelState
                                       items: const [
                                         DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
                                         DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
+                                        DropdownMenuItem(value: 'REGISTRATION_CLOSED', child: Text('REGISTRATION CLOSED')),
                                         DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
                                         DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
                                         DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
@@ -816,6 +822,7 @@ class _TournamentManagementPanelState
                                       items: const [
                                         DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
                                         DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
+                                        DropdownMenuItem(value: 'REGISTRATION_CLOSED', child: Text('REGISTRATION CLOSED')),
                                         DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
                                         DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
                                         DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
@@ -876,7 +883,8 @@ class _TournamentManagementPanelState
   String _normalizeStatus(String status) {
     final s = status.toUpperCase();
     if (s.contains('UPCOMING')) return 'UPCOMING';
-    if (s.contains('OPEN') || s.contains('REGISTRATION')) return 'REGISTRATION_OPEN';
+    if (s.contains('CLOSED')) return 'REGISTRATION_CLOSED';
+    if (s.contains('OPEN')) return 'REGISTRATION_OPEN';
     if (s.contains('ONGOING') || s.contains('LIVE')) return 'ONGOING';
     if (s.contains('COMPLETED') || s.contains('FINISHED')) return 'COMPLETED';
     if (s.contains('CANCEL')) return 'CANCELLED';

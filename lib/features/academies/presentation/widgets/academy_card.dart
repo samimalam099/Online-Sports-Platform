@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/distance_calculator.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/academy_entity.dart';
 import '../providers/favorite_academies_provider.dart';
@@ -174,10 +175,37 @@ class AcademyCard extends ConsumerWidget {
                   ),
                 ],
               ),
-              AppButton(
-                text: 'View Academy',
-                variant: AppButtonVariant.outlined,
-                onPressed: () => context.push('/academy/${academy.id}'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      DirectionsLauncher.launchDirections(
+                        destinationLat: academy.latitude,
+                        destinationLng: academy.longitude,
+                        destinationTitle: academy.name,
+                        destinationAddress: '${academy.address}, ${academy.city}',
+                      );
+                    },
+                    icon: const Icon(Icons.directions, size: 15),
+                    label: const Text('Directions'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AppButton(
+                    text: 'View',
+                    variant: AppButtonVariant.primary,
+                    onPressed: () => context.push('/academy/${academy.id}'),
+                  ),
+                ],
               ),
             ],
           ),

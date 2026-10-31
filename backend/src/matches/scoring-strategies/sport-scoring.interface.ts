@@ -7,6 +7,10 @@ export interface ScoringResult {
   awayOversText: string;
   periodText: string;
   statusText: string;
+  maxOvers?: number;
+  isOverComplete?: boolean;
+  isInningsComplete?: boolean;
+  isMatchComplete?: boolean;
   stateData?: Record<string, any>;
 }
 

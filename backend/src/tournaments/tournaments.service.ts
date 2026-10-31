@@ -38,15 +38,39 @@ export class TournamentsService {
       where: {
         OR: [
           { id: rawSportId },
-          { slug: rawSportId },
+          { slug: rawSportId.toLowerCase() },
           { slug: cleanSlug },
-          { name: { contains: cleanName } },
+          { name: { equals: cleanName } },
         ],
       },
     });
 
+    if (!sport && (cleanSlug.includes('cricket') || cleanName.toLowerCase().includes('cricket'))) {
+      sport = await this.prisma.sport.findFirst({
+        where: {
+          OR: [
+            { slug: 'cricket' },
+            { name: { equals: 'Cricket' } },
+            { slug: 'box-cricket' },
+          ],
+        },
+      });
+    }
+
     if (!sport) {
-      sport = await this.prisma.sport.findFirst();
+      sport = await this.prisma.sport.findFirst({
+        where: {
+          OR: [
+            { slug: { contains: cleanSlug } },
+            { name: { contains: cleanName } },
+          ],
+        },
+      });
+    }
+
+    if (!sport) {
+      sport = (await this.prisma.sport.findFirst({ where: { slug: 'cricket' } })) ||
+              (await this.prisma.sport.findFirst());
     }
 
     if (!sport) {
@@ -142,7 +166,14 @@ export class TournamentsService {
       // Non-blocking catch to ensure tournament creation succeeds
     }
 
-    return newTournament;
+    return {
+      ...newTournament,
+      currentTeams: 0,
+      registeredTeamsCount: 0,
+      banner: newTournament.logo || null,
+      coverImage: newTournament.logo || null,
+      imageUrl: newTournament.logo || null,
+    };
   }
 
   async findAll(
@@ -153,6 +184,7 @@ export class TournamentsService {
     search?: string,
     page = 1,
     limit = 20,
+    organizerId?: string,
   ) {
     if (sportId && typeof sportId === 'object') {
       const filterObj = sportId as any;
@@ -161,6 +193,7 @@ export class TournamentsService {
       status = filterObj.status;
       format = filterObj.format;
       search = filterObj.search;
+      organizerId = filterObj.organizerId || organizerId;
       if (filterObj.page) page = parseInt(filterObj.page, 10) || 1;
       if (filterObj.limit) limit = parseInt(filterObj.limit, 10) || 20;
     }
@@ -170,7 +203,43 @@ export class TournamentsService {
     const skip = (pageNum - 1) * limitNum;
 
     const where: Prisma.TournamentWhereInput = {};
-    if (typeof sportId === 'string' && sportId.trim()) where.sportId = sportId;
+    if (typeof organizerId === 'string' && organizerId.trim()) {
+      where.organizerId = organizerId.trim();
+    }
+    if (typeof sportId === 'string' && sportId.trim()) {
+      const cleanSport = sportId.trim();
+      const cleanSlug = cleanSport.toLowerCase().replace(/_/g, '-');
+      let resolvedSport = await this.prisma.sport.findFirst({
+        where: {
+          OR: [
+            { id: cleanSport },
+            { slug: cleanSport.toLowerCase() },
+            { slug: cleanSlug },
+            { name: { equals: cleanSport } },
+          ],
+        },
+      });
+      if (!resolvedSport && (cleanSlug === 'cricket' || cleanSport.toLowerCase() === 'cricket')) {
+        resolvedSport = await this.prisma.sport.findFirst({
+          where: { OR: [{ slug: 'cricket' }, { name: 'Cricket' }] },
+        });
+      }
+      if (!resolvedSport) {
+        resolvedSport = await this.prisma.sport.findFirst({
+          where: {
+            OR: [
+              { slug: { contains: cleanSlug } },
+              { name: { contains: cleanSport } },
+            ],
+          },
+        });
+      }
+      if (resolvedSport) {
+        where.sportId = resolvedSport.id;
+      } else {
+        where.sportId = cleanSport;
+      }
+    }
     if (typeof city === 'string' && city.trim()) where.city = { contains: city };
     if (typeof status === 'string' && status.trim()) where.status = status as any;
     if (typeof format === 'string' && format.trim()) where.format = format as any;
@@ -190,7 +259,7 @@ export class TournamentsService {
         include: {
           sport: true,
           organizer: { select: { id: true, name: true, role: true } },
-          registrations: { where: { status: 'APPROVED' } },
+          registrations: { where: { status: { in: ['PENDING', 'APPROVED'] } } },
         },
         orderBy: { startDate: 'asc' },
       }),
@@ -199,10 +268,57 @@ export class TournamentsService {
 
     const totalPages = Math.ceil(total / limitNum) || 1;
 
+    const mappedData = data.map((t) => {
+      const activeRegs = t.registrations?.filter(
+        (r) => r.status !== 'REJECTED' && r.status !== 'CANCELLED'
+      ) ?? [];
+      const count = activeRegs.length;
+      return {
+        ...t,
+        currentTeams: count,
+        registeredTeamsCount: count,
+        banner: t.logo || null,
+        coverImage: t.logo || null,
+        imageUrl: t.logo || null,
+      };
+    });
+
     return {
-      data,
+      data: mappedData,
       meta: { page: pageNum, limit: limitNum, total, totalPages },
     };
+  }
+
+  async findOrganizerTournaments(organizerId?: string) {
+    if (!organizerId || !organizerId.trim() || organizerId === 'system-organizer') {
+      return { data: [], meta: { total: 0 } };
+    }
+    const data = await this.prisma.tournament.findMany({
+      where: { organizerId: organizerId.trim() },
+      include: {
+        sport: true,
+        organizer: { select: { id: true, name: true, role: true } },
+        registrations: { where: { status: { in: ['PENDING', 'APPROVED'] } } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const mappedData = data.map((t) => {
+      const activeRegs = t.registrations?.filter(
+        (r) => r.status !== 'REJECTED' && r.status !== 'CANCELLED'
+      ) ?? [];
+      const count = activeRegs.length;
+      return {
+        ...t,
+        currentTeams: count,
+        registeredTeamsCount: count,
+        banner: t.logo || null,
+        coverImage: t.logo || null,
+        imageUrl: t.logo || null,
+      };
+    });
+
+    return { data: mappedData, meta: { total: mappedData.length } };
   }
 
   async findOne(idOrSlug: string) {
@@ -232,7 +348,19 @@ export class TournamentsService {
       throw new NotFoundException(`Tournament with identifier '${idOrSlug}' not found`);
     }
 
-    return tournament;
+    const activeRegs = tournament.registrations?.filter(
+      (r) => r.status !== 'REJECTED' && r.status !== 'CANCELLED'
+    ) ?? [];
+    const count = activeRegs.length;
+
+    return {
+      ...tournament,
+      currentTeams: count,
+      registeredTeamsCount: count,
+      banner: tournament.logo || null,
+      coverImage: tournament.logo || null,
+      imageUrl: tournament.logo || null,
+    };
   }
 
   async update(id: string, userId: string, role: Role, dto: UpdateTournamentDto) {
@@ -269,11 +397,17 @@ export class TournamentsService {
   async updateStatus(id: string, userId: string, role: Role, newStatus: string) {
     const tournament = await this.findOne(id);
 
+    const isOpening = newStatus === 'REGISTRATION_OPEN' || newStatus === 'UPCOMING';
+    const autoEndDate = isOpening && tournament.registrationEnd && new Date() > new Date(tournament.registrationEnd)
+      ? (tournament.endDate && new Date(tournament.endDate) > new Date() ? tournament.endDate : new Date(Date.now() + 14 * 86400000))
+      : undefined;
+
     return this.prisma.tournament.update({
       where: { id },
       data: {
         status: newStatus as any,
-        ...(newStatus === 'COMPLETED' ? { completedAt: new Date() } : {}),
+        ...(newStatus === 'COMPLETED' ? { completedAt: new Date() } : { completedAt: null }),
+        ...(autoEndDate ? { registrationEnd: autoEndDate } : {}),
       },
     });
   }
@@ -286,8 +420,29 @@ export class TournamentsService {
       throw new ForbiddenException('You do not have permission to delete this tournament');
     }
 
-    return this.prisma.tournament.delete({
-      where: { id },
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Delete matches or decouple tournamentId
+      await tx.match.deleteMany({
+        where: { tournamentId: id },
+      }).catch(() => {});
+
+      // 2. Delete registrations, standingAdjustments, groups
+      await tx.standingAdjustment.deleteMany({
+        where: { tournamentId: id },
+      }).catch(() => {});
+
+      await tx.tournamentRegistration.deleteMany({
+        where: { tournamentId: id },
+      }).catch(() => {});
+
+      await tx.tournamentGroup.deleteMany({
+        where: { tournamentId: id },
+      }).catch(() => {});
+
+      // 3. Delete the tournament
+      return tx.tournament.delete({
+        where: { id },
+      });
     });
   }
 }

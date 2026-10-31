@@ -1,4 +1,4 @@
-package com.example.sports_platform
+package com.playxera.app
 
 import io.flutter.embedding.android.FlutterActivity
 

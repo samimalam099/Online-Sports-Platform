@@ -55,8 +55,12 @@ export const UsersListPage: React.FC = () => {
   // Modal Action State
   const [targetUser, setTargetUser] = useState<User | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Delete Action State
+  const [deleteTargetUser, setDeleteTargetUser] = useState<User | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Wallet Quick Control State
   const [walletTargetUser, setWalletTargetUser] = useState<User | null>(null);
@@ -193,20 +197,22 @@ export const UsersListPage: React.FC = () => {
   };
 
   const handleDeleteUser = async () => {
-    if (!targetUser) return;
-    setActionLoading(true);
+    if (!deleteTargetUser) return;
+    setDeleteLoading(true);
     try {
-      await adminService.deleteUser(targetUser.id);
+      await adminService.deleteUser(deleteTargetUser.id);
       setDeleteConfirmOpen(false);
-      fetchUsers();
-      fetchStats();
+      setDeleteTargetUser(null);
+      await fetchUsers();
+      await fetchStats();
     } catch (err) {
       console.error('Failed to delete user:', err);
     } finally {
-      setActionLoading(false);
-      setTargetUser(null);
+      setDeleteLoading(false);
     }
   };
+
+
 
   return (
     <div className="space-y-6">
@@ -483,14 +489,16 @@ export const UsersListPage: React.FC = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          title="Delete User Permanently"
+                          title="Permanently Delete User Account"
+                          className="hover:bg-red-500/10 text-slate-400 hover:text-red-400"
                           onClick={() => {
-                            setTargetUser(u);
+                            setDeleteTargetUser(u);
                             setDeleteConfirmOpen(true);
                           }}
                         >
-                          <Trash2 className="w-3.5 h-3.5 text-rose-500 hover:text-rose-400" />
+                          <Trash2 className="w-3.5 h-3.5 text-red-400" />
                         </Button>
+
                       </td>
                     </tr>
                   ))}
@@ -568,13 +576,16 @@ export const UsersListPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="hover:bg-red-500/10 text-red-400"
+                        title="Permanently Delete User"
                         onClick={() => {
-                          setTargetUser(u);
+                          setDeleteTargetUser(u);
                           setDeleteConfirmOpen(true);
                         }}
                       >
-                        <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </Button>
+
                     </div>
                   </div>
                 </div>
@@ -635,16 +646,16 @@ export const UsersListPage: React.FC = () => {
         isLoading={actionLoading}
       />
 
-      {/* Delete User Confirmation Dialog */}
+      {/* Permanently Delete User Confirmation Dialog */}
       <ConfirmModal
         isOpen={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
         onConfirm={handleDeleteUser}
-        title="Delete User Account Permanently"
-        message={`Are you sure you want to permanently delete user "${targetUser?.name}" (${targetUser?.email})? All associated MySQL records and profiles will be removed. This action cannot be undone.`}
-        confirmText="Delete User"
+        title="Permanently Delete User Account"
+        message={`Are you sure you want to permanently delete user "${deleteTargetUser?.name}" (${deleteTargetUser?.email})? All associated profiles, activities, and data will be removed from the database. This action cannot be undone.`}
+        confirmText="Delete Account"
         confirmVariant="danger"
-        isLoading={actionLoading}
+        isLoading={deleteLoading}
       />
 
       {/* User Quick Wallet Control Modal */}

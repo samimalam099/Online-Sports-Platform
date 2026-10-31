@@ -138,9 +138,10 @@ export class AcademiesController {
   @ApiOperation({ summary: 'Create new academy' })
   async create(
     @CurrentUser('id') currentUserId: string,
+    @CurrentUser('role') currentRole: Role,
     @Body() dto: CreateAcademyDto,
   ) {
-    const academy = await this.academiesService.create(currentUserId, dto);
+    const academy = await this.academiesService.create(currentUserId, dto, currentRole);
     return {
       message: 'Academy created successfully',
       data: academy,

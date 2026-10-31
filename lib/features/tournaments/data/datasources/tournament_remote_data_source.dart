@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../matches/domain/entities/match_enums.dart';
@@ -9,6 +10,7 @@ import '../../domain/entities/tournament_organizer.dart';
 import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_standing.dart';
 import '../../domain/entities/tournament_stats_and_leaderboard.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import 'tournament_local_data_source.dart';
 
 abstract class TournamentRemoteDataSource {
@@ -17,6 +19,7 @@ abstract class TournamentRemoteDataSource {
     String? city,
     String? status,
     String? search,
+    String? organizerId,
   });
   Future<Tournament?> getTournamentById(String id);
   Future<Tournament> createTournament(Tournament tournament);
@@ -50,7 +53,7 @@ abstract class TournamentRemoteDataSource {
     double? amountPaid,
   });
   Future<List<Map<String, dynamic>>> getApprovedTeams(String tournamentId);
-  Future<List<Map<String, dynamic>>> getOrganizerPendingRegistrations();
+  Future<List<Map<String, dynamic>>> getOrganizerPendingRegistrations({String? organizerId});
   Future<Map<String, dynamic>> updateRegistrationStatus({
     required String tournamentId,
     required String registrationId,
@@ -116,6 +119,8 @@ abstract class TournamentRemoteDataSource {
     String? nonStrikerId,
     String? bowlerId,
     String? innings,
+    String? battingTeamId,
+    String? bowlingTeamId,
   });
   Future<List<Map<String, dynamic>>> getMatchEvents(String matchId);
   Future<Map<String, dynamic>> updateFixture({
@@ -138,6 +143,7 @@ abstract class TournamentRemoteDataSource {
     String? resultText,
     String? status,
   });
+  Future<String> uploadTournamentImage(String filePath);
 }
 
 class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
@@ -185,11 +191,18 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   }
 
   TournamentStatus _mapStatus(String? val) {
-    final v = (val ?? '').toUpperCase();
-    if (v == 'REGISTRATION_OPEN') return TournamentStatus.registrationOpen;
-    if (v == 'REGISTRATION_CLOSED') return TournamentStatus.registrationClosed;
-    if (v == 'ONGOING') return TournamentStatus.ongoing;
-    if (v == 'COMPLETED') return TournamentStatus.completed;
+    final v = (val ?? '').toUpperCase().replaceAll(' ', '_').trim();
+    if (v == 'REGISTRATION_OPEN' ||
+        v == 'OPEN' ||
+        v == 'REGISTRATIONS_OPEN' ||
+        v == 'UPCOMING') {
+      return TournamentStatus.registrationOpen;
+    }
+    if (v == 'REGISTRATION_CLOSED' || v == 'CLOSED') {
+      return TournamentStatus.registrationClosed;
+    }
+    if (v == 'ONGOING' || v == 'LIVE') return TournamentStatus.ongoing;
+    if (v == 'COMPLETED' || v == 'FINISHED') return TournamentStatus.completed;
     if (v == 'CANCELLED') return TournamentStatus.cancelled;
     return TournamentStatus.draft;
   }
@@ -226,6 +239,33 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
 
     final entryFee = (json['entryFee'] as num?)?.toInt() ?? 500;
 
+    final rawImg = (json['logo'] ?? json['banner'] ?? json['coverImage'] ?? json['imageUrl'] ?? '').toString().trim();
+    final String resolvedCoverImage;
+    if (rawImg.isNotEmpty) {
+      resolvedCoverImage = rawImg;
+    } else {
+      resolvedCoverImage = SportImageResolver.getSportImageUrl(sportName);
+    }
+
+    final registrationsRaw = json['registrations'];
+    int computedRegs = 0;
+    if (registrationsRaw is List) {
+      computedRegs = registrationsRaw.where((r) {
+        if (r is Map) {
+          final s = (r['status'] ?? '').toString().toUpperCase();
+          return s != 'REJECTED' && s != 'CANCELLED';
+        }
+        return true;
+      }).length;
+    }
+    int? currentFromApi = (json['currentTeams'] as num?)?.toInt() ??
+        (json['registeredTeamsCount'] as num?)?.toInt() ??
+        (json['teamsCount'] as num?)?.toInt();
+    if (currentFromApi == null || (currentFromApi == 0 && computedRegs > 0)) {
+      currentFromApi = computedRegs;
+    }
+    final int currentTeamsCount = currentFromApi;
+
     return Tournament(
       id: id,
       organizerId: organizer.id,
@@ -249,13 +289,13 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       registrationStart: startDateStr,
       registrationEnd: endDateStr,
       maxParticipants: (json['maxTeams'] as num?)?.toInt() ?? 16,
-      currentRegisteredTeams: (json['currentTeams'] as num?)?.toInt() ?? 0,
+      currentRegisteredTeams: currentTeamsCount,
       entryFee: entryFee,
       entryFeeInPaise: entryFee * 100,
       currency: 'INR',
       status: _mapStatus(json['status']?.toString()),
       verificationStatus: TournamentVerificationStatus.verified,
-      coverImage: (json['banner'] ?? 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800').toString(),
+      coverImage: resolvedCoverImage,
       prizePoolText: (json['prizePool'] ?? '₹50,000 Total Prize Pool').toString(),
       categoryAgeGroup: 'Open Category',
       rulesSummary: (json['rules'] ?? json['rulesSummary'] ?? json['rulesAndRegulations'] ?? json['termsAndConditions'] ?? 'Standard official rules apply.').toString(),
@@ -273,6 +313,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     String? city,
     String? status,
     String? search,
+    String? organizerId,
   }) async {
     try {
       final queryParams = <String, dynamic>{'limit': 50};
@@ -280,6 +321,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       if (city != null && city.isNotEmpty) queryParams['city'] = city;
       if (status != null && status.isNotEmpty) queryParams['status'] = status;
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      if (organizerId != null && organizerId.isNotEmpty) queryParams['organizerId'] = organizerId;
 
       final res = await _apiClient.get('/tournaments', queryParameters: queryParams);
       final rawList = _unwrapList(res);
@@ -338,9 +380,14 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
           .replaceAll(RegExp(r'(^-|-$)+'), '');
       final slug = '$baseSlug-${DateTime.now().millisecondsSinceEpoch}';
 
+      final organizerIdVal = tournament.organizerId.isNotEmpty
+          ? tournament.organizerId
+          : (tournament.organizer.id.isNotEmpty ? tournament.organizer.id : null);
+
       final payload = {
         'name': tournament.name,
         'slug': slug,
+        if (organizerIdVal != null && organizerIdVal.isNotEmpty) 'organizerId': organizerIdVal,
         'description': tournament.description.isEmpty ? null : tournament.description,
         'sportId': tournament.sportId,
         'format': fmtStr,
@@ -422,12 +469,20 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
 
         final statusStr = (f['status'] ?? 'UPCOMING').toString().toUpperCase();
 
+        final fSport = f['sport'] is Map ? (f['sport'] as Map) : null;
+        final fTourn = f['tournament'] is Map ? (f['tournament'] as Map) : null;
+        final fTournSport = fTourn?['sport'] is Map ? (fTourn!['sport'] as Map) : null;
+        final rawSportName = (fSport?['name'] ?? fTournSport?['name'] ?? f['sportName'] ?? '').toString().trim();
+        final fixtureSportName = rawSportName.isNotEmpty && rawSportName.toLowerCase() != 'null' ? rawSportName : 'Cricket';
+        final fixtureSportId = (fSport?['id'] ?? fSport?['slug'] ?? f['sportId'] ?? 'cricket').toString();
+        final actualTournamentTitle = fTourn?['name']?.toString() ?? (f['title'] ?? '$teamA vs $teamB').toString();
+
         return SportsMatch(
           id: id,
           tournamentId: tournamentId,
-          tournamentName: (f['title'] ?? '$teamA vs $teamB').toString(),
-          sportId: (f['sportId'] ?? 'cricket').toString(),
-          sportName: 'Cricket',
+          tournamentName: actualTournamentTitle,
+          sportId: fixtureSportId,
+          sportName: fixtureSportName,
           teamAId: teamAId.isNotEmpty ? teamAId : (f['team1Id'] ?? 't1').toString(),
           teamAName: teamA,
           teamALogo: '🏏',
@@ -697,9 +752,16 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getOrganizerPendingRegistrations() async {
+  Future<List<Map<String, dynamic>>> getOrganizerPendingRegistrations({String? organizerId}) async {
     try {
-      final res = await _apiClient.get('/tournaments/organizer/team-registrations');
+      final queryParams = <String, dynamic>{};
+      if (organizerId != null && organizerId.isNotEmpty) {
+        queryParams['organizerId'] = organizerId;
+      }
+      final res = await _apiClient.get(
+        '/tournaments/organizer/team-registrations',
+        queryParameters: queryParams.isNotEmpty ? queryParams : null,
+      );
       final rawList = _unwrapList(res);
       return rawList.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
     } catch (e) {
@@ -949,6 +1011,8 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     String? nonStrikerId,
     String? bowlerId,
     String? innings,
+    String? battingTeamId,
+    String? bowlingTeamId,
   }) async {
     try {
       final res = await _apiClient.post(
@@ -958,6 +1022,8 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
           'nonStrikerId': nonStrikerId,
           'bowlerId': bowlerId,
           if (innings != null) 'innings': innings,
+          if (battingTeamId != null) 'battingTeamId': battingTeamId,
+          if (bowlingTeamId != null) 'bowlingTeamId': bowlingTeamId,
         },
       );
       return _unwrapObject(res) ?? {};
@@ -1036,6 +1102,22 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     } catch (e) {
       if (e is AppException) rethrow;
       throw ServerError(message: 'Failed to update match score/result: $e');
+    }
+  }
+
+  @override
+  Future<String> uploadTournamentImage(String filePath) async {
+    try {
+      final fileName = filePath.split(RegExp(r'[\\/]')).last;
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath, filename: fileName),
+      });
+      final res = await _apiClient.upload('/tournaments/upload', formData: formData);
+      final obj = _unwrapObject(res);
+      return obj?['url']?.toString() ?? '';
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
     }
   }
 }

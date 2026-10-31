@@ -56,3 +56,11 @@ app.*.map.json
 scratch/
 backend/uploads/
 
+
+# Keystore signing
+**/key.properties
+*.jks
+
+
+/uploads/
+/data/

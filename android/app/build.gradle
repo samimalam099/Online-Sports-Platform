@@ -24,10 +24,16 @@ if (flutterVersionName == null) {
     flutterVersionName = "1.0"
 }
 
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
-    namespace = "com.example.sports_platform"
-    compileSdk = 34
-    buildToolsVersion = "34.0.0"
+    namespace = "com.playxera.app"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
     ndkVersion = "26.1.10909125"
 
     compileOptions {
@@ -41,17 +47,28 @@ android {
 
     defaultConfig {
         // Unique Application ID matching google-services.json
-        applicationId = "com.Playxera"
-        minSdk = flutter.minSdkVersion
-        targetSdk = 34
+        applicationId = "com.playxera.app"
+        minSdk = 24
+        targetSdk = 36
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
     }
 
+    signingConfigs {
+        release {
+            keyAlias = keystoreProperties['keyAlias']
+            keyPassword = keystoreProperties['keyPassword']
+            storeFile = keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+            storePassword = keystoreProperties['storePassword']
+        }
+    }
+
     buildTypes {
         release {
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            signingConfig = (keystorePropertiesFile.exists() && keystoreProperties['storeFile']) ? signingConfigs.release : signingConfigs.debug
+            ndk {
+                debugSymbolLevel 'SYMBOL_TABLE'
+            }
         }
     }
 }

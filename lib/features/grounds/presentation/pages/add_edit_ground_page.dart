@@ -437,8 +437,10 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
               ? _images
               : ['https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1000']);
 
+      final currentUserId = ref.read(currentUserProvider)?.id ?? '';
       final payload = {
         'name': _nameController.text.trim(),
+        if (currentUserId.isNotEmpty) 'ownerId': currentUserId,
         'groundType': _groundType,
         'description': _descriptionController.text.trim(),
         'city': _cityController.text.trim(),

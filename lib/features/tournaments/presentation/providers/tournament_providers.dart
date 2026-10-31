@@ -73,7 +73,7 @@ final tournamentsListProvider = FutureProvider<List<Tournament>>((ref) async {
 
 // Tournament Details Provider
 final tournamentDetailsProvider =
-    FutureProvider.family<Tournament?, String>((ref, tournamentId) async {
+    FutureProvider.autoDispose.family<Tournament?, String>((ref, tournamentId) async {
   final repository = ref.watch(tournamentRepositoryProvider);
   return repository.getTournamentById(tournamentId);
 });

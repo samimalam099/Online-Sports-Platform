@@ -6,9 +6,12 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
   final bool isFirstInnings;
   final String homeTeamName;
   final String awayTeamName;
+  final String? activeBattingTeamName;
+  final String? activeBowlingTeamName;
   final Map<String, dynamic>? bowler;
   final VoidCallback onToggleInnings;
   final VoidCallback onOpenSelectBowler;
+  final VoidCallback? onChooseBattingBowling;
 
   const CricketBattingAndBowlerHeader({
     super.key,
@@ -16,15 +19,18 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
     required this.isFirstInnings,
     required this.homeTeamName,
     required this.awayTeamName,
+    this.activeBattingTeamName,
+    this.activeBowlingTeamName,
     required this.bowler,
     required this.onToggleInnings,
     required this.onOpenSelectBowler,
+    this.onChooseBattingBowling,
   });
 
   @override
   Widget build(BuildContext context) {
-    final battingTeamName = isFirstInnings ? homeTeamName : awayTeamName;
-    final bowlingTeamName = isFirstInnings ? awayTeamName : homeTeamName;
+    final battingTeamName = activeBattingTeamName ?? (isFirstInnings ? homeTeamName : awayTeamName);
+    final bowlingTeamName = activeBowlingTeamName ?? (isFirstInnings ? awayTeamName : homeTeamName);
     final bName = bowler?['name'] ?? 'Select Bowler';
     final bOvers = bowler?['overs'] ?? '0.0';
     final bRuns = bowler?['runs'] ?? 0;
@@ -83,20 +89,41 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
                 ),
                 if (isOrganizer) ...[
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: onToggleInnings,
-                    icon: const Icon(Icons.swap_horiz_rounded, size: 13),
-                    label: const Text(
-                      'Switch Innings',
-                      style:
-                          TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-                    ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (onChooseBattingBowling != null)
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 3),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor: AppColors.primary.withAlpha(20),
+                          ),
+                          onPressed: onChooseBattingBowling,
+                          icon: const Icon(Icons.sports_cricket, size: 12, color: AppColors.primary),
+                          label: const Text(
+                            'Choose Bat/Bowl',
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.primary),
+                          ),
+                        ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 3),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: onToggleInnings,
+                        icon: const Icon(Icons.swap_horiz_rounded, size: 12),
+                        label: const Text(
+                          'Switch Innings',
+                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],

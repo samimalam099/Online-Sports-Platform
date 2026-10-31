@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_enums.dart';
 
@@ -26,20 +28,7 @@ class TournamentCard extends StatelessWidget {
               ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(12)),
-                child: Image.network(
-                  tournament.coverImage,
-                  height: 120,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    height: 120,
-                    color: AppColors.primary.withAlpha(40),
-                    child: const Center(
-                      child: Icon(Icons.emoji_events_rounded,
-                          size: 48, color: AppColors.primary),
-                    ),
-                  ),
-                ),
+                child: _buildBannerImage(),
               ),
 
               // Status Badge
@@ -166,6 +155,62 @@ class TournamentCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBannerImage() {
+    final rawUrl = tournament.coverImage.trim();
+
+    if (rawUrl.isEmpty) {
+      return Image.network(
+        SportImageResolver.getSportImageUrl(tournament.sportName),
+        height: 120,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _buildFallback(),
+      );
+    }
+
+    if (rawUrl.startsWith('assets/')) {
+      return Image.asset(
+        rawUrl,
+        height: 120,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Image.network(
+          SportImageResolver.getSportImageUrl(tournament.sportName),
+          height: 120,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _buildFallback(),
+        ),
+      );
+    }
+
+    final normalizedUrl = ImageUrlHelper.normalize(rawUrl);
+    return Image.network(
+      normalizedUrl,
+      height: 120,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Image.network(
+        SportImageResolver.getSportImageUrl(tournament.sportName),
+        height: 120,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _buildFallback(),
+      ),
+    );
+  }
+
+  Widget _buildFallback() {
+    return Container(
+      height: 120,
+      color: AppColors.primary.withAlpha(40),
+      child: const Center(
+        child: Icon(Icons.emoji_events_rounded,
+            size: 48, color: AppColors.primary),
       ),
     );
   }

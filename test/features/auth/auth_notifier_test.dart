@@ -30,6 +30,29 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<UserEntity>> loginWithGoogle({
+    required String email,
+    String? idToken,
+    String? name,
+    String? photoUrl,
+  }) async {
+    _isAuthenticated = true;
+    _currentUser = UserEntity(
+      id: 'usr_google_1',
+      name: name ?? 'Google User',
+      email: email,
+      phone: '+919876543210',
+      roles: const [UserRole.player],
+      activeRole: UserRole.player,
+      isProfileCompleted: true,
+      isVerified: true,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    return Result.success(_currentUser!);
+  }
+
+  @override
   Future<Result<UserEntity>> register({
     required String name,
     required String email,

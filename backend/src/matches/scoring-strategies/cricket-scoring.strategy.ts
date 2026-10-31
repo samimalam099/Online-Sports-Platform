@@ -10,6 +10,10 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
   calculateScore(events: any[], currentSnapshot?: any): ScoringResult {
     const homeTeamName = (typeof currentSnapshot === 'object' && currentSnapshot?.homeTeamName) ? currentSnapshot.homeTeamName : 'Home team';
     const awayTeamName = (typeof currentSnapshot === 'object' && currentSnapshot?.awayTeamName) ? currentSnapshot.awayTeamName : 'Away team';
+    const homeTeamId = (typeof currentSnapshot === 'object' && currentSnapshot?.homeTeamId) ? currentSnapshot.homeTeamId : null;
+    const awayTeamId = (typeof currentSnapshot === 'object' && currentSnapshot?.awayTeamId) ? currentSnapshot.awayTeamId : null;
+    const maxOvers = (typeof currentSnapshot === 'object' && currentSnapshot?.maxOvers) ? Number(currentSnapshot.maxOvers) : 20;
+    const maxLegalBalls = maxOvers * 6;
 
     let homeRuns = 0;
     let homeWickets = 0;
@@ -31,11 +35,21 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
       const extraType = (meta.extraType || '').toUpperCase();
       const period = (evt.period || 'INNINGS_1').toUpperCase();
 
-      const isAwayInnings = period === 'INNINGS_2' || meta.teamType === 'AWAY';
-      if (isAwayInnings) currentInnings = 2;
+      if (period === 'INNINGS_2') {
+        currentInnings = 2;
+      }
+
+      // Determine whether this event belongs to Home or Away
+      let isAway = false;
+      if (evt.teamId && homeTeamId && awayTeamId) {
+        isAway = (evt.teamId === awayTeamId);
+      } else if (meta.teamType) {
+        isAway = (meta.teamType.toUpperCase() === 'AWAY');
+      } else {
+        isAway = (period === 'INNINGS_2');
+      }
 
       let runs = 0;
-      let isExtra = type === 'EXTRA' || extraType !== '';
       let isLegalBall = false;
       let isWicket = type === 'WICKET';
       let isDeductRun = type === 'DEDUCT_RUN';
@@ -64,7 +78,7 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
         isLegalBall = false;
       }
 
-      if (isAwayInnings) {
+      if (isAway) {
         awayRuns = Math.max(0, awayRuns + runs);
         if (isWicket) awayWickets += 1;
         if (isDeductWicket) awayWickets = Math.max(0, awayWickets - 1);
@@ -80,6 +94,9 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
     const homeOversText = this.formatOvers(homeLegalBalls);
     const awayOversText = this.formatOvers(awayLegalBalls);
 
+    const isHomeOverComplete = homeLegalBalls >= maxLegalBalls;
+    const isAwayOverComplete = awayLegalBalls >= maxLegalBalls;
+
     let statusText = 'Match In Progress';
     if (awayLegalBalls > 0 || currentInnings === 2) {
       const target = homeRuns + 1;
@@ -87,19 +104,25 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
       if (awayRuns >= target) {
         const wRem = 10 - awayWickets;
         statusText = `${awayTeamName} won by ${wRem} wicket${wRem === 1 ? '' : 's'}`;
-      } else if (awayWickets >= 10 || awayLegalBalls >= 120) {
+      } else if (awayWickets >= 10 || isAwayOverComplete) {
         const margin = homeRuns - awayRuns;
         if (margin > 0) {
-          statusText = `${homeTeamName} won by ${margin} run${margin === 1 ? '' : 's'}`;
+          statusText = `${homeTeamName} won by ${margin} run${margin === 1 ? '' : 's'}${isAwayOverComplete ? ' (Complete Over)' : ''}`;
         } else if (margin === 0) {
-          statusText = `Match Tied!`;
+          statusText = `Match Tied!${isAwayOverComplete ? ' (Complete Over)' : ''}`;
         }
       } else if (runsNeeded > 0) {
         statusText = `${awayTeamName} need ${runsNeeded} run${runsNeeded === 1 ? '' : 's'} to win`;
       }
+    } else if (isHomeOverComplete) {
+      statusText = `Complete Over • 1st Innings Completed (${maxOvers} Ov) • Target: ${homeRuns + 1}`;
     } else if (homeLegalBalls > 0) {
       statusText = `1st Innings in progress`;
     }
+
+    const isOverComplete = (currentInnings === 1 && isHomeOverComplete) || (currentInnings === 2 && isAwayOverComplete);
+    const isInningsComplete = (currentInnings === 1 && (isHomeOverComplete || homeWickets >= 10));
+    const isMatchComplete = (currentInnings === 2 && (awayRuns >= homeRuns + 1 || isAwayOverComplete || awayWickets >= 10));
 
     return {
       homeScore: homeRuns,
@@ -110,9 +133,15 @@ export class CricketScoringStrategy implements ISportScoringStrategy {
       awayOversText,
       periodText: currentInnings === 1 ? '1st Innings' : '2nd Innings',
       statusText,
+      maxOvers,
+      isOverComplete,
+      isInningsComplete,
+      isMatchComplete,
       stateData: {
         homeLegalBalls,
         awayLegalBalls,
+        maxLegalBalls,
+        maxOvers,
       },
     };
   }

@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +38,9 @@ class _CreateEventStepperPageState
   final _eventNameController = TextEditingController();
   final _eventDescController = TextEditingController();
   final _bannerUrlController = TextEditingController();
+  File? _selectedImageFile;
+  bool _isUploadingImage = false;
+  final ImagePicker _imagePicker = ImagePicker();
   final _orgNameController = TextEditingController();
   final _contactInfoController = TextEditingController();
   final _venueController = TextEditingController();
@@ -182,6 +187,126 @@ class _CreateEventStepperPageState
     });
   }
 
+  
+  Future<void> _pickTournamentImage(ImageSource source) async {
+    try {
+      final XFile? file = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1080,
+        imageQuality: 85,
+      );
+      if (file != null && mounted) {
+        setState(() {
+          _selectedImageFile = File(file.path);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('📸 Tournament front image selected! Uploading to server...'),
+            backgroundColor: AppColors.primaryGreen,
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        // Upload directly to backend
+        setState(() => _isUploadingImage = true);
+        try {
+          final repo = ref.read(tournamentRepositoryProvider);
+          final uploadedUrl = await repo.uploadTournamentImage(file.path);
+          if (uploadedUrl.isNotEmpty && mounted) {
+            setState(() {
+              _bannerUrlController.text = uploadedUrl;
+            });
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('✅ Tournament banner uploaded successfully!'),
+                backgroundColor: AppColors.primaryGreen,
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        } catch (err) {
+          debugPrint('Image upload failed: $err');
+        } finally {
+          if (mounted) setState(() => _isUploadingImage = false);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to pick photo: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showImageSourcePicker(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Select Tournament Front Image',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: AppColors.primary.withAlpha(25), shape: BoxShape.circle),
+                  child: const Icon(Icons.photo_library_rounded, color: AppColors.primary),
+                ),
+                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickTournamentImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: AppColors.primaryGreen.withAlpha(25), shape: BoxShape.circle),
+                  child: const Icon(Icons.camera_alt_rounded, color: AppColors.primaryGreen),
+                ),
+                title: const Text('Take a Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickTournamentImage(ImageSource.camera);
+                },
+              ),
+              if (_selectedImageFile != null || _bannerUrlController.text.isNotEmpty)
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.red.withAlpha(25), shape: BoxShape.circle),
+                    child: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                  ),
+                  title: const Text('Remove Image', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _selectedImageFile = null;
+                      _bannerUrlController.clear();
+                    });
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _selectDate(BuildContext context, DateTime initialDate,
       ValueChanged<DateTime> onSelected) async {
     final picked = await showDatePicker(
@@ -197,8 +322,10 @@ class _CreateEventStepperPageState
 
   Future<void> _saveEvent({required bool isDraft}) async {
     final authState = ref.read(organizerAuthStateProvider);
-    final organizerId =
-        authState.organizer?.id ?? (ref.read(currentUserProvider)?.id ?? '');
+    final currentUser = ref.read(currentUserProvider);
+    final organizerId = (authState.organizer?.id != null && authState.organizer!.id.isNotEmpty)
+        ? authState.organizer!.id
+        : (currentUser?.id ?? '');
 
     final customConfig = _selectedSport.id == 'custom_game'
         ? CustomGameConfig(
@@ -1218,6 +1345,155 @@ class _CreateEventStepperPageState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Step 6: Event Summary & Preview', style: AppTypography.h3),
+        // Tournament Front Image Card & Upload Button
+        Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.image_outlined, color: AppColors.primary, size: 20),
+                        SizedBox(width: 8),
+                        Text(
+                          'Tournament Front Image / Poster',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ],
+                    ),
+                    if (_isUploadingImage)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Add a front cover banner, flyer, or poster for your tournament. Players will see this on the platform browse page.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 14),
+                if (_selectedImageFile != null || _bannerUrlController.text.isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Stack(
+                      children: [
+                        _selectedImageFile != null
+                            ? Image.file(
+                                _selectedImageFile!,
+                                height: 180,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                              )
+                            : Image.network(
+                                _bannerUrlController.text.startsWith('http')
+                                    ? _bannerUrlController.text
+                                    : 'http://127.0.0.1:3000${_bannerUrlController.text}',
+                                height: 180,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  height: 180,
+                                  color: Colors.grey.shade200,
+                                  child: const Center(child: Icon(Icons.broken_image, size: 48, color: Colors.grey)),
+                                ),
+                              ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _selectedImageFile = null;
+                                _bannerUrlController.clear();
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _showImageSourcePicker(context),
+                          icon: const Icon(Icons.change_circle_outlined, size: 18),
+                          label: const Text('Change Image'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  InkWell(
+                    onTap: () => _showImageSourcePicker(context),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 140,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.primary.withAlpha(60),
+                          width: 1.5,
+                          style: BorderStyle.solid,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(30),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.add_photo_alternate_rounded,
+                                color: AppColors.primary, size: 28),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            '+ Add Tournament Front Image',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Camera or Gallery (JPG, PNG, WebP)',
+                            style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
         const SizedBox(height: 16),
         Card(
           elevation: 2,

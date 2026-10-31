@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_spacing.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 
 class RegistrationDetailsModal extends StatelessWidget {

@@ -782,6 +782,7 @@ class _TournamentRegistrationPageState
       );
 
       ref.invalidate(myRegistrationsProvider);
+      ref.invalidate(tournamentsListProvider);
       ref.invalidate(tournamentDetailsProvider(widget.tournamentId));
       ref.invalidate(organizerDashboardDataProvider);
       ref.invalidate(organizerRegistrationsProvider);

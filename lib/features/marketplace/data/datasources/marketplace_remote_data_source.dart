@@ -297,6 +297,9 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
     try {
       final queryParams = <String, dynamic>{};
       if (filter?.categoryId != null) queryParams['category'] = filter!.categoryId;
+      if (filter?.sportId != null && queryParams['category'] == null) {
+        queryParams['category'] = filter!.sportId;
+      }
       if (filter?.brand != null) queryParams['brand'] = filter!.brand;
       if (filter?.searchQuery != null && filter!.searchQuery!.isNotEmpty) {
         queryParams['search'] = filter.searchQuery;

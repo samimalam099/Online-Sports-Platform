@@ -1,6 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../../organizer/domain/entities/sport_config.dart';
 import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import '../../domain/entities/tournament.dart';
@@ -8,6 +11,7 @@ import '../../domain/entities/tournament_enums.dart';
 import '../../domain/entities/tournament_organizer.dart';
 import '../providers/tournament_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
 import '../../../../core/constants/indian_cities.dart';
 
 class CreateTournamentPage extends ConsumerStatefulWidget {
@@ -37,6 +41,10 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   ParticipantType _selectedParticipantType = ParticipantType.team;
   CompetitionFormat _selectedTournamentType = CompetitionFormat.groupKnockout;
   bool _isSubmitting = false;
+  final _imagePicker = ImagePicker();
+  String? _uploadedImageUrl;
+  File? _localSelectedImage;
+  bool _isUploadingImage = false;
 
   late final List<Map<String, String>> _sports = SportConfigRegistry.allSports
       .map((s) => {'id': s.id, 'name': s.name})
@@ -56,6 +64,54 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
     super.dispose();
   }
 
+  Future<void> _pickTournamentImage(ImageSource source) async {
+    try {
+      final XFile? file = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1080,
+        imageQuality: 85,
+      );
+      if (file != null && mounted) {
+        setState(() {
+          _localSelectedImage = File(file.path);
+          _isUploadingImage = true;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('📸 Uploading tournament image to server...'),
+            backgroundColor: Colors.blue,
+            duration: Duration(seconds: 1),
+          ),
+        );
+
+        final repo = ref.read(tournamentRepositoryProvider);
+        final url = await repo.uploadTournamentImage(file.path);
+
+        if (!mounted) return;
+        setState(() {
+          _uploadedImageUrl = url;
+          _isUploadingImage = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Tournament image uploaded successfully!'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isUploadingImage = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Image upload failed: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
   Future<void> _submitTournament() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -65,9 +121,18 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
       final repo = ref.read(tournamentRepositoryProvider);
       final feeVal =
           (double.tryParse(_entryFeeController.text.trim()) ?? 1500).toInt();
+      final orgAuth = ref.read(organizerAuthStateProvider);
+      final currUser = ref.read(currentUserProvider);
+      final orgId = (orgAuth.organizer?.id != null && orgAuth.organizer!.id.isNotEmpty)
+          ? orgAuth.organizer!.id
+          : (currUser?.id ?? '');
+      final orgName = (orgAuth.organizer?.organizationName != null && orgAuth.organizer!.organizationName.isNotEmpty)
+          ? orgAuth.organizer!.organizationName
+          : (currUser?.name ?? 'Organizer Club');
+
       final newTournament = Tournament(
         id: 'tourn_${DateTime.now().millisecondsSinceEpoch}',
-        organizerId: ref.read(currentUserProvider)?.id ?? '',
+        organizerId: orgId,
         name: _nameController.text.trim(),
         description: _descriptionController.text.trim(),
         sportId: _selectedSportId,
@@ -89,19 +154,22 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
         registrationStart: '2026-08-01',
         registrationEnd: '2026-08-30',
         maxParticipants: int.tryParse(_maxTeamsController.text.trim()) ?? 16,
-        currentRegisteredTeams: 1,
+        currentRegisteredTeams: 0,
         entryFee: feeVal,
         entryFeeInPaise: feeVal * 100,
         status: TournamentStatus.registrationOpen,
         verificationStatus: TournamentVerificationStatus.verified,
-        coverImage:
-            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+        coverImage: (_uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty)
+            ? _uploadedImageUrl!
+            : SportImageResolver.getSportImageUrl(_selectedSportName),
         prizePoolText: _prizePoolController.text.trim(),
         rulesSummary: 'Standard official tournament rules apply.',
         organizer: TournamentOrganizer(
-          id: ref.read(currentUserProvider)?.id ?? '',
-          name: ref.read(currentUserProvider)?.name ?? 'Organizer Club',
-          logo: '🏆',
+          id: orgId,
+          name: orgName,
+          logo: (_uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty)
+              ? _uploadedImageUrl!
+              : '🏆',
           description: 'Official verified tournament organizer',
           isVerified: true,
           rating: 4.8,
@@ -433,6 +501,108 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                 decoration: const InputDecoration(
                   labelText: 'Description & Tournament Rules',
                   border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Front Image Upload Section
+              Card(
+                elevation: 0,
+                color: Colors.grey.shade100,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.image, size: 20, color: Colors.indigo),
+                              SizedBox(width: 8),
+                              Text(
+                                'Tournament Front Image / Banner',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_uploadedImageUrl != null || _localSelectedImage != null)
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                              onPressed: () {
+                                setState(() {
+                                  _uploadedImageUrl = null;
+                                  _localSelectedImage = null;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (_localSelectedImage != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            _localSelectedImage!,
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ] else if (_uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            ImageUrlHelper.normalize(_uploadedImageUrl!),
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Icon(Icons.broken_image, size: 40, color: Colors.grey),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      if (_isUploadingImage)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                              SizedBox(width: 8),
+                              Text('Uploading image...', style: TextStyle(fontSize: 12)),
+                            ],
+                          ),
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _pickTournamentImage(ImageSource.gallery),
+                                icon: const Icon(Icons.photo_library, size: 18),
+                                label: Text(_uploadedImageUrl != null ? 'Change Image' : 'Pick from Gallery'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: () => _pickTournamentImage(ImageSource.camera),
+                              icon: const Icon(Icons.camera_alt, size: 18),
+                              label: const Text('Camera'),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 24),

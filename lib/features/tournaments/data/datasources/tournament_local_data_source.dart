@@ -1,17 +1,14 @@
 import '../../domain/entities/fixture.dart';
-import '../../domain/entities/fixture_generator.dart';
 import '../../domain/entities/match_official_assignment.dart';
 import '../../domain/entities/match_score.dart';
 import '../../domain/entities/points_table.dart';
 import '../../domain/entities/reschedule_request.dart';
-import '../../domain/entities/sports_player_profile.dart';
 import '../../domain/entities/sports_team.dart';
 import '../../domain/entities/standing.dart';
 import '../../domain/entities/team_invitation.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_announcement.dart';
 import '../../domain/entities/tournament_enums.dart';
-import '../../domain/entities/tournament_organizer.dart';
 import '../../domain/entities/tournament_organizer_profile.dart';
 import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_review.dart';

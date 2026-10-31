@@ -2,7 +2,6 @@ import 'dart:math';
 import '../../../sports_profile/domain/entities/preferred_playing_time.dart';
 import '../../../sports_profile/domain/entities/price_preference.dart';
 import '../../../sports_profile/domain/entities/skill_level.dart';
-import '../../../sports_profile/domain/entities/sport_interest.dart';
 import '../../../sports_profile/domain/entities/sports_goal.dart';
 import '../../../sports_profile/domain/entities/sports_interest_profile.dart';
 import '../../domain/entities/recommendation_score.dart';

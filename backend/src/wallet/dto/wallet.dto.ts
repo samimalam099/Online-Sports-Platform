@@ -29,6 +29,11 @@ export class InitiateTopupDto {
   @IsOptional()
   @IsString()
   idempotencyKey?: string;
+
+  @ApiPropertyOptional({ description: '4-digit Wallet PIN' })
+  @IsOptional()
+  @IsString()
+  pin?: string;
 }
 
 export class VerifyTopupDto {
@@ -114,6 +119,11 @@ export class CreateWithdrawalDto {
   @IsOptional()
   @IsString()
   upiId?: string;
+
+  @ApiPropertyOptional({ description: '4-digit Wallet PIN' })
+  @IsOptional()
+  @IsString()
+  pin?: string;
 }
 
 export class CreateBankAccountDto {
@@ -188,4 +198,51 @@ export class AdminWalletAdjustmentDto {
   @IsString()
   @IsNotEmpty()
   reason: string;
+}
+
+
+export class SetWalletPinDto {
+  @ApiProperty({ description: '4 or 6 digit wallet PIN', example: '1234' })
+  @IsString()
+  @IsNotEmpty()
+  pin: string;
+
+  @ApiPropertyOptional({ description: 'Existing PIN if updating', example: '1234' })
+  @IsOptional()
+  @IsString()
+  oldPin?: string;
+
+  @ApiPropertyOptional({ description: 'Force reset without old pin if requested' })
+  @IsOptional()
+  @IsBoolean()
+  reset?: boolean;
+
+  @ApiPropertyOptional({ description: 'Target user ID' })
+  @IsOptional()
+  @IsString()
+  userId?: string;
+}
+
+export class VerifyWalletPinDto {
+  @ApiProperty({ description: 'Wallet PIN to verify', example: '1234' })
+  @IsString()
+  @IsNotEmpty()
+  pin: string;
+
+  @ApiPropertyOptional({ description: 'Target user ID' })
+  @IsOptional()
+  @IsString()
+  userId?: string;
+}
+
+export class UpdateWalletPinSettingsDto {
+  @ApiPropertyOptional({ description: 'Enable or disable PIN requirement' })
+  @IsOptional()
+  @IsBoolean()
+  isPinEnabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Target user ID' })
+  @IsOptional()
+  @IsString()
+  userId?: string;
 }

@@ -41,7 +41,7 @@ export class AdminBookingsController {
         this.prisma.coachBooking.count({ where }),
       ]);
 
-      const mapped = bookings.map((b) => ({
+      const mapped = bookings.map((b: any) => ({
         id: b.id,
         userId: b.playerId,
         user: b.player,

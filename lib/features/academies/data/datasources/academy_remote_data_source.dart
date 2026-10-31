@@ -135,6 +135,9 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
 
       return rawList
           .whereType<Map>()
+          .where((item) =>
+              item['isVerified'] == true ||
+              item['verificationStatus'] == 'VERIFIED')
           .map((item) => AcademyModel.fromJson(Map<String, dynamic>.from(item)))
           .toList();
     } catch (e) {

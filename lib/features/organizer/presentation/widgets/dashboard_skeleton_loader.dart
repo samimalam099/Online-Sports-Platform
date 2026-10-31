@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../app/theme/app_colors.dart';
 
 class DashboardSkeletonLoader extends StatelessWidget {
   const DashboardSkeletonLoader({super.key});

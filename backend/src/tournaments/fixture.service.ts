@@ -440,8 +440,14 @@ export class FixtureService {
 
     let sportId = tournament.sportId;
     if (!sportId) {
-      const firstSport = await this.prisma.sport.findFirst();
-      if (firstSport) sportId = firstSport.id;
+      const cricketSport = (await this.prisma.sport.findFirst({ where: { slug: 'cricket' } })) ||
+                           (await this.prisma.sport.findFirst({ where: { name: 'Cricket' } }));
+      if (cricketSport) {
+        sportId = cricketSport.id;
+      } else {
+        const firstSport = await this.prisma.sport.findFirst();
+        if (firstSport) sportId = firstSport.id;
+      }
     }
 
     // Transaction to create Match + MatchTeam(home) + MatchTeam(away)
@@ -590,6 +596,8 @@ export class FixtureService {
         ...(groupId ? { tournamentGroupId: groupId } : {}),
       },
       include: {
+        sport: true,
+        tournament: { include: { sport: true } },
         matchTeams: { include: { team: true } },
         tournamentGroup: true,
       },

@@ -9,10 +9,47 @@
       "client_info": {
         "mobilesdk_app_id": "1:458117110733:android:9ca348831c79254233c284",
         "android_client_info": {
+          "package_name": "com.playxera.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "458117110733-fhguq3o1vdphe566qn3gadmocphvoovi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playxera.app",
+            "certificate_hash": "2cdb28f01a6984473c2e44d5607bc064c83f2b84"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:458117110733:android:9ca348831c79254233c284",
+        "android_client_info": {
           "package_name": "com.Playxera"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "458117110733-fhguq3o1vdphe566qn3gadmocphvoovi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.Playxera",
+            "certificate_hash": "2cdb28f01a6984473c2e44d5607bc064c83f2b84"
+          }
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo"

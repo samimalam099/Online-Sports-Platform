@@ -139,7 +139,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required String matchId,
   }) async {
     if (_remoteDataSource != null) {
-      final prefs = await _remoteDataSource!.getPreferences(userId);
+      await _remoteDataSource!.getPreferences(userId);
       return false;
     }
     return _localDataSource!.isMatchFollowed(userId, matchId);

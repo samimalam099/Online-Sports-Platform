@@ -6,6 +6,7 @@ import '../datasources/marketplace_remote_data_source.dart';
 
 class ProductRepositoryImpl implements ProductRepository {
   final MarketplaceRemoteDataSource? _remoteDataSource;
+  // ignore: unused_field
   final MarketplaceLocalDataSource _localDataSource;
 
   ProductRepositoryImpl(this._localDataSource, [this._remoteDataSource]);
@@ -20,7 +21,7 @@ class ProductRepositoryImpl implements ProductRepository {
         return remoteProducts;
       } catch (_) {}
     }
-    return _localDataSource.getProducts(filter: filter);
+    return const <Product>[];
   }
 
   @override
@@ -35,7 +36,7 @@ class ProductRepositoryImpl implements ProductRepository {
     try {
       return all.firstWhere((p) => p.id == id);
     } catch (_) {
-      return _localDataSource.getProductById(id);
+      return null;
     }
   }
 

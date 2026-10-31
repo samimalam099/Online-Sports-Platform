@@ -1,10 +1,10 @@
+import '../../../../core/widgets/app_empty_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/marketplace_enums.dart';
 import '../../domain/entities/product_filter.dart';
 import '../providers/marketplace_providers.dart';
@@ -125,32 +125,18 @@ class ProductListPage extends ConsumerWidget {
             child: productsAsync.when(
               data: (products) {
                 if (products.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.search_off_rounded,
-                            size: 64, color: Colors.grey),
-                        AppSpacing.gapMd,
-                        Text('No Products Found', style: AppTypography.h2),
-                        AppSpacing.gapXs,
-                        Text(
-                          'Try adjusting your search query or filter options.',
-                          style: AppTypography.caption,
-                        ),
-                        AppSpacing.gapLg,
-                        ElevatedButton(
-                          onPressed: () {
-                            ref.read(productFilterProvider.notifier).state =
-                                const ProductFilter();
-                            ref
-                                .read(productSearchQueryProvider.notifier)
-                                .state = '';
-                          },
-                          child: const Text('Reset Search & Filters'),
-                        ),
-                      ],
-                    ),
+                  return AppEmptyView(
+                    title: 'No Products Found',
+                    subtitle:
+                        'No sports products match your active search or filters.',
+                    icon: Icons.inventory_2_outlined,
+                    actionText: 'Clear All Filters',
+                    onAction: () {
+                      ref.read(productFilterProvider.notifier).state =
+                          const ProductFilter();
+                      ref.read(productSearchQueryProvider.notifier).state = '';
+                      ref.invalidate(productListProvider);
+                    },
                   );
                 }
 

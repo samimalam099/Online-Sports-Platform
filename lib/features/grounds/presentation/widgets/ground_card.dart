@@ -673,13 +673,12 @@ class _GroundCardState extends State<GroundCard> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (venue.latitude != 0.0 && venue.longitude != 0.0)
+                          if ((venue.latitude != 0.0 && venue.longitude != 0.0) || venue.address.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(right: 8),
                               child: OutlinedButton.icon(
                                 onPressed: () {
-                                  DirectionsLauncher.openRideHailingDirections(
-                                    context,
+                                  DirectionsLauncher.launchDirections(
                                     destinationLat: venue.latitude,
                                     destinationLng: venue.longitude,
                                     destinationTitle: venue.name,

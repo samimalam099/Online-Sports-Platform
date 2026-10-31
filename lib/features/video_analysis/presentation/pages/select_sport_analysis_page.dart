@@ -191,7 +191,7 @@ class _SelectSportAnalysisPageState
                                 videoId: videoAsset.id,
                               );
 
-                          if (job != null && mounted) {
+                          if (mounted) {
                             context.push(
                               AppRoutes.videoAnalysisProcessing
                                   .replaceAll(':id', job.sessionId),

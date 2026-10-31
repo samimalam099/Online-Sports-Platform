@@ -28,14 +28,16 @@ class MatchRepositoryImpl implements MatchRepository {
     double? userLat,
     double? userLng,
   }) async {
-    List<SportsMatch> list;
+    List<SportsMatch> list = [];
     if (_remoteDataSource != null) {
-      list = await _remoteDataSource!.getMatches(
-        sportId: filter?.sportId,
-        search: filter?.searchQuery,
-      );
-    } else {
-      list = List<SportsMatch>.from(_localDataSource!.getMatches());
+      try {
+        list = await _remoteDataSource.getMatches(
+          sportId: filter?.sportId,
+          search: filter?.searchQuery,
+        );
+      } catch (_) {
+        list = [];
+      }
     }
 
     if (filter != null) {
@@ -76,8 +78,9 @@ class MatchRepositoryImpl implements MatchRepository {
       if (filter.scope == MatchFilterScope.nearby &&
           userLat != null &&
           userLng != null) {
-        final maxKm = filter.maxDistanceKm ?? 50.0;
+        final maxKm = filter.maxDistanceKm ?? 100.0;
         list = list.where((m) {
+          if (m.latitude == 0.0 || m.longitude == 0.0) return true;
           final dist = DistanceCalculator.calculateDistanceInKm(
             userLat,
             userLng,
@@ -95,18 +98,18 @@ class MatchRepositoryImpl implements MatchRepository {
   @override
   Future<SportsMatch?> getMatchById(String id) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getMatchById(id);
+      return _remoteDataSource.getMatchById(id);
     }
-    return _localDataSource!.getMatchById(id);
+    return null;
   }
 
   @override
   Future<List<SportsMatch>> getMatchesByTournament(String tournamentId) async {
     if (_remoteDataSource != null) {
-      final matches = await _remoteDataSource!.getMatches();
+      final matches = await _remoteDataSource.getMatches();
       return matches.where((m) => m.tournamentId == tournamentId).toList();
     }
-    return _localDataSource!.getMatchesByTournament(tournamentId);
+    return [];
   }
 
   @override

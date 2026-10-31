@@ -71,7 +71,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       return;
     }
 
-    final targetPhone = widget.phone ?? '';
+    final authState = ref.read(authNotifierProvider);
+    final targetPhone = widget.phone?.isNotEmpty == true
+        ? widget.phone!
+        : (authState is OtpSent ? authState.phone : '');
     final success = await ref.read(authNotifierProvider.notifier).verifyOtp(
           phone: targetPhone,
           otp: _enteredOtp,
@@ -92,7 +95,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
     final theme = Theme.of(context);
     final authState = ref.watch(authNotifierProvider);
     final isLoading = authState is Authenticating;
-    final displayPhone = (widget.phone != null && widget.phone!.isNotEmpty) ? _maskPhone(widget.phone!) : '';
+    final activePhone = widget.phone?.isNotEmpty == true
+        ? widget.phone!
+        : (authState is OtpSent ? authState.phone : '');
+    final displayPhone = activePhone.isNotEmpty ? _maskPhone(activePhone) : '';
 
     return Scaffold(
       appBar: AppBar(
@@ -112,7 +118,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
               ),
               AppSpacing.gapXs,
               Text(
-                'A 6-digit OTP has been sent to $displayPhone',
+                'A 6-digit OTP has been sent to $displayPhone\n(Development Master OTP: 123456)',
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.gapLg,

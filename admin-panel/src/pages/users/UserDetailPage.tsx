@@ -44,8 +44,9 @@ export const UserDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [updatingRole, setUpdatingRole] = useState(false);
   const [statusConfirmOpen, setStatusConfirmOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // User Wallet & Financial States
   const [walletData, setWalletData] = useState<{ balance: number; totalAdded: number; totalSpent: number } | null>(null);
@@ -167,18 +168,18 @@ export const UserDetailPage: React.FC = () => {
   };
 
   const handleDeleteUser = async () => {
-    if (!id) return;
-    setActionLoading(true);
+    if (!id || !user) return;
+    setDeleteLoading(true);
     try {
       await adminService.deleteUser(id);
-      setDeleteConfirmOpen(false);
       navigate('/users');
     } catch (err) {
       console.error('Failed to delete user:', err);
     } finally {
-      setActionLoading(false);
+      setDeleteLoading(false);
     }
   };
+
 
   if (loading) {
     return (
@@ -687,18 +688,6 @@ export const UserDetailPage: React.FC = () => {
         isLoading={actionLoading}
       />
 
-      {/* Delete User Confirmation Dialog */}
-      <ConfirmModal
-        isOpen={deleteConfirmOpen}
-        onClose={() => setDeleteConfirmOpen(false)}
-        onConfirm={handleDeleteUser}
-        title="Delete User Account Permanently"
-        message={`Are you sure you want to permanently delete user "${user.name}" (${user.email})? All associated MySQL profile data will be permanently removed. This action cannot be undone.`}
-        confirmText="Delete User"
-        confirmVariant="danger"
-        isLoading={actionLoading}
-      />
-
       {/* Wallet Adjustment Modal */}
       <Modal
         isOpen={walletModalOpen}
@@ -839,6 +828,18 @@ export const UserDetailPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Permanently Delete User Confirmation Dialog */}
+      <ConfirmModal
+        isOpen={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleDeleteUser}
+        title="Permanently Delete User Account"
+        message={`Are you sure you want to permanently delete user "${user.name}" (${user.email})? All associated profiles, matches, and records will be permanently removed. This action cannot be undone.`}
+        confirmText="Delete Account"
+        confirmVariant="danger"
+        isLoading={deleteLoading}
+      />
     </div>
   );
 };

@@ -32,6 +32,9 @@ export interface ActivePlayerState {
   nonStrikerId?: string;
   bowlerId?: string;
   innings?: string;
+  battingTeamId?: string;
+  bowlingTeamId?: string;
+  maxOvers?: number;
 }
 
 @Injectable()
@@ -106,6 +109,44 @@ export class ScoringService {
     if (type.includes('CRICKET')) return this.cricketStrategy;
     if (type.includes('FOOTBALL') || type.includes('SOCCER')) return this.footballStrategy;
     return this.defaultStrategy;
+  }
+
+  public extractMaxOvers(match: any): number {
+    if (!match) return 20;
+    // 1. Check activePlayerStateStore for matchId
+    const active = this.activePlayerStateStore.get(match.id);
+    if (active && (active as any).maxOvers) {
+      const ov = parseInt(String((active as any).maxOvers), 10);
+      if (!isNaN(ov) && ov > 0) return ov;
+    }
+    // 2. Check match.description (e.g. "10", "10 overs", "T20", "20 ov")
+    if (match.description) {
+      const trimmed = match.description.trim();
+      if (/^\d+$/.test(trimmed)) {
+        const parsed = parseInt(trimmed, 10);
+        if (parsed > 0 && parsed <= 100) return parsed;
+      }
+      const m = match.description.match(/(\d+)\s*(?:overs?|ov)\b/i) || match.description.match(/\bT(\d+)\b/i);
+      if (m && m[1]) {
+        const parsed = parseInt(m[1], 10);
+        if (parsed > 0 && parsed <= 100) return parsed;
+      }
+    }
+    // 3. Check tournament description (e.g. "10", "50")
+    if (match.tournament?.description) {
+      const trimmed = match.tournament.description.trim();
+      if (/^\d+$/.test(trimmed)) {
+        const parsed = parseInt(trimmed, 10);
+        if (parsed > 0 && parsed <= 100) return parsed;
+      }
+      const m = match.tournament.description.match(/(\d+)\s*(?:overs?|ov)\b/i) || match.tournament.description.match(/\bT(\d+)\b/i);
+      if (m && m[1]) {
+        const parsed = parseInt(m[1], 10);
+        if (parsed > 0 && parsed <= 100) return parsed;
+      }
+    }
+    // 4. Default for cricket
+    return 20;
   }
 
   // Part 18: Player Validation - Verify player exists and belongs to MatchPlayer & Team
@@ -227,6 +268,8 @@ export class ScoringService {
       nonStrikerId: nextNonStrikerId,
       bowlerId: nextBowlerId,
       innings: dto.period || currentState.innings || 'INNINGS_1',
+      battingTeamId: meta.battingTeamId || currentState.battingTeamId,
+      bowlingTeamId: meta.bowlingTeamId || currentState.bowlingTeamId,
     });
     this.saveActiveStateMap();
 
@@ -242,6 +285,53 @@ export class ScoringService {
       const foundSport = await this.prisma.sport.findUnique({ where: { id: gameType } }).catch(() => null);
       if (foundSport) gameType = foundSport.name;
       else gameType = 'CRICKET';
+    }
+
+    const homeTeamId = match.matchTeams[0]?.teamId;
+    const awayTeamId = match.matchTeams[1]?.teamId;
+    const maxOvers = this.extractMaxOvers(match);
+    const maxLegalBalls = maxOvers * 6;
+    const isCricket = gameType.toUpperCase().includes('CRICKET');
+
+    // Over limit validation for cricket matches
+    if (isCricket) {
+      const strategy = this.getStrategy(gameType);
+      const scoreBefore = strategy.calculateScore(events.filter((e) => !e.isReversed), {
+        homeTeamName: match.matchTeams[0]?.team?.name || 'Home team',
+        awayTeamName: match.matchTeams[1]?.team?.name || 'Away team',
+        homeTeamId,
+        awayTeamId,
+        maxOvers,
+      });
+
+      const isAwayTarget = (dto.period || 'INNINGS_1').toUpperCase() === 'INNINGS_2' || meta.teamType === 'AWAY' || dto.teamId === awayTeamId;
+      const currentLegalBalls = isAwayTarget ? (scoreBefore.stateData?.awayLegalBalls || 0) : (scoreBefore.stateData?.homeLegalBalls || 0);
+      const isBallDelivery = ['RUN', 'FOUR', 'SIX', 'DOT', 'WICKET', 'EXTRA'].includes(dto.eventType.toUpperCase());
+
+      if (currentLegalBalls >= maxLegalBalls && isBallDelivery) {
+        return {
+          success: false,
+          message: `Over limit reached (${maxOvers} Overs)! Complete Over. Cannot add more balls for this innings.`,
+          isOverComplete: true,
+          oversCompleted: true,
+          score: {
+            homeScore: scoreBefore.homeScore,
+            awayScore: scoreBefore.awayScore,
+            homeWickets: scoreBefore.homeWickets,
+            awayWickets: scoreBefore.awayWickets,
+            homeOvers: scoreBefore.homeOversText,
+            awayOvers: scoreBefore.awayOversText,
+            statusText: isAwayTarget ? `Complete Over - Match Finished` : `Complete Over • 1st Innings Completed (${maxOvers} Ov)`,
+            periodText: scoreBefore.periodText,
+            maxOvers,
+            isOverComplete: true,
+            isInningsComplete: scoreBefore.isInningsComplete,
+            isMatchComplete: scoreBefore.isMatchComplete,
+          },
+          maxOvers,
+          activeState: this.activePlayerStateStore.get(matchId),
+        };
+      }
     }
 
     const newEvent = {
@@ -273,7 +363,13 @@ export class ScoringService {
     const strategy = this.getStrategy(gameType);
     const homeTeamName = match.matchTeams[0]?.team?.name || 'Home team';
     const awayTeamName = match.matchTeams[1]?.team?.name || 'Away team';
-    const scoreResult = strategy.calculateScore(events.filter((e) => !e.isReversed), { homeTeamName, awayTeamName });
+    const scoreResult = strategy.calculateScore(events.filter((e) => !e.isReversed), {
+      homeTeamName,
+      awayTeamName,
+      homeTeamId,
+      awayTeamId,
+      maxOvers,
+    });
 
     // Update match status & scores in database
     await this.prisma.match.update({
@@ -282,7 +378,6 @@ export class ScoringService {
     }).catch(() => null);
 
     const homeTeam = match.matchTeams[0];
-    const isCricket = gameType.toUpperCase().includes('CRICKET');
 
     if (homeTeam) {
       await this.prisma.matchTeam.update({
@@ -342,7 +437,14 @@ export class ScoringService {
         homeOvers: scoreResult.homeOversText,
         awayOvers: scoreResult.awayOversText,
         statusText: scoreResult.statusText,
+        periodText: scoreResult.periodText,
+        maxOvers: scoreResult.maxOvers || maxOvers,
+        isOverComplete: scoreResult.isOverComplete,
+        isInningsComplete: scoreResult.isInningsComplete,
+        isMatchComplete: scoreResult.isMatchComplete,
       },
+      maxOvers: scoreResult.maxOvers || maxOvers,
+      isOverComplete: scoreResult.isOverComplete,
       activeState: this.activePlayerStateStore.get(matchId),
       latestEvent: newEvent,
       timestamp: new Date().toISOString(),
@@ -463,9 +565,18 @@ export class ScoringService {
 
     const homeTeamName = match.matchTeams[0]?.team?.name || 'Home team';
     const awayTeamName = match.matchTeams[1]?.team?.name || 'Away team';
+    const homeTeamId = match.matchTeams[0]?.teamId;
+    const awayTeamId = match.matchTeams[1]?.teamId;
+    const maxOvers = this.extractMaxOvers(match);
     const events = (this.matchEventsStore.get(matchId) || []).filter((e) => !e.isReversed);
     const strategy = this.getStrategy(sportName);
-    let scoreResult = strategy.calculateScore(events, { homeTeamName, awayTeamName });
+    let scoreResult = strategy.calculateScore(events, {
+      homeTeamName,
+      awayTeamName,
+      homeTeamId,
+      awayTeamId,
+      maxOvers,
+    });
 
     // Fallback: If in-memory events store is empty, retrieve score from MatchTeam database records
     if (events.length === 0 && match.matchTeams.length >= 1) {
@@ -510,6 +621,8 @@ export class ScoringService {
           awayOversText: p1.overs,
           periodText: scoreResult.periodText,
           statusText,
+          maxOvers,
+          isOverComplete: p0.overs.startsWith(`${maxOvers}.`) || p1.overs.startsWith(`${maxOvers}.`),
         };
       }
     }
@@ -796,7 +909,13 @@ export class ScoringService {
         awayOvers: scoreResult.awayOversText,
         periodText: isCompleted ? 'FINISHED' : scoreResult.periodText,
         statusText: finalStatusText,
+        maxOvers: scoreResult.maxOvers || maxOvers,
+        isOverComplete: scoreResult.isOverComplete,
+        isInningsComplete: scoreResult.isInningsComplete,
+        isMatchComplete: scoreResult.isMatchComplete,
       },
+      maxOvers: scoreResult.maxOvers || maxOvers,
+      isOverComplete: scoreResult.isOverComplete,
       activeState,
       players: Array.from(playerStatsMap.values()),
       playerStats: Array.from(playerStatsMap.values()),
@@ -806,15 +925,29 @@ export class ScoringService {
 
   async updateActivePlayers(
     matchId: string,
-    body: { strikerId?: string; nonStrikerId?: string; bowlerId?: string; innings?: string },
+    body: {
+      strikerId?: string;
+      nonStrikerId?: string;
+      bowlerId?: string;
+      innings?: string;
+      battingTeamId?: string;
+      bowlingTeamId?: string;
+      maxOvers?: number;
+    },
   ) {
     const currentState = this.activePlayerStateStore.get(matchId) || {};
     const inningsChanged = !!(body.innings && currentState.innings && body.innings !== currentState.innings);
+    const battingChanged = !!(body.battingTeamId && currentState.battingTeamId && body.battingTeamId !== currentState.battingTeamId);
+    const shouldResetRosters = inningsChanged || battingChanged;
+
     const updated: ActivePlayerState = {
-      strikerId: body.strikerId !== undefined ? (body.strikerId || undefined) : (inningsChanged ? undefined : currentState.strikerId),
-      nonStrikerId: body.nonStrikerId !== undefined ? (body.nonStrikerId || undefined) : (inningsChanged ? undefined : currentState.nonStrikerId),
-      bowlerId: body.bowlerId !== undefined ? (body.bowlerId || undefined) : (inningsChanged ? undefined : currentState.bowlerId),
+      strikerId: body.strikerId !== undefined ? (body.strikerId || undefined) : (shouldResetRosters ? undefined : currentState.strikerId),
+      nonStrikerId: body.nonStrikerId !== undefined ? (body.nonStrikerId || undefined) : (shouldResetRosters ? undefined : currentState.nonStrikerId),
+      bowlerId: body.bowlerId !== undefined ? (body.bowlerId || undefined) : (shouldResetRosters ? undefined : currentState.bowlerId),
       innings: body.innings || currentState.innings || 'INNINGS_1',
+      battingTeamId: body.battingTeamId !== undefined ? (body.battingTeamId || undefined) : currentState.battingTeamId,
+      bowlingTeamId: body.bowlingTeamId !== undefined ? (body.bowlingTeamId || undefined) : currentState.bowlingTeamId,
+      maxOvers: body.maxOvers !== undefined ? Number(body.maxOvers) : currentState.maxOvers,
     };
     this.activePlayerStateStore.set(matchId, updated);
     this.saveActiveStateMap();

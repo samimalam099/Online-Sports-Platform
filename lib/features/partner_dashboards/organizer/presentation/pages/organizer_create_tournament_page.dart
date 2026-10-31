@@ -6,6 +6,9 @@ import '../../../../tournaments/domain/entities/tournament.dart';
 import '../../../../tournaments/domain/entities/tournament_enums.dart';
 import '../../../../tournaments/domain/entities/tournament_organizer.dart';
 import '../../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../../../../sports/presentation/utils/sport_image_resolver.dart';
+import '../../../../auth/presentation/providers/auth_notifier.dart';
+import '../../../../organizer/presentation/providers/organizer_auth_providers.dart';
 
 class OrganizerCreateTournamentPage extends ConsumerStatefulWidget {
   const OrganizerCreateTournamentPage({super.key});
@@ -114,10 +117,18 @@ class _OrganizerCreateTournamentPageState
               child: ElevatedButton(
                 onPressed: () async {
                   if (_nameCtrl.text.trim().isEmpty) return;
+                  final orgAuth = ref.read(organizerAuthStateProvider);
+                  final currentUser = ref.read(currentUserProvider);
+                  final currentUserId = (orgAuth.organizer?.id != null && orgAuth.organizer!.id.isNotEmpty)
+                      ? orgAuth.organizer!.id
+                      : (currentUser?.id ?? '');
+                  final currentUserName = (orgAuth.organizer?.organizationName != null && orgAuth.organizer!.organizationName.isNotEmpty)
+                      ? orgAuth.organizer!.organizationName
+                      : (currentUser?.name ?? 'Organizer Club');
                   final feeVal = (double.tryParse(_feeCtrl.text.trim()) ?? 1500).toInt();
                   final newTournament = Tournament(
                     id: '',
-                    organizerId: 'org_current',
+                    organizerId: currentUserId,
                     name: _nameCtrl.text.trim(),
                     description: 'Premier Tournament',
                     sportId: 'cricket',
@@ -145,12 +156,12 @@ class _OrganizerCreateTournamentPageState
                     entryFeeInPaise: feeVal * 100,
                     status: TournamentStatus.registrationOpen,
                     verificationStatus: TournamentVerificationStatus.verified,
-                    coverImage: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800',
+                    coverImage: SportImageResolver.getSportImageUrl('Cricket'),
                     prizePoolText: '₹50,000 Cash Prize',
                     rulesSummary: 'Standard official tournament rules apply.',
-                    organizer: const TournamentOrganizer(
-                      id: 'org_current',
-                      name: 'Organizer Club',
+                    organizer: TournamentOrganizer(
+                      id: currentUserId,
+                      name: currentUserName,
                       logo: '🏆',
                       description: 'PlayXera Verified Tournament Organizer',
                     ),

@@ -189,38 +189,6 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
               onPressed: () => Navigator.pop(dialogCtx),
               child: const Text('Cancel'),
             ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade900, foregroundColor: Colors.white),
-              icon: const Icon(Icons.delete_forever_rounded, size: 16),
-              label: const Text('Delete Player / User'),
-              onPressed: () async {
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (confirmCtx) => AlertDialog(
-                    title: Text('Delete ${targetUser.name}?'),
-                    content: const Text('Are you sure you want to permanently delete this user account from the backend? This action cannot be undone.'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(confirmCtx, false), child: const Text('Cancel')),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                        onPressed: () => Navigator.pop(confirmCtx, true),
-                        child: const Text('Permanently Delete', style: TextStyle(color: Colors.white)),
-                      ),
-                    ],
-                  ),
-                );
-
-                if (confirm == true) {
-                  await ref.read(adminUsersNotifierProvider.notifier).deleteUser(targetUser.id);
-                  if (dialogCtx.mounted) Navigator.pop(dialogCtx);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('User ${targetUser.name} deleted successfully.')),
-                    );
-                  }
-                }
-              },
-            ),
             if (targetUser.status == AccountStatus.active)
               ElevatedButton(
                 style:

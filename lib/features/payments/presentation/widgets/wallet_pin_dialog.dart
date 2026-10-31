@@ -1,3 +1,4 @@
+import '../providers/payment_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -28,6 +29,7 @@ class WalletPinDialog extends ConsumerStatefulWidget {
     bool force = false,
   }) async {
     final secService = ref.read(walletSecurityServiceProvider);
+    final userId = ref.read(activeUserIdProvider);
 
     if (!force && secService.isRecentlyAuthorized()) {
       return true;
@@ -35,7 +37,7 @@ class WalletPinDialog extends ConsumerStatefulWidget {
 
     if (!context.mounted) return false;
 
-    final isSet = await secService.isPinSet();
+    final isSet = await secService.isPinSet(userId: userId);
     if (!context.mounted) return false;
 
     // 1. If PIN is not set yet, prompt user to set their 4-digit security PIN first
@@ -105,7 +107,8 @@ class _WalletPinDialogState extends ConsumerState<WalletPinDialog> {
     });
 
     final secService = ref.read(walletSecurityServiceProvider);
-    final isValid = await secService.verifyPin(pin);
+    final userId = ref.read(activeUserIdProvider);
+    final isValid = await secService.verifyPin(pin, userId: userId);
 
     if (!mounted) return;
 
@@ -313,10 +316,18 @@ class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
     });
 
     final secService = ref.read(walletSecurityServiceProvider);
-    await secService.setPin(p1);
-
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
+    final userId = ref.read(activeUserIdProvider);
+    try {
+      await secService.setPin(p1, userId: userId);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _error = e.toString().replaceFirst(RegExp(r'^Exception: '), '');
+      });
+    }
   }
 
   @override

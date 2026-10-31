@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../data/services/wallet_security_service.dart';
+import '../providers/payment_providers.dart';
 
 class WalletSecuritySettingsSheet {
   static void show(BuildContext context, WidgetRef ref) {
@@ -102,7 +103,7 @@ class WalletSecuritySettingsSheet {
                         ),
                         trailing: OutlinedButton(
                           onPressed: () async {
-                            final success = await promptSetNewPin(context, ref);
+                            final success = await promptSetNewPin(context, ref, isChanging: isPinSet);
                             if (success == true) {
                               setModalState(() {});
                             }
@@ -176,104 +177,182 @@ class WalletSecuritySettingsSheet {
 
   static Future<bool?> promptSetNewPin(
     BuildContext context,
-    WidgetRef ref,
-  ) async {
+    WidgetRef ref, {
+    bool isChanging = false,
+  }) async {
+    final oldPinController = TextEditingController();
     final pinController = TextEditingController();
     final confirmController = TextEditingController();
     final secService = ref.read(walletSecurityServiceProvider);
+    final userId = ref.read(activeUserIdProvider);
+    bool isResetMode = false;
 
     return showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Set 4-Digit Wallet PIN',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Choose a 4-digit security PIN to authorize transactions.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: pinController,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              obscureText: true,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 22,
-                letterSpacing: 8,
-                fontWeight: FontWeight.bold,
-              ),
-              decoration: InputDecoration(
-                counterText: '',
-                labelText: 'Enter 4-Digit PIN',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(
+            isChanging && !isResetMode ? 'Change 4-Digit Wallet PIN' : 'Set 4-Digit Wallet PIN',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isChanging && !isResetMode
+                      ? 'Enter your current PIN and choose a new 4-digit PIN.'
+                      : 'Choose a 4-digit security PIN to authorize transactions.',
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: confirmController,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              obscureText: true,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 22,
-                letterSpacing: 8,
-                fontWeight: FontWeight.bold,
-              ),
-              decoration: InputDecoration(
-                counterText: '',
-                labelText: 'Confirm 4-Digit PIN',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                const SizedBox(height: 16),
+                if (isChanging && !isResetMode) ...[
+                  TextField(
+                    controller: oldPinController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    obscureText: true,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      letterSpacing: 8,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    decoration: InputDecoration(
+                      counterText: '',
+                      labelText: 'Current 4-Digit PIN',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: pinController,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  obscureText: true,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    letterSpacing: 8,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    labelText: isChanging && !isResetMode ? 'New 4-Digit PIN' : 'Enter 4-Digit PIN',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                 ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmController,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  obscureText: true,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    letterSpacing: 8,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    labelText: isChanging && !isResetMode ? 'Confirm New PIN' : 'Confirm 4-Digit PIN',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                if (isChanging && !isResetMode) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          isResetMode = true;
+                        });
+                      },
+                      child: const Text('Forgot PIN? Reset PIN', style: TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryGreen,
+                foregroundColor: Colors.white,
               ),
+              onPressed: () async {
+                final oldPin = oldPinController.text.trim();
+                final p1 = pinController.text.trim();
+                final p2 = confirmController.text.trim();
+
+                if (isChanging && !isResetMode && oldPin.length != 4) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please enter your 4-digit current PIN'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                  return;
+                }
+
+                if (p1.length != 4 || p1 != p2) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('PINs do not match or are not 4 digits'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                  return;
+                }
+
+                try {
+                  await secService.setPin(
+                    p1,
+                    oldPin: isChanging && !isResetMode ? oldPin : null,
+                    reset: isResetMode,
+                    userId: userId,
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Wallet PIN configured successfully! 🔒'),
+                        backgroundColor: AppColors.primaryGreen,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  final msg = e.toString().replaceFirst(RegExp(r'^Exception: '), '');
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(msg.contains('ValidationError:') || msg.contains('BadRequestException') 
+                          ? msg.split(':').last.trim() 
+                          : msg),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Save PIN'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final p1 = pinController.text.trim();
-              final p2 = confirmController.text.trim();
-              if (p1.length != 4 || p1 != p2) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('PINs do not match or are not 4 digits'),
-                    backgroundColor: AppColors.error,
-                  ),
-                );
-                return;
-              }
-              await secService.setPin(p1);
-              if (ctx.mounted) Navigator.pop(ctx, true);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Wallet PIN configured successfully! 🔒'),
-                    backgroundColor: AppColors.primaryGreen,
-                  ),
-                );
-              }
-            },
-            child: const Text('Save PIN'),
-          ),
-        ],
       ),
     );
   }

@@ -31,6 +31,7 @@ import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../../tournaments/domain/entities/tournament_registration.dart';
 import '../../../coaches/presentation/providers/coach_providers.dart';
 import '../../../coaches/domain/entities/coach_booking.dart';
+import '../widgets/sport_performance_profile_section.dart';
 
 class SportsProfilePage extends ConsumerStatefulWidget {
   const SportsProfilePage({super.key});
@@ -599,7 +600,13 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
           final skillLevel =
               profile.skillLevels[primarySport]?.displayName ?? 'Intermediate';
 
-          return SingleChildScrollView(
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(playerPerformanceOverviewProvider(null));
+              ref.invalidate(playerGoalsRemoteProvider);
+              ref.invalidate(currentSportsProfileProvider);
+            },
+            child: SingleChildScrollView(
             padding: AppSpacing.insetAllLg,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -793,12 +800,16 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                 ),
                 */
 
+                // Official Sport-Wise Performance Profile
+                const SportPerformanceProfileSection(),
+                const SizedBox(height: 16),
+
                 // Live User Activity, Bookings & Tournament Registrations Section
                 const _MyActivityBookingsSection(),
                 const SizedBox(height: 32),
               ],
             ),
-          );
+          ));
         },
         loading: () => const AppLoading(message: 'Loading sports identity...'),
         error: (err, _) => AppErrorView(message: err.toString()),

@@ -15,6 +15,9 @@ import {
   CreateBankAccountDto,
   AdminProcessWithdrawalDto,
   AdminWalletAdjustmentDto,
+  SetWalletPinDto,
+  VerifyWalletPinDto,
+  UpdateWalletPinSettingsDto,
 } from './dto/wallet.dto';
 import {
   TransactionType,
@@ -122,6 +125,9 @@ export class WalletService {
       pendingWithdrawalAmount: Math.round(pendingWithdrawalSum * 100) / 100,
       transactions: wallet.transactions,
       recentWithdrawals: wallet.withdrawals,
+      pinHash: wallet.pinHash,
+      isPinEnabled: wallet.isPinEnabled,
+      pinSetAt: wallet.pinSetAt,
     };
 
     this.walletCache.set(userId, { data: result, expiry: now + 3000 });
@@ -174,6 +180,17 @@ export class WalletService {
   async initiateTopup(rawUserId: string, dto: InitiateTopupDto) {
     const userId = await this.resolveValidUserId(rawUserId);
     const wallet = await this.getWallet(userId);
+
+    // Verify wallet security PIN if configured
+    if (wallet?.pinHash && wallet.isPinEnabled) {
+      if (!dto.pin) {
+        throw new BadRequestException('Security PIN is required to add money to wallet.');
+      }
+      const hashed = this.hashWalletPin(userId, dto.pin);
+      if (hashed !== wallet.pinHash) {
+        throw new BadRequestException('Invalid Security PIN. Add money transaction rejected.');
+      }
+    }
 
     const orderId = `order_plx_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
     const idempotencyKey = dto.idempotencyKey || `topup_idem_${orderId}`;
@@ -481,6 +498,17 @@ export class WalletService {
 
     if (dto.amount < 100) {
       throw new BadRequestException('Minimum withdrawal amount is ₹100');
+    }
+
+    const currentWallet = await this.prisma.wallet.findUnique({ where: { userId } });
+    if (currentWallet?.pinHash && currentWallet.isPinEnabled) {
+      if (!dto.pin) {
+        throw new BadRequestException('Security PIN is required to process withdrawal.');
+      }
+      const hashed = this.hashWalletPin(userId, dto.pin);
+      if (hashed !== currentWallet.pinHash) {
+        throw new BadRequestException('Invalid Security PIN. Withdrawal rejected.');
+      }
     }
 
     return await this.prisma.$transaction(async (tx) => {
@@ -1219,4 +1247,130 @@ export class WalletService {
       },
     };
   }
+
+  /**
+   * Hashes a wallet PIN with user-specific cryptographic salt so each user/organizer/ground owner has unique, non-overlapping PIN hash
+   */
+  private hashWalletPin(userId: string, pin: string): string {
+    const salt = `playxera_wallet_user_${userId}_salt_secure`;
+    return crypto.createHmac('sha256', salt).update(pin.trim()).digest('hex');
+  }
+
+  /**
+   * Get wallet PIN status (isPinSet, isPinEnabled, pinSetAt)
+   */
+  async getPinStatus(rawUserId: string) {
+    const userId = await this.resolveValidUserId(rawUserId);
+    const wallet = await this.prisma.wallet.findUnique({ where: { userId } });
+    return {
+      isPinSet: Boolean(wallet?.pinHash && wallet.pinHash.length > 0),
+      isPinEnabled: Boolean(wallet?.isPinEnabled && wallet.pinHash),
+      pinSetAt: wallet?.pinSetAt,
+    };
+  }
+
+  /**
+   * Set or update wallet PIN for current user (PLAYER, ORGANIZER, GROUND_OWNER, ADMIN)
+   */
+  async setWalletPin(rawUserId: string, dto: SetWalletPinDto) {
+    const userId = await this.resolveValidUserId(rawUserId);
+    if (!dto.pin || dto.pin.trim().length < 4) {
+      throw new BadRequestException('Wallet PIN must be at least 4 digits');
+    }
+
+    let wallet = await this.prisma.wallet.findUnique({ where: { userId } });
+    if (!wallet) {
+      await this.getWallet(userId);
+      wallet = await this.prisma.wallet.findUnique({ where: { userId } });
+    }
+
+    // If a PIN is already set and user provides oldPin, verify it
+    if (wallet?.pinHash && dto.oldPin) {
+      const hashedOld = this.hashWalletPin(userId, dto.oldPin);
+      if (hashedOld !== wallet.pinHash) {
+        throw new BadRequestException('Incorrect existing PIN');
+      }
+    }
+
+    const newHashedPin = this.hashWalletPin(userId, dto.pin);
+
+    const updated = await this.prisma.wallet.update({
+      where: { userId },
+      data: {
+        pinHash: newHashedPin,
+        isPinEnabled: true,
+        pinSetAt: new Date(),
+      },
+    });
+
+    this.clearUserWalletCache(userId);
+
+    return {
+      message: 'Wallet PIN set successfully',
+      isPinSet: true,
+      isPinEnabled: updated.isPinEnabled,
+    };
+  }
+
+  /**
+   * Verify wallet PIN before sensitive actions (payments, withdrawals)
+   */
+  async verifyWalletPin(rawUserId: string, dto: VerifyWalletPinDto) {
+    const userId = await this.resolveValidUserId(rawUserId);
+    const wallet = await this.prisma.wallet.findUnique({ where: { userId } });
+
+    if (!wallet || !wallet.pinHash) {
+      return {
+        verified: false,
+        isPinSet: false,
+        message: 'No wallet PIN is configured. Please set a PIN first.',
+      };
+    }
+
+    const hashedInput = this.hashWalletPin(userId, dto.pin);
+    const isValid = hashedInput === wallet.pinHash;
+
+    if (!isValid) {
+      throw new BadRequestException('Invalid Wallet PIN. Please try again.');
+    }
+
+    return {
+      verified: true,
+      isPinSet: true,
+      isPinEnabled: wallet.isPinEnabled,
+      message: 'PIN verified successfully',
+    };
+  }
+
+  /**
+   * Toggle or update PIN settings
+   */
+  async updatePinSettings(rawUserId: string, dto: UpdateWalletPinSettingsDto) {
+    const userId = await this.resolveValidUserId(rawUserId);
+    const wallet = await this.prisma.wallet.findUnique({ where: { userId } });
+
+    if (!wallet) {
+      throw new NotFoundException('Wallet not found');
+    }
+
+    if (dto.isPinEnabled && !wallet.pinHash) {
+      throw new BadRequestException('Cannot enable PIN requirement without setting a PIN first');
+    }
+
+    const updated = await this.prisma.wallet.update({
+      where: { userId },
+      data: {
+        isPinEnabled: dto.isPinEnabled !== undefined ? dto.isPinEnabled : wallet.isPinEnabled,
+      },
+    });
+
+    this.clearUserWalletCache(userId);
+
+    return {
+      isPinSet: Boolean(updated.pinHash),
+      isPinEnabled: updated.isPinEnabled,
+      message: 'Wallet security settings updated',
+    };
+  }
+
 }

@@ -73,6 +73,14 @@ export class MatchesController {
     return { data: match };
   }
 
+  @Get(':id/player-performances')
+  @ApiOperation({ summary: 'Get official player performance records for a specific match' })
+  async getPlayerPerformances(@Param('id') matchId: string) {
+    const result = await this.matchesService.getMatchPlayerPerformances(matchId);
+    return { data: result };
+  }
+
+
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -325,10 +333,10 @@ export class MatchesController {
   }
 
   @Post(':matchId/active-players')
-  @ApiOperation({ summary: 'Update active striker, non-striker, or bowler' })
+  @ApiOperation({ summary: 'Update active striker, non-striker, bowler, or maxOvers' })
   async updateActivePlayers(
     @Param('matchId') matchId: string,
-    @Body() body: { strikerId?: string; nonStrikerId?: string; bowlerId?: string; innings?: string },
+    @Body() body: { strikerId?: string; nonStrikerId?: string; bowlerId?: string; innings?: string; battingTeamId?: string; bowlingTeamId?: string; maxOvers?: number },
   ) {
     const data = await this.scoringService.updateActivePlayers(matchId, body);
     return { data };

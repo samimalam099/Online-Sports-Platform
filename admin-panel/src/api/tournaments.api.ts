@@ -107,6 +107,11 @@ export const tournamentsApi = {
     return res.data.data || res.data;
   },
 
+  async deleteTournament(id: string) {
+    const res = await api.delete('/admin/tournaments/' + id);
+    return res.data;
+  },
+
   async createTournament(data: any) {
     const res = await api.post('/tournaments', data);
     return res.data;

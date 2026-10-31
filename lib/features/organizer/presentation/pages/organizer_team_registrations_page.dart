@@ -4,12 +4,21 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
+import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
 
 final organizerRegistrationsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
-  return remoteDs.getOrganizerPendingRegistrations();
+  final authState = ref.watch(organizerAuthStateProvider);
+  final currentUser = ref.watch(currentUserProvider);
+  final currentOrgId = (authState.organizer?.id != null && authState.organizer!.id.isNotEmpty)
+      ? authState.organizer!.id
+      : (currentUser?.id ?? '');
+  return remoteDs.getOrganizerPendingRegistrations(
+    organizerId: currentOrgId.isNotEmpty ? currentOrgId : null,
+  );
 });
 
 class OrganizerTeamRegistrationsPage extends ConsumerStatefulWidget {
@@ -444,8 +453,10 @@ class _OrganizerTeamRegistrationsPageState
       );
       ref.invalidate(organizerRegistrationsProvider);
       ref.invalidate(organizerDashboardDataProvider);
+      ref.invalidate(tournamentsListProvider);
       if (tournamentId.isNotEmpty) {
         ref.invalidate(approvedTeamsProvider(tournamentId));
+        ref.invalidate(tournamentDetailsProvider(tournamentId));
       }
 
       if (!mounted) return;
@@ -507,8 +518,10 @@ class _OrganizerTeamRegistrationsPageState
       );
       ref.invalidate(organizerRegistrationsProvider);
       ref.invalidate(organizerDashboardDataProvider);
+      ref.invalidate(tournamentsListProvider);
       if (tournamentId.isNotEmpty) {
         ref.invalidate(approvedTeamsProvider(tournamentId));
+        ref.invalidate(tournamentDetailsProvider(tournamentId));
       }
 
       if (!mounted) return;

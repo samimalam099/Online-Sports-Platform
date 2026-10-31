@@ -5,9 +5,10 @@ import { AcademySessionService } from './academy-session.service';
 import { AcademiesController } from './academies.controller';
 
 import { WalletModule } from '../wallet/wallet.module';
+import { LocationsModule } from '../locations/locations.module';
 
 @Module({
-  imports: [WalletModule],
+  imports: [WalletModule, LocationsModule],
   controllers: [AcademiesController],
   providers: [
     AcademiesService,

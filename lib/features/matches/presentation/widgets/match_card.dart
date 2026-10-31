@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/match_score.dart';
 import '../../domain/entities/sports_match.dart';
+import '../../domain/entities/match_enums.dart';
 
 class MatchCard extends StatelessWidget {
   final SportsMatch match;
@@ -71,7 +72,7 @@ class MatchCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  match.tournamentName != null
+                                  match.tournamentName != null || match.matchType == MatchType.tournament
                                       ? Icons.emoji_events_rounded
                                       : Icons.sports_cricket_rounded,
                                   size: 13,
@@ -80,8 +81,9 @@ class MatchCard extends StatelessWidget {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
-                                    match.tournamentName ??
-                                        '${match.sportName} • ${match.matchType.label}',
+                                    match.tournamentName != null && match.tournamentName!.isNotEmpty
+                                        ? '${match.sportName} • ${match.tournamentName}'
+                                        : '${match.sportName} • ${match.matchType.label}',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,

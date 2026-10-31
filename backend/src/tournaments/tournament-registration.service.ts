@@ -24,7 +24,8 @@ export class TournamentRegistrationService {
       throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
     }
 
-    if ((tournament.status as string) !== 'REGISTRATION_OPEN') {
+    const rawStatus = (tournament.status as string) || '';
+    if (rawStatus !== 'REGISTRATION_OPEN' && rawStatus !== 'UPCOMING') {
       throw new BadRequestException('Tournament registration is not currently open');
     }
 
@@ -119,7 +120,8 @@ export class TournamentRegistrationService {
       throw new NotFoundException(`Tournament with ID '${tournamentId}' not found`);
     }
 
-    if ((tournament.status as string) !== 'REGISTRATION_OPEN') {
+    const rawStatus = (tournament.status as string) || '';
+    if (rawStatus !== 'REGISTRATION_OPEN' && rawStatus !== 'UPCOMING') {
       throw new BadRequestException('Tournament registration is not currently open');
     }
 
@@ -383,9 +385,12 @@ export class TournamentRegistrationService {
   }
 
   async getOrganizerPendingRegistrations(organizerId: string) {
+    if (!organizerId || !organizerId.trim() || organizerId === 'system-organizer') {
+      return [];
+    }
     const regs = await this.prisma.tournamentRegistration.findMany({
       where: organizerId && organizerId !== 'system-organizer'
-        ? { tournament: { organizerId } }
+        ? { tournament: { organizerId: organizerId.trim() } }
         : {},
       include: {
         tournament: { select: { id: true, name: true, entryFee: true } },
@@ -405,7 +410,8 @@ export class TournamentRegistrationService {
       orderBy: { registeredAt: 'desc' },
     });
 
-    if (regs.length === 0) {
+    return regs;
+    if (false) {
       return this.prisma.tournamentRegistration.findMany({
         include: {
           tournament: { select: { id: true, name: true, entryFee: true } },

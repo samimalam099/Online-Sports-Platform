@@ -11,6 +11,8 @@ class MatchScoringHeaderDesk extends StatelessWidget {
   final int awayScore;
   final int awayWickets;
   final String awayOvers;
+  final int? maxOvers;
+  final bool isOverComplete;
   final String matchPeriod;
   final String dynamicMatchStatus;
   final ValueChanged<String> onSportSelected;
@@ -27,6 +29,8 @@ class MatchScoringHeaderDesk extends StatelessWidget {
     required this.awayScore,
     required this.awayWickets,
     required this.awayOvers,
+    this.maxOvers,
+    this.isOverComplete = false,
     required this.matchPeriod,
     required this.dynamicMatchStatus,
     required this.onSportSelected,
@@ -174,7 +178,9 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                       ),
                       if (isCricket)
                         Text(
-                          '($homeOvers ov)',
+                          (maxOvers != null && maxOvers! > 0)
+                              ? '($homeOvers / $maxOvers ov)'
+                              : '($homeOvers ov)',
                           style: const TextStyle(
                               fontSize: 11, color: Colors.white70),
                         )
@@ -252,7 +258,9 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                       ),
                       if (isCricket)
                         Text(
-                          '($awayOvers ov)',
+                          (maxOvers != null && maxOvers! > 0)
+                              ? '($awayOvers / $maxOvers ov)'
+                              : '($awayOvers ov)',
                           style: const TextStyle(
                               fontSize: 11, color: Colors.white70),
                         )
@@ -273,6 +281,33 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                 ),
               ],
             ),
+            if (isCricket && isOverComplete) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.deepOrange.withAlpha(50),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.orangeAccent, width: 1.2),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle, color: Colors.orangeAccent, size: 15),
+                    SizedBox(width: 6),
+                    Text(
+                      'COMPLETE OVER',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.orangeAccent,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

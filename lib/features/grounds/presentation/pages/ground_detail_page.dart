@@ -328,7 +328,7 @@ class GroundDetailPage extends ConsumerWidget {
                                           destinationLng: venue.longitude,
                                           destinationTitle: venue.name,
                                           destinationAddress: venue.formattedAddress,
-                                        );
+);
                                       },
                                     ),
                                   ),
@@ -380,8 +380,8 @@ class GroundDetailPage extends ConsumerWidget {
                                     destinationLat: venue.latitude,
                                     destinationLng: venue.longitude,
                                     destinationTitle: venue.name,
-                                    destinationAddress: venue.formattedAddress,
-                                  );
+                                          destinationAddress: venue.formattedAddress,
+);
                                 },
                               ),
                             ),
@@ -401,6 +401,7 @@ class GroundDetailPage extends ConsumerWidget {
                                   destinationLat: venue.latitude,
                                   destinationLng: venue.longitude,
                                   destinationTitle: venue.name,
+                                  destinationAddress: venue.formattedAddress,
                                 );
                               },
                             ),
@@ -415,6 +416,7 @@ class GroundDetailPage extends ConsumerWidget {
                               destinationLat: venue.latitude,
                               destinationLng: venue.longitude,
                               destinationTitle: venue.name,
+                                  destinationAddress: venue.formattedAddress,
                             );
                           },
                         ),

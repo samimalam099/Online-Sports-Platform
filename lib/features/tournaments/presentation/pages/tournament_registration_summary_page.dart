@@ -412,6 +412,8 @@ class _TournamentRegistrationSummaryPageState
     ref.invalidate(notificationsListProvider);
     ref.invalidate(unreadNotificationCountProvider);
     ref.invalidate(organizerDashboardDataProvider);
+    ref.invalidate(tournamentsListProvider);
+    ref.invalidate(tournamentDetailsProvider(widget.tournamentId));
 
     if (mounted) {
       context.go(

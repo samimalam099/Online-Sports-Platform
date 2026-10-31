@@ -7,7 +7,7 @@ import { Button } from '../../components/common/Button';
 import { TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Modal } from '../../components/common/Modal';
-import { Award, Calendar, Users, Eye, ChevronRight, Plus } from 'lucide-react';
+import { Award, Calendar, Users, Eye, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { TournamentDetailModal } from './TournamentDetailModal';
 
 export const TournamentsListPage: React.FC = () => {
@@ -27,6 +27,24 @@ export const TournamentsListPage: React.FC = () => {
     sportId: 'f348d568-6289-4a61-99cd-9a6c3296415f',
   });
   const [submittingTournament, setSubmittingTournament] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleDeleteTournament = async (t: Tournament) => {
+    if (!window.confirm(`Are you sure you want to permanently delete tournament "${t.name}"? This action cannot be undone.`)) {
+      return;
+    }
+    setDeletingId(t.id);
+    try {
+      await tournamentsService.deleteTournament(t.id);
+      setTournaments((prev) => prev.filter((item) => item.id !== t.id));
+      setMeta((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
+    } catch (err: any) {
+      console.error(err);
+      alert('Failed to delete tournament: ' + (err.response?.data?.message || err.message || err));
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const fetchTournaments = async () => {
     setLoading(true);
@@ -122,16 +140,30 @@ export const TournamentsListPage: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenDetail(t);
-                        }}
-                        className="px-3 py-1.5 bg-indigo-600/90 hover:bg-indigo-500 text-white font-semibold rounded-lg text-xs flex items-center gap-1.5 ml-auto transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>View Registrations & Fixtures</span>
-                      </button>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenDetail(t);
+                          }}
+                          className="px-3 py-1.5 bg-indigo-600/90 hover:bg-indigo-500 text-white font-semibold rounded-lg text-xs flex items-center gap-1.5 transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View Registrations & Fixtures</span>
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteTournament(t);
+                          }}
+                          disabled={deletingId === t.id}
+                          className="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 hover:text-rose-300 border border-rose-500/30 rounded-lg text-xs flex items-center gap-1 font-semibold transition-colors disabled:opacity-50"
+                          title="Delete Tournament"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

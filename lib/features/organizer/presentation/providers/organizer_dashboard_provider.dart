@@ -2,19 +2,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
+import 'organizer_auth_providers.dart';
 
 final organizerDashboardDataProvider =
     FutureProvider.autoDispose<OrganizerDashboardData>((ref) async {
   final repo = ref.watch(tournamentRepositoryProvider);
   final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
+  final authState = ref.watch(organizerAuthStateProvider);
+  final currentUser = ref.watch(currentUserProvider);
+  final currentOrgId = (authState.organizer?.id != null && authState.organizer!.id.isNotEmpty)
+      ? authState.organizer!.id
+      : (currentUser?.id ?? '');
 
   List<OrganizerEventItem> events = [];
   int registeredTeamsSum = 0;
   int activeEventsCount = 0;
 
   try {
-    final tournaments = await repo.getTournaments();
-    events = tournaments.map((t) {
+    final tournaments = await repo.getTournaments(
+      organizerId: currentOrgId.isNotEmpty ? currentOrgId : null,
+    );
+    final myTournaments = currentOrgId.isNotEmpty
+        ? tournaments
+            .where((t) => t.organizerId == currentOrgId || t.organizer.id == currentOrgId)
+            .toList()
+        : tournaments;
+
+    events = myTournaments.map((t) {
       registeredTeamsSum += t.currentRegisteredTeams;
       final st = t.status.name.toUpperCase();
       if (st == 'UPCOMING' || st == 'ONGOING' || st == 'ACTIVE' || st == 'REGISTRATION_OPEN' || st == 'REGISTRATIONOPEN') {
@@ -71,7 +86,9 @@ final organizerDashboardDataProvider =
   int totalRosterPlayers = 0;
 
   try {
-    final pendingRegs = await remoteDs.getOrganizerPendingRegistrations();
+    final pendingRegs = await remoteDs.getOrganizerPendingRegistrations(
+      organizerId: currentOrgId.isNotEmpty ? currentOrgId : null,
+    );
     for (final reg in pendingRegs) {
       final team = reg['team'] is Map ? reg['team'] as Map : {};
       final tourn = reg['tournament'] is Map ? reg['tournament'] as Map : {};

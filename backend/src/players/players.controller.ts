@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {Controller, Get, Param, Query, UseGuards, Post, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { PlayersService } from './players.service';
 import { PlayerFilterDto } from './dto/player-filter.dto';
@@ -84,4 +84,65 @@ export class PlayersController {
     const plans = await this.playersService.getPlayerTrainingPlans(id);
     return { data: plans };
   }
+  @UseGuards(JwtAuthGuard)
+  @Get('me/performance')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current player comprehensive performance profile' })
+  async getMyPerformance(
+    @CurrentUser('id') userId: string,
+    @Query('sportId') sportId?: string,
+  ) {
+    const data = await this.playersService.getPerformanceOverview(userId, sportId);
+    return { data };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me/performance/goals')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get player active improvement goals and progress' })
+  async getMyGoals(@CurrentUser('id') userId: string) {
+    const data = await this.playersService.getPlayerGoals(userId);
+    return { data };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('me/performance/goals')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create new personal improvement goal' })
+  async createMyGoal(
+    @CurrentUser('id') userId: string,
+    @Body() body: any,
+  ) {
+    const data = await this.playersService.createPlayerGoal(userId, body);
+    return { message: 'Goal created successfully', data };
+  }
+
+  @Get(':id/performance')
+  @ApiOperation({ summary: 'Get player sport-wise performance overview' })
+  async getPlayerPerformance(
+    @Param('id') id: string,
+    @Query('sportId') sportId?: string,
+  ) {
+    const data = await this.playersService.getPerformanceOverview(id, sportId);
+    return { data };
+  }
+
+  @Get(':id/performance/matches')
+  @ApiOperation({ summary: 'Get paginated player match-by-match performance history' })
+  async getPlayerMatchHistory(
+    @Param('id') id: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '20',
+  ) {
+    const data = await this.playersService.getPlayerMatchHistory(id, parseInt(page, 10) || 1, parseInt(limit, 10) || 20);
+    return data;
+  }
+
+  @Get(':id/public-profile')
+  @ApiOperation({ summary: 'Get sanitized public player profile for sharing' })
+  async getPublicProfile(@Param('id') id: string) {
+    const data = await this.playersService.getPublicProfile(id);
+    return { data };
+  }
+
 }

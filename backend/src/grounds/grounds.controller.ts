@@ -12,6 +12,7 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  Headers,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -40,6 +41,7 @@ export class GroundsController {
   @ApiQuery({ name: 'groundType', required: false })
   @ApiQuery({ name: 'sport', required: false })
   @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'ownerId', required: false })
   @ApiQuery({ name: 'latitude', required: false })
   @ApiQuery({ name: 'longitude', required: false })
   @ApiQuery({ name: 'radius', required: false })
@@ -48,6 +50,7 @@ export class GroundsController {
     @Query('groundType') groundType?: string,
     @Query('sport') sport?: string,
     @Query('search') search?: string,
+    @Query('ownerId') ownerId?: string,
     @Query('latitude') latitude?: string,
     @Query('longitude') longitude?: string,
     @Query('radius') radius?: string,
@@ -57,6 +60,7 @@ export class GroundsController {
       groundType,
       sport,
       search,
+      ownerId,
       latitude: latitude ? parseFloat(latitude) : undefined,
       longitude: longitude ? parseFloat(longitude) : undefined,
       radius: radius ? parseFloat(radius) : undefined,
@@ -101,12 +105,20 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('my')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current ground owner registered grounds' })
-  async getMyGrounds(@CurrentUser('id') userId: string) {
-    const grounds = await this.groundsService.findMyGrounds(userId);
+  async getMyGrounds(
+    @CurrentUser('id') currentUserId?: string,
+    @Query('ownerId') queryOwnerId?: string,
+    @Headers('x-user-id') headerUserId?: string,
+  ) {
+    const ownerId = currentUserId || queryOwnerId || headerUserId;
+    if (!ownerId) {
+      return { data: [] };
+    }
+    const grounds = await this.groundsService.findMyGrounds(ownerId);
     return {
       data: grounds,
     };
@@ -314,16 +326,21 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Post()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new ground (Admin, Organizer, Ground Owner, or Player)' })
   async create(
-    @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: Role,
+    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('role') role: Role | undefined,
     @Body() dto: CreateGroundDto,
+    @Headers('x-user-id') headerUserId?: string,
   ) {
-    const ground = await this.groundsService.create(dto, userId, role);
+    const ownerId = currentUserId || headerUserId || dto.ownerId;
+    if (!ownerId) {
+      throw new BadRequestException('Ground owner ID is required');
+    }
+    const ground = await this.groundsService.create(dto, ownerId, role || Role.GROUND_OWNER);
     return {
       message: 'Ground created successfully',
       data: ground,

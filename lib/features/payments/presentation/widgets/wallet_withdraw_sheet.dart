@@ -12,12 +12,11 @@ class WalletWithdrawSheet {
     WidgetRef ref,
     UserWallet wallet,
   ) {
-    final amountController = TextEditingController(text: '100');
+    final amountController = TextEditingController();
     final holderController = TextEditingController();
     final accNumController = TextEditingController();
     final ifscController = TextEditingController();
-    final bankNameController =
-        TextEditingController(text: 'State Bank of India');
+    final bankNameController = TextEditingController();
     final upiController = TextEditingController();
     bool isSubmitting = false;
 

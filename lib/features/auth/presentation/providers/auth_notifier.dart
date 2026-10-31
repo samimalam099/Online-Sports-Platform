@@ -1,5 +1,7 @@
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../app/config/env_config.dart';
 import '../../../../core/providers/core_providers.dart';
 
 import '../../data/datasources/auth_local_data_source.dart';
@@ -73,7 +75,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<bool> loginWithGoogle() async {
     state = const Authenticating();
     try {
+      final webClientId = EnvConfig.instance.googleWebClientId;
       final googleSignIn = GoogleSignIn(
+        clientId: kIsWeb && webClientId.isNotEmpty ? webClientId : null,
         scopes: ['email', 'profile'],
       );
       final account = await googleSignIn.signIn();
@@ -105,7 +109,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
         },
       );
     } catch (e) {
-      state = AuthError(message: 'Google Sign-In failed: $e');
+      final errStr = e.toString();
+      if (errStr.contains('appClientId != null') || errStr.contains('ClientID not set')) {
+        state = const AuthError(
+          message: 'Web browser par Google Sign-In ke liye Web Client ID zaroori hai. Firebase Console se Web Client ID provide karein ya Android device/emulator par run karein.',
+        );
+      } else if (errStr.contains('ApiException: 7') || errStr.contains('network_error')) {
+        state = const AuthError(
+          message: 'Network Error (Google Play Services): Google servers se sampark nahi ho saka. Kripya phone ka internet connection, date/time aur Google account check karein, ya neeche diye gaye Email & Password se login karein.',
+        );
+      } else if (errStr.contains('ApiException: 10') || errStr.contains('DEVELOPER_ERROR')) {
+        state = const AuthError(
+          message: 'Google Sign-In configuration error (SHA-1 fingerprint mismatch). Kripya Firebase Console me SHA-1 verify karein.',
+        );
+      } else {
+        state = AuthError(message: 'Google Sign-In failed: $e');
+      }
       return false;
     }
   }
@@ -171,15 +190,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<bool> sendOtp(String phone) async {
     state = const Authenticating();
-    // Directly verify and log in without OTP code requirement
-    final result = await _repository.verifyOtp(phone: phone, otp: '123456');
+    final result = await _repository.sendOtp(phone);
     return result.fold(
-      onSuccess: (user) {
-        if (!user.isProfileCompleted) {
-          state = ProfileIncomplete(user: user);
-        } else {
-          state = Authenticated(user: user, activeRole: user.activeRole);
-        }
+      onSuccess: (_) {
+        state = OtpSent(phone: phone);
         return true;
       },
       onFailure: (failure) {

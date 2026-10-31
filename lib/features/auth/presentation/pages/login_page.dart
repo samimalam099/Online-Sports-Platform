@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
@@ -19,9 +18,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
   bool _obscurePassword = true;
-  bool _isPhoneMode = false;
 
   final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
 
@@ -37,7 +34,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _phoneController.dispose();
     super.dispose();
   }
 
@@ -76,14 +72,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_isPhoneMode) {
-      final phone = _phoneController.text.trim();
-      final success = await ref.read(authNotifierProvider.notifier).sendOtp(phone);
-      if (success && mounted) {
-        context.push(AppRoutes.otp, extra: phone);
-      }
-    } else {
-      final email = _emailController.text.trim();
+    final email = _emailController.text.trim();
       final password = _passwordController.text;
 
       if (email.isEmpty || password.isEmpty) {
@@ -129,7 +118,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
         );
       }
-    }
   }
 
   void _handleForgotPassword() {
@@ -264,7 +252,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                   ],
 
-                  if (!_isPhoneMode) ...[
                     // Email Field
                     TextFormField(
                       controller: _emailController,
@@ -368,34 +355,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                       ),
                     ),
-                  ] else ...[
-                    // Phone Number Field
-                    TextFormField(
-                      controller: _phoneController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(10),
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      validator: (val) =>
-                          val == null || val.trim().length != 10 ? 'Enter valid 10-digit mobile number' : null,
-                      decoration: InputDecoration(
-                        hintText: 'Mobile Phone Number (10 digits) *',
-                        prefixIcon: const Icon(Icons.phone_android_rounded, color: brandNavy),
-                        filled: true,
-                        fillColor: isDark ? const Color(0xFF1E2836) : Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white24 : brandNavy, width: 1.5),
-                        ),
-                      ),
-                    ),
-                  ],
+
 
                   const SizedBox(height: 28),
 
@@ -583,29 +543,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
 
-                  // Mode Toggle Button (Mobile OTP vs Email)
-                  Center(
-                    child: TextButton(
-                      onPressed: () {
-                        ref.read(authNotifierProvider.notifier).resetError();
-                        setState(() {
-                          _isPhoneMode = !_isPhoneMode;
-                        });
-                      },
-                      child: Text(
-                        _isPhoneMode
-                            ? 'Use Email & Password Instead'
-                            : 'Use Mobile Number & OTP',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: brandNavy,
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),

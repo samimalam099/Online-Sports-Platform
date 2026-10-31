@@ -7,6 +7,7 @@ export class UpdateTournamentStatusDto {
   @IsNotEmpty()
   @IsIn([
     'DRAFT',
+    'UPCOMING',
     'REGISTRATION_OPEN',
     'REGISTRATION_CLOSED',
     'FIXTURES_GENERATED',

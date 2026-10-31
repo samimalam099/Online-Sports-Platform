@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import 'event_details_modal.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
 
 class EventCard extends StatelessWidget {
   final OrganizerEventItem event;
@@ -91,8 +92,16 @@ class EventCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.sports_basketball_rounded, size: 14, color: AppColors.primary),
-                  const SizedBox(width: 4),
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: SportImageResolver.buildSportImage(
+                      slugOrName: event.sport,
+                      size: 16,
+                      fallback: const Icon(Icons.sports_cricket_rounded, size: 14, color: AppColors.primary),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
                   Text(
                     '${event.sport} • ${event.format}',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),

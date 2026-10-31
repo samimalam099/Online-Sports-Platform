@@ -6,6 +6,9 @@ export class AdminDashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getDashboardStats() {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
     const [
       totalUsers,
       totalPlayers,
@@ -15,9 +18,16 @@ export class AdminDashboardService {
       totalSports,
       totalMatches,
       totalTournaments,
+      totalVenues,
+      totalOrders,
       pendingAcademies,
       pendingCoaches,
       activeUsers,
+      newRegistrations,
+      tournamentRevenue,
+      bookingRevenue,
+      orderRevenue,
+      walletSpendRevenue,
     ] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.playerProfile.count(),
@@ -27,10 +37,34 @@ export class AdminDashboardService {
       this.prisma.sport.count(),
       this.prisma.match.count(),
       this.prisma.tournament.count(),
+      this.prisma.ground.count(),
+      this.prisma.order.count(),
       this.prisma.academy.count({ where: { verificationStatus: 'PENDING' } }),
       this.prisma.coachProfile.count({ where: { verificationStatus: 'PENDING' } }),
       this.prisma.user.count({ where: { isActive: true } }),
+      this.prisma.user.count({ where: { createdAt: { gte: startOfToday } } }),
+      this.prisma.tournamentRegistration.aggregate({
+        where: { paymentStatus: 'PAID' },
+        _sum: { paymentAmount: true },
+      }),
+      this.prisma.booking.aggregate({
+        where: { status: 'CONFIRMED' },
+        _sum: { amount: true },
+      }),
+      this.prisma.order.aggregate({
+        where: { paymentStatus: 'PAID' },
+        _sum: { totalAmount: true },
+      }),
+      this.prisma.wallet.aggregate({
+        _sum: { totalSpent: true },
+      }),
     ]);
+
+    const totalRevenue =
+      (tournamentRevenue._sum.paymentAmount || 0) +
+      (bookingRevenue._sum.amount || 0) +
+      (orderRevenue._sum.totalAmount || 0) +
+      (walletSpendRevenue._sum.totalSpent || 0);
 
     const recentUsers = await this.prisma.user.findMany({
       take: 5,
@@ -55,6 +89,10 @@ export class AdminDashboardService {
         totalSports,
         totalMatches,
         totalTournaments,
+        totalVenues,
+        totalOrders,
+        newRegistrations,
+        totalRevenue,
         pendingVerificationRequests: pendingAcademies + pendingCoaches,
         activeUsers,
       },

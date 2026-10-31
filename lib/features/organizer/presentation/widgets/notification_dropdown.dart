@@ -16,7 +16,6 @@ class NotificationDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final unreadCount = notifications.where((n) => !n.isRead).length;
 
     return PopupMenuButton<String>(

@@ -11,6 +11,7 @@ import '../../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../../payments/presentation/providers/payment_providers.dart';
 import '../../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../../partner_dashboards/presentation/widgets/partner_notification_bell.dart';
+import '../../providers/auth_notifier.dart';
 
 class GroundOwnerDashboardPage extends ConsumerStatefulWidget {
   const GroundOwnerDashboardPage({super.key});
@@ -41,7 +42,8 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
 
     try {
       final remoteDS = ref.read(groundRemoteDataSourceProvider);
-      final grounds = await remoteDS.fetchMyGrounds();
+      final currentUserId = ref.read(currentUserProvider)?.id;
+      final grounds = await remoteDS.fetchMyGrounds(ownerId: currentUserId);
       if (mounted) {
         setState(() {
           _myGrounds = grounds;

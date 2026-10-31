@@ -18,6 +18,13 @@ import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { UpdateTournamentDto } from './dto/update-tournament.dto';
 import { RegisterTeamDto } from './dto/register-team.dto';
 import { UpdateTournamentStatusDto } from './dto/update-tournament-status.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { extname, join } from 'path';
+import * as fs from 'fs';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const multer = require('multer');
+import { UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import { ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -41,6 +48,7 @@ export class TournamentsController {
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'format', required: false })
   @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'organizerId', required: false })
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
   async findAll(
@@ -49,6 +57,7 @@ export class TournamentsController {
     @Query('status') status?: string,
     @Query('format') format?: string,
     @Query('search') search?: string,
+    @Query('organizerId') organizerId?: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
   ) {
@@ -63,6 +72,7 @@ export class TournamentsController {
       search,
       pageNum,
       limitNum,
+      organizerId,
     );
 
     return {
@@ -71,14 +81,27 @@ export class TournamentsController {
     };
   }
 
+  @Get('organizer/my-tournaments')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'List tournaments for current organizer' })
+  async getMyOrganizerTournaments(
+    @CurrentUser('id') currentUserId?: string,
+    @Query('organizerId') organizerIdQuery?: string,
+  ) {
+    const orgId = currentUserId || organizerIdQuery;
+    return this.tournamentsService.findOrganizerTournaments(orgId);
+  }
+
   @Get('organizer/team-registrations')
   @ApiBearerAuth()
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'List pending team registrations for Organizer Dashboard' })
   async getOrganizerPendingRegistrations(
     @CurrentUser('id') currentUserId?: string,
+    @Query('organizerId') organizerIdQuery?: string,
   ) {
-    const userId = currentUserId || 'system-organizer';
+    const userId = currentUserId || organizerIdQuery || '';
     const regs = await this.registrationService.getOrganizerPendingRegistrations(userId);
     return { data: regs };
   }
@@ -89,8 +112,9 @@ export class TournamentsController {
   @ApiOperation({ summary: 'Alias for list pending team registrations for Organizer Dashboard' })
   async getOrganizerRegistrationsAlias(
     @CurrentUser('id') currentUserId?: string,
+    @Query('organizerId') organizerIdQuery?: string,
   ) {
-    const userId = currentUserId || 'system-organizer';
+    const userId = currentUserId || organizerIdQuery || '';
     const regs = await this.registrationService.getOrganizerPendingRegistrations(userId);
     return { data: regs };
   }
@@ -113,6 +137,61 @@ export class TournamentsController {
   async findOne(@Param('id') id: string) {
     const tournament = await this.tournamentsService.findOne(id);
     return { data: tournament };
+  }
+
+  @Post('upload')
+  @ApiOperation({ summary: 'Upload tournament front / banner photo (JPG, PNG, WebP)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: multer.diskStorage({
+        destination: (_req: any, _file: any, cb: any) => {
+          const uploadDir = join(process.cwd(), 'uploads', 'tournaments');
+          if (!fs.existsSync(uploadDir)) {
+            fs.mkdirSync(uploadDir, { recursive: true });
+          }
+          cb(null, uploadDir);
+        },
+        filename: (_req: any, file: any, cb: any) => {
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const rawExt = extname(file.originalname).toLowerCase();
+          const cleanExt = ['.jpg', '.jpeg', '.png', '.webp'].includes(rawExt) ? rawExt : '.jpg';
+          cb(null, 'tournament-' + uniqueSuffix + cleanExt);
+        },
+      }),
+      fileFilter: (_req: any, file: any, cb: any) => {
+        const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+        const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+        const ext = extname(file.originalname).toLowerCase();
+        if (allowedMimes.includes(file.mimetype) && allowedExts.includes(ext)) {
+          cb(null, true);
+        } else {
+          cb(new BadRequestException('Only valid image files (JPEG, PNG, WebP) are allowed'), false);
+        }
+      },
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  uploadTournamentImage(@UploadedFile() file: any) {
+    if (!file) {
+      throw new BadRequestException('No image file provided');
+    }
+    return {
+      url: '/uploads/tournaments/' + file.filename,
+      filename: file.filename,
+      message: 'Tournament image uploaded successfully',
+    };
   }
 
   @Post()

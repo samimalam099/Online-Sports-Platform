@@ -52,9 +52,13 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
     final id = (json['id'] ?? '').toString();
     final title = (json['title'] ?? 'Sports Match').toString();
     final sport = json['sport'] is Map ? json['sport'] as Map : {};
-    final sportName = (sport['name'] ?? 'Cricket').toString();
-    final sportId = (sport['slug'] ?? json['sportId'] ?? 'cricket').toString();
     final tourn = json['tournament'] is Map ? json['tournament'] as Map : null;
+    final tournSport = tourn?['sport'] is Map ? (tourn!['sport'] as Map) : null;
+    final rawSportName = (sport['name'] ?? tournSport?['name'] ?? '').toString().trim();
+    final sportName = rawSportName.isNotEmpty && rawSportName.toLowerCase() != 'null'
+        ? rawSportName
+        : 'Cricket';
+    final sportId = (sport['id'] ?? sport['slug'] ?? tournSport?['id'] ?? json['sportId'] ?? 'cricket').toString();
     final tournName = tourn != null ? (tourn['name'] ?? '').toString() : null;
     final venueName = (json['venue'] ?? json['city'] ?? 'Sports Venue').toString();
     final city = (json['city'] ?? '').toString();

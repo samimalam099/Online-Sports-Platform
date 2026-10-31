@@ -81,6 +81,9 @@ class _EventDetailsModalState extends ConsumerState<EventDetailsModal>
         });
         ref.invalidate(organizerDashboardDataProvider);
         ref.invalidate(tournamentsListProvider);
+        ref.invalidate(tournamentDetailsProvider(widget.event.id));
+        ref.invalidate(tournamentRegistrationsProvider(widget.event.id));
+        ref.invalidate(approvedTeamsProvider(widget.event.id));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Status updated to "$label"')),
         );
@@ -670,6 +673,11 @@ class _EventDetailsModalState extends ConsumerState<EventDetailsModal>
                       ref.invalidate(
                           tournamentRegistrationsProvider(widget.event.id));
                       ref.invalidate(organizerDashboardDataProvider);
+                      ref.invalidate(tournamentsListProvider);
+        ref.invalidate(tournamentDetailsProvider(widget.event.id));
+        ref.invalidate(tournamentRegistrationsProvider(widget.event.id));
+        ref.invalidate(approvedTeamsProvider(widget.event.id));
+                      ref.invalidate(tournamentDetailsProvider(widget.event.id));
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Approved team "$name"')),
                       );

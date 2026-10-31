@@ -12,6 +12,8 @@ class CricketPlayerSelectionSheets {
     required String homeTeamName,
     required String awayTeamId,
     required String awayTeamName,
+    String? explicitBattingTeamId,
+    String? explicitBattingTeamName,
     required List<Map<String, dynamic>> registeredPlayers,
     required String? currentStrikerId,
     required String? currentNonStrikerId,
@@ -25,9 +27,12 @@ class CricketPlayerSelectionSheets {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        final activeBattingTeamId = isFirstInnings ? homeTeamId : awayTeamId;
-        final activeBattingTeamName =
-            isFirstInnings ? homeTeamName : awayTeamName;
+        final activeBattingTeamId = (explicitBattingTeamId != null && explicitBattingTeamId.isNotEmpty)
+            ? explicitBattingTeamId
+            : (isFirstInnings ? homeTeamId : awayTeamId);
+        final activeBattingTeamName = (explicitBattingTeamName != null && explicitBattingTeamName.isNotEmpty)
+            ? explicitBattingTeamName
+            : (activeBattingTeamId == homeTeamId ? homeTeamName : awayTeamName);
         final battingTeamPlayers = registeredPlayers
             .where((p) =>
                 p['teamId'] == activeBattingTeamId ||
@@ -291,6 +296,8 @@ class CricketPlayerSelectionSheets {
     required String homeTeamName,
     required String awayTeamId,
     required String awayTeamName,
+    String? explicitBowlingTeamId,
+    String? explicitBowlingTeamName,
     required List<Map<String, dynamic>> registeredPlayers,
     required String? currentBowlerId,
     required void Function(Map<String, dynamic> bowler) onBowlerSelected,
@@ -302,9 +309,12 @@ class CricketPlayerSelectionSheets {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        final activeBowlingTeamId = isFirstInnings ? awayTeamId : homeTeamId;
-        final activeBowlingTeamName =
-            isFirstInnings ? awayTeamName : homeTeamName;
+        final activeBowlingTeamId = (explicitBowlingTeamId != null && explicitBowlingTeamId.isNotEmpty)
+            ? explicitBowlingTeamId
+            : (isFirstInnings ? awayTeamId : homeTeamId);
+        final activeBowlingTeamName = (explicitBowlingTeamName != null && explicitBowlingTeamName.isNotEmpty)
+            ? explicitBowlingTeamName
+            : (activeBowlingTeamId == awayTeamId ? awayTeamName : homeTeamName);
         final bowlingTeamPlayers = registeredPlayers
             .where((p) =>
                 p['teamId'] == activeBowlingTeamId ||
@@ -875,6 +885,197 @@ class CricketPlayerSelectionSheets {
                   ),
                 ],
               ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  static void openMatchPerformanceSheet({
+    required BuildContext context,
+    required String matchId,
+    required dynamic apiClient,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.75,
+          minChildSize: 0.4,
+          maxChildSize: 0.95,
+          expand: false,
+          builder: (context, scrollController) {
+            return FutureBuilder<dynamic>(
+              future: apiClient.get('/matches/$matchId/player-performances'),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                          const SizedBox(height: 12),
+                          Text('Failed to load performance: ${snapshot.error}'),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                final raw = snapshot.data;
+                final data = raw is Map && raw['data'] is List ? raw['data'] as List : (raw is List ? raw : []);
+                final title = (raw is Map && raw['title'] != null) ? raw['title'].toString() : 'Match Performance';
+                final sportName = (raw is Map && raw['sport'] is Map) ? (raw['sport']['name'] ?? 'Sport').toString() : 'Official Stats';
+
+                if (data.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.sports_score_rounded, size: 54, color: Colors.grey),
+                          const SizedBox(height: 12),
+                          const Text('No official player performances recorded yet.',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 6),
+                          const Text('Performance stats are automatically calculated when a match becomes FINAL.',
+                              textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                              Text('$sportName • Official Verified Performances',
+                                  style: const TextStyle(fontSize: 12, color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                        IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                      ],
+                    ),
+                    const Divider(height: 24),
+                    ...data.map((p) {
+                      final item = Map<String, dynamic>.from(p as Map);
+                      final pName = item['playerName'] ?? 'Player';
+                      final tName = item['teamName'] ?? 'Team';
+                      final isWinner = item['isWinner'] == true;
+                      final pom = item['isPlayerOfMatch'] == true;
+
+                      final r = item['runs'] ?? 0;
+                      final b = item['ballsFaced'] ?? 0;
+                      final f = item['fours'] ?? 0;
+                      final s = item['sixes'] ?? 0;
+                      final w = item['wickets'] ?? 0;
+                      final ov = item['oversBowled'] ?? '0.0';
+                      final g = item['goals'] ?? 0;
+                      final a = item['assists'] ?? 0;
+                      final pts = item['points'] ?? 0;
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: pom ? Colors.amber : (isWinner ? AppColors.primaryGreen.withAlpha(80) : Colors.grey.shade200),
+                            width: pom ? 1.8 : 1.0,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 18,
+                                    backgroundColor: AppColors.primaryGreen.withAlpha(30),
+                                    child: Text(
+                                      pName.toString().isNotEmpty ? pName.toString().substring(0, 1).toUpperCase() : 'P',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(pName.toString(),
+                                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                                  overflow: TextOverflow.ellipsis),
+                                            ),
+                                            if (pom) ...[
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(4)),
+                                                child: const Text('POTM', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.orange)),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        Text(tName.toString(), style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isWinner)
+                                    const Chip(
+                                      visualDensity: VisualDensity.compact,
+                                      backgroundColor: Color(0xFFE8F5E9),
+                                      label: Text('WINNER', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 4,
+                                children: [
+                                  if (r > 0 || b > 0)
+                                    Text('$r runs ($b b) [4s: $f, 6s: $s]', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  if (w > 0 || (ov != '0.0' && ov != '0'))
+                                    Text('$w wkts ($ov ov)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blue)),
+                                  if (g > 0 || a > 0)
+                                    Text('$g goals, $a assists', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.indigo)),
+                                  if (pts > 0)
+                                    Text('$pts points', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.deepOrange)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                );
+              },
             );
           },
         );

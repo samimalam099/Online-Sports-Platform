@@ -201,6 +201,21 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
     }
   };
 
+  const handleDeleteTournament = async () => {
+    if (!tournament) return;
+    if (!confirm(`Are you sure you want to permanently delete tournament "${tournament.name}"? This action cannot be undone.`)) {
+      return;
+    }
+    try {
+      await tournamentsService.deleteTournament(tournament.id);
+      alert('Tournament deleted successfully!');
+      onClose();
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      alert('Failed to delete tournament: ' + (err.response?.data?.message || err.message || err));
+    }
+  };
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Tournament: ${tournament.name}`} maxWidth="xl">
       <div className="space-y-4">
@@ -229,6 +244,15 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                 <option value="COMPLETED">COMPLETED</option>
                 <option value="CANCELLED">CANCELLED</option>
               </select>
+
+              <button
+                onClick={handleDeleteTournament}
+                className="px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 hover:text-rose-300 border border-rose-500/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                title="Delete this tournament"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Tournament</span>
+              </button>
             </div>
           </div>
         </div>

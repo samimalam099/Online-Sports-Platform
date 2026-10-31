@@ -3,18 +3,68 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAcademyDto } from './dto/create-academy.dto';
 import { UpdateAcademyDto } from './dto/update-academy.dto';
 import { AcademyFilterDto } from './dto/academy-filter.dto';
 import { Role, Prisma } from '@prisma/client';
+import { LocationsService } from '../locations/locations.service';
 
 @Injectable()
 export class AcademiesService {
   private readonly academyCancellationPolicies = new Map<string, any>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly locationsService?: LocationsService,
+  ) {}
+
+  private async resolveCoordinates(
+    address?: string | null,
+    city?: string | null,
+    lat?: number | null,
+    lng?: number | null,
+  ): Promise<{ latitude: number | null; longitude: number | null }> {
+    const isDefaultJaipurCenter =
+      lat !== undefined &&
+      lat !== null &&
+      lng !== undefined &&
+      lng !== null &&
+      Math.abs(lat - 26.9124) < 0.001 &&
+      Math.abs(lng - 75.7873) < 0.001;
+
+    if (
+      lat !== undefined &&
+      lat !== null &&
+      lng !== undefined &&
+      lng !== null &&
+      lat !== 0 &&
+      lng !== 0 &&
+      !isDefaultJaipurCenter
+    ) {
+      return { latitude: lat, longitude: lng };
+    }
+
+    if (this.locationsService && address && address.trim().length > 1) {
+      try {
+        const query = `${address}${city ? ', ' + city : ''}`;
+        const results = await this.locationsService.searchLocation(query);
+        if (results && results.length > 0) {
+          const match = results[0];
+          return { latitude: match.latitude, longitude: match.longitude };
+        }
+      } catch (e) {
+        // Fallback
+      }
+    }
+
+    return {
+      latitude: lat !== undefined && lat !== 0 && lat !== null ? lat : null,
+      longitude: lng !== undefined && lng !== 0 && lng !== null ? lng : null,
+    };
+  }
 
   private calculateDistanceKm(
     lat1: number,
@@ -35,7 +85,7 @@ export class AcademiesService {
     return R * c;
   }
 
-  async create(ownerId: string, dto: CreateAcademyDto) {
+  async create(ownerId: string, dto: CreateAcademyDto, userRole?: Role | string) {
     const slug =
       dto.slug ||
       dto.academyName.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
@@ -46,6 +96,17 @@ export class AcademiesService {
     if (existingSlug) {
       throw new BadRequestException(`Academy slug '${slug}' is already taken`);
     }
+
+    const coords = await this.resolveCoordinates(
+      dto.address,
+      dto.city,
+      dto.latitude,
+      dto.longitude,
+    );
+
+    const isAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
+    const initialStatus = isAdmin ? (dto.verificationStatus || 'VERIFIED') : 'PENDING';
+    const isVerifiedBool = isAdmin ? (dto.isVerified !== undefined ? dto.isVerified : true) : false;
 
     const academy = await this.prisma.academy.create({
       data: {
@@ -60,16 +121,16 @@ export class AcademiesService {
         state: dto.state || null,
         country: dto.country || null,
         postalCode: dto.postalCode || null,
-        latitude: dto.latitude || null,
-        longitude: dto.longitude || null,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
         logoUrl: (dto.images && dto.images.length > 0) ? dto.images[0] : (dto.coverImage || dto.logoUrl || null),
         images: dto.images && dto.images.length > 0 ? dto.images : (dto.coverImage ? [dto.coverImage] : undefined),
         facilities: dto.facilities ? dto.facilities : undefined,
         openingTime: dto.openingTime || null,
         closingTime: dto.closingTime || null,
         requiresApproval: dto.requiresApproval !== undefined ? dto.requiresApproval : true,
-        verificationStatus: dto.verificationStatus || 'PENDING',
-        isVerified: dto.isVerified !== undefined ? dto.isVerified : false,
+        verificationStatus: initialStatus,
+        isVerified: isVerifiedBool,
       },
       include: {
         owner: { select: { id: true, name: true, email: true, role: true } },
@@ -137,15 +198,19 @@ export class AcademiesService {
       const v = String(filter.verified).toUpperCase();
       if (v === 'TRUE' || v === 'VERIFIED' || v === 'APPROVED') {
         where.verificationStatus = 'VERIFIED';
+        where.isVerified = true;
       } else if (v === 'PENDING' || v === 'FALSE') {
         where.verificationStatus = 'PENDING';
+        where.isVerified = false;
       } else if (v === 'REJECTED') {
         where.verificationStatus = 'REJECTED';
+        where.isVerified = false;
       }
     } else if ((filter as any).includeUnverified === 'true' || (filter as any).includeUnverified === true) {
       // Include all verification statuses for admin panel
     } else {
       where.verificationStatus = 'VERIFIED';
+      where.isVerified = true;
     }
 
     if (filter.search) {
@@ -276,6 +341,16 @@ export class AcademiesService {
 
     const academyName = dto.academyName || (dto as any).name;
 
+    let resolvedCoords: { latitude: number | null; longitude: number | null } | undefined;
+    if (dto.address !== undefined || dto.latitude !== undefined || dto.longitude !== undefined) {
+      resolvedCoords = await this.resolveCoordinates(
+        dto.address ?? academy.address,
+        dto.city ?? academy.city,
+        dto.latitude ?? academy.latitude,
+        dto.longitude ?? academy.longitude,
+      );
+    }
+
     await this.prisma.academy.update({
       where: { id },
       data: {
@@ -289,8 +364,7 @@ export class AcademiesService {
         ...(dto.state !== undefined ? { state: dto.state } : {}),
         ...(dto.country !== undefined ? { country: dto.country } : {}),
         ...(dto.postalCode !== undefined ? { postalCode: dto.postalCode } : {}),
-        ...(dto.latitude !== undefined ? { latitude: dto.latitude } : {}),
-        ...(dto.longitude !== undefined ? { longitude: dto.longitude } : {}),
+        ...(resolvedCoords ? { latitude: resolvedCoords.latitude, longitude: resolvedCoords.longitude } : {}),
         ...(dto.coverImage !== undefined ? { logoUrl: dto.coverImage } : (dto.logoUrl !== undefined ? { logoUrl: dto.logoUrl } : (dto.images && dto.images.length > 0 ? { logoUrl: dto.images[0] } : {}))),
         ...(dto.images !== undefined ? { images: dto.images } : (dto.coverImage ? { images: [dto.coverImage] } : {})),
         ...(dto.facilities !== undefined ? { facilities: dto.facilities } : {}),

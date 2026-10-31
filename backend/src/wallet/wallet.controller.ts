@@ -3,9 +3,11 @@ import {
   Get,
   Post,
   Delete,
+  Patch,
   Body,
   Param,
   Query,
+  Headers,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
@@ -18,6 +20,9 @@ import {
   PayFromWalletDto,
   CreateWithdrawalDto,
   CreateBankAccountDto,
+  SetWalletPinDto,
+  VerifyWalletPinDto,
+  UpdateWalletPinSettingsDto,
 } from './dto/wallet.dto';
 
 @ApiTags('Wallet')
@@ -200,4 +205,64 @@ export class WalletController {
       description: 'Tournament entry fee payment',
     });
   }
+
+  @Get('pin/status')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Get current user wallet PIN configuration status' })
+  async getPinStatus(
+    @CurrentUser('id') currentUserId: string | undefined,
+    @Headers('x-user-id') headerUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || headerUserId || queryUserId || 'system-user-id';
+    const data = await this.walletService.getPinStatus(userId);
+    return { data };
+  }
+
+  @Post('pin/set')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Set or update user wallet PIN (Player, Organizer, Ground Owner, Admin)' })
+  async setWalletPin(
+    @CurrentUser('id') currentUserId: string | undefined,
+    @Body() dto: SetWalletPinDto,
+    @Headers('x-user-id') headerUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || headerUserId || dto.userId || queryUserId || 'system-user-id';
+    const data = await this.walletService.setWalletPin(userId, dto);
+    return { data };
+  }
+
+  @Post('pin/verify')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Verify user wallet PIN before payment or withdrawal' })
+  async verifyWalletPin(
+    @CurrentUser('id') currentUserId: string | undefined,
+    @Body() dto: VerifyWalletPinDto,
+    @Headers('x-user-id') headerUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || headerUserId || dto.userId || queryUserId || 'system-user-id';
+    const data = await this.walletService.verifyWalletPin(userId, dto);
+    return { data };
+  }
+
+  @Patch('pin/settings')
+  @ApiBearerAuth()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Update wallet PIN requirement settings' })
+  async updatePinSettings(
+    @CurrentUser('id') currentUserId: string | undefined,
+    @Body() dto: UpdateWalletPinSettingsDto,
+    @Headers('x-user-id') headerUserId?: string,
+    @Query('userId') queryUserId?: string,
+  ) {
+    const userId = currentUserId || headerUserId || dto.userId || queryUserId || 'system-user-id';
+    const data = await this.walletService.updatePinSettings(userId, dto);
+    return { data };
+  }
+
 }

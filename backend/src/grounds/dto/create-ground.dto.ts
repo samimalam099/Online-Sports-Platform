@@ -2,6 +2,11 @@ import { IsString, IsNotEmpty, IsOptional, IsNumber, IsBoolean, IsArray, Min, Ma
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateGroundDto {
+  @ApiPropertyOptional({ example: 'usr_123', description: 'Owner user ID' })
+  @IsOptional()
+  @IsString()
+  ownerId?: string;
+
   @ApiProperty({ example: 'Sawai Mansingh Ground', description: 'Ground name' })
   @IsString()
   @IsNotEmpty()

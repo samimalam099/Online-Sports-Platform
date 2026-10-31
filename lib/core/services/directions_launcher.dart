@@ -31,16 +31,40 @@ abstract class DirectionsLauncher {
     required double destinationLat,
     required double destinationLng,
     String? destinationTitle,
+    String? destinationAddress,
     String travelMode = 'driving',
   }) async {
-    // 1. Try Google Navigation Native App Intent
+    final bool hasPreciseCoords = (destinationLat != 0.0 && destinationLng != 0.0) &&
+        !(destinationLat == 26.9124 && destinationLng == 75.7873 && (destinationAddress?.isNotEmpty ?? false));
+
+    final String query = (destinationAddress != null && destinationAddress.trim().isNotEmpty)
+        ? (destinationTitle != null && destinationTitle.trim().isNotEmpty && !destinationAddress.toLowerCase().contains(destinationTitle.toLowerCase())
+            ? '$destinationTitle, $destinationAddress'
+            : destinationAddress.trim())
+        : (destinationTitle ?? '$destinationLat,$destinationLng');
+
+    final modeParam = travelMode == 'walking'
+        ? 'w'
+        : (travelMode == 'two_wheeler' ? 'b' : 'd');
+
+    // 1. Native Google Maps Navigation Intent (turn-by-turn route directly in app)
     final intentUri = Uri.parse(
-      'google.navigation:q=$destinationLat,$destinationLng&mode=${travelMode == 'walking' ? 'w' : (travelMode == 'two_wheeler' ? 'b' : 'd')}',
+      hasPreciseCoords
+          ? 'google.navigation:q=$destinationLat,$destinationLng&mode=$modeParam'
+          : 'google.navigation:q=${Uri.encodeComponent(query)}&mode=$modeParam',
     );
 
-    // 2. Web fallback
+    // 2. Android Universal Geo Intent (opens Google Maps / Navigation app)
+    final geoUri = Uri.parse(
+      hasPreciseCoords
+          ? 'geo:$destinationLat,$destinationLng?q=$destinationLat,$destinationLng(${Uri.encodeComponent(destinationTitle ?? 'Destination')})'
+          : 'geo:0,0?q=${Uri.encodeComponent(query)}',
+    );
+
+    // 3. Web & Universal Google Maps Route URL (works on all Android/iOS/Browsers)
+    final destParam = hasPreciseCoords ? '$destinationLat,$destinationLng' : Uri.encodeComponent(query);
     final googleMapsUrl = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=$destinationLat,$destinationLng&travelmode=$travelMode',
+      'https://www.google.com/maps/dir/?api=1&destination=$destParam&travelmode=$travelMode',
     );
 
     try {
@@ -49,10 +73,18 @@ abstract class DirectionsLauncher {
       }
     } catch (_) {}
 
-    if (await canLaunchUrl(googleMapsUrl)) {
-      return await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
-    } else {
-      return false;
-    }
+    try {
+      if (await canLaunchUrl(geoUri)) {
+        return await launchUrl(geoUri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+
+    try {
+      if (await canLaunchUrl(googleMapsUrl)) {
+        return await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+
+    return false;
   }
 }

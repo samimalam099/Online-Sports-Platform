@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ForbiddenException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
@@ -14,6 +15,7 @@ import { Role } from '@prisma/client';
 import { GroundVerificationStatus } from '@prisma/client';
 import { CancellationRefundService } from '../cancellation/cancellation-refund.service';
 import { WalletService } from '../wallet/wallet.service';
+import { LocationsService } from '../locations/locations.service';
 
 @Injectable()
 export class GroundsService {
@@ -24,13 +26,60 @@ export class GroundsService {
     private readonly notificationsService: NotificationsService,
     private readonly cancellationService: CancellationRefundService,
     private readonly walletService: WalletService,
+    @Optional() private readonly locationsService?: LocationsService,
   ) {}
+
+  private async resolveCoordinates(
+    address?: string,
+    city?: string,
+    lat?: number,
+    lng?: number,
+  ): Promise<{ latitude: number | null; longitude: number | null }> {
+    const isDefaultJaipurCenter =
+      lat !== undefined &&
+      lat !== null &&
+      lng !== undefined &&
+      lng !== null &&
+      Math.abs(lat - 26.9124) < 0.001 &&
+      Math.abs(lng - 75.7873) < 0.001;
+
+    if (
+      lat !== undefined &&
+      lat !== null &&
+      lng !== undefined &&
+      lng !== null &&
+      lat !== 0 &&
+      lng !== 0 &&
+      !isDefaultJaipurCenter
+    ) {
+      return { latitude: lat, longitude: lng };
+    }
+
+    if (this.locationsService && address && address.trim().length > 1) {
+      try {
+        const query = `${address}${city ? ', ' + city : ''}`;
+        const results = await this.locationsService.searchLocation(query);
+        if (results && results.length > 0) {
+          const match = results[0];
+          return { latitude: match.latitude, longitude: match.longitude };
+        }
+      } catch (e) {
+        // Fallback
+      }
+    }
+
+    return {
+      latitude: lat !== undefined && lat !== 0 ? lat : null,
+      longitude: lng !== undefined && lng !== 0 ? lng : null,
+    };
+  }
 
   async findAll(query?: {
     city?: string;
     groundType?: string;
     sport?: string;
     search?: string;
+    ownerId?: string;
     latitude?: number;
     longitude?: number;
     radius?: number;
@@ -38,8 +87,13 @@ export class GroundsService {
   }) {
     const where: any = { isActive: true };
 
+    if (query?.ownerId) {
+      where.ownerId = query.ownerId;
+    }
+
     if (!query?.includeUnverified) {
-      where.verificationStatus = { not: GroundVerificationStatus.REJECTED };
+      where.verificationStatus = GroundVerificationStatus.VERIFIED;
+      where.isVerified = true;
     }
 
     if (query?.city) {
@@ -130,19 +184,26 @@ export class GroundsService {
     const slug =
       data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
 
-    const initialStatus = GroundVerificationStatus.VERIFIED;
+    const effectiveOwnerId = ownerId || data.ownerId || null;
+    const isAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
+    const initialStatus = isAdmin
+      ? GroundVerificationStatus.VERIFIED
+      : GroundVerificationStatus.PENDING_VERIFICATION;
+    const isVerifiedBool = isAdmin;
+
+    const coords = await this.resolveCoordinates(data.address, data.city, data.latitude, data.longitude);
 
     return this.prisma.ground.create({
       data: {
         name: data.name,
         slug,
-        ownerId: ownerId || null,
+        ownerId: effectiveOwnerId,
         city: data.city || 'Mumbai',
         state: data.state || 'Maharashtra',
         country: data.country || 'India',
         address: data.address ? data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim() : '',
-        latitude: data.latitude ?? null,
-        longitude: data.longitude ?? null,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
         groundType: (data.groundType?.toUpperCase() as any) || 'OUTDOOR',
         sports: data.sports || ['Cricket', 'Football'],
         pricePerHour: data.pricePerHour !== undefined ? data.pricePerHour : 500,
@@ -157,7 +218,7 @@ export class GroundsService {
         facilities: data.facilities || ['Lighting', 'Parking', 'Changing Room'],
         images: data.images || [],
         verificationStatus: initialStatus,
-        isVerified: true,
+        isVerified: isVerifiedBool,
         isActive: data.isActive !== undefined ? data.isActive : true,
       },
     });
@@ -189,10 +250,21 @@ export class GroundsService {
       throw new ForbiddenException('You do not have permission to modify this ground. Only the venue owner or an admin may modify it.');
     }
 
+    let resolvedCoords: { latitude: number | null; longitude: number | null } | undefined;
+    if (data.address !== undefined || data.latitude !== undefined || data.longitude !== undefined) {
+      resolvedCoords = await this.resolveCoordinates(
+        data.address ?? ground.address ?? '',
+        data.city ?? ground.city ?? '',
+        data.latitude ?? (ground.latitude !== null ? ground.latitude : undefined),
+        data.longitude ?? (ground.longitude !== null ? ground.longitude : undefined),
+      );
+    }
+
     return this.prisma.ground.update({
       where: { id },
       data: {
         ...data,
+        ...(resolvedCoords ? { latitude: resolvedCoords.latitude, longitude: resolvedCoords.longitude } : {}),
         ...(data.address !== undefined ? { address: data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim() } : {}),
         ...(data.groundType ? { groundType: data.groundType.toUpperCase() } : {}),
         ...(!ground.ownerId && ownerId ? { ownerId } : {}),

@@ -75,17 +75,17 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
       if (obj != null) {
         final overview = obj['overview'] is Map ? obj['overview'] as Map : obj;
         return AdminAnalyticsMetrics(
-          totalUsers: (overview['totalUsers'] as num?)?.toInt() ?? 100,
-          activeUsers: (overview['activeUsers'] as num?)?.toInt() ?? 80,
-          newRegistrations: (overview['newRegistrations'] as num?)?.toInt() ?? 10,
-          totalAcademies: (overview['totalAcademies'] as num?)?.toInt() ?? 15,
-          totalCoaches: (overview['totalCoaches'] as num?)?.toInt() ?? 10,
-          totalVenues: (overview['totalVenues'] ?? overview['totalGrounds'] as num?)?.toInt() ?? 25,
-          totalTournaments: (overview['totalTournaments'] as num?)?.toInt() ?? 5,
-          totalOrders: (overview['totalOrders'] as num?)?.toInt() ?? 20,
-          totalRevenueInRupees: (overview['totalRevenue'] as num?)?.toDouble() ?? 50000.0,
-          pendingVerifications: (overview['pendingVerifications'] as num?)?.toInt() ?? 3,
-          openReports: (overview['openReports'] ?? overview['activeReports'] as num?)?.toInt() ?? 1,
+          totalUsers: (overview['totalUsers'] as num?)?.toInt() ?? 0,
+          activeUsers: (overview['activeUsers'] as num?)?.toInt() ?? 0,
+          newRegistrations: (overview['newRegistrations'] as num?)?.toInt() ?? 0,
+          totalAcademies: (overview['totalAcademies'] as num?)?.toInt() ?? 0,
+          totalCoaches: (overview['totalCoaches'] as num?)?.toInt() ?? 0,
+          totalVenues: (overview['totalVenues'] ?? overview['totalGrounds'] as num?)?.toInt() ?? 0,
+          totalTournaments: (overview['totalTournaments'] as num?)?.toInt() ?? 0,
+          totalOrders: (overview['totalOrders'] as num?)?.toInt() ?? 0,
+          totalRevenueInRupees: (overview['totalRevenue'] as num?)?.toDouble() ?? 0.0,
+          pendingVerifications: (overview['pendingVerifications'] as num?)?.toInt() ?? 0,
+          openReports: (overview['openReports'] ?? overview['activeReports'] as num?)?.toInt() ?? 0,
         );
       }
     } catch (_) {}

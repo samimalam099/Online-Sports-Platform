@@ -10,5 +10,10 @@
     "nonStrikerId": "c68cd90e-76b3-4c2d-b198-8aea7dd47fe0",
     "bowlerId": "386d85e2-4cf1-405b-946a-f2c475252af3",
     "innings": "INNINGS_2"
+  },
+  "5fca91ef-974b-4628-86bc-571f0a542bf0": {
+    "strikerId": "36035b41-1faf-42ba-bc66-2cbafd6cb014",
+    "bowlerId": "ac03cb7f-cbbd-412a-8bd9-a41de9008645",
+    "innings": "INNINGS_1"
   }
 }

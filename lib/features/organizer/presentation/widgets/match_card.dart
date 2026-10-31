@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import 'live_points_table_modal.dart';
 
 class MatchCard extends StatelessWidget {
@@ -43,12 +44,20 @@ class MatchCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withAlpha(20),
+                  color: AppColors.primary.withAlpha(20),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.sports_soccer_rounded, color: Colors.blue, size: 20),
+                child: Center(
+                  child: SportImageResolver.buildSportImage(
+                    slugOrName: match.sport,
+                    size: 24,
+                    fallback: const Icon(Icons.sports_cricket_rounded, color: AppColors.primary, size: 20),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

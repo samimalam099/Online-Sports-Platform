@@ -18,7 +18,7 @@ abstract class GroundRemoteDataSource {
   Future<List<SportsVenue>> getVenues(
       {String? city, String? groundType, String? sport, String? search});
   Future<SportsVenue?> getVenueById(String id);
-  Future<List<SportsVenue>> fetchMyGrounds();
+  Future<List<SportsVenue>> fetchMyGrounds({String? ownerId});
   Future<SportsVenue> registerGround(Map<String, dynamic> data);
   Future<SportsVenue> updateGround(String id, Map<String, dynamic> data);
   Future<SportsVenue> submitForVerification(String id);
@@ -314,6 +314,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final list = _unwrapList(res);
       return list
           .whereType<Map>()
+          .where((m) =>
+              m['isVerified'] == true ||
+              m['verificationStatus'] == 'VERIFIED')
           .map((m) => _mapJsonToVenue(Map<String, dynamic>.from(m)))
           .toList();
     } catch (e) {
@@ -884,15 +887,26 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   }
 
   @override
-  Future<List<SportsVenue>> fetchMyGrounds() async {
+  Future<List<SportsVenue>> fetchMyGrounds({String? ownerId}) async {
     try {
-      final res = await _apiClient.get('/grounds/my');
+      final queryParams = <String, dynamic>{};
+      if (ownerId != null && ownerId.isNotEmpty) {
+        queryParams['ownerId'] = ownerId;
+      }
+      final res = await _apiClient.get(
+        '/grounds/my',
+        queryParameters: queryParams.isNotEmpty ? queryParams : null,
+      );
       final list = _unwrapList(res);
-      return list
+      var results = list
           .whereType<Map>()
           .where((m) => m['isActive'] != false)
           .map((m) => _mapJsonToVenue(Map<String, dynamic>.from(m)))
           .toList();
+      if (ownerId != null && ownerId.isNotEmpty) {
+        results = results.where((g) => g.ownerId == ownerId).toList();
+      }
+      return results;
     } catch (e) {
       if (e is UnauthorizedError) {
         return [];

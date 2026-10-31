@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/player_video.dart';
-import '../../domain/entities/video_analysis_job.dart';
 import '../../domain/entities/video_analysis_enums.dart';
-import '../providers/video_analysis_providers.dart';
 
 class VideoUploadPage extends ConsumerStatefulWidget {
   const VideoUploadPage({super.key});

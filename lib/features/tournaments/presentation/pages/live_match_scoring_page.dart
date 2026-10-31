@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/providers/core_providers.dart';
 import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
 import '../providers/tournament_providers.dart';
 import '../widgets/scoring/cricket_active_batters_bowler_card.dart';
@@ -40,10 +41,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   int _awayWickets = 0;
   String _awayOvers = '0.0';
 
+  int _maxOvers = 20;
+  bool _isOverComplete = false;
+
   // Sport-specific state
   bool _isHomeTeamSelected = true;
   String _activeInnings = 'INNINGS_1';
   String _matchPeriod = '1st Half';
+  String _battingTeamId = '';
+  String _bowlingTeamId = '';
 
   // Active Players State
   Map<String, dynamic>? _striker;
@@ -55,6 +61,30 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   List<Map<String, dynamic>> _recentEvents = [];
   String? _lastEventId;
   String? _selectedScorerId;
+
+  String get _currentBattingTeamId {
+    if (_battingTeamId.isNotEmpty) return _battingTeamId;
+    return _activeInnings == 'INNINGS_1' ? _homeTeamId : _awayTeamId;
+  }
+
+  String get _currentBowlingTeamId {
+    if (_bowlingTeamId.isNotEmpty) return _bowlingTeamId;
+    return _activeInnings == 'INNINGS_1' ? _awayTeamId : _homeTeamId;
+  }
+
+  String get _currentBattingTeamName {
+    final bId = _currentBattingTeamId;
+    if (bId == _homeTeamId) return _homeTeamName;
+    if (bId == _awayTeamId) return _awayTeamName;
+    return _activeInnings == 'INNINGS_1' ? _homeTeamName : _awayTeamName;
+  }
+
+  String get _currentBowlingTeamName {
+    final bId = _currentBowlingTeamId;
+    if (bId == _homeTeamId) return _homeTeamName;
+    if (bId == _awayTeamId) return _awayTeamName;
+    return _activeInnings == 'INNINGS_1' ? _awayTeamId : _homeTeamName;
+  }
 
   String _getNormalizedSport(String raw) {
     final s = raw.toLowerCase().trim();
@@ -111,6 +141,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         _awayWickets = score['awayWickets'] ?? 0;
         _homeOvers = (score['homeOvers'] ?? '0.0').toString();
         _awayOvers = (score['awayOvers'] ?? '0.0').toString();
+        _maxOvers = (scorecard['maxOvers'] ?? score['maxOvers'] ?? _maxOvers) as int;
+        _isOverComplete = (scorecard['isOverComplete'] ?? score['isOverComplete'] ?? false) as bool;
         _statusMessage =
             (score['statusText'] ?? scorecard['status'] ?? 'Live Match')
                 .toString();
@@ -149,7 +181,23 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
             (_awayOvers != '0.0' && _awayOvers != '0')) {
           _activeInnings = 'INNINGS_2';
         }
-        _isHomeTeamSelected = (_activeInnings == 'INNINGS_1');
+
+        if (activeState != null) {
+          final bTeam = activeState['battingTeamId']?.toString();
+          final bowlTeam = activeState['bowlingTeamId']?.toString();
+          if (bTeam != null && bTeam.isNotEmpty) {
+            _battingTeamId = bTeam;
+          }
+          if (bowlTeam != null && bowlTeam.isNotEmpty) {
+            _bowlingTeamId = bowlTeam;
+          }
+        }
+        if (_battingTeamId.isEmpty) {
+          _battingTeamId = _activeInnings == 'INNINGS_1' ? _homeTeamId : _awayTeamId;
+          _bowlingTeamId = _activeInnings == 'INNINGS_1' ? _awayTeamId : _homeTeamId;
+        }
+
+        _isHomeTeamSelected = (_currentBattingTeamId == _homeTeamId);
 
         // Auto-assign active batters/bowlers from roster if not set
         _initializeActivePlayers(activeState);
@@ -219,7 +267,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
   String _getDynamicMatchStatus() {
     final lowerStatus = _statusMessage.toLowerCase();
-    if (lowerStatus.contains('completed') ||
+    if (lowerStatus.contains('complete') ||
+        lowerStatus.contains('completed') ||
         lowerStatus.contains('won') ||
         lowerStatus.contains('tied') ||
         lowerStatus.contains('finished')) {
@@ -240,6 +289,11 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     final isFirstInnings = _activeInnings == 'INNINGS_1';
 
     if (isFirstInnings) {
+      final homeParts = _homeOvers.split('.');
+      final homeOv = int.tryParse(homeParts[0]) ?? 0;
+      if (_isOverComplete || (homeOv >= _maxOvers && (homeParts.length < 2 || (int.tryParse(homeParts[1]) ?? 0) == 0))) {
+        return 'Complete Over • 1st Innings Finished ($_maxOvers Ov) • Target: ${_homeScore + 1}';
+      }
       if (_homeScore == 0 && _homeWickets == 0 && _homeOvers == '0.0') {
         return '1st Innings • $_homeTeamName Batting';
       }
@@ -258,6 +312,17 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         return '🏆 $_homeTeamName won by $margin run${margin == 1 ? '' : 's'}!';
       } else if (margin == 0) {
         return '🤝 Match Tied!';
+      }
+    } else {
+      final awayParts = _awayOvers.split('.');
+      final awayOv = int.tryParse(awayParts[0]) ?? 0;
+      if (_isOverComplete || (awayOv >= _maxOvers && (awayParts.length < 2 || (int.tryParse(awayParts[1]) ?? 0) == 0))) {
+        final margin = _homeScore - _awayScore;
+        if (margin > 0) {
+          return '🏆 $_homeTeamName won by $margin run${margin == 1 ? '' : 's'} (Complete Over)';
+        } else if (margin == 0) {
+          return '🤝 Match Tied! (Complete Over)';
+        }
       }
     }
 
@@ -333,9 +398,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   void _initializeActivePlayers([Map<String, dynamic>? activeState]) {
     if (_registeredPlayers.isEmpty) return;
 
-    final isFirstInnings = _activeInnings == 'INNINGS_1';
-    final activeBattingTeamId = isFirstInnings ? _homeTeamId : _awayTeamId;
-    final activeBowlingTeamId = isFirstInnings ? _awayTeamId : _homeTeamId;
+    if (activeState != null) {
+      final bTeam = activeState['battingTeamId']?.toString();
+      final bowlTeam = activeState['bowlingTeamId']?.toString();
+      if (bTeam != null && bTeam.isNotEmpty) _battingTeamId = bTeam;
+      if (bowlTeam != null && bowlTeam.isNotEmpty) _bowlingTeamId = bowlTeam;
+    }
+
+    final activeBattingTeamId = _currentBattingTeamId;
+    final activeBowlingTeamId = _currentBowlingTeamId;
 
     final battingTeamPlayers = _registeredPlayers.where((p) {
       final tId = (p['teamId'] ?? '').toString();
@@ -482,15 +553,46 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     Map<String, dynamic>? extraMetadata,
     bool? isHome,
   }) async {
+    final normSport = _getNormalizedSport(_sportName);
+    final isCricket = normSport == 'Cricket';
+    final String targetTeamId = isCricket
+        ? _currentBattingTeamId
+        : (isHome ?? _isHomeTeamSelected ? _homeTeamId : _awayTeamId);
+    final bool targetIsHome = targetTeamId == _homeTeamId;
+
+    // Over limit validation for Cricket
+    if (isCricket) {
+      final currentOversStr = targetIsHome ? _homeOvers : _awayOvers;
+      final parts = currentOversStr.split('.');
+      final completedOvers = int.tryParse(parts[0]) ?? 0;
+      final ballsInOver = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+      final currentLegalBalls = (completedOvers * 6) + ballsInOver;
+      final maxLegalBalls = _maxOvers * 6;
+
+      final isBallDelivery = ['RUN', 'FOUR', 'SIX', 'DOT', 'WICKET', 'EXTRA'].contains(eventType.toUpperCase());
+      if (currentLegalBalls >= maxLegalBalls && isBallDelivery) {
+        setState(() {
+          _isOverComplete = true;
+          _statusMessage = _activeInnings == 'INNINGS_1'
+              ? 'Complete Over • 1st Innings Finished ($_maxOvers Ov) • Target: ${_homeScore + 1}'
+              : 'Complete Over • Match Finished ($_maxOvers Ov)';
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '⚠️ Complete Over! Allotted $_maxOvers overs limit has been reached for this innings.',
+            ),
+            backgroundColor: Colors.orange.shade900,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        return;
+      }
+    }
+
     setState(() => _isSaving = true);
     final clientEventId =
         '${widget.matchId}_${DateTime.now().millisecondsSinceEpoch}';
-
-    final normSport = _getNormalizedSport(_sportName);
-    final isCricket = normSport == 'Cricket';
-    final bool targetIsHome = isHome ??
-        (isCricket ? (_activeInnings == 'INNINGS_1') : _isHomeTeamSelected);
-    final String targetTeamId = targetIsHome ? _homeTeamId : _awayTeamId;
 
     final metadata = <String, dynamic>{
       if (extraType != null) 'extraType': extraType,
@@ -502,6 +604,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       'strikerId': _striker?['id'],
       'nonStrikerId': _nonStriker?['id'],
       'bowlerId': _bowler?['id'],
+      'battingTeamId': _currentBattingTeamId,
+      'bowlingTeamId': _currentBowlingTeamId,
     };
 
     try {
@@ -522,8 +626,46 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
       if (!mounted) return;
 
-      // Update local player stats dynamically
+      // Handle backend rejection when over limit is reached
+      if (res['success'] == false) {
+        setState(() {
+          _isOverComplete = true;
+          if (res['score'] is Map) {
+            final score = res['score'] as Map;
+            _homeOvers = (score['homeOvers'] ?? _homeOvers).toString();
+            _awayOvers = (score['awayOvers'] ?? _awayOvers).toString();
+            _statusMessage = (score['statusText'] ?? 'Complete Over').toString();
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(res['message']?.toString() ?? 'Complete Over! Over limit reached.'),
+            backgroundColor: Colors.orange.shade900,
+          ),
+        );
+        return;
+      }
+
+      // Update local team overs and bowler stats dynamically
       if (isCricket) {
+        final isLegal = extraType != 'WIDE' && extraType != 'NO_BALL';
+        if (isLegal) {
+          final currentOversStr = targetIsHome ? _homeOvers : _awayOvers;
+          final parts = currentOversStr.split('.');
+          final completedOvers = int.tryParse(parts[0]) ?? 0;
+          final ballsInOver = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+          final newLegalBalls = (completedOvers * 6) + ballsInOver + 1;
+          final newOversStr = '${newLegalBalls ~/ 6}.${newLegalBalls % 6}';
+          if (targetIsHome) {
+            _homeOvers = newOversStr;
+          } else {
+            _awayOvers = newOversStr;
+          }
+          if (newLegalBalls >= _maxOvers * 6) {
+            _isOverComplete = true;
+          }
+        }
+
         _updateBowlerStatsLocally(
           eventType: eventType,
           eventValue: eventValue,
@@ -569,6 +711,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
           _homeOvers = (score['homeOvers'] ?? _homeOvers).toString();
           _awayOvers = (score['awayOvers'] ?? _awayOvers).toString();
           _statusMessage = (score['statusText'] ?? _statusMessage).toString();
+          _maxOvers = (score['maxOvers'] ?? res['maxOvers'] ?? _maxOvers) as int;
+          _isOverComplete = (score['isOverComplete'] ?? res['isOverComplete'] ?? _isOverComplete) as bool;
           if (res['eventId'] != null) {
             _lastEventId = res['eventId'].toString();
           }
@@ -690,6 +834,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         nonStrikerId: !isStriker ? pId : _nonStriker?['id']?.toString(),
         bowlerId: _bowler?['id']?.toString(),
         innings: _activeInnings,
+        battingTeamId: _currentBattingTeamId,
+        bowlingTeamId: _currentBowlingTeamId,
       );
     } catch (_) {}
 
@@ -708,6 +854,10 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     setState(() {
       _activeInnings =
           _activeInnings == 'INNINGS_1' ? 'INNINGS_2' : 'INNINGS_1';
+      final prevBatting = _currentBattingTeamId;
+      final prevBowling = _currentBowlingTeamId;
+      _battingTeamId = prevBowling;
+      _bowlingTeamId = prevBatting;
       _striker = null;
       _nonStriker = null;
       _bowler = null;
@@ -723,13 +873,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         nonStrikerId: _nonStriker?['id']?.toString(),
         bowlerId: _bowler?['id']?.toString(),
         innings: _activeInnings,
+        battingTeamId: _currentBattingTeamId,
+        bowlingTeamId: _currentBowlingTeamId,
       );
     } catch (_) {}
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Switched to ${_activeInnings == "INNINGS_1" ? "1st" : "2nd"} Innings! (${_activeInnings == "INNINGS_1" ? _homeTeamName : _awayTeamName} Batting)',
+          'Switched to ${_activeInnings == "INNINGS_1" ? "1st" : "2nd"} Innings! ($_currentBattingTeamName Batting, $_currentBowlingTeamName Bowling)',
         ),
         backgroundColor: AppColors.primary,
       ),
@@ -747,6 +899,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       homeTeamName: _homeTeamName,
       awayTeamId: _awayTeamId,
       awayTeamName: _awayTeamName,
+      explicitBattingTeamId: _currentBattingTeamId,
+      explicitBattingTeamName: _currentBattingTeamName,
       registeredPlayers: _registeredPlayers,
       currentStrikerId: _striker?['id']?.toString(),
       currentNonStrikerId: _nonStriker?['id']?.toString(),
@@ -768,6 +922,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       homeTeamName: _homeTeamName,
       awayTeamId: _awayTeamId,
       awayTeamName: _awayTeamName,
+      explicitBowlingTeamId: _currentBowlingTeamId,
+      explicitBowlingTeamName: _currentBowlingTeamName,
       registeredPlayers: _registeredPlayers,
       currentBowlerId: _bowler?['id']?.toString(),
       onBowlerSelected: (b) => setState(() => _bowler = b),
@@ -879,6 +1035,157 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     );
   }
 
+
+  void _openChooseBattingBowlingDialog() {
+    String selectedBattingId = _currentBattingTeamId;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            final selectedBowlingId = selectedBattingId == _homeTeamId ? _awayTeamId : _homeTeamId;
+            final selectedBattingName = selectedBattingId == _homeTeamId ? _homeTeamName : _awayTeamName;
+            final selectedBowlingName = selectedBowlingId == _homeTeamId ? _homeTeamName : _awayTeamName;
+
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Row(
+                children: [
+                  const Icon(Icons.sports_cricket, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  const Text('Choose Batting & Bowling', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Select which team will BAT first. The other team will automatically BOWL.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: selectedBattingId == _homeTeamId ? AppColors.primary : Colors.grey.shade300,
+                        width: selectedBattingId == _homeTeamId ? 2 : 1,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      color: selectedBattingId == _homeTeamId ? AppColors.primary.withAlpha(15) : null,
+                    ),
+                    child: RadioListTile<String>(
+                      title: Text(_homeTeamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      subtitle: Text(
+                        selectedBattingId == _homeTeamId ? '🏏 BATTING (Bowling: $_awayTeamName)' : '🥎 BOWLING',
+                        style: TextStyle(fontSize: 11, color: selectedBattingId == _homeTeamId ? AppColors.primary : Colors.grey),
+                      ),
+                      value: _homeTeamId,
+                      groupValue: selectedBattingId,
+                      onChanged: (val) {
+                        if (val != null) setDialogState(() => selectedBattingId = val);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: selectedBattingId == _awayTeamId ? AppColors.primary : Colors.grey.shade300,
+                        width: selectedBattingId == _awayTeamId ? 2 : 1,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      color: selectedBattingId == _awayTeamId ? AppColors.primary.withAlpha(15) : null,
+                    ),
+                    child: RadioListTile<String>(
+                      title: Text(_awayTeamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      subtitle: Text(
+                        selectedBattingId == _awayTeamId ? '🏏 BATTING (Bowling: $_homeTeamName)' : '🥎 BOWLING',
+                        style: TextStyle(fontSize: 11, color: selectedBattingId == _awayTeamId ? AppColors.primary : Colors.grey),
+                      ),
+                      value: _awayTeamId,
+                      groupValue: selectedBattingId,
+                      onChanged: (val) {
+                        if (val != null) setDialogState(() => selectedBattingId = val);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withAlpha(15),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.blue.withAlpha(50)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline, size: 16, color: Colors.blue),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Active setup: $selectedBattingName Batting, $selectedBowlingName Bowling',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.blue),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogCtx),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () async {
+                    Navigator.pop(dialogCtx);
+                    setState(() {
+                      _battingTeamId = selectedBattingId;
+                      _bowlingTeamId = selectedBowlingId;
+                      _striker = null;
+                      _nonStriker = null;
+                      _bowler = null;
+                      _initializeActivePlayers();
+                    });
+
+                    try {
+                      final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
+                      await remoteDs.updateActivePlayers(
+                        matchId: widget.matchId,
+                        battingTeamId: _battingTeamId,
+                        bowlingTeamId: _bowlingTeamId,
+                        innings: _activeInnings,
+                      );
+                    } catch (_) {}
+
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('✅ Set: $selectedBattingName Batting • $selectedBowlingName Bowling'),
+                          backgroundColor: AppColors.primaryGreen,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.check, size: 16),
+                  label: const Text('Confirm Choice'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _openDeclareWinnerSheet() {
     CricketPlayerSelectionSheets.openDeclareWinnerSheet(
       context: context,
@@ -922,7 +1229,20 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
               _isSaving = false;
             });
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Match finished: $resultText')),
+              SnackBar(
+                content: Text('Match finalized: $resultText'),
+                action: SnackBarAction(
+                  label: 'View Performance',
+                  onPressed: () {
+                    CricketPlayerSelectionSheets.openMatchPerformanceSheet(
+                      context: context,
+                      matchId: widget.matchId,
+                      apiClient: ref.read(apiClientProvider),
+                    );
+                  },
+                ),
+                duration: const Duration(seconds: 8),
+              ),
             );
           }
         } catch (e) {
@@ -955,6 +1275,17 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         title: Text(isOrganizer ? 'Playxera Scoring Desk' : 'Match Center'),
         actions: [
           IconButton(
+            tooltip: 'View Official Performances',
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () {
+              CricketPlayerSelectionSheets.openMatchPerformanceSheet(
+                context: context,
+                matchId: widget.matchId,
+                apiClient: ref.read(apiClientProvider),
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _loadScorecard,
           ),
@@ -979,6 +1310,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     awayScore: _awayScore,
                     awayWickets: _awayWickets,
                     awayOvers: _awayOvers,
+                    maxOvers: _maxOvers,
+                    isOverComplete: _isOverComplete,
                     matchPeriod: _matchPeriod,
                     dynamicMatchStatus: _getDynamicMatchStatus(),
                     onSportSelected: (val) {
@@ -1002,9 +1335,12 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                       isFirstInnings: _activeInnings == 'INNINGS_1',
                       homeTeamName: _homeTeamName,
                       awayTeamName: _awayTeamName,
+                      activeBattingTeamName: _currentBattingTeamName,
+                      activeBowlingTeamName: _currentBowlingTeamName,
                       bowler: _bowler,
                       onToggleInnings: _toggleInnings,
                       onOpenSelectBowler: _openSelectBowlerSheet,
+                      onChooseBattingBowling: _openChooseBattingBowlingDialog,
                     ),
                     const SizedBox(height: 12),
 

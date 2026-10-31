@@ -1370,5 +1370,55 @@
       "isReversed": false,
       "createdAt": "2026-10-10T17:38:46.648Z"
     }
+  ],
+  "5fca91ef-974b-4628-86bc-571f0a542bf0": [
+    {
+      "id": "evt_1792767836526_owtrd",
+      "matchId": "5fca91ef-974b-4628-86bc-571f0a542bf0",
+      "gameType": "Cricket",
+      "teamId": "6729b354-3021-41de-9360-06065dbf5327",
+      "playerId": "ac03cb7f-cbbd-412a-8bd9-a41de9008645",
+      "secondaryPlayerId": "b68653d2-22b7-4f8b-983f-32086dbeb9e4",
+      "eventType": "DEDUCT_WICKET",
+      "eventValue": 1,
+      "period": "INNINGS_2",
+      "sequenceNumber": 1,
+      "metadata": {
+        "teamType": "AWAY",
+        "isAway": true,
+        "sport": "Cricket",
+        "period": "INNINGS_2",
+        "strikerId": "ac03cb7f-cbbd-412a-8bd9-a41de9008645",
+        "nonStrikerId": "b68653d2-22b7-4f8b-983f-32086dbeb9e4",
+        "bowlerId": "36035b41-1faf-42ba-bc66-2cbafd6cb014"
+      },
+      "clientEventId": "5fca91ef-974b-4628-86bc-571f0a542bf0_1792767835536",
+      "isReversed": true,
+      "createdAt": "2026-10-23T15:03:56.526Z"
+    },
+    {
+      "id": "evt_1792767844961_g274m",
+      "matchId": "5fca91ef-974b-4628-86bc-571f0a542bf0",
+      "gameType": "Cricket",
+      "teamId": "6729b354-3021-41de-9360-06065dbf5327",
+      "playerId": "ac03cb7f-cbbd-412a-8bd9-a41de9008645",
+      "secondaryPlayerId": "b68653d2-22b7-4f8b-983f-32086dbeb9e4",
+      "eventType": "DEDUCT_WICKET",
+      "eventValue": 1,
+      "period": "INNINGS_2",
+      "sequenceNumber": 2,
+      "metadata": {
+        "teamType": "AWAY",
+        "isAway": true,
+        "sport": "Cricket",
+        "period": "INNINGS_2",
+        "strikerId": "ac03cb7f-cbbd-412a-8bd9-a41de9008645",
+        "nonStrikerId": "b68653d2-22b7-4f8b-983f-32086dbeb9e4",
+        "bowlerId": "36035b41-1faf-42ba-bc66-2cbafd6cb014"
+      },
+      "clientEventId": "5fca91ef-974b-4628-86bc-571f0a542bf0_1792767843916",
+      "isReversed": true,
+      "createdAt": "2026-10-23T15:04:04.961Z"
+    }
   ]
 }

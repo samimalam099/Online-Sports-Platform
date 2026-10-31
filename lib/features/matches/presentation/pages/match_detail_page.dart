@@ -231,7 +231,6 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
   }
 
   Widget _buildFullScorecardCard(SportsMatch match, Map<String, dynamic> scorecardData) {
-    final teams = scorecardData['teams'] is List ? scorecardData['teams'] as List : [];
     final players = scorecardData['players'] is List
         ? scorecardData['players'] as List
         : scorecardData['playerStats'] is List

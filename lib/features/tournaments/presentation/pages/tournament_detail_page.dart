@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/utils/image_url_helper.dart';
+import '../../../sports/presentation/utils/sport_image_resolver.dart';
+import '../../domain/entities/tournament.dart';
 import '../providers/tournament_providers.dart';
 
 class TournamentDetailPage extends ConsumerStatefulWidget {
@@ -18,6 +21,49 @@ class TournamentDetailPage extends ConsumerStatefulWidget {
 
 class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
   bool _isProcessingPayment = false;
+
+  Widget _buildBannerImage(Tournament tourn) {
+    final rawUrl = tourn.coverImage.trim();
+
+    if (rawUrl.isEmpty) {
+      return Image.network(
+        SportImageResolver.getSportImageUrl(tourn.sportName),
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _buildFallback(),
+      );
+    }
+
+    if (rawUrl.startsWith('assets/')) {
+      return Image.asset(
+        rawUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Image.network(
+          SportImageResolver.getSportImageUrl(tourn.sportName),
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _buildFallback(),
+        ),
+      );
+    }
+
+    final normalizedUrl = ImageUrlHelper.normalize(rawUrl);
+    return Image.network(
+      normalizedUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Image.network(
+        SportImageResolver.getSportImageUrl(tourn.sportName),
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _buildFallback(),
+      ),
+    );
+  }
+
+  Widget _buildFallback() {
+    return Container(
+      color: AppColors.primary.withAlpha(40),
+      child: const Icon(Icons.emoji_events_rounded,
+          size: 64, color: AppColors.primary),
+    );
+  }
 
   Future<void> _handleWalletPayment(String registrationId) async {
     setState(() => _isProcessingPayment = true);
@@ -84,17 +130,18 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      background: Image.network(
-                        tourn.coverImage,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: AppColors.primary.withAlpha(40),
-                          child: const Icon(Icons.emoji_events_rounded,
-                              size: 64, color: AppColors.primary),
-                        ),
-                      ),
+                      background: _buildBannerImage(tourn),
                     ),
                     actions: [
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                        tooltip: 'Refresh details',
+                        onPressed: () {
+                          ref.invalidate(tournamentDetailsProvider(widget.tournamentId));
+                          ref.invalidate(tournamentRegistrationsProvider(widget.tournamentId));
+                          ref.invalidate(approvedTeamsProvider(widget.tournamentId));
+                        },
+                      ),
                       IconButton(
                         icon: Icon(
                           isFollowed
@@ -209,7 +256,13 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
 
   Widget _buildOverviewTab(
       BuildContext context, ThemeData theme, dynamic tourn) {
-    return SingleChildScrollView(
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(tournamentDetailsProvider(widget.tournamentId));
+        ref.invalidate(tournamentRegistrationsProvider(widget.tournamentId));
+        ref.invalidate(approvedTeamsProvider(widget.tournamentId));
+      },
+      child: SingleChildScrollView(
       padding: AppSpacing.insetAllMd,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,6 +367,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
           ],
         ],
       ),
+    ),
     );
   }
 
@@ -630,7 +684,13 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
     final regsAsync =
         ref.watch(tournamentRegistrationsProvider(widget.tournamentId));
 
-    return regsAsync.when(
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(tournamentDetailsProvider(widget.tournamentId));
+        ref.invalidate(tournamentRegistrationsProvider(widget.tournamentId));
+        ref.invalidate(approvedTeamsProvider(widget.tournamentId));
+      },
+      child: regsAsync.when(
       data: (regs) {
         if (regs.isEmpty) {
           final isRegOpen = tourn.isRegistrationOpen;
@@ -849,6 +909,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => Center(child: Text('Error: $err')),
+    ),
     );
   }
 }

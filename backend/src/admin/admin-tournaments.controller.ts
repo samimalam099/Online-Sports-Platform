@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Delete, Param, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -39,5 +39,14 @@ export class AdminTournamentsController {
   async getTournamentById(@Param('id') id: string) {
     const tournament = await this.tournamentsService.findOne(id);
     return { data: tournament };
+  }
+
+  @Delete(':id')
+  async deleteTournament(@Param('id') id: string) {
+    const tournament = await this.tournamentsService.remove(id, 'system-admin', Role.ADMIN);
+    return {
+      message: 'Tournament deleted successfully',
+      data: tournament,
+    };
   }
 }

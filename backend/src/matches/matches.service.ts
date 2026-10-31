@@ -1,3 +1,5 @@
+import { ScoringService } from './scoring.service';
+import { SportPerformanceService } from './sport-performance.service';
 import {
   Injectable,
   NotFoundException,
@@ -18,12 +20,42 @@ export class MatchesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly sportPerformanceService: SportPerformanceService,
+    private readonly scoringService: ScoringService,
   ) {}
 
   async create(organizerId: string, dto: CreateMatchDto) {
-    const sport = await this.prisma.sport.findUnique({
-      where: { id: dto.sportId },
+    const rawSportId = (dto.sportId || 'cricket').trim();
+    const cleanSlug = rawSportId.toLowerCase().replace(/_/g, '-');
+    const cleanName = rawSportId.replace(/_/g, ' ').replace(/-/g, ' ');
+
+    let sport = await this.prisma.sport.findFirst({
+      where: {
+        OR: [
+          { id: rawSportId },
+          { slug: rawSportId.toLowerCase() },
+          { slug: cleanSlug },
+          { name: { equals: cleanName } },
+        ],
+      },
     });
+
+    if (!sport && (cleanSlug.includes('cricket') || cleanName.toLowerCase().includes('cricket'))) {
+      sport = await this.prisma.sport.findFirst({
+        where: {
+          OR: [
+            { slug: 'cricket' },
+            { name: { equals: 'Cricket' } },
+          ],
+        },
+      });
+    }
+
+    if (!sport) {
+      sport = (await this.prisma.sport.findFirst({ where: { slug: 'cricket' } })) ||
+              (await this.prisma.sport.findFirst());
+    }
+
     if (!sport) {
       throw new BadRequestException(`Sport with ID '${dto.sportId}' not found`);
     }
@@ -38,7 +70,7 @@ export class MatchesService {
 
     const createdMatch = await this.prisma.match.create({
       data: {
-        sportId: dto.sportId,
+        sportId: sport.id,
         organizerId,
         title: dto.title,
         description: dto.description || null,
@@ -95,7 +127,40 @@ export class MatchesService {
     const skip = (pageNum - 1) * limitNum;
 
     const where: Prisma.MatchWhereInput = {};
-    if (typeof sportId === 'string' && sportId.trim()) where.sportId = sportId;
+    if (typeof sportId === 'string' && sportId.trim()) {
+      const cleanSport = sportId.trim();
+      const cleanSlug = cleanSport.toLowerCase().replace(/_/g, '-');
+      let resolvedSport = await this.prisma.sport.findFirst({
+        where: {
+          OR: [
+            { id: cleanSport },
+            { slug: cleanSport.toLowerCase() },
+            { slug: cleanSlug },
+            { name: { equals: cleanSport } },
+          ],
+        },
+      });
+      if (!resolvedSport && (cleanSlug === 'cricket' || cleanSport.toLowerCase() === 'cricket')) {
+        resolvedSport = await this.prisma.sport.findFirst({
+          where: { OR: [{ slug: 'cricket' }, { name: 'Cricket' }] },
+        });
+      }
+      if (!resolvedSport) {
+        resolvedSport = await this.prisma.sport.findFirst({
+          where: {
+            OR: [
+              { slug: { contains: cleanSlug } },
+              { name: { contains: cleanSport } },
+            ],
+          },
+        });
+      }
+      if (resolvedSport) {
+        where.sportId = resolvedSport.id;
+      } else {
+        where.sportId = cleanSport;
+      }
+    }
     if (typeof city === 'string' && city.trim()) where.city = { contains: city };
     if (typeof status === 'string' && status.trim()) where.status = status as any;
     if (typeof matchType === 'string' && matchType.trim()) where.matchType = matchType;
@@ -114,6 +179,7 @@ export class MatchesService {
         take: limitNum,
         include: {
           sport: true,
+          tournament: { include: { sport: true } },
           organizer: { select: { id: true, name: true, role: true } },
           matchTeams: { include: { team: true } },
         },
@@ -149,6 +215,7 @@ export class MatchesService {
       where: { id },
       include: {
         sport: true,
+        tournament: { include: { sport: true } },
         organizer: { select: { id: true, name: true, role: true } },
         registrations: {
           include: {
@@ -684,6 +751,206 @@ export class MatchesService {
         });
       }
 
+      // 5. Automatic Multi-Sport Player Performance Profile calculation
+      if (dto.status === 'COMPLETED') {
+        const sport = updatedMatch.sport;
+        const sportSlug = (sport?.slug || sport?.name || 'cricket').toLowerCase();
+        let events: any[] = [];
+        try { events = await this.scoringService.getMatchEvents(matchId); } catch (_) {}
+
+        const allMatchPlayers = await tx.matchPlayer.findMany({
+          where: { matchId },
+          include: { player: { include: { user: true } } },
+        });
+
+        for (const mp of allMatchPlayers) {
+          const isWinner = Boolean(dto.winnerTeamId && mp.teamId === dto.winnerTeamId);
+          const pEvents = events.filter((e: any) => e.playerId === mp.playerId || e.bowlerId === mp.playerId);
+          const rawPStats = pEvents.reduce((acc: any, e: any) => {
+            if (e.playerId === mp.playerId) {
+              acc.runs = (acc.runs || 0) + (e.runs || 0);
+              acc.balls = (acc.balls || 0) + (e.balls || (e.runs !== undefined ? 1 : 0));
+              if (e.fours) acc.fours = (acc.fours || 0) + e.fours;
+              if (e.sixes) acc.sixes = (acc.sixes || 0) + e.sixes;
+              if (e.goals) acc.goals = (acc.goals || 0) + e.goals;
+              if (e.assists) acc.assists = (acc.assists || 0) + e.assists;
+              if (e.points) acc.points = (acc.points || 0) + e.points;
+            }
+            if (e.bowlerId === mp.playerId) {
+              if (e.type === 'WICKET') acc.wickets = (acc.wickets || 0) + 1;
+              if (e.runsConceded) acc.runsConceded = (acc.runsConceded || 0) + e.runsConceded;
+              if (e.oversBowled) acc.overs = e.oversBowled;
+            }
+            return acc;
+          }, {});
+
+          const pStat = this.sportPerformanceService.calculatePlayerMatchStats(
+            sportSlug,
+            rawPStats,
+            isWinner,
+          );
+
+          await tx.playerMatchStatistic.upsert({
+            where: {
+              matchId_playerId: { matchId, playerId: mp.playerId },
+            },
+            update: {
+              isWinner,
+              runs: pStat.runs,
+              ballsFaced: pStat.ballsFaced,
+              fours: pStat.fours,
+              sixes: pStat.sixes,
+              strikeRate: pStat.strikeRate,
+              isOut: pStat.isOut,
+              dismissalText: pStat.dismissalText,
+              wickets: pStat.wickets,
+              oversBowled: pStat.oversBowled,
+              runsConceded: pStat.runsConceded,
+              economyRate: pStat.economyRate,
+              maidens: pStat.maidens,
+              catches: pStat.catches,
+              runOuts: pStat.runOuts,
+              goals: pStat.goals,
+              assists: pStat.assists,
+              yellowCards: pStat.yellowCards,
+              redCards: pStat.redCards,
+              cleanSheet: pStat.cleanSheet,
+              points: pStat.points,
+              setsWon: pStat.setsWon,
+              gamesWon: pStat.gamesWon,
+              touchPoints: pStat.touchPoints,
+              tacklePoints: pStat.tacklePoints,
+              customStats: pStat.customStats,
+            },
+            create: {
+              matchId,
+              playerId: mp.playerId,
+              sportId: match.sportId,
+              teamId: mp.teamId,
+              isWinner,
+              runs: pStat.runs,
+              ballsFaced: pStat.ballsFaced,
+              fours: pStat.fours,
+              sixes: pStat.sixes,
+              strikeRate: pStat.strikeRate,
+              isOut: pStat.isOut,
+              dismissalText: pStat.dismissalText,
+              wickets: pStat.wickets,
+              oversBowled: pStat.oversBowled,
+              runsConceded: pStat.runsConceded,
+              economyRate: pStat.economyRate,
+              maidens: pStat.maidens,
+              catches: pStat.catches,
+              runOuts: pStat.runOuts,
+              goals: pStat.goals,
+              assists: pStat.assists,
+              yellowCards: pStat.yellowCards,
+              redCards: pStat.redCards,
+              cleanSheet: pStat.cleanSheet,
+              points: pStat.points,
+              setsWon: pStat.setsWon,
+              gamesWon: pStat.gamesWon,
+              touchPoints: pStat.touchPoints,
+              tacklePoints: pStat.tacklePoints,
+              customStats: pStat.customStats,
+            },
+          });
+
+          // Check & Award Verified Achievements
+          const achsToAward: { name: string; description: string; icon: string; criteriaType: string }[] = [];
+          if (isWinner) {
+            achsToAward.push({
+              name: 'Match Winner',
+              description: 'Won an official tournament or friendly match',
+              icon: '🏆',
+              criteriaType: 'MATCH_WIN',
+            });
+          }
+          if (pStat.runs >= 50) {
+            achsToAward.push({
+              name: 'Half Century (50+ Runs)',
+              description: 'Scored 50 or more runs in a single verified match',
+              icon: '🏏',
+              criteriaType: 'RUNS_50',
+            });
+          }
+          if (pStat.wickets >= 3) {
+            achsToAward.push({
+              name: 'Hat-trick / 3-Wicket Haul',
+              description: 'Took 3 or more wickets in a single verified match',
+              icon: '🎯',
+              criteriaType: 'WICKETS_3',
+            });
+          }
+          if (pStat.goals >= 1) {
+            achsToAward.push({
+              name: 'Goal Scorer',
+              description: 'Scored a verified match goal',
+              icon: '⚽',
+              criteriaType: 'GOAL_SCORER',
+            });
+          }
+
+          for (const achDef of achsToAward) {
+            let masterAch = await tx.achievement.findFirst({
+              where: { name: achDef.name },
+            });
+            if (!masterAch) {
+              masterAch = await tx.achievement.create({
+                data: {
+                  name: achDef.name,
+                  description: achDef.description,
+                  icon: achDef.icon,
+                  criteriaType: achDef.criteriaType,
+                  criteriaValue: 1,
+                  isActive: true,
+                },
+              });
+            }
+
+            const existingPlayerAch = await tx.playerAchievement.findFirst({
+              where: { playerId: mp.playerId, achievementId: masterAch.id },
+            });
+            if (!existingPlayerAch) {
+              await tx.playerAchievement.create({
+                data: {
+                  playerId: mp.playerId,
+                  achievementId: masterAch.id,
+                  progress: 1,
+                },
+              });
+            }
+          }
+
+          // Advance active player goals
+          const activeGoals = await tx.playerPerformanceGoal.findMany({
+            where: { playerId: mp.playerId, status: 'ACTIVE' },
+          });
+          for (const goal of activeGoals) {
+            let incrementVal = 0;
+            const target = (goal.goalType || goal.title || '').toLowerCase();
+            if (target.includes('match')) incrementVal = 1;
+            else if (target.includes('win') && isWinner) incrementVal = 1;
+            else if (target.includes('run')) incrementVal = pStat.runs;
+            else if (target.includes('wicket')) incrementVal = pStat.wickets;
+            else if (target.includes('goal')) incrementVal = pStat.goals;
+            else if (target.includes('point')) incrementVal = pStat.points;
+
+            if (incrementVal > 0) {
+              const newCurrent = goal.currentValue + incrementVal;
+              const isCompleted = newCurrent >= goal.targetValue;
+              await tx.playerPerformanceGoal.update({
+                where: { id: goal.id },
+                data: {
+                  currentValue: newCurrent,
+                  status: isCompleted ? 'COMPLETED' : 'ACTIVE',
+                },
+              });
+            }
+          }
+        }
+      }
+
       return updatedMatch;
     });
   }
@@ -716,4 +983,60 @@ export class MatchesService {
 
     return this.prisma.match.delete({ where: { id } });
   }
+
+  async getMatchPlayerPerformances(matchId: string) {
+    const match = await this.findOne(matchId);
+    const stats = await this.prisma.playerMatchStatistic.findMany({
+      where: { matchId },
+      include: {
+        player: {
+          include: {
+            user: { select: { id: true, name: true } },
+          },
+        },
+        team: { select: { id: true, name: true, logo: true } },
+        sport: { select: { id: true, name: true } },
+      },
+      orderBy: [{ isWinner: 'desc' }, { runs: 'desc' }, { goals: 'desc' }, { points: 'desc' }],
+    });
+
+    return {
+      matchId,
+      title: match.title,
+      status: match.status,
+      scheduledAt: match.scheduledAt,
+      venue: match.venue,
+      sport: match.sport,
+      data: stats.map((s: any) => ({
+        id: s.id,
+        playerId: s.playerId,
+        playerName: s.player?.user?.name || 'Player',
+        playerCode: s.player?.playerCode,
+        profileImage: s.player?.profileImage,
+        teamId: s.teamId,
+        teamName: s.team?.name || 'Team',
+        runs: s.runs,
+        ballsFaced: s.ballsFaced,
+        fours: s.fours,
+        sixes: s.sixes,
+        strikeRate: s.strikeRate,
+        isOut: s.isOut,
+        dismissalText: s.dismissalText,
+        wickets: s.wickets,
+        oversBowled: s.oversBowled,
+        runsConceded: s.runsConceded,
+        economyRate: s.economyRate,
+        maidens: s.maidens,
+        goals: s.goals,
+        assists: s.assists,
+        cleanSheet: s.cleanSheet,
+        points: s.points,
+        setsWon: s.setsWon,
+        gamesWon: s.gamesWon,
+        isWinner: s.isWinner,
+        isPlayerOfMatch: s.isPlayerOfMatch,
+      })),
+    };
+  }
+
 }
