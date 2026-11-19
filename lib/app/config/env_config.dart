@@ -22,24 +22,31 @@ class EnvConfig {
     required this.receiveTimeoutMs,
   });
 
-  static late EnvConfig _instance;
+  static EnvConfig? _instance;
 
-  static EnvConfig get instance => _instance;
+  static EnvConfig get instance {
+    if (_instance == null) {
+      initialize(environment: AppEnvironment.dev);
+    }
+    return _instance!;
+  }
 
   static void setApiBaseUrl(String newUrl) {
-    _instance.apiBaseUrl = newUrl;
+    instance.apiBaseUrl = newUrl;
   }
 
   static const List<String> devFallbackUrls = [
-    'http://127.0.0.1:3000/api/v1',
-    'http://localhost:3000/api/v1',
-    'http://172.16.219.185:3000/api/v1',
+    'https://api.playxera.in/api/v1',
+    'http://172.16.178.43:3000/api/v1',
     'http://10.0.2.2:3000/api/v1',
+    'http://localhost:3000/api/v1',
+    'http://127.0.0.1:3000/api/v1',
   ];
 
   static void initialize({required AppEnvironment environment}) {
     // Priority: 1. dotenv (.env file), 2. dart-define (command line), 3. Platform default
-    final String dotenvUrl = dotenv.env['API_BASE_URL'] ?? '';
+    final String dotenvUrl =
+        dotenv.isInitialized ? (dotenv.env['API_BASE_URL'] ?? '') : '';
     const String dartDefineUrl = String.fromEnvironment(
       'API_BASE_URL',
       defaultValue: '',
@@ -49,17 +56,24 @@ class EnvConfig {
         ? dotenvUrl
         : (dartDefineUrl.isNotEmpty ? dartDefineUrl : '');
 
-    final webClientId = dotenv.env['GOOGLE_WEB_CLIENT_ID'] ?? '';
-    final mapsApiKey = dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '';
-    final fbProjectId = dotenv.env['FIREBASE_PROJECT_ID'] ?? 'play-ccbd7';
+    final webClientId =
+        dotenv.isInitialized ? (dotenv.env['GOOGLE_WEB_CLIENT_ID'] ?? '') : '';
+    final mapsApiKey =
+        dotenv.isInitialized ? (dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '') : '';
+    final fbProjectId = dotenv.isInitialized
+        ? (dotenv.env['FIREBASE_PROJECT_ID'] ?? 'play-ccbd7')
+        : 'play-ccbd7';
 
     switch (environment) {
       case AppEnvironment.dev:
-        final defaultDevUrl = (!kIsWeb && (Platform.isAndroid || Platform.isIOS))
-            ? 'http://127.0.0.1:3000/api/v1'
+        final defaultDevUrl = (!kIsWeb && Platform.isAndroid)
+            ? 'http://10.0.2.2:3000/api/v1'
             : 'http://localhost:3000/api/v1';
 
-        final String finalDevUrl = resolvedApiUrl.isNotEmpty ? resolvedApiUrl : defaultDevUrl;
+        String finalDevUrl = resolvedApiUrl.isNotEmpty ? resolvedApiUrl : defaultDevUrl;
+        if (!kIsWeb && Platform.isAndroid && finalDevUrl.contains('localhost')) {
+          finalDevUrl = finalDevUrl.replaceAll('localhost', '10.0.2.2');
+        }
 
         _instance = EnvConfig._(
           environment: AppEnvironment.dev,
@@ -76,7 +90,7 @@ class EnvConfig {
           environment: AppEnvironment.staging,
           apiBaseUrl: resolvedApiUrl.isNotEmpty
               ? resolvedApiUrl
-              : 'https://staging-api.sportsplatform.com/api/v1',
+              : 'https://api.playxera.in/api/v1',
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'STAGING_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
           googleWebClientId: webClientId,
@@ -89,7 +103,7 @@ class EnvConfig {
           environment: AppEnvironment.prod,
           apiBaseUrl: resolvedApiUrl.isNotEmpty
               ? resolvedApiUrl
-              : 'https://api.sportsplatform.com/api/v1',
+              : 'https://api.playxera.in/api/v1',
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'PROD_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
           googleWebClientId: webClientId,

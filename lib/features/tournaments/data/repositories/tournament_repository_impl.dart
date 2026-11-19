@@ -21,7 +21,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
   final TournamentRemoteDataSource? _remoteDataSource;
   final TournamentLocalDataSource? _localDataSource;
 
-  TournamentRepositoryImpl([dynamic dataSource])
+  TournamentRepositoryImpl([dynamic dataSource, dynamic matchDataSource])
       : _remoteDataSource =
             dataSource is TournamentRemoteDataSource ? dataSource : null,
         _localDataSource = dataSource is TournamentLocalDataSource
@@ -68,7 +68,11 @@ class TournamentRepositoryImpl implements TournamentRepository {
         list = list.where((t) => t.participantType == participantType).toList();
       }
     } else {
-      list = [];
+      list = _localDataSource?.getTournaments(
+            level: level,
+            participantType: participantType,
+          ) ??
+          [];
     }
 
     if (filter != null) {
@@ -135,7 +139,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
     if (_remoteDataSource != null) {
       return _remoteDataSource.getTournamentById(id);
     }
-    return null;
+    return _localDataSource?.getTournamentById(id);
   }
 
   @override
@@ -143,7 +147,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
     if (_remoteDataSource != null) {
       return _remoteDataSource.createTournament(tournament);
     }
-    return tournament;
+    return _localDataSource?.createTournament(tournament) ?? tournament;
   }
 
   @override
@@ -160,7 +164,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
     if (_remoteDataSource != null) {
       return _remoteDataSource.getTournamentStandings(tournamentId);
     }
-    return [];
+    return _localDataSource?.getTournamentStandings(tournamentId) ?? [];
   }
 
   @override
@@ -168,11 +172,12 @@ class TournamentRepositoryImpl implements TournamentRepository {
     if (_remoteDataSource != null) {
       return _remoteDataSource.getPointsTable(tournamentId);
     }
-    return PointsTable(
-      tournamentId: tournamentId,
-      groupName: 'Overall',
-      entries: const [],
-    );
+    return _localDataSource?.getPointsTable(tournamentId) ??
+        PointsTable(
+          tournamentId: tournamentId,
+          groupName: 'Overall',
+          entries: const [],
+        );
   }
 
   @override
@@ -180,11 +185,12 @@ class TournamentRepositoryImpl implements TournamentRepository {
     if (_remoteDataSource != null) {
       return _remoteDataSource.getLeaderboard(tournamentId);
     }
-    return TournamentLeaderboard(
-      tournamentId: tournamentId,
-      topPlayers: const [],
-      topTeams: const [],
-    );
+    return _localDataSource?.getLeaderboard(tournamentId) ??
+        TournamentLeaderboard(
+          tournamentId: tournamentId,
+          topPlayers: const [],
+          topTeams: const [],
+        );
   }
 
   @override

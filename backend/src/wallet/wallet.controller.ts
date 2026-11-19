@@ -168,7 +168,7 @@ export class WalletController {
   }
 
   // Simulated add-funds endpoint removed; use verified gateway payments.
-    @Post('pay-event-fee/:registrationId')
+  @Post('pay-event-fee/:registrationId')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Pay event entry fee using wallet' })
@@ -177,13 +177,7 @@ export class WalletController {
     @Param('registrationId') registrationId: string,
   ) {
     const userId = currentUserId || 'system-user-id';
-    const wallet = await this.walletService.getWallet(userId);
-    return await this.walletService.payFromWallet(userId, {
-      amount: 500, // resolved in service or payFromWallet
-      referenceId: registrationId,
-      referenceType: 'TOURNAMENT_REGISTRATION',
-      description: 'Tournament entry fee payment',
-    });
+    return await this.walletService.payEventRegistrationFee(userId, registrationId);
   }
 
   @Get('pin/status')

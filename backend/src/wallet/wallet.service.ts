@@ -302,6 +302,28 @@ export class WalletService {
     });
   }
 
+  async payEventRegistrationFee(rawUserId: string, registrationId: string) {
+    const userId = await this.resolveValidUserId(rawUserId);
+    const reg = await this.prisma.tournamentRegistration.findUnique({
+      where: { id: registrationId },
+      include: { tournament: true },
+    });
+    if (!reg) {
+      throw new NotFoundException(`Tournament registration '${registrationId}' not found`);
+    }
+
+    const feeAmount = reg.paymentAmount > 0
+      ? reg.paymentAmount
+      : (reg.tournament?.entryFee || 0);
+
+    return await this.payFromWallet(userId, {
+      amount: feeAmount,
+      referenceId: registrationId,
+      referenceType: 'TOURNAMENT_REGISTRATION',
+      description: `Tournament entry fee payment: ${reg.tournament?.name || 'Tournament'}`,
+    });
+  }
+
   // 6. Request Withdrawal
   async requestWithdrawal(rawUserId: string, dto: CreateWithdrawalDto) {
     const userId = await this.resolveValidUserId(rawUserId);

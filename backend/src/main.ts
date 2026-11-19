@@ -97,12 +97,17 @@ async function bootstrap() {
       req.url = url;
     }
     if (
-      !url.startsWith('/api/') &&
+      !url.startsWith('/api/v1') &&
       !url.startsWith('/uploads') &&
       !url.startsWith('/public') &&
       !url.startsWith('/api/docs')
     ) {
-      req.url = '/api/v1' + (url.startsWith('/') ? url : '/' + url);
+      if (url.startsWith('/api/')) {
+        url = url.replace(/^\/api\//, '/api/v1/');
+      } else {
+        url = '/api/v1' + (url.startsWith('/') ? url : '/' + url);
+      }
+      req.url = url;
     }
     next();
   });

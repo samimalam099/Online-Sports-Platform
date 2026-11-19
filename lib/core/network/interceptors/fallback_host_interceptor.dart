@@ -41,7 +41,7 @@ class FallbackHostInterceptor extends Interceptor {
             receiveTimeout: const Duration(milliseconds: 2500),
           ),
         );
-        final healthRes = await probeDio.get('/api/v1/health');
+        final healthRes = await probeDio.get('/health');
         if (healthRes.statusCode == 200) {
           AppLogger.info('Switched active backend host to: $candidate', tag: 'NETWORK');
           EnvConfig.setApiBaseUrl(candidate);

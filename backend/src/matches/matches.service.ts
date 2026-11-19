@@ -190,11 +190,11 @@ export class MatchesService {
 
     const totalPages = Math.ceil(total / limitNum) || 1;
 
-    const now = new Date();
+    const expiredCutoff = new Date(Date.now() - 12 * 60 * 60 * 1000);
     const formattedData = data.map((m) => {
       if (
         m.scheduledAt &&
-        new Date(m.scheduledAt) < now &&
+        new Date(m.scheduledAt) < expiredCutoff &&
         (m.status === 'REGISTRATION_OPEN' ||
           m.status === 'UPCOMING' ||
           (m.status as string) === 'SCHEDULED')

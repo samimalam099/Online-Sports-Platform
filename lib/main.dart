@@ -55,7 +55,11 @@ Future<void> main() async {
   }
 
   // Initialize Environment Configuration
-  EnvConfig.initialize(environment: AppEnvironment.prod);
+  final envName = dotenv.env['APP_ENV']?.toLowerCase();
+  final environment = envName == 'prod' || envName == 'production'
+      ? AppEnvironment.prod
+      : (envName == 'staging' ? AppEnvironment.staging : AppEnvironment.dev);
+  EnvConfig.initialize(environment: environment);
 
   // Initialize Storage Service
   final storageService = await StorageService.init();

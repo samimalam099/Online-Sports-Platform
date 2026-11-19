@@ -894,6 +894,8 @@ export class MarketplaceService {
       let walletAmountApplied = 0;
       const paymentMethod = (dto.paymentMethod || 'WALLET').toUpperCase();
 
+      const orderNumber = `PLX-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
+
       if (paymentMethod === 'WALLET' || dto.useWallet) {
         let wallet = await tx.wallet.findUnique({ where: { userId } });
         if (!wallet) {
@@ -929,16 +931,15 @@ export class MarketplaceService {
             amount: walletAmountApplied,
             amountPaise: Math.round(walletAmountApplied * 100),
             balanceAfter: updatedWallet.balance,
-            description: `Payment for Playxera Sports Order (${orderItemsData.length} items)`,
+            description: `Payment for Playxera Sports Order #${orderNumber} (${orderItemsData.length} items)`,
             referenceType: 'MARKETPLACE_ORDER',
-            referenceId: `temp_ref_${Date.now()}`,
+            referenceId: orderNumber,
             status: TransactionStatus.SUCCESS,
           },
         });
       }
 
       const finalPayable = Math.max(0, totalBeforeWallet - walletAmountApplied);
-      const orderNumber = `PLX-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       const estimatedDate = new Date();
       estimatedDate.setDate(estimatedDate.getDate() + 4);
