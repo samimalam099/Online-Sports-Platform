@@ -84,20 +84,43 @@ export class UsersService {
       });
 
       // 2. Update role-specific profile fields
-      if (user.role === Role.PLAYER && user.playerProfile) {
-        await tx.playerProfile.update({
-          where: { userId },
-          data: {
-            bio: dto.bio ?? user.playerProfile.bio,
-            city: dto.city ?? user.playerProfile.city,
-            state: dto.state ?? user.playerProfile.state,
-            country: dto.country ?? user.playerProfile.country,
-            preferredSport: dto.preferredSport ?? user.playerProfile.preferredSport,
-            primaryPosition: dto.primaryPosition ?? user.playerProfile.primaryPosition,
-            experience: dto.experience ?? user.playerProfile.experience,
-          },
-        });
-      } else if (user.role === Role.ORGANIZER) {
+           if (user.role === Role.PLAYER) {
+  await tx.playerProfile.upsert({
+    where: { userId },
+    create: {
+      userId,
+      ...(dto.bio !== undefined && { bio: dto.bio }),
+      ...(dto.city !== undefined && { city: dto.city }),
+      ...(dto.state !== undefined && { state: dto.state }),
+      ...(dto.country !== undefined && { country: dto.country }),
+      ...(dto.preferredSport !== undefined && {
+        preferredSport: dto.preferredSport,
+      }),
+      ...(dto.primaryPosition !== undefined && {
+        primaryPosition: dto.primaryPosition,
+      }),
+      ...(dto.experience !== undefined && {
+        experience: dto.experience,
+      }),
+    },
+    update: {
+      ...(dto.bio !== undefined && { bio: dto.bio }),
+      ...(dto.city !== undefined && { city: dto.city }),
+      ...(dto.state !== undefined && { state: dto.state }),
+      ...(dto.country !== undefined && { country: dto.country }),
+      ...(dto.preferredSport !== undefined && {
+        preferredSport: dto.preferredSport,
+      }),
+      ...(dto.primaryPosition !== undefined && {
+        primaryPosition: dto.primaryPosition,
+      }),
+      ...(dto.experience !== undefined && {
+        experience: dto.experience,
+      }),
+    },
+  });
+}
+       else if (user.role === Role.ORGANIZER) {
         await tx.organizerProfile.upsert({
           where: { userId },
           create: {
@@ -107,6 +130,7 @@ export class UsersService {
             city: dto.city ?? null,
             state: dto.state ?? null,
             country: dto.country ?? 'India',
+             address: dto.address ?? null,
           },
           update: {
             organizationName: dto.organizationName ?? (user.organizerProfile?.organizationName || user.name),
@@ -114,18 +138,34 @@ export class UsersService {
             city: dto.city ?? user.organizerProfile?.city,
             state: dto.state ?? user.organizerProfile?.state,
             country: dto.country ?? user.organizerProfile?.country,
+            address: dto.address ?? user.organizerProfile?.address,
           },
         });
-      } else if (user.role === Role.COACH && user.coachProfile) {
-        await tx.coachProfile.update({
+      } else if (user.role === Role.COACH) {
+        if (!user.coachProfile && !dto.specialization?.trim()) {
+          throw new BadRequestException(
+            'Specialization is required to create a coach profile',
+          );
+        }
+
+        await tx.coachProfile.upsert({
           where: { userId },
-          data: {
-            specialization: dto.specialization ?? user.coachProfile.specialization,
-            qualification: dto.qualification ?? user.coachProfile.qualification,
-            bio: dto.bio ?? user.coachProfile.bio,
-            city: dto.city ?? user.coachProfile.city,
-            state: dto.state ?? user.coachProfile.state,
-            country: dto.country ?? user.coachProfile.country,
+          create: {
+            userId,
+            specialization: dto.specialization!,
+            ...(dto.qualification !== undefined && { qualification: dto.qualification }),
+            ...(dto.bio !== undefined && { bio: dto.bio }),
+            ...(dto.city !== undefined && { city: dto.city }),
+            ...(dto.state !== undefined && { state: dto.state }),
+            ...(dto.country !== undefined && { country: dto.country }),
+          },
+          update: {
+            ...(dto.specialization !== undefined && { specialization: dto.specialization }),
+            ...(dto.qualification !== undefined && { qualification: dto.qualification }),
+            ...(dto.bio !== undefined && { bio: dto.bio }),
+            ...(dto.city !== undefined && { city: dto.city }),
+            ...(dto.state !== undefined && { state: dto.state }),
+            ...(dto.country !== undefined && { country: dto.country }),
           },
         });
       }
@@ -253,25 +293,28 @@ export class UsersService {
     };
   }
 
-  private static userFollowsStore = new Map<string, Array<{ entityType: string; entityId: string; createdAt: string }>>();
-
   async getFollows(userId: string) {
-    return UsersService.userFollowsStore.get(userId) || [];
+    return this.prisma.userFollow.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async addFollow(userId: string, entityType: string, entityId: string) {
-    const list = UsersService.userFollowsStore.get(userId) || [];
-    if (!list.some((f) => f.entityType === entityType && f.entityId === entityId)) {
-      list.push({ entityType, entityId, createdAt: new Date().toISOString() });
-      UsersService.userFollowsStore.set(userId, list);
-    }
-    return list;
+    await this.prisma.userFollow.upsert({
+      where: {
+        userId_entityType_entityId: { userId, entityType, entityId },
+      },
+      create: { userId, entityType, entityId },
+      update: {},
+    });
+    return this.getFollows(userId);
   }
 
   async removeFollow(userId: string, entityType: string, entityId: string) {
-    const list = UsersService.userFollowsStore.get(userId) || [];
-    const filtered = list.filter((f) => !(f.entityType === entityType && f.entityId === entityId));
-    UsersService.userFollowsStore.set(userId, filtered);
-    return filtered;
+    await this.prisma.userFollow.deleteMany({
+      where: { userId, entityType, entityId },
+    });
+    return this.getFollows(userId);
   }
 }

@@ -55,7 +55,7 @@ Future<void> main() async {
   }
 
   // Initialize Environment Configuration
-  EnvConfig.initialize(environment: AppEnvironment.dev);
+  EnvConfig.initialize(environment: AppEnvironment.prod);
 
   // Initialize Storage Service
   final storageService = await StorageService.init();

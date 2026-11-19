@@ -1,3 +1,4 @@
+import { CreatePlayerGoalDto } from './dto/create-player-goal.dto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlayerFilterDto } from './dto/player-filter.dto';
@@ -35,9 +36,7 @@ export class PlayersService {
       where.OR = [
         { playerCode: { contains: searchStr } },
         { user: { name: { contains: searchStr } } },
-        { user: { mobile: { contains: searchStr } } },
-        { user: { email: { contains: searchStr } } },
-      ];
+        ];
     }
 
     const profiles = await this.prisma.playerProfile.findMany({
@@ -48,8 +47,6 @@ export class PlayersService {
           select: {
             id: true,
             name: true,
-            email: true,
-            mobile: true,
             role: true,
             isActive: true,
             isVerified: true,
@@ -67,8 +64,6 @@ export class PlayersService {
         userId: ensured.userId,
         playerCode: ensured.playerCode || `PX-IND-${ensured.id.substring(0, 6).toUpperCase()}`,
         name: ensured.user?.name || 'Registered Player',
-        mobile: ensured.user?.mobile || '',
-        email: ensured.user?.email || '',
         profileImage: ensured.profileImage || null,
         preferredSport: ensured.preferredSport || 'Cricket',
         primaryPosition: ensured.primaryPosition || null,
@@ -104,7 +99,6 @@ export class PlayersService {
         { playerCode: { contains: filter.search } },
         { bio: { contains: filter.search } },
         { user: { name: { contains: filter.search } } },
-        { user: { mobile: { contains: filter.search } } },
       ];
     }
 
@@ -118,8 +112,6 @@ export class PlayersService {
             select: {
               id: true,
               name: true,
-              email: true,
-              mobile: true,
               role: true,
               isActive: true,
               isVerified: true,
@@ -157,7 +149,7 @@ export class PlayersService {
   }
 
   async getPlayerProfile(identifier: string) {
-    let profile = await this.prisma.playerProfile.findFirst({
+    const profile = await this.prisma.playerProfile.findFirst({
       where: {
         OR: [{ id: identifier }, { userId: identifier }, { playerCode: identifier }],
       },
@@ -166,8 +158,6 @@ export class PlayersService {
           select: {
             id: true,
             name: true,
-            email: true,
-            mobile: true,
             role: true,
             isActive: true,
             isVerified: true,
@@ -188,70 +178,6 @@ export class PlayersService {
         },
       },
     });
-
-    if (!profile) {
-      let user = await this.prisma.user.findUnique({
-        where: { id: identifier },
-      });
-      if (!user) {
-        user = await this.prisma.user.findFirst();
-      }
-      if (user) {
-        profile = await this.prisma.playerProfile.findFirst({
-          where: { userId: user.id },
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                mobile: true,
-                role: true,
-                isActive: true,
-                isVerified: true,
-              },
-            },
-            achievements: {
-              include: { achievement: { include: { sport: true } } },
-            },
-            statistics: { include: { sport: true } },
-            teamMemberships: {
-              include: { team: { include: { sport: true } } },
-            },
-          },
-        });
-
-        if (!profile) {
-          profile = await this.prisma.playerProfile.create({
-            data: {
-              userId: user.id,
-              playerCode: this.generatePlayerCode(),
-              bio: 'Sports Enthusiast & Player',
-            },
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  name: true,
-                  email: true,
-                  mobile: true,
-                  role: true,
-                  isActive: true,
-                  isVerified: true,
-                },
-              },
-              achievements: {
-                include: { achievement: { include: { sport: true } } },
-              },
-              statistics: { include: { sport: true } },
-              teamMemberships: {
-                include: { team: { include: { sport: true } } },
-              },
-            },
-          });
-        }
-      }
-    }
 
     if (!profile) {
       throw new NotFoundException(`Player profile not found for identifier '${identifier}'`);
@@ -611,24 +537,27 @@ export class PlayersService {
     }));
   }
 
-  async createPlayerGoal(playerIdOrUserId: string, dto: any) {
-    const profile = await this.getPlayerProfile(playerIdOrUserId);
-    return this.prisma.playerPerformanceGoal.create({
-      data: {
-        playerId: profile.id,
-        sportId: dto.sportId || null,
-        title: dto.title || 'Personal Sports Goal',
-        goalType: (dto.goalType || 'RUNS').toUpperCase(),
-        targetValue: parseFloat(dto.targetValue) || 100,
-        currentValue: 0,
-        unit: dto.unit || 'count',
-        deadline: dto.deadline ? new Date(dto.deadline) : null,
-        status: 'IN_PROGRESS',
-      },
-      include: { sport: true },
-    });
-  }
+ async createPlayerGoal(
+  playerIdOrUserId: string,
+  dto: CreatePlayerGoalDto,
+) {
+  const profile = await this.getPlayerProfile(playerIdOrUserId);
 
+  return this.prisma.playerPerformanceGoal.create({
+    data: {
+      playerId: profile.id,
+      sportId: dto.sportId ?? null,
+      title: dto.title.trim(),
+      goalType: dto.goalType?.trim().toUpperCase() || 'RUNS',
+      targetValue: dto.targetValue,
+      currentValue: 0,
+      unit: dto.unit?.trim() || 'count',
+      deadline: dto.deadline ? new Date(dto.deadline) : null,
+      status: 'IN_PROGRESS',
+    },
+    include: { sport: true },
+  });
+}
   async getPublicProfile(playerIdOrCode: string) {
     const profile = await this.getPlayerProfile(playerIdOrCode);
     const overview = await this.getPerformanceOverview(profile.id);

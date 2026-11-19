@@ -20,32 +20,32 @@ async function runWalletTests() {
   console.log(`Initial wallet balance: ₹${initialSummary.balance}, locked: ₹${initialSummary.lockedAmount}`);
   assert.ok(typeof initialSummary.balance === 'number');
 
-  // 3. Initiate topup
-  const topupOrder = await walletService.initiateTopup(user.id, {
-    amount: 500,
-    paymentMethod: 'UPI',
-  });
-  console.log(`Initiated topup order: ${topupOrder.orderId} for ₹${topupOrder.amount}`);
-  assert.strictEqual(topupOrder.amount, 500);
+  // 3. Top-up must remain disabled until real Razorpay integration.
+  let initiateBlocked = false;
+  try {
+    await walletService.initiateTopup(user.id, {
+      amount: 500,
+      paymentMethod: 'UPI',
+    });
+  } catch (err: any) {
+    initiateBlocked = err?.getStatus?.() === 503;
+  }
+  assert.ok(initiateBlocked, 'Top-up initiation must be blocked');
 
-  // 4. Verify topup (server-side verification)
-  const verifyResult = await walletService.verifyTopup(user.id, {
-    orderId: topupOrder.orderId,
-    paymentId: `pay_test_${Date.now()}`,
-    signature: 'sig_mock_verified',
-  });
-  console.log(`Topup verified: ${verifyResult.message}, new balance: ₹${verifyResult.walletBalance}`);
-  assert.ok(verifyResult.walletBalance >= 500);
+  // 4. Fake payment verification must also be blocked.
+  let verifyBlocked = false;
+  try {
+    await walletService.verifyTopup(user.id, {
+      orderId: 'order_fake_test',
+      paymentId: 'pay_test_fake',
+      signature: 'sig_mock_verified',
+    });
+  } catch (err: any) {
+    verifyBlocked = err?.getStatus?.() === 503;
+  }
+  assert.ok(verifyBlocked, 'Fake top-up verification must be blocked');
 
-  // 5. Test idempotency of topup verification (should not double credit)
-  const balanceBeforeRepeat = verifyResult.walletBalance;
-  const repeatVerify = await walletService.verifyTopup(user.id, {
-    orderId: topupOrder.orderId,
-    paymentId: `pay_test_${Date.now()}`,
-    signature: 'sig_mock_verified',
-  });
-  assert.strictEqual(repeatVerify.walletBalance, balanceBeforeRepeat, 'Double credit must be prevented');
-  console.log('✅ Idempotency test passed: duplicate callback did not double-credit.');
+  console.log('Top-up security checks passed: fake top-ups are blocked.');
 
   // 6. Test Pay from wallet
   const payResult = await walletService.payFromWallet(user.id, {

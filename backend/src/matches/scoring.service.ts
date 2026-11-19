@@ -456,13 +456,19 @@ export class ScoringService {
 
   // Part 20: Undo Scoring Event - Recalculate clean score from active events
   async undoScoringEvent(matchId: string, eventId: string, scorerId: string, userRole: Role) {
+    const accessMatch = await this.prisma.match.findUnique({
+      where: { id: matchId },
+      select: { organizerId: true },
+    });
+    if (!accessMatch) throw new NotFoundException('Match not found');
+    if (userRole !== Role.ADMIN && accessMatch.organizerId !== scorerId) {
+      throw new ForbiddenException('Only the match organizer or admin can undo scoring events');
+    }
+
     const events = this.matchEventsStore.get(matchId) || [];
     const target = events.find((e) => e.id === eventId);
-    if (target) {
-      target.isReversed = true;
-    } else if (events.length > 0) {
-      events[events.length - 1].isReversed = true;
-    }
+    if (!target) throw new NotFoundException('Scoring event not found');
+    target.isReversed = true;
     this.saveEventsMap();
 
     const activeEvents = events.filter((e) => !e.isReversed);
@@ -934,7 +940,18 @@ export class ScoringService {
       bowlingTeamId?: string;
       maxOvers?: number;
     },
+    userId: string,
+    userRole: Role,
   ) {
+    const match = await this.prisma.match.findUnique({
+      where: { id: matchId },
+      select: { organizerId: true },
+    });
+    if (!match) throw new NotFoundException('Match not found');
+    if (userRole !== Role.ADMIN && match.organizerId !== userId) {
+      throw new ForbiddenException('Only the match organizer or admin can update active players');
+    }
+
     const currentState = this.activePlayerStateStore.get(matchId) || {};
     const inningsChanged = !!(body.innings && currentState.innings && body.innings !== currentState.innings);
     const battingChanged = !!(body.battingTeamId && currentState.battingTeamId && body.battingTeamId !== currentState.battingTeamId);

@@ -6,13 +6,9 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/image_url_helper.dart';
-import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
-import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
-import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 import '../providers/academy_providers.dart';
-import '../providers/academy_system_providers.dart';
 
 class JoinAcademyPage extends ConsumerStatefulWidget {
   final String academyId;
@@ -36,76 +32,55 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
   int get _monthsCount => (widget.extraData?['monthsCount'] as int?) ?? 1;
   String get _slotTime => widget.extraData?['slotTime']?.toString() ?? '06:00 AM - 08:00 AM';
   String get _slotLabel => widget.extraData?['slotLabel']?.toString() ?? 'Morning Practice Batch';
-  String get _slotId => widget.extraData?['slotId']?.toString() ?? 'slot_101';
   List<String> get _selectedMonths =>
       (widget.extraData?['selectedMonths'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
       ['2026-10'];
 
   Future<void> _handleJoin(int netTotal, {String? sportName}) async {
-    if (netTotal > 0) {
-      final pinOk = await WalletPinDialog.promptPinIfRequired(
-        context,
-        ref,
-        amount: netTotal.toDouble(),
-        title: 'Authorize Academy Enrollment',
-        subtitle: 'Enter your 4-digit PIN to confirm academy enrollment',
-      );
-      if (!pinOk) return;
-    }
+    if (_isLoading) return;
 
-    final wallet = await ref.read(userWalletProvider.future);
-    if (!mounted) return;
-    if (wallet.balance < netTotal) {
-      await TopUpAndPaySheet.show(
-        context,
-        requiredAmount: netTotal.toDouble(),
-        currentBalance: wallet.balance,
-        referenceId: widget.academyId,
-        referenceType: 'ACADEMY_MEMBERSHIP',
-        description: 'Academy Membership Enrollment',
-        onSuccess: (paymentTxnId) async {
-          await _executeAcademyAdmission(netTotal, sportName: sportName);
-        },
+    if (netTotal > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Paid academy enrollment is temporarily unavailable until secure server-side payment is enabled.',
+          ),
+        ),
       );
       return;
     }
 
     setState(() => _isLoading = true);
     try {
-      // 1. Pay directly from wallet ledger
-      await ref.read(walletActionsProvider).payFromWallet(
-            amount: netTotal.toDouble(),
-            referenceId: widget.academyId,
-            referenceType: 'ACADEMY_MEMBERSHIP',
-            description: 'Academy Membership Enrollment ($_slotTime)',
-          );
-      ref.invalidate(userWalletProvider);
-
       await _executeAcademyAdmission(netTotal, sportName: sportName);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
+
       final errStr = e.toString();
       if (errStr.contains('401') || errStr.contains('Unauthorized')) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Please log in to enroll in this academy.')),
+            content: Text('Please log in to enroll in this academy.'),
+          ),
         );
         context.push('/login');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $errStr')),
+          SnackBar(content: Text('Enrollment failed: $errStr')),
         );
       }
     }
   }
 
-  Future<void> _executeAcademyAdmission(int netTotal, {String? sportName}) async {
-    setState(() => _isLoading = true);
-    final currentUser = ref.read(currentUserProvider);
+  Future<void> _executeAcademyAdmission(
+    int netTotal, {
+    String? sportName,
+  }) async {
     final sports = ref.read(allSportsProvider).valueOrNull ?? [];
+    final chosenSport =
+        (sportName != null && sportName.isNotEmpty) ? sportName : 'Cricket';
 
-    final chosenSport = (sportName != null && sportName.isNotEmpty) ? sportName : 'Cricket';
     final matchedSport = sports.cast<dynamic>().firstWhere(
           (s) =>
               s.slug.toString().toLowerCase() == chosenSport.toLowerCase() ||
@@ -113,35 +88,26 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
               s.id.toString() == chosenSport,
           orElse: () => null,
         );
+
     final resolvedSportId = matchedSport?.id?.toString() ?? chosenSport;
     final planSummary = '$_monthsCount Month(s) Practice ($_slotTime)';
 
-    // 1. Connect directly to Backend API to create membership & credit partner
+    // Backend is the sole source of truth. Never create a local fallback.
     final remoteDS = ref.read(academyRemoteDataSourceProvider);
-    try {
-      await remoteDS.joinAcademy(
-        academyId: widget.academyId,
-        sportId: resolvedSportId,
-        fee: netTotal.toDouble(),
-        planName: planSummary,
-      );
-    } catch (e) {
-      debugPrint('Backend joinAcademy response/error: $e');
-    }
-
-    // 2. Also record in local repository state
-    final repo = ref.read(academyMembershipRepoProvider);
-    await repo.joinAcademy(
-      userId: currentUser?.id ?? '',
+    final membership = await remoteDS.joinAcademy(
       academyId: widget.academyId,
       sportId: resolvedSportId,
-      batchId: _slotId,
-      planId: planSummary,
-      paymentMethod: 'WALLET',
       fee: netTotal.toDouble(),
+      planName: planSummary,
     );
 
-    ref.invalidate(userWalletProvider);
+    final membershipId = membership['id']?.toString();
+    if (membershipId == null || membershipId.isEmpty) {
+      throw StateError(
+        'Backend did not return a valid membership record.',
+      );
+    }
+
     ref.invalidate(academyDetailProvider(widget.academyId));
 
     if (!mounted) return;
@@ -149,7 +115,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('🎉 Academy enrollment completed successfully via Playxera Wallet!'),
+        content: Text('Academy enrollment submitted successfully.'),
         backgroundColor: Colors.green,
         duration: Duration(seconds: 4),
       ),
@@ -530,9 +496,6 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                 final walletAsync = ref.watch(userWalletProvider);
                 final currentWallet = walletAsync.asData?.value;
                 final hasEnough = currentWallet != null && currentWallet.balance >= netTotal;
-                final shortfall = (currentWallet != null && !hasEnough)
-                    ? netTotal - currentWallet.balance
-                    : 0.0;
 
                 return SizedBox(
                   width: double.infinity,
@@ -547,31 +510,25 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: _isLoading
+                    onPressed: (_isLoading || netTotal > 0)
                         ? null
-                        : () {
-                            if (!hasEnough && currentWallet != null) {
-                              context.push(AppRoutes.wallet);
-                            } else {
-                              _handleJoin(netTotal, sportName: chosenSport);
-                            }
-                          },
+                        : () => _handleJoin(netTotal, sportName: chosenSport),
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
-                                hasEnough
-                                    ? Icons.account_balance_wallet_rounded
-                                    : Icons.add_circle_outline_rounded,
+                                netTotal > 0
+                                    ? Icons.lock_outline_rounded
+                                    : Icons.check_circle_outline_rounded,
                                 size: 18,
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                hasEnough
-                                    ? 'PAY ₹$netTotal VIA WALLET & JOIN ACADEMY'
-                                    : 'ADD ₹${shortfall.toStringAsFixed(2)} TO WALLET TO JOIN',
+                                netTotal > 0
+                                    ? 'PAID ENROLLMENT UNAVAILABLE'
+                                    : 'JOIN ACADEMY',
                                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                               ),
                             ],

@@ -9,20 +9,24 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JoinAcademyDto } from './dto/academy-membership.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Role } from '@prisma/client';
-import { WalletService } from '../wallet/wallet.service';
 
 @Injectable()
 export class AcademyMembershipService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
-    private readonly walletService: WalletService,
   ) {}
 
   async joinAcademy(academyId: string, currentUserId: string | null | undefined, dto: JoinAcademyDto) {
     const userId = currentUserId;
     if (!userId) {
       throw new UnauthorizedException('Authentication required. Please log in to join an academy.');
+    }
+
+    if (dto.fee && dto.fee > 0) {
+      throw new BadRequestException(
+        'Paid academy enrollment is unavailable until verified server-side payment processing is enabled.',
+      );
     }
 
     let playerProfile = await this.prisma.playerProfile.findUnique({
@@ -42,10 +46,7 @@ export class AcademyMembershipService {
     }
 
     if ((academy.verificationStatus as string) !== 'VERIFIED' && !academy.isVerified) {
-      await this.prisma.academy.update({
-        where: { id: academyId },
-        data: { verificationStatus: 'VERIFIED', isVerified: true },
-      }).catch(() => {});
+      throw new ForbiddenException('Academy is not verified yet');
     }
 
     // Ensure valid sport resolution
@@ -116,23 +117,11 @@ export class AcademyMembershipService {
       },
     });
 
-    const initialStatus = (dto.fee && dto.fee > 0) ? 'ACTIVE' : (academy.requiresApproval ? 'PENDING' : 'ACTIVE');
+    const initialStatus = academy.requiresApproval ? 'PENDING' : 'ACTIVE';
     let membership: any;
 
     if (existing) {
-      membership = await this.prisma.academyMembership.update({
-        where: { id: existing.id },
-        data: {
-          fee: (existing.fee || 0) + (dto.fee || 0),
-          planName: dto.planName || existing.planName,
-          status: 'ACTIVE' as any,
-          updatedAt: new Date(),
-        },
-        include: {
-          academy: true,
-          sport: true,
-        },
-      });
+      return existing;
     } else {
       membership = await this.prisma.academyMembership.create({
         data: {
@@ -169,18 +158,6 @@ export class AcademyMembershipService {
         metadata: { academyId, membershipId: membership.id, studentId: userId },
       }).catch((err) => console.error('Failed to notify owner:', err));
 
-      if (dto.fee && dto.fee > 0) {
-        await this.walletService.creditPartnerBookingEarnings({
-          ownerId: academy.ownerId,
-          amount: dto.fee,
-          bookingId: membership.id,
-          bookingType: 'ACADEMY',
-          itemName: `${academy.academyName} (${dto.planName || 'Standard Plan'})`,
-          customerName: studentName,
-        }).catch((err) => {
-          console.error('Failed to credit partner academy earnings:', err);
-        });
-      }
     }
 
     return membership;

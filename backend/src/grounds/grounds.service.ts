@@ -226,8 +226,8 @@ export class GroundsService {
 
   async submitForVerification(id: string, ownerId: string) {
     const ground = await this.findOne(id);
-    if (ground.ownerId && ground.ownerId !== ownerId) {
-      throw new ForbiddenException('You are not authorized to resubmit this ground');
+    if (!ground.ownerId || ground.ownerId !== ownerId) {
+      throw new ForbiddenException('Only the assigned ground owner can resubmit this ground');
     }
 
     return this.prisma.ground.update({
@@ -244,7 +244,7 @@ export class GroundsService {
 
     const isAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
     const isOwner = !!(ground.ownerId && ground.ownerId === ownerId);
-    const isAuthorized = isAdmin || !ground.ownerId || isOwner;
+    const isAuthorized = isAdmin || isOwner;
 
     if (!isAuthorized) {
       throw new ForbiddenException('You do not have permission to modify this ground. Only the venue owner or an admin may modify it.');
@@ -267,7 +267,6 @@ export class GroundsService {
         ...(resolvedCoords ? { latitude: resolvedCoords.latitude, longitude: resolvedCoords.longitude } : {}),
         ...(data.address !== undefined ? { address: data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim() } : {}),
         ...(data.groundType ? { groundType: data.groundType.toUpperCase() } : {}),
-        ...(!ground.ownerId && ownerId ? { ownerId } : {}),
       },
     });
   }
@@ -445,25 +444,19 @@ export class GroundsService {
       throw new BadRequestException('Ground is currently suspended or not approved for bookings');
     }
 
-    let validUserId = userId;
-    if (!validUserId || validUserId.trim() === '' || validUserId === 'current_user' || validUserId === 'guest') {
-      const fallbackUser = await this.prisma.user.findFirst({ orderBy: { createdAt: 'desc' } });
-      validUserId = fallbackUser?.id || '';
-    }
-
-    if (!validUserId) {
+    if (
+      !userId ||
+      userId.trim() === '' ||
+      userId === 'current_user' ||
+      userId === 'guest'
+    ) {
       throw new UnauthorizedException('User authentication required to book a ground');
     }
 
-    let userExists = await this.prisma.user.findUnique({ where: { id: validUserId } });
+    const validUserId = userId;
+    const userExists = await this.prisma.user.findUnique({ where: { id: validUserId } });
     if (!userExists) {
-      const fallbackUser = await this.prisma.user.findFirst({ orderBy: { createdAt: 'desc' } });
-      if (fallbackUser) {
-        validUserId = fallbackUser.id;
-        userExists = fallbackUser;
-      } else {
-        throw new NotFoundException('User account not found for booking');
-      }
+      throw new NotFoundException('User account not found for booking');
     }
 
     const parseMins = (str: string) => {
@@ -748,26 +741,23 @@ export class GroundsService {
   }
 
   async getUserBookings(userId: string) {
-    let targetUserId = userId;
-    if (!targetUserId || targetUserId.trim() === '' || targetUserId === 'current_user' || targetUserId === 'guest') {
-      const fallbackUser = await this.prisma.user.findFirst({
-        orderBy: { createdAt: 'desc' },
-      });
-      targetUserId = fallbackUser?.id || '';
+    if (
+      !userId ||
+      userId.trim() === '' ||
+      userId === 'current_user' ||
+      userId === 'guest'
+    ) {
+      throw new UnauthorizedException('User authentication required to view bookings');
     }
 
-    if (!targetUserId) {
-      return [];
-    }
-
-    const userExists = await this.prisma.user.findUnique({ where: { id: targetUserId } });
+    const userExists = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!userExists) {
-      return [];
+      throw new NotFoundException('User account not found');
     }
 
     return this.prisma.booking.findMany({
       where: {
-        userId: targetUserId,
+        userId,
         bookingType: 'GROUND',
       },
       include: {
@@ -900,7 +890,7 @@ export class GroundsService {
     const ground = await this.findOne(groundId);
     const isAdmin = userRole === 'ADMIN' || userRole === Role.ADMIN;
     const isOwner = !!(ground.ownerId && ground.ownerId === ownerId);
-    if (!isAdmin && !isOwner && ground.ownerId) {
+    if (!isAdmin && !isOwner) {
       throw new ForbiddenException('Only the venue owner or an admin can update this booking policy.');
     }
 

@@ -3,6 +3,8 @@ import { MatchesService } from '../src/matches/matches.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { BadRequestException } from '@nestjs/common';
 import { NotificationsService } from '../src/notifications/notifications.service';
+import { SportPerformanceService } from '../src/matches/sport-performance.service';
+import { ScoringService } from '../src/matches/scoring.service';
 import { Role } from '@prisma/client';
 
 describe('MatchesService', () => {
@@ -52,12 +54,22 @@ describe('MatchesService', () => {
     createNotification: jest.fn().mockResolvedValue({}),
   };
 
+  const mockSportPerformanceService = {
+    recordMatchStatistics: jest.fn().mockResolvedValue({}),
+  };
+
+  const mockScoringService = {
+    updateLiveScore: jest.fn().mockResolvedValue({}),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MatchesService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: NotificationsService, useValue: mockNotificationsService },
+        { provide: SportPerformanceService, useValue: mockSportPerformanceService },
+        { provide: ScoringService, useValue: mockScoringService },
       ],
     }).compile();
 

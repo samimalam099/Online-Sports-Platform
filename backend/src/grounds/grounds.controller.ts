@@ -90,35 +90,23 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Get('user/bookings')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user ground bookings' })
-  async getUserBookings(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const targetUserId = currentUserId || queryUserId || '';
-    const bookings = await this.groundsService.getUserBookings(targetUserId);
+  async getUserBookings(@CurrentUser('id') currentUserId: string) {
+    const bookings = await this.groundsService.getUserBookings(currentUserId);
     return {
       data: bookings,
     };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Get('my')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current ground owner registered grounds' })
-  async getMyGrounds(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('ownerId') queryOwnerId?: string,
-    @Headers('x-user-id') headerUserId?: string,
-  ) {
-    const ownerId = currentUserId || queryOwnerId || headerUserId;
-    if (!ownerId) {
-      return { data: [] };
-    }
-    const grounds = await this.groundsService.findMyGrounds(ownerId);
+  async getMyGrounds(@CurrentUser('id') currentUserId: string) {
+    const grounds = await this.groundsService.findMyGrounds(currentUserId);
     return {
       data: grounds,
     };
@@ -204,24 +192,23 @@ export class GroundsController {
   }
 
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Post(':id/bookings')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a ground slot booking for current user' })
   async createBooking(
     @Param('id') id: string,
-    @CurrentUser('id') userId?: string,
-    @Body() dto?: CreateGroundBookingDto,
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateGroundBookingDto,
   ) {
-    const targetUserId = userId || (dto as any)?.userId || '';
-    const booking = await this.groundsService.createBooking(targetUserId, id, dto || {} as any);
+    const booking = await this.groundsService.createBooking(userId, id, dto);
     return {
       message: 'Ground slot booked successfully',
       data: booking,
     };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Patch('bookings/:bookingId/cancel')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cancel current user ground booking' })

@@ -259,7 +259,8 @@ export class MatchesController {
 
   @Patch(':id/score')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
   @ApiOperation({ summary: 'Update match score, result, and status (ORGANIZER & ADMIN)' })
   async updateScore(
     @Param('id') matchId: string,
@@ -304,8 +305,9 @@ export class MatchesController {
 
   @Post(':matchId/events')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
-  @ApiOperation({ summary: 'Create new live scoring event (ORGANIZER, SCORER & ADMIN)' })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Create new live scoring event (ORGANIZER & ADMIN)' })
   async createScoringEvent(
     @Param('matchId') matchId: string,
     @CurrentUser('id') currentUserId: string | undefined,
@@ -319,8 +321,9 @@ export class MatchesController {
 
   @Post(':matchId/events/:eventId/undo')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
-  @ApiOperation({ summary: 'Undo / reverse a scoring event' })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Undo / reverse a scoring event (ORGANIZER & ADMIN)' })
   async undoScoringEvent(
     @Param('matchId') matchId: string,
     @Param('eventId') eventId: string,
@@ -333,12 +336,17 @@ export class MatchesController {
   }
 
   @Post(':matchId/active-players')
-  @ApiOperation({ summary: 'Update active striker, non-striker, bowler, or maxOvers' })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @ApiOperation({ summary: 'Update active players (ORGANIZER & ADMIN)' })
   async updateActivePlayers(
     @Param('matchId') matchId: string,
     @Body() body: { strikerId?: string; nonStrikerId?: string; bowlerId?: string; innings?: string; battingTeamId?: string; bowlingTeamId?: string; maxOvers?: number },
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') userRole: Role,
   ) {
-    const data = await this.scoringService.updateActivePlayers(matchId, body);
+    const data = await this.scoringService.updateActivePlayers(matchId, body, userId, userRole);
     return { data };
   }
 

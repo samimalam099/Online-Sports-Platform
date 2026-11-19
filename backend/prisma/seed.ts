@@ -760,8 +760,8 @@ async function main() {
   for (const g of groundsData) {
     await prisma.ground.upsert({
       where: { slug: g.slug },
-      update: g,
-      create: g,
+      update: g as any,
+      create: g as any,
     });
   }
   console.log(`Sports grounds seeded successfully.`);

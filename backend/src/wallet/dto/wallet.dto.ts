@@ -47,10 +47,10 @@ export class VerifyTopupDto {
   @IsNotEmpty()
   paymentId: string;
 
-  @ApiPropertyOptional({ description: 'Payment signature' })
-  @IsOptional()
+  @ApiProperty({ description: 'Required Razorpay payment signature' })
   @IsString()
-  signature?: string;
+  @IsNotEmpty()
+  signature: string;
 }
 
 export class PayFromWalletDto {

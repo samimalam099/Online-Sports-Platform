@@ -18,6 +18,9 @@ describe('StandingsService', () => {
     match: {
       findMany: jest.fn(),
     },
+    standingAdjustment: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
   };
 
   beforeEach(async () => {
@@ -34,7 +37,10 @@ describe('StandingsService', () => {
 
   describe('getStandings', () => {
     it('should compute standings correctly for completed matches', async () => {
-      mockPrismaService.tournament.findUnique.mockResolvedValueOnce({ id: 't-1' });
+      mockPrismaService.tournament.findUnique.mockResolvedValueOnce({
+        id: 't-1',
+        sport: { name: 'Football', slug: 'football' },
+      });
       mockPrismaService.tournamentRegistration.findMany.mockResolvedValueOnce([
         { team: { id: 'team-1', name: 'Team Alpha' } },
         { team: { id: 'team-2', name: 'Team Beta' } },

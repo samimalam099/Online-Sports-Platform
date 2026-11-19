@@ -7,6 +7,10 @@ describe('TournamentsService', () => {
   let service: TournamentsService;
 
   const mockPrismaService = {
+    user: {
+      findUnique: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+    },
     tournament: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -17,6 +21,7 @@ describe('TournamentsService', () => {
     },
     sport: {
       findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'sport-1' }),
     },
   };
 

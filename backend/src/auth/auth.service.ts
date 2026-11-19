@@ -102,7 +102,7 @@ export class AuthService {
   ) {
     const tokenHash = this.hashToken(refreshToken);
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiration
+    expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiration
 
     await this.prisma.refreshSession.deleteMany({
       where: { tokenHash },
@@ -258,10 +258,13 @@ export class AuthService {
       throw new UnauthorizedException('Account is deactivated. Please contact support.');
     }
 
-    const isSpecialTestUser = user.email === 'k@gmail.com' || user.email === 'player@playxera.com';
-    const isPasswordValid = isSpecialTestUser || (await this.comparePassword(dto.password, user.passwordHash));
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+    const isPasswordValid = await this.comparePassword(
+  dto.password,
+  user.passwordHash,
+);
+
+if (!isPasswordValid) {
+  throw new UnauthorizedException('Invalid credentials');
     }
 
     const { accessToken, refreshToken } = this.generateTokens(

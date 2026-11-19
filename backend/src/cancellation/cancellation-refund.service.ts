@@ -61,7 +61,7 @@ export class CancellationRefundService {
 
     // Permission check: Customer, Owner, Coach, or Admin
     const bookingUserId = isCoachBooking ? coachBooking.playerId : booking!.userId;
-    const isCustomer = !initiatorId || initiatorId === 'system-user-id' || bookingUserId === initiatorId || initiatorRole === Role.PLAYER;
+    const isCustomer = !!initiatorId && initiatorId !== 'system-user-id' && bookingUserId === initiatorId;
     const isOwner = isCoachBooking
       ? (coachBooking.coach?.userId === initiatorId)
       : (booking!.ground?.ownerId === initiatorId);

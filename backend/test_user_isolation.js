@@ -1,7 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const assert = require('assert');
 const prisma = new PrismaClient();
-const { GroundsService } = require('./dist/grounds/grounds.service');
+const { GroundsService } = require('./dist/src/grounds/grounds.service');
 
 async function runTest() {
   const users = await prisma.user.findMany({ take: 2 });
@@ -19,7 +19,8 @@ async function runTest() {
   }
 
   const groundsService = new GroundsService(prisma, null);
-  const testDate = '2026-10-28';
+  const tomorrow = new Date(Date.now() + 86400000);
+  const testDate = tomorrow.toISOString().split('T')[0];
   const startTime = '14:00';
   const endTime = '15:00';
 
@@ -39,8 +40,9 @@ async function runTest() {
     endTime,
     dateSlots: [{ bookingDate: testDate, startTime, endTime }],
   });
-  assert(bookingA && bookingA.length > 0, 'Booking A should be created');
-  const createdBookingId = bookingA[0].id;
+  const bookingsList = Array.isArray(bookingA) ? bookingA : (bookingA.bookings || []);
+  assert(bookingsList.length > 0, 'Booking A should be created');
+  const createdBookingId = bookingsList[0].id;
   console.log('   -> Booking A created successfully with ID:', createdBookingId);
 
   console.log(`2. Verifying User A sees their booking in getUserBookings...`);

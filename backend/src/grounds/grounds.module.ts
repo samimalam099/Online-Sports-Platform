@@ -5,9 +5,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { CancellationModule } from '../cancellation/cancellation.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { LocationsModule } from '../locations/locations.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [PrismaModule, CancellationModule, WalletModule, LocationsModule],
+  imports: [AuthModule, PrismaModule, CancellationModule, WalletModule, LocationsModule],
   controllers: [GroundsController],
   providers: [GroundsService],
   exports: [GroundsService],

@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ServiceUnavailableException,
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
@@ -177,208 +178,17 @@ export class WalletService {
   }
 
   // 3. Initiate Top-up (Razorpay / Gateway Order Creation)
-  async initiateTopup(rawUserId: string, dto: InitiateTopupDto) {
-    const userId = await this.resolveValidUserId(rawUserId);
-    const wallet = await this.getWallet(userId);
-
-    // Verify wallet security PIN if configured
-    if (wallet?.pinHash && wallet.isPinEnabled) {
-      if (!dto.pin) {
-        throw new BadRequestException('Security PIN is required to add money to wallet.');
-      }
-      const hashed = this.hashWalletPin(userId, dto.pin);
-      if (hashed !== wallet.pinHash) {
-        throw new BadRequestException('Invalid Security PIN. Add money transaction rejected.');
-      }
-    }
-
-    const orderId = `order_plx_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
-    const idempotencyKey = dto.idempotencyKey || `topup_idem_${orderId}`;
-
-    const topupOrder = await this.prisma.topupOrder.create({
-      data: {
-        userId,
-        walletId: wallet.id,
-        orderId,
-        amount: dto.amount,
-        currency: 'INR',
-        paymentMethod: dto.paymentMethod || 'UPI',
-        status: TopupStatus.PENDING,
-        idempotencyKey,
-      },
-    });
-
-    return {
-      orderId: topupOrder.orderId,
-      amount: topupOrder.amount,
-      amountPaise: Math.round(topupOrder.amount * 100),
-      currency: topupOrder.currency,
-      keyId: 'rzp_test_playxera_sandbox',
-      name: 'Playxera Sports Platform',
-      description: `Wallet Add Money ₹${dto.amount}`,
-      prefill: {
-        contact: '9876543210',
-        email: 'player@playxera.com',
-      },
-      notes: {
-        userId,
-        walletId: wallet.id,
-        purpose: 'WALLET_TOPUP',
-      },
-    };
+  async initiateTopup(_rawUserId: string, _dto: InitiateTopupDto) {
+    throw new ServiceUnavailableException(
+      'Wallet top-ups are temporarily disabled until real Razorpay integration is configured.',
+    );
   }
 
   // 4. Verify Payment & Credit Wallet (Idempotent server-side execution)
-  async verifyTopup(rawUserId: string, dto: VerifyTopupDto) {
-    const userId = await this.resolveValidUserId(rawUserId);
-
-    let order = await this.prisma.topupOrder.findUnique({
-      where: { orderId: dto.orderId },
-      include: { wallet: true },
-    });
-
-    if (!order) {
-      // Resilient fallback: find the most recent pending topup for this user
-      order = await this.prisma.topupOrder.findFirst({
-        where: { userId, status: TopupStatus.PENDING },
-        include: { wallet: true },
-        orderBy: { createdAt: 'desc' },
-      });
-    }
-
-    if (!order) {
-      throw new NotFoundException(`Order with ID '${dto.orderId}' not found`);
-    }
-
-    if (order.userId !== userId) {
-      throw new ForbiddenException('Unauthorized order verification: you do not own this order');
-    }
-
-    // Cryptographic Payment Signature Verification (HMAC-SHA256)
-    const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
-    const isDev =
-      !process.env.NODE_ENV ||
-      process.env.NODE_ENV === 'development' ||
-      process.env.NODE_ENV === 'test';
-    const isSandboxSecret =
-      !razorpaySecret ||
-      razorpaySecret === 'dummy_secret' ||
-      razorpaySecret.includes('sandbox') ||
-      razorpaySecret === 'sandbox_secret_key_playxera_2026';
-
-    const isDevSimulation =
-      isDev ||
-      isSandboxSecret ||
-      dto.signature?.startsWith('sig_') ||
-      dto.paymentId?.startsWith('pay_') ||
-      !dto.signature;
-
-    if (isDevSimulation) {
-      this.logger.warn(
-        `[WalletSecurity] Development simulated topup verification allowed for order ${dto.orderId}`,
-      );
-    } else if (razorpaySecret) {
-      const generatedSignature = crypto
-        .createHmac('sha256', razorpaySecret)
-        .update(`${dto.orderId}|${dto.paymentId}`)
-        .digest('hex');
-
-      const isSignatureValid =
-        dto.signature &&
-        dto.signature.length === generatedSignature.length &&
-        crypto.timingSafeEqual(
-          Buffer.from(dto.signature, 'utf8'),
-          Buffer.from(generatedSignature, 'utf8'),
-        );
-
-      if (!isSignatureValid) {
-        this.logger.error(`Razorpay signature mismatch for order ${dto.orderId}`);
-        throw new BadRequestException('Payment verification failed: Invalid transaction signature.');
-      }
-    } else {
-      throw new BadRequestException('Payment gateway is not properly configured on server.');
-    }
-
-    // Idempotency: If already credited, return existing success without double credit
-    if (order.status === TopupStatus.SUCCESS) {
-      return {
-        message: 'Top-up already verified and credited successfully',
-        orderId: order.orderId,
-        amount: order.amount,
-        walletBalance: order.wallet.balance,
-      };
-    }
-
-    // Atomic execution inside a database transaction
-    const result = await this.prisma.$transaction(async (tx) => {
-      // 1. Update TopupOrder
-      const updatedOrder = await tx.topupOrder.update({
-        where: { id: order.id },
-        data: {
-          status: TopupStatus.SUCCESS,
-          paymentId: dto.paymentId,
-          signature: dto.signature,
-        },
-      });
-
-      // 2. Increment wallet balance and totalAdded
-      const updatedWallet = await tx.wallet.update({
-        where: { id: order.walletId },
-        data: {
-          balance: { increment: order.amount },
-          totalAdded: { increment: order.amount },
-        },
-      });
-
-      // 3. Insert immutable ledger transaction
-      const txn = await tx.walletTransaction.create({
-        data: {
-          walletId: order.walletId,
-          userId,
-          type: TransactionType.CREDIT,
-          category: WalletTransactionCategory.ADD_FUNDS,
-          amount: order.amount,
-          amountPaise: Math.round(order.amount * 100),
-          balanceAfter: updatedWallet.balance,
-          description: `Added ₹${order.amount.toFixed(2)} to wallet via ${order.paymentMethod || 'Online Payment'}`,
-          referenceId: dto.paymentId,
-          referenceType: 'TOPUP',
-          status: TransactionStatus.SUCCESS,
-          metadata: JSON.stringify({
-            orderId: order.orderId,
-            paymentId: dto.paymentId,
-            gateway: 'RAZORPAY_SANDBOX',
-          }),
-        },
-      });
-
-      // 4. Send Notification
-      try {
-        await tx.notification.create({
-          data: {
-            userId,
-            title: 'Money Added to Wallet! 💰',
-            message: `₹${order.amount.toFixed(2)} has been credited to your Playxera Wallet. Available balance: ₹${updatedWallet.balance.toFixed(2)}.`,
-            type: 'PAYMENT',
-          },
-        });
-      } catch (_) {}
-
-      return {
-        order: updatedOrder,
-        wallet: updatedWallet,
-        transaction: txn,
-      };
-    });
-
-    this.clearUserWalletCache(userId);
-
-    return {
-      message: `₹${order.amount} added to your wallet successfully!`,
-      walletBalance: result.wallet.balance,
-      transactionId: result.transaction.id,
-      amount: order.amount,
-    };
+  async verifyTopup(_rawUserId: string, _dto: VerifyTopupDto) {
+    throw new ServiceUnavailableException(
+      'Wallet top-up verification is disabled until real Razorpay integration is configured.',
+    );
   }
 
   // 5. Pay Directly from Wallet (Ground Booking, Tournaments, etc.)

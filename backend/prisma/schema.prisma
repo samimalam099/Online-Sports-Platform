@@ -57,6 +57,7 @@ model User {
   wishlistItems          WishlistItem[]
   addresses              UserAddress[]
   productReviews         ProductReview[]
+  follows                UserFollow[]
 
   @@index([email])
   @@index([mobile])
@@ -442,6 +443,8 @@ model Match {
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   matchPlayers          MatchPlayer[]
+  scoringEvents         MatchScoringEvent[]
+  activePlayerState     MatchActivePlayerState?
   registrations         MatchRegistration[]
   matchTeams            MatchTeam[]
   organizer             User                   @relation(fields: [organizerId], references: [id], onDelete: Cascade)
@@ -1792,4 +1795,58 @@ model PolicyAuditLog {
   @@index([actorId])
   @@index([entityType, entityId])
   @@map("policy_audit_logs")
+}
+
+
+model UserFollow {
+  id         String   @id @default(uuid())
+  userId     String
+  entityType String
+  entityId   String
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, entityType, entityId])
+  @@index([entityType, entityId])
+  @@map("user_follows")
+}
+
+
+model MatchScoringEvent {
+  id                String   @id
+  matchId           String
+  gameType          String
+  teamId            String?
+  playerId          String?
+  secondaryPlayerId String?
+  eventType         String
+  eventValue        Float    @default(0)
+  period            String   @default("INNINGS_1")
+  sequenceNumber    Int
+  metadata          Json?
+  clientEventId     String?
+  isReversed        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  match             Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, sequenceNumber])
+  @@unique([matchId, clientEventId])
+  @@index([matchId, createdAt])
+  @@map("match_scoring_events")
+}
+
+model MatchActivePlayerState {
+  id            String   @id @default(uuid())
+  matchId       String   @unique
+  strikerId     String?
+  nonStrikerId  String?
+  bowlerId      String?
+  innings       String?
+  battingTeamId String?
+  bowlingTeamId String?
+  maxOvers      Int?
+  updatedAt     DateTime @updatedAt
+  match         Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@map("match_active_player_states")
 }

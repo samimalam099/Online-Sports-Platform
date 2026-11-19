@@ -183,39 +183,12 @@ class WalletAddMoneySheet extends StatelessWidget {
                             setModalState(() => isSubmitting = true);
                             try {
                               final actions = ref.read(walletActionsProvider);
-                              // 1. Initiate order on backend
-                              final initRes = await actions.initiateTopup(
-                                amount: entered,
-                                paymentMethod: selectedMethod,
-                              );
-                              final rawData = initRes['data'] is Map
-                                  ? Map<String, dynamic>.from(initRes['data'])
-                                  : initRes;
-                              final orderId = (rawData['orderId'] ??
-                                          initRes['orderId'])
-                                      ?.toString() ??
-                                  'order_${DateTime.now().millisecondsSinceEpoch}';
-
-                              // 2. Server-side payment verification
-                              final paymentId =
-                                  'pay_${DateTime.now().millisecondsSinceEpoch}';
-                              await actions.verifyTopup(
-                                orderId: orderId,
-                                paymentId: paymentId,
-                                signature:
-                                    'sig_${DateTime.now().microsecondsSinceEpoch}',
-                              );
-
-                              if (ctx.mounted) {
-                                Navigator.pop(ctx);
-                              }
+                              setModalState(() => isSubmitting = false);
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      '₹${entered.toStringAsFixed(2)} added to Playxera Wallet successfully! 💳',
-                                    ),
-                                    backgroundColor: AppColors.primaryGreen,
+                                  const SnackBar(
+                                    content: Text('Wallet top-up is temporarily unavailable. Please try again later.'),
+                                    backgroundColor: AppColors.error,
                                   ),
                                 );
                               }

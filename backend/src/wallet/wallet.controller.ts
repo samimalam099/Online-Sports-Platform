@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { WalletService } from './wallet.service';
-import { OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   InitiateTopupDto,
@@ -32,7 +32,7 @@ export class WalletController {
 
   @Get()
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get current user wallet balance, stats, and recent transactions' })
   @ApiQuery({ name: 'userId', required: false, type: String })
   async getWallet(
@@ -45,7 +45,7 @@ export class WalletController {
 
   @Get('transactions')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get paginated and filtered wallet transaction history' })
   @ApiQuery({ name: 'category', required: false })
   @ApiQuery({ name: 'type', required: false, enum: ['CREDIT', 'DEBIT'] })
@@ -71,7 +71,7 @@ export class WalletController {
 
   @Post('topup/initiate')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Initiate a wallet add-money order with payment gateway' })
   async initiateTopup(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -83,7 +83,7 @@ export class WalletController {
 
   @Post('topup/verify')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Verify payment gateway signature & credit wallet' })
   async verifyTopup(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -95,7 +95,7 @@ export class WalletController {
 
   @Post('pay')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Pay directly from wallet for ground booking, tournament, or coaching' })
   async payFromWallet(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -107,7 +107,7 @@ export class WalletController {
 
   @Post('withdraw')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Submit a withdrawal request to bank account or UPI' })
   async requestWithdrawal(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -119,7 +119,7 @@ export class WalletController {
 
   @Get('withdrawals')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get user withdrawal requests and status history' })
   async getWithdrawals(
     @CurrentUser('id') currentUserId?: string,
@@ -131,7 +131,7 @@ export class WalletController {
 
   @Get('bank-accounts')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get saved bank accounts and UPI payout destinations' })
   async getBankAccounts(
     @CurrentUser('id') currentUserId?: string,
@@ -143,7 +143,7 @@ export class WalletController {
 
   @Post('bank-accounts')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Save a bank account or UPI ID for withdrawals' })
   async createBankAccount(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -156,7 +156,7 @@ export class WalletController {
 
   @Delete('bank-accounts/:id')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Delete a saved bank account' })
   async deleteBankAccount(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -167,30 +167,10 @@ export class WalletController {
     return result;
   }
 
-  // Backward compatibility endpoints
-  @Post('add-funds')
+  // Simulated add-funds endpoint removed; use verified gateway payments.
+    @Post('pay-event-fee/:registrationId')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
-  @ApiOperation({ summary: 'Quick add funds (simulated / instant deposit)' })
-  async addFunds(
-    @CurrentUser('id') currentUserId: string | undefined,
-    @Body('amount') amount: number,
-  ) {
-    const userId = currentUserId || 'system-user-id';
-    const topupOrder = await this.walletService.initiateTopup(userId, { amount: amount || 500 });
-    const verify = await this.walletService.verifyTopup(userId, {
-      orderId: topupOrder.orderId,
-      paymentId: `pay_sim_${Date.now()}`,
-    });
-    return {
-      message: 'Funds added to Playxera Wallet successfully',
-      data: verify,
-    };
-  }
-
-  @Post('pay-event-fee/:registrationId')
-  @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Pay event entry fee using wallet' })
   async payEventFee(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -208,7 +188,7 @@ export class WalletController {
 
   @Get('pin/status')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get current user wallet PIN configuration status' })
   async getPinStatus(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -222,7 +202,7 @@ export class WalletController {
 
   @Post('pin/set')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Set or update user wallet PIN (Player, Organizer, Ground Owner, Admin)' })
   async setWalletPin(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -237,7 +217,7 @@ export class WalletController {
 
   @Post('pin/verify')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Verify user wallet PIN before payment or withdrawal' })
   async verifyWalletPin(
     @CurrentUser('id') currentUserId: string | undefined,
@@ -252,7 +232,7 @@ export class WalletController {
 
   @Patch('pin/settings')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Update wallet PIN requirement settings' })
   async updatePinSettings(
     @CurrentUser('id') currentUserId: string | undefined,

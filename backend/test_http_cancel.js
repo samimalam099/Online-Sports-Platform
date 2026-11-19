@@ -18,7 +18,7 @@ async function testHttp() {
       groundId: ground.id,
       venueName: ground.name,
       title: 'Ground Booking - ' + ground.name,
-      bookingDate: new Date('2026-11-05T00:00:00.000Z'),
+      bookingDate: new Date(Date.now() + 86400000),
       startTime: '14:00',
       endTime: '15:00',
       amount: 1200,

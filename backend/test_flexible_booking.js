@@ -38,7 +38,8 @@ async function runTests() {
   });
 
   const groundsService = new GroundsService(prisma, null, null);
-  const testDate = '2026-10-25'; // Future test date
+  const tomorrow = new Date(Date.now() + 86400000);
+  const testDate = tomorrow.toISOString().split('T')[0]; // Dynamic tomorrow test date
 
   // Cleanup any old test bookings for this date
   await prisma.booking.deleteMany({

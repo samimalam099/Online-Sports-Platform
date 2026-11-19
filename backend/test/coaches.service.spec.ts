@@ -34,11 +34,33 @@ describe('CoachesService', () => {
     jest.clearAllMocks();
   });
 
-  describe('findOne', () => {
+    describe('findOne', () => {
     it('should throw NotFoundException if coach profile does not exist', async () => {
       mockPrismaService.coachProfile.findFirst.mockResolvedValueOnce(null);
 
       await expect(service.findOne('unknown-coach')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('updateProfile', () => {
+    it('should update country and preserve omitted fields', async () => {
+      const coach = {
+        id: 'coach-profile-1',
+        userId: 'coach-user-1',
+        country: 'India',
+      };
+
+      mockPrismaService.coachProfile.findUnique.mockResolvedValue(coach);
+      mockPrismaService.coachProfile.update.mockResolvedValue(coach);
+
+      await service.updateProfile('coach-user-1', {
+        country: 'India',
+      });
+
+      expect(mockPrismaService.coachProfile.update).toHaveBeenCalledWith({
+        where: { id: 'coach-profile-1' },
+        data: { country: 'India' },
+      });
     });
   });
 });

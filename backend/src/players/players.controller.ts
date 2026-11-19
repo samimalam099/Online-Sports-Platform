@@ -4,6 +4,7 @@ import { PlayersService } from './players.service';
 import { PlayerFilterDto } from './dto/player-filter.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { CreatePlayerGoalDto } from './dto/create-player-goal.dto';
 
 @ApiTags('Players')
 @Controller('players')
@@ -110,11 +111,11 @@ export class PlayersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create new personal improvement goal' })
   async createMyGoal(
-    @CurrentUser('id') userId: string,
-    @Body() body: any,
-  ) {
-    const data = await this.playersService.createPlayerGoal(userId, body);
-    return { message: 'Goal created successfully', data };
+  @CurrentUser('id') userId: string,
+  @Body() dto: CreatePlayerGoalDto,
+) {
+  const data = await this.playersService.createPlayerGoal(userId, dto);
+  return { message: 'Goal created successfully', data };
   }
 
   @Get(':id/performance')

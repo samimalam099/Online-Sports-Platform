@@ -22,6 +22,7 @@ describe('AchievementsService', () => {
     },
     playerProfile: {
       findUnique: jest.fn(),
+      create: jest.fn().mockResolvedValue({ id: 'player-1' }),
     },
     playerAchievement: {
       findUnique: jest.fn(),
@@ -49,8 +50,9 @@ describe('AchievementsService', () => {
   });
 
   describe('claimAchievement', () => {
-    it('should throw error if user has no player profile', async () => {
-      mockPrismaService.playerProfile.findUnique.mockResolvedValueOnce(null);
+    it('should throw error if achievement is inactive', async () => {
+      mockPrismaService.playerProfile.findUnique.mockResolvedValueOnce({ id: 'player-1' });
+      mockPrismaService.achievement.findUnique.mockResolvedValueOnce({ id: 'ach-1', isActive: false });
 
       await expect(
         service.claimAchievement('user-1', 'ach-1'),

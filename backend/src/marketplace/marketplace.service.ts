@@ -782,14 +782,11 @@ export class MarketplaceService {
         where: { userId },
         orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
       });
-      resolvedAddress = defaultAddr || {
-        name: 'Sports Fan',
-        phone: '+91 9999999999',
-        addressLine1: 'Main Road',
-        city: 'New Delhi',
-        state: 'Delhi',
-        postalCode: '110001',
-      };
+      resolvedAddress = defaultAddr;
+    }
+
+    if (!resolvedAddress) {
+      throw new BadRequestException('A valid shipping address is required');
     }
 
     return await this.prisma.$transaction(async (tx) => {
@@ -809,20 +806,6 @@ export class MarketplaceService {
             OR: [{ id: prodId }, { slug: prodId }, { sku: prodId }],
           },
         });
-
-        if (!product && typeof prodId === 'string' && prodId.startsWith('prod_')) {
-          const parts = prodId.split('_');
-          const categoryHint = parts.length > 1 ? parts[1] : '';
-          product = await tx.product.findFirst({
-            where: {
-              OR: [
-                { category: { contains: categoryHint } },
-                { name: { contains: categoryHint } },
-                { status: ProductStatus.ACTIVE },
-              ],
-            },
-          });
-        }
 
         if (!product || product.status !== ProductStatus.ACTIVE) {
           throw new BadRequestException(`Product '${product?.name || prodId}' is currently unavailable.`);

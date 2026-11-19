@@ -51,6 +51,23 @@ app.*.map.json
 .env
 *.env
 *.env.local
+.env*
+*.env*
+
+# Backup and temporary files
+*.bak
+*.bak_*
+*.bak.*
+*.backup
+*.backup_*
+*.backup-*
+*.save
+*.tses
+*-backup-*/
+backups/
+build-errors.txt
+phase2-follow-*/
+*.phase2-backup
 
 # Scratch temporary files
 scratch/

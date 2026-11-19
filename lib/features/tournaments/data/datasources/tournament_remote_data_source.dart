@@ -405,14 +405,13 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       };
       final res = await _apiClient.post('/tournaments', data: payload);
       final rawObj = _unwrapObject(res);
-      final created = rawObj == null ? tournament : _mapJsonToTournament(rawObj);
-      try {
-        _fallbackLocalDS.createTournament(created);
-      } catch (_) {}
-      return created;
+      if (rawObj == null || rawObj['id'] == null) {
+        throw ServerError(message: 'Server returned an invalid tournament response');
+      }
+      return _mapJsonToTournament(rawObj);
     } catch (e) {
-      final localCreated = _fallbackLocalDS.createTournament(tournament);
-      return localCreated;
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to create tournament: $e');
     }
   }
 
@@ -597,38 +596,38 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
         },
       );
       final raw = _unwrapObject(res);
-      final regId = raw?['id']?.toString() ?? 'reg_${DateTime.now().millisecondsSinceEpoch}';
+      if (raw == null || raw['id'] == null) {
+        throw ServerError(message: 'Server returned an invalid registration response');
+      }
 
-      reg = TournamentRegistration(
-        id: regId,
+      final statusStr = (raw['status'] ?? 'PENDING').toString().toUpperCase();
+      final registrationStatus = statusStr == 'APPROVED'
+          ? RegistrationStatus.approved
+          : statusStr == 'REJECTED'
+              ? RegistrationStatus.rejected
+              : RegistrationStatus.pending;
+
+      return TournamentRegistration(
+        id: raw['id'].toString(),
         tournamentId: tournamentId,
-        tournamentName: raw?['tournament']?['name']?.toString() ?? 'Tournament',
+        tournamentName: raw['tournament']?['name']?.toString() ?? 'Tournament',
         userId: userId,
         teamId: teamId,
         registrationType: registrationType,
-        status: RegistrationStatus.approved,
+        status: registrationStatus,
         paymentId: paymentId,
         amountInPaise: amountInPaise,
         platformFeeInPaise: platformFeeInPaise,
         taxInPaise: taxInPaise,
         totalAmountInPaise: totalAmountInPaise,
-        createdAt: DateTime.now(),
+        createdAt: raw['createdAt'] != null
+            ? DateTime.tryParse(raw['createdAt'].toString()) ?? DateTime.now()
+            : DateTime.now(),
       );
-    } catch (_) {}
-
-    final localReg = _fallbackLocalDS.registerTournament(
-      tournamentId: tournamentId,
-      userId: userId,
-      teamId: teamId,
-      registrationType: registrationType,
-      paymentId: paymentId,
-      amountInPaise: amountInPaise,
-      platformFeeInPaise: platformFeeInPaise,
-      taxInPaise: taxInPaise,
-      totalAmountInPaise: totalAmountInPaise,
-    );
-
-    return reg ?? localReg;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to submit registration: $e');
+    }
   }
 
   @override
@@ -666,9 +665,11 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
 
         return remoteRegs;
       }
-    } catch (_) {}
-
-    return _fallbackLocalDS.getMyRegistrations(userId);
+      return [];
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw ServerError(message: 'Failed to load tournament registrations: $e');
+    }
   }
 
   @override
@@ -699,23 +700,10 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
           if (amountPaid != null) 'amountPaid': amountPaid,
         },
       );
-      final rawObj = _unwrapObject(res) ?? {};
-      final teamId = rawObj['teamId']?.toString() ?? 'team_${DateTime.now().millisecondsSinceEpoch}';
-      try {
-        final amountPaise = ((amountPaid ?? 0) * 100).toInt();
-        _fallbackLocalDS.registerTournament(
-          tournamentId: tournamentId,
-          userId: 'current_user_id',
-          teamId: teamId,
-          teamName: teamName,
-          registrationType: RegistrationType.team,
-          paymentId: paymentTransactionId ?? 'pay_captain',
-          amountInPaise: amountPaise,
-          platformFeeInPaise: 0,
-          taxInPaise: 0,
-          totalAmountInPaise: amountPaise,
-        );
-      } catch (_) {}
+      final rawObj = _unwrapObject(res);
+      if (rawObj == null || rawObj['teamId'] == null) {
+        throw ServerError(message: 'Server returned an invalid captain-team registration response');
+      }
       return rawObj;
     } catch (e) {
       if (e is AppException) rethrow;

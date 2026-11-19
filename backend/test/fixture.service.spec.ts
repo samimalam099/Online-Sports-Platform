@@ -12,6 +12,9 @@ describe('FixtureService', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    tournamentRegistration: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     match: {
       count: jest.fn(),
       create: jest.fn(),

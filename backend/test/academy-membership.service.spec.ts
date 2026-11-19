@@ -4,6 +4,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 import { NotificationsService } from '../src/notifications/notifications.service';
+import { WalletService } from '../src/wallet/wallet.service';
 
 describe('AcademyMembershipService', () => {
   let service: AcademyMembershipService;
@@ -12,15 +13,27 @@ describe('AcademyMembershipService', () => {
     createNotification: jest.fn().mockResolvedValue({}),
   };
 
+  const mockWalletService = {
+    debitWallet: jest.fn().mockResolvedValue({}),
+    creditWallet: jest.fn().mockResolvedValue({}),
+  };
+
   const mockPrismaService = {
     playerProfile: {
-      findUnique: jest.fn(),
+      findUnique: jest.fn().mockResolvedValue({ id: 'player-1' }),
+      create: jest.fn().mockResolvedValue({ id: 'player-1' }),
     },
     academy: {
       findUnique: jest.fn(),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    sport: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockRejectedValue(new Error('fail')),
     },
     academySport: {
       findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     academyMembership: {
       findFirst: jest.fn(),
@@ -37,6 +50,7 @@ describe('AcademyMembershipService', () => {
         AcademyMembershipService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: NotificationsService, useValue: mockNotificationsService },
+        { provide: WalletService, useValue: mockWalletService },
       ],
     }).compile();
 
@@ -45,21 +59,23 @@ describe('AcademyMembershipService', () => {
   });
 
   describe('joinAcademy', () => {
-    it('should throw error if player profile is not found', async () => {
-      mockPrismaService.playerProfile.findUnique.mockResolvedValueOnce(null);
+    it('should throw NotFoundException if academy is not found', async () => {
+      mockPrismaService.academy.findUnique.mockResolvedValueOnce(null);
 
       await expect(
         service.joinAcademy('ac-1', 'user-1', { sportId: 'sport-1' }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(NotFoundException);
     });
 
-    it('should throw error if academy is unverified', async () => {
-      mockPrismaService.playerProfile.findUnique.mockResolvedValueOnce({ id: 'player-1' });
+    it('should throw BadRequestException if target sport is not found', async () => {
       mockPrismaService.academy.findUnique.mockResolvedValueOnce({
         id: 'ac-1',
         isActive: true,
-        verificationStatus: 'PENDING',
+        verificationStatus: 'VERIFIED',
+        isVerified: true,
       });
+      mockPrismaService.sport.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.academySport.findFirst.mockResolvedValueOnce(null);
 
       await expect(
         service.joinAcademy('ac-1', 'user-1', { sportId: 'sport-1' }),

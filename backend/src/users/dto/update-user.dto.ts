@@ -17,7 +17,9 @@ export class UpdateUserDto {
   })
   mobile?: string;
 
-  // Profile-specific metadata fields
+
+
+
   @IsOptional()
   @IsString()
   bio?: string;
@@ -32,7 +34,10 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  country?: string;
+  country?:string;
+  @IsOptional()
+  @IsString()
+  address?: string;
 
   @IsOptional()
   @IsString()

@@ -5,6 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { LocationValidationService } from '../src/common/services/location-validation.service';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -41,6 +42,11 @@ describe('AuthService', () => {
     }),
   };
 
+  const mockLocationValidationService = {
+    isValidState: jest.fn(() => true),
+    isValidDistrict: jest.fn(() => true),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -48,6 +54,7 @@ describe('AuthService', () => {
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: JwtService, useValue: mockJwtService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: LocationValidationService, useValue: mockLocationValidationService },
       ],
     }).compile();
 

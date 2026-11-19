@@ -101,42 +101,13 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
     try {
       final actions = ref.read(walletActionsProvider);
 
-      // Step 1: Initiate wallet top-up order
-      final initRes = await actions.initiateTopup(
-        amount: amountToAdd,
-        paymentMethod: _selectedMethod,
-      );
-      final rawData = initRes['data'] is Map
-          ? Map<String, dynamic>.from(initRes['data'])
-          : initRes;
-      final orderId = (rawData['orderId'] ?? initRes['orderId'])?.toString() ??
-          'ord_topup_${DateTime.now().millisecondsSinceEpoch}';
-
-      // Step 2: Instant server-side payment verification
-      final paymentId = 'pay_${DateTime.now().millisecondsSinceEpoch}';
-      await actions.verifyTopup(
-        orderId: orderId,
-        paymentId: paymentId,
-        signature: 'sig_${DateTime.now().microsecondsSinceEpoch}',
-      );
-
-      // Step 3: Automatically pay for the booking using newly replenished wallet
-      final payRes = await actions.payFromWallet(
-        amount: widget.requiredAmount,
-        referenceId: widget.referenceId,
-        referenceType: widget.referenceType,
-        description: widget.description,
-      );
-
-      final txnId = payRes['transactionId']?.toString() ??
-          'txn_wallet_${DateTime.now().millisecondsSinceEpoch}';
-
-      ref.invalidate(userWalletProvider);
-
       if (mounted) {
-        Navigator.of(context).pop();
-        widget.onSuccess(txnId);
+        setState(() {
+          _isProcessing = false;
+          _errorMessage = 'Wallet top-up is temporarily unavailable. Please try again later.';
+        });
       }
+      return;
     } catch (e) {
       if (mounted) {
         setState(() {
