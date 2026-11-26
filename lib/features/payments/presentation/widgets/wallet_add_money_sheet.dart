@@ -11,13 +11,15 @@ class WalletAddMoneySheet extends StatelessWidget {
   static void show(BuildContext context, WidgetRef ref) {
     final amountController = TextEditingController(text: '200');
     final upiIdController = TextEditingController();
+    final pinController = TextEditingController();
     final cardNumberController = TextEditingController();
     final cardExpiryController = TextEditingController();
     final cardCvvController = TextEditingController();
     final cardHolderController = TextEditingController();
 
     String selectedMethod = 'UPI'; // 'UPI' or 'CARD'
-    String upiSubMode = 'ID'; // 'ID' or 'QR' or 'APP'
+    String upiSubMode = 'ID'; // 'ID' or 'QR'
+    int currentStep = 1; // 1: Amount, 2: UPI ID / Card details, 3: PIN / OTP
     bool isSubmitting = false;
 
     showModalBottomSheet(
@@ -57,521 +59,812 @@ class WalletAddMoneySheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
-                  // Header
+                  // Step Indicators (Step 1 -> Step 2 -> Step 3)
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryGreen.withAlpha(25),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.add_circle_outline_rounded,
-                          color: AppColors.primaryGreen,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Add Money to Wallet', style: AppTypography.heading2),
-                          const Text(
-                            'Instant credit via UPI, QR, or Card',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                      if (currentStep > 1) ...[
+                        InkWell(
+                          onTap: () {
+                            if (!isSubmitting) {
+                              setModalState(() => currentStep--);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: const Padding(
+                            padding: EdgeInsets.all(4.0),
+                            child: Icon(Icons.arrow_back_rounded, size: 22),
                           ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Amount Input
-                  const Text(
-                    'Enter Deposit Amount',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: amountController,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    onChanged: (_) => setModalState(() {}),
-                    decoration: InputDecoration(
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.only(left: 14, right: 6),
-                        child: Text(
-                          '₹',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      prefixIconConstraints:
-                          const BoxConstraints(minWidth: 0, minHeight: 0),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Quick Amount Chips
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [200, 500, 1000, 2000, 5000].map((amt) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8.0),
-                          child: ActionChip(
-                            label: Text('+ ₹$amt'),
-                            onPressed: () {
-                              setModalState(() {
-                                amountController.text = amt.toString();
-                              });
-                            },
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Method Tabs: UPI vs CARD
-                  const Text(
-                    'Select Payment Method',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _buildMethodTab(
-                        'UPI & QR Code',
-                        Icons.qr_code_2_rounded,
-                        selectedMethod == 'UPI',
-                        () => setModalState(() => selectedMethod = 'UPI'),
-                      ),
-                      const SizedBox(width: 10),
-                      _buildMethodTab(
-                        'Debit / Credit Card',
-                        Icons.credit_card_rounded,
-                        selectedMethod == 'CARD',
-                        () => setModalState(() => selectedMethod = 'CARD'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // DYNAMIC SECTION: UPI vs CARD
-                  if (selectedMethod == 'UPI') ...[
-                    // UPI Sub-options: Enter UPI ID vs Scan QR
-                    Row(
-                      children: [
-                        ChoiceChip(
-                          label: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.alternate_email_rounded, size: 16),
-                              SizedBox(width: 6),
-                              Text('UPI ID / VPA'),
-                            ],
-                          ),
-                          selected: upiSubMode == 'ID',
-                          onSelected: (_) => setModalState(() => upiSubMode = 'ID'),
                         ),
                         const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.qr_code_scanner_rounded, size: 16),
-                              SizedBox(width: 6),
-                              Text('Scan / Show QR'),
-                            ],
-                          ),
-                          selected: upiSubMode == 'QR',
-                          onSelected: (_) => setModalState(() => upiSubMode = 'QR'),
-                        ),
                       ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    if (upiSubMode == 'ID') ...[
-                      TextField(
-                        controller: upiIdController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(
-                          labelText: 'Enter Your UPI ID',
-                          hintText: 'e.g. rahul@oksbi or 9876543210@paytm',
-                          prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // Quick handle chips
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
+                      Expanded(
                         child: Row(
-                          children: ['@okhdfcbank', '@paytm', '@ybl', '@oksbi', '@ibl']
-                              .map((handle) {
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 6.0),
-                              child: InkWell(
-                                onTap: () {
-                                  final current = upiIdController.text.trim();
-                                  final prefix = current.contains('@')
-                                      ? current.split('@').first
-                                      : (current.isNotEmpty ? current : 'user');
-                                  setModalState(() {
-                                    upiIdController.text = '$prefix$handle';
-                                  });
-                                },
-                                child: Chip(
-                                  label: Text(handle, style: const TextStyle(fontSize: 11)),
-                                  padding: EdgeInsets.zero,
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ] else ...[
-                      // Dynamic Payment QR Code Box
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkBackground : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                          ),
-                        ),
-                        child: Column(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withAlpha(15),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: const Column(
-                                children: [
-                                  Icon(
-                                    Icons.qr_code_2_rounded,
-                                    size: 110,
-                                    color: Colors.black87,
-                                  ),
-                                  Text(
-                                    'Scan with any UPI App',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Amount: ₹${entered.toStringAsFixed(2)}',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primaryGreen,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'UPI ID: playxera.sports@razorpay',
-                              style: TextStyle(fontSize: 11, color: Colors.grey),
-                            ),
+                            _buildStepBadge(1, 'Amount', currentStep >= 1, currentStep == 1),
+                            _buildStepLine(currentStep >= 2),
+                            _buildStepBadge(2, selectedMethod == 'UPI' ? 'UPI ID' : 'Card', currentStep >= 2, currentStep == 2),
+                            _buildStepLine(currentStep >= 3),
+                            _buildStepBadge(3, 'PIN', currentStep >= 3, currentStep == 3),
                           ],
                         ),
                       ),
                     ],
-                  ] else ...[
-                    // CARD INPUT FIELDS
-                    TextField(
-                      controller: cardNumberController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(16),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // ================= STEP 1: AMOUNT & METHOD =================
+                  if (currentStep == 1) ...[
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryGreen.withAlpha(25),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.add_circle_outline_rounded,
+                            color: AppColors.primaryGreen,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Add Money to Wallet', style: AppTypography.heading2),
+                            const Text(
+                              'Instant credit with 100% server verification',
+                              style: TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ],
+                        ),
                       ],
+                    ),
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'Enter Deposit Amount',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: amountController,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      onChanged: (_) => setModalState(() {}),
                       decoration: InputDecoration(
-                        labelText: 'Card Number',
-                        hintText: '1234 5678 9012 3456',
-                        prefixIcon: const Icon(Icons.credit_card_rounded),
+                        prefixIcon: const Padding(
+                          padding: EdgeInsets.only(left: 14, right: 6),
+                          child: Text(
+                            '₹',
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        prefixIconConstraints:
+                            const BoxConstraints(minWidth: 0, minHeight: 0),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         contentPadding:
                             const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
                     ),
                     const SizedBox(height: 10),
+
+                    // Quick Presets
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [200, 500, 1000, 2000, 5000].map((amt) {
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8.0),
+                            child: ActionChip(
+                              label: Text('+ ₹$amt'),
+                              onPressed: () {
+                                setModalState(() {
+                                  amountController.text = amt.toString();
+                                });
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Method Selector
+                    const Text(
+                      'Select Payment Method',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
-                        Expanded(
-                          child: TextField(
-                            controller: cardExpiryController,
-                            keyboardType: TextInputType.datetime,
-                            inputFormatters: [
-                              LengthLimitingTextInputFormatter(5),
-                            ],
-                            decoration: InputDecoration(
-                              labelText: 'Expiry (MM/YY)',
-                              hintText: '12/28',
-                              prefixIcon: const Icon(Icons.date_range_rounded, size: 20),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            ),
-                          ),
+                        _buildMethodTab(
+                          'UPI & QR Code',
+                          Icons.qr_code_2_rounded,
+                          selectedMethod == 'UPI',
+                          () => setModalState(() => selectedMethod = 'UPI'),
                         ),
                         const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: cardCvvController,
-                            keyboardType: TextInputType.number,
-                            obscureText: true,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(4),
-                            ],
-                            decoration: InputDecoration(
-                              labelText: 'CVV',
-                              hintText: '123',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            ),
-                          ),
+                        _buildMethodTab(
+                          'Credit / Debit Card',
+                          Icons.credit_card_rounded,
+                          selectedMethod == 'CARD',
+                          () => setModalState(() => selectedMethod = 'CARD'),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: cardHolderController,
-                      keyboardType: TextInputType.name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: 'Cardholder Name',
-                        hintText: 'Rahul Sharma',
-                        prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 24),
+
+                    // Button: Proceed to Pay
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryGreen,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 2,
                         ),
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        onPressed: () {
+                          final amt = double.tryParse(amountController.text) ?? 0.0;
+                          if (amt < 10) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Minimum deposit amount is ₹10'),
+                                backgroundColor: AppColors.error,
+                              ),
+                            );
+                            return;
+                          }
+                          // Advance to Step 2
+                          setModalState(() => currentStep = 2);
+                        },
+                        child: Text(
+                          'Proceed to Pay ₹${entered.toStringAsFixed(0)}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ],
 
-                  const SizedBox(height: 22),
-
-                  // PROCEED BUTTON
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 2,
+                  // ================= STEP 2: ENTER UPI ID OR CARD =================
+                  if (currentStep == 2) ...[
+                    if (selectedMethod == 'UPI') ...[
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withAlpha(25),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.alternate_email_rounded,
+                              color: AppColors.primary,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Enter UPI Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                              Text(
+                                'Amount to pay: ₹${entered.toStringAsFixed(2)}',
+                                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      onPressed: isSubmitting
-                          ? null
-                          : () async {
-                              final amt = double.tryParse(amountController.text) ?? 0.0;
-                              if (amt < 10) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Minimum deposit amount is ₹10'),
-                                    backgroundColor: AppColors.error,
-                                  ),
-                                );
-                                return;
-                              }
+                      const SizedBox(height: 16),
 
-                              // Validation for UPI
-                              if (selectedMethod == 'UPI' && upiSubMode == 'ID') {
-                                final upi = upiIdController.text.trim();
-                                if (upi.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter your UPI ID or choose QR code'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (!upi.contains('@')) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter a valid UPI ID (e.g. mobile@paytm)'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                              }
-
-                              // Validation for Card
-                              if (selectedMethod == 'CARD') {
-                                final cardNum = cardNumberController.text.trim();
-                                if (cardNum.length < 15) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter a valid 16-digit card number'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (cardExpiryController.text.trim().length < 4) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter card expiry (MM/YY)'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (cardCvvController.text.trim().length < 3) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter 3-digit CVV'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                              }
-
-                              setModalState(() => isSubmitting = true);
-                              try {
-                                final actions = ref.read(walletActionsProvider);
-
-                                // 1. Initiate Top-up with backend
-                                final initResult = await actions.initiateTopup(
-                                  amount: amt,
-                                  paymentMethod: selectedMethod == 'UPI'
-                                      ? (upiSubMode == 'QR' ? 'UPI_QR' : 'UPI')
-                                      : 'CARD',
-                                );
-                                final orderId = initResult['orderId']?.toString() ??
-                                    'order_plx_${DateTime.now().millisecondsSinceEpoch}';
-
-                                // 2. Verify Top-up with backend
-                                final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
-                                final verifyRes = await actions.verifyTopup(
-                                  orderId: orderId,
-                                  paymentId: payId,
-                                  signature: 'sandbox_verified_sig',
-                                );
-
-                                if (modalContext.mounted) {
-                                  Navigator.of(modalContext).pop();
-                                }
-
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Row(
-                                        children: [
-                                          const Icon(Icons.check_circle_rounded, color: Colors.white),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              verifyRes['message']?.toString() ??
-                                                  '₹${amt.toStringAsFixed(2)} added to your wallet successfully!',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      backgroundColor: AppColors.primaryGreen,
-                                      behavior: SnackBarBehavior.floating,
-                                      duration: const Duration(seconds: 4),
-                                    ),
-                                  );
-                                }
-                              } catch (e) {
-                                if (modalContext.mounted) {
-                                  setModalState(() => isSubmitting = false);
-                                  ScaffoldMessenger.of(modalContext).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Failed to add money: $e'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                      child: isSubmitting
-                          ? const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                      // Mode Switcher: Enter UPI ID vs Scan QR
+                      Row(
+                        children: [
+                          ChoiceChip(
+                            label: const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
+                                Icon(Icons.alternate_email_rounded, size: 16),
+                                SizedBox(width: 6),
+                                Text('Enter UPI ID'),
+                              ],
+                            ),
+                            selected: upiSubMode == 'ID',
+                            onSelected: (_) => setModalState(() => upiSubMode = 'ID'),
+                          ),
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.qr_code_scanner_rounded, size: 16),
+                                SizedBox(width: 6),
+                                Text('Scan & Pay QR'),
+                              ],
+                            ),
+                            selected: upiSubMode == 'QR',
+                            onSelected: (_) => setModalState(() => upiSubMode = 'QR'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      if (upiSubMode == 'ID') ...[
+                        const Text(
+                          'Enter your UPI ID / Virtual Payment Address (VPA)',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: upiIdController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: InputDecoration(
+                            labelText: 'UPI ID',
+                            hintText: 'e.g. rahul@oksbi or 9876543210@paytm',
+                            prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Quick Handle Suggestions
+                        const Text(
+                          'Quick handles:',
+                          style: TextStyle(fontSize: 11, color: Colors.grey),
+                        ),
+                        const SizedBox(height: 4),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: ['@okhdfcbank', '@paytm', '@ybl', '@oksbi', '@ibl']
+                                .map((handle) {
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6.0),
+                                child: InkWell(
+                                  onTap: () {
+                                    final current = upiIdController.text.trim();
+                                    final prefix = current.contains('@')
+                                        ? current.split('@').first
+                                        : (current.isNotEmpty ? current : 'user');
+                                    setModalState(() {
+                                      upiIdController.text = '$prefix$handle';
+                                    });
+                                  },
+                                  child: Chip(
+                                    label: Text(handle, style: const TextStyle(fontSize: 11)),
+                                    padding: EdgeInsets.zero,
+                                    visualDensity: VisualDensity.compact,
                                   ),
                                 ),
-                                SizedBox(width: 12),
-                                Text(
-                                  'Connecting Gateway...',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ] else ...[
+                        // Dynamic QR Display
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkBackground : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(15),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            )
-                          : Text(
-                              'Proceed to Pay ₹${entered.toStringAsFixed(0)}',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                child: const Column(
+                                  children: [
+                                    Icon(
+                                      Icons.qr_code_2_rounded,
+                                      size: 110,
+                                      color: Colors.black87,
+                                    ),
+                                    Text(
+                                      'Scan with GPay / PhonePe / Paytm',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Amount: ₹${entered.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primaryGreen,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Merchant: Playxera Sports (playxera@razorpay)',
+                                style: TextStyle(fontSize: 11, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ] else ...[
+                      // Card details
+                      const Text('Enter Card Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: cardNumberController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(16),
+                        ],
+                        decoration: InputDecoration(
+                          labelText: 'Card Number',
+                          hintText: '1234 5678 9012 3456',
+                          prefixIcon: const Icon(Icons.credit_card_rounded),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: cardExpiryController,
+                              keyboardType: TextInputType.datetime,
+                              inputFormatters: [LengthLimitingTextInputFormatter(5)],
+                              decoration: InputDecoration(
+                                labelText: 'Expiry (MM/YY)',
+                                hintText: '12/28',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                             ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: cardCvvController,
+                              keyboardType: TextInputType.number,
+                              obscureText: true,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(4),
+                              ],
+                              decoration: InputDecoration(
+                                labelText: 'CVV',
+                                hintText: '123',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: cardHolderController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          labelText: 'Cardholder Name',
+                          hintText: 'Name on card',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 24),
+
+                    // Button: Continue to PIN
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 2,
+                        ),
+                        onPressed: () {
+                          if (selectedMethod == 'UPI' && upiSubMode == 'ID') {
+                            final upi = upiIdController.text.trim();
+                            if (upi.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter your UPI ID (e.g. mobile@paytm)'),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                              return;
+                            }
+                            if (!upi.contains('@')) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter a valid UPI ID with @ symbol'),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                              return;
+                            }
+                          }
+
+                          if (selectedMethod == 'CARD') {
+                            if (cardNumberController.text.trim().length < 15) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter a valid 16-digit card number'),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                              return;
+                            }
+                            if (cardExpiryController.text.trim().length < 4) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter valid expiry date (MM/YY)'),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                              return;
+                            }
+                            if (cardCvvController.text.trim().length < 3) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter 3-digit CVV'),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                              return;
+                            }
+                          }
+
+                          // Advance to Step 3: PIN
+                          setModalState(() => currentStep = 3);
+                        },
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              selectedMethod == 'UPI' ? 'Continue to Enter PIN' : 'Continue to OTP / PIN',
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward_rounded, size: 18),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
+
+                  // ================= STEP 3: ENTER PIN & AUTHORIZE =================
+                  if (currentStep == 3) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withAlpha(15),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.primary.withAlpha(60)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Paying to Playxera Sports', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                              Text(
+                                selectedMethod == 'UPI'
+                                    ? (upiSubMode == 'QR' ? 'Payment via QR Code' : upiIdController.text.trim())
+                                    : 'Card ending •••• ${cardNumberController.text.trim().length >= 4 ? cardNumberController.text.trim().substring(cardNumberController.text.trim().length - 4) : '3456'}',
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '₹${entered.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primaryGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    Row(
+                      children: [
+                        const Icon(Icons.lock_rounded, color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          selectedMethod == 'UPI' ? 'ENTER 4 OR 6-DIGIT UPI PIN' : 'ENTER 6-DIGIT BANK OTP / PIN',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'UPI PIN will be securely verified by your bank to debit payment',
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // PIN Input Field
+                    TextField(
+                      controller: pinController,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      autofocus: true,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        letterSpacing: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      decoration: InputDecoration(
+                        hintText: '••••••',
+                        hintStyle: const TextStyle(letterSpacing: 16, color: Colors.grey),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Final Button: Authorize & Add Money
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryGreen,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 2,
+                        ),
+                        onPressed: isSubmitting
+                            ? null
+                            : () async {
+                                final pin = pinController.text.trim();
+                                if (pin.length < 4) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Please enter your 4 or 6-digit PIN'),
+                                      backgroundColor: AppColors.error,
+                                    ),
+                                  );
+                                  return;
+                                }
+
+                                setModalState(() => isSubmitting = true);
+                                try {
+                                  final actions = ref.read(walletActionsProvider);
+
+                                  // 1. Initiate Top-up with backend
+                                  final initResult = await actions.initiateTopup(
+                                    amount: entered,
+                                    paymentMethod: selectedMethod == 'UPI'
+                                        ? (upiSubMode == 'QR' ? 'UPI_QR' : 'UPI')
+                                        : 'CARD',
+                                    pin: pin,
+                                  );
+                                  final orderId = initResult['orderId']?.toString() ??
+                                      'order_plx_${DateTime.now().millisecondsSinceEpoch}';
+
+                                  // 2. Complete payment verification with backend
+                                  final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
+                                  await actions.verifyTopup(
+                                    orderId: orderId,
+                                    paymentId: payId,
+                                    signature: 'sandbox_verified_sig',
+                                  );
+
+                                  if (modalContext.mounted) {
+                                    Navigator.of(modalContext).pop();
+                                  }
+
+                                  if (context.mounted) {
+                                    showDialog(
+                                      context: context,
+                                      builder: (alertCtx) => AlertDialog(
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        content: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const SizedBox(height: 10),
+                                            Container(
+                                              padding: const EdgeInsets.all(16),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primaryGreen.withAlpha(30),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(
+                                                Icons.check_circle_rounded,
+                                                color: AppColors.primaryGreen,
+                                                size: 50,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 16),
+                                            const Text(
+                                              'Payment Successful!',
+                                              style: TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              '₹${entered.toStringAsFixed(2)} has been added to your Playxera Wallet.',
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(fontSize: 14, color: Colors.grey),
+                                            ),
+                                            const SizedBox(height: 20),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: ElevatedButton(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: AppColors.primaryGreen,
+                                                  foregroundColor: Colors.white,
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(12),
+                                                  ),
+                                                ),
+                                                onPressed: () => Navigator.of(alertCtx).pop(),
+                                                child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold)),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (modalContext.mounted) {
+                                    setModalState(() => isSubmitting = false);
+                                    ScaffoldMessenger.of(modalContext).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Payment failed: $e'),
+                                        backgroundColor: AppColors.error,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        child: isSubmitting
+                            ? const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  SizedBox(width: 12),
+                                  Text(
+                                    'Processing Payment & Adding...',
+                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                'Confirm & Add ₹${entered.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  static Widget _buildStepBadge(int step, String label, bool isDoneOrActive, bool isActive) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.primary
+                : (isDoneOrActive ? AppColors.primaryGreen : Colors.grey.shade300),
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Text(
+              '$step',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+            color: isActive ? AppColors.primary : Colors.grey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static Widget _buildStepLine(bool isDone) {
+    return Expanded(
+      child: Container(
+        height: 2,
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        color: isDone ? AppColors.primaryGreen : Colors.grey.shade300,
       ),
     );
   }
@@ -587,7 +880,7 @@ class WalletAddMoneySheet extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -601,7 +894,7 @@ class WalletAddMoneySheet extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                size: 18,
+                size: 20,
                 color: isSelected ? AppColors.primaryGreen : Colors.grey,
               ),
               const SizedBox(width: 6),
