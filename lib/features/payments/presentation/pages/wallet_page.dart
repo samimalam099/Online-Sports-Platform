@@ -13,6 +13,7 @@ import '../widgets/wallet_financial_summary_card.dart';
 import '../widgets/wallet_security_settings_sheet.dart';
 import '../widgets/wallet_transaction_card.dart';
 import '../widgets/wallet_transaction_detail_modal.dart';
+import '../widgets/wallet_transfer_sheet.dart';
 import '../widgets/wallet_withdraw_sheet.dart';
 import '../widgets/wallet_withdrawals_history_sheet.dart';
 
@@ -173,44 +174,71 @@ class _WalletPageState extends ConsumerState<WalletPage> {
   }
 
   Widget _buildActionButtons(BuildContext context, UserWallet wallet) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 2,
+                ),
+                icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+                label: const Text(
+                  'Add Money',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                onPressed: () async {
+                  final pinOk = await WalletPinDialog.promptPinIfRequired(
+                    context,
+                    ref,
+                    amount: 0,
+                    title: 'Authorize Add Money',
+                    subtitle: 'Enter your 4-digit Security PIN to proceed with Add Money',
+                    force: true,
+                  );
+                  if (pinOk && context.mounted) {
+                    WalletAddMoneySheet.show(context, ref);
+                  }
+                },
               ),
-              elevation: 2,
             ),
-            icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-            label: const Text(
-              'Add Money',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 2,
+                ),
+                icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+                label: const Text(
+                  'Send Money',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                onPressed: () {
+                  WalletTransferSheet.show(context, ref, wallet);
+                },
+              ),
             ),
-            onPressed: () async {
-              final pinOk = await WalletPinDialog.promptPinIfRequired(
-                context,
-                ref,
-                amount: 0,
-                title: 'Authorize Add Money',
-                subtitle: 'Enter your 4-digit Security PIN to proceed with Add Money',
-                force: true,
-              );
-              if (pinOk && context.mounted) {
-                WalletAddMoneySheet.show(context, ref);
-              }
-            },
-          ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 12),
               side: const BorderSide(color: AppColors.primary, width: 1.5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -222,10 +250,10 @@ class _WalletPageState extends ConsumerState<WalletPage> {
               color: AppColors.primary,
             ),
             label: const Text(
-              'Withdraw',
+              'Withdraw to Bank Account / UPI',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 15,
+                fontSize: 14,
                 color: AppColors.primary,
               ),
             ),
@@ -425,6 +453,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
       {'key': 'ALL', 'label': 'All'},
       {'key': 'ADDED', 'label': 'Money Added'},
       {'key': 'SPENT', 'label': 'Payments'},
+      {'key': 'TRANSFER', 'label': 'Transfers'},
       {'key': 'REFUND', 'label': 'Refunds'},
       {'key': 'WITHDRAWAL', 'label': 'Withdrawals'},
     ];
@@ -473,6 +502,11 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                 t.category == WalletTransactionCategory.tournamentPayment ||
                 t.category == WalletTransactionCategory.coachPayment,
           )
+          .toList();
+    }
+    if (_selectedFilter == 'TRANSFER') {
+      return allTransactions
+          .where((t) => t.category == WalletTransactionCategory.transfer)
           .toList();
     }
     if (_selectedFilter == 'REFUND') {

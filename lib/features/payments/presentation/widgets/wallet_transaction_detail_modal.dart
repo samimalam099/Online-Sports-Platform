@@ -150,23 +150,59 @@ class WalletTransactionDetailModal {
                 ),
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.share_outlined, size: 18),
+                      label: const Text('Copy Receipt'),
+                      onPressed: () {
+                        final receiptSummary = '''
+Playxera Transaction Receipt
+----------------------------
+Type: ${isCredit ? 'CREDIT' : 'DEBIT'}
+Category: ${getWalletTransactionTitle(tx)}
+Amount: ₹${tx.amount.toStringAsFixed(2)}
+Status: ${tx.status}
+Txn ID: ${tx.id}
+Date: ${formatWalletDate(tx.createdAt)}
+${tx.referenceId.isNotEmpty ? 'Reference: ${tx.referenceId}\n' : ''}${tx.description.isNotEmpty ? 'Note: ${tx.description}\n' : ''}----------------------------
+''';
+                        Clipboard.setData(ClipboardData(text: receiptSummary));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Receipt summary copied to clipboard!'),
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      },
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text(
-                    'Close Receipt',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text(
+                        'Close',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),

@@ -23,6 +23,7 @@ import {
   SetWalletPinDto,
   VerifyWalletPinDto,
   UpdateWalletPinSettingsDto,
+  TransferWalletDto,
 } from './dto/wallet.dto';
 
 @ApiTags('Wallet')
@@ -103,6 +104,18 @@ export class WalletController {
   ) {
     const userId = currentUserId || dto.userId || 'system-user-id';
     return await this.walletService.payFromWallet(userId, dto);
+  }
+
+  @Post('transfer')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Transfer funds from wallet to another user by phone, email, or user ID' })
+  async transferBalance(
+    @CurrentUser('id') currentUserId: string | undefined,
+    @Body() dto: TransferWalletDto & { userId?: string },
+  ) {
+    const userId = currentUserId || dto.userId || 'system-user-id';
+    return await this.walletService.transferWalletBalance(userId, dto);
   }
 
   @Post('withdraw')

@@ -47,6 +47,8 @@ IconData getWalletTransactionIcon(
       return Icons.card_giftcard_rounded;
     case WalletTransactionCategory.adminAdjustment:
       return Icons.tune_rounded;
+    case WalletTransactionCategory.transfer:
+      return isCredit ? Icons.call_received_rounded : Icons.call_made_rounded;
     case WalletTransactionCategory.other:
       return isCredit ? Icons.arrow_downward : Icons.arrow_upward;
   }
@@ -71,6 +73,10 @@ String getWalletTransactionTitle(WalletTransaction tx) {
       return 'Playxera Promotional Cashback';
     case WalletTransactionCategory.adminAdjustment:
       return 'Admin Balance Adjustment';
+    case WalletTransactionCategory.transfer:
+      return tx.type == WalletTransactionType.credit
+          ? 'Transfer Received'
+          : 'Transfer Sent';
     case WalletTransactionCategory.other:
       return tx.type == WalletTransactionType.credit
           ? 'Wallet Credit'

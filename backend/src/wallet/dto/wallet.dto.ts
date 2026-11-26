@@ -246,3 +246,31 @@ export class UpdateWalletPinSettingsDto {
   @IsString()
   userId?: string;
 }
+
+export class TransferWalletDto {
+  @ApiProperty({ description: 'Recipient phone number, email, or user ID', example: '+919876543210' })
+  @IsString()
+  @IsNotEmpty({ message: 'Recipient phone number, email, or user ID is required' })
+  recipient: string;
+
+  @ApiProperty({ description: 'Amount to transfer in INR', example: 250 })
+  @IsNumber()
+  @Min(1, { message: 'Transfer amount must be at least ₹1' })
+  @Max(25000, { message: 'Maximum single transfer limit is ₹25,000' })
+  amount: number;
+
+  @ApiPropertyOptional({ description: 'Optional message/note for the transfer', example: 'Turf match split' })
+  @IsOptional()
+  @IsString()
+  note?: string;
+
+  @ApiPropertyOptional({ description: '4-digit Wallet PIN' })
+  @IsOptional()
+  @IsString()
+  pin?: string;
+
+  @ApiPropertyOptional({ description: 'Sender user ID override (optional)' })
+  @IsOptional()
+  @IsString()
+  userId?: string;
+}

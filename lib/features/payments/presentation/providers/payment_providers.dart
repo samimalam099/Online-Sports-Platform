@@ -304,6 +304,31 @@ class WalletActions {
     await apiClient.delete('/wallet/bank-accounts/$accountId');
     ref.invalidate(userBankAccountsProvider);
   }
+
+  Future<Map<String, dynamic>> transferBalance({
+    required String recipient,
+    required double amount,
+    String? note,
+    String? pin,
+  }) async {
+    final apiClient = ref.read(apiClientProvider);
+    final userId = ref.read(activeUserIdProvider);
+    final secService = ref.read(walletSecurityServiceProvider);
+    final effectivePin = (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
+    final res = await apiClient.post(
+      '/wallet/transfer',
+      data: {
+        'recipient': recipient,
+        'amount': amount,
+        if (note != null && note.isNotEmpty) 'note': note,
+        if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
+        if (userId.isNotEmpty) 'userId': userId,
+      },
+    );
+    ref.invalidate(userWalletProvider);
+    ref.invalidate(walletTransactionsProvider);
+    return _unwrapData(res);
+  }
 }
 
 final walletActionsProvider = Provider<WalletActions>((ref) {

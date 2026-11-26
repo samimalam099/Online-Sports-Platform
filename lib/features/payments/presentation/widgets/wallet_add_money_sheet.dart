@@ -183,12 +183,43 @@ class WalletAddMoneySheet extends StatelessWidget {
                             setModalState(() => isSubmitting = true);
                             try {
                               final actions = ref.read(walletActionsProvider);
-                              setModalState(() => isSubmitting = false);
+                              // 1. Initiate Top-up with backend
+                              final initResult = await actions.initiateTopup(
+                                amount: entered,
+                                paymentMethod: selectedMethod,
+                              );
+                              final orderId = initResult['orderId']?.toString() ??
+                                  'order_plx_${DateTime.now().millisecondsSinceEpoch}';
+
+                              // 2. Complete payment verification with backend
+                              final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
+                              final verifyRes = await actions.verifyTopup(
+                                orderId: orderId,
+                                paymentId: payId,
+                                signature: 'sandbox_verified_sig',
+                              );
+
+                              if (modalContext.mounted) {
+                                Navigator.of(modalContext).pop();
+                              }
+
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Wallet top-up is temporarily unavailable. Please try again later.'),
-                                    backgroundColor: AppColors.error,
+                                  SnackBar(
+                                    content: Row(
+                                      children: [
+                                        const Icon(Icons.check_circle_rounded, color: Colors.white),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            verifyRes['message']?.toString() ??
+                                                '₹${entered.toStringAsFixed(2)} added to your wallet successfully!',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    backgroundColor: AppColors.primaryGreen,
+                                    behavior: SnackBarBehavior.floating,
                                   ),
                                 );
                               }

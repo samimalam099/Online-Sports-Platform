@@ -14,6 +14,7 @@ enum WalletTransactionCategory {
   withdrawal,
   cashback,
   adminAdjustment,
+  transfer,
   other,
 }
 
@@ -70,6 +71,10 @@ class WalletTransaction {
       cat = WalletTransactionCategory.cashback;
     } else if (catStr == 'ADMIN_ADJUSTMENT') {
       cat = WalletTransactionCategory.adminAdjustment;
+    } else if (catStr == 'TRANSFER' ||
+        catStr.contains('TRANSFER') ||
+        (json['referenceType'] ?? '').toString().toUpperCase() == 'PEER_TRANSFER') {
+      cat = WalletTransactionCategory.transfer;
     }
 
     return WalletTransaction(
