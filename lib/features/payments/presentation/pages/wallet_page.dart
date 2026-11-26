@@ -194,18 +194,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   'Add Money',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
-                onPressed: () async {
-                  final pinOk = await WalletPinDialog.promptPinIfRequired(
-                    context,
-                    ref,
-                    amount: 0,
-                    title: 'Authorize Add Money',
-                    subtitle: 'Enter your 4-digit Security PIN to proceed with Add Money',
-                    force: true,
-                  );
-                  if (pinOk && context.mounted) {
-                    WalletAddMoneySheet.show(context, ref);
-                  }
+                onPressed: () {
+                  WalletAddMoneySheet.show(context, ref);
                 },
               ),
             ),
@@ -328,18 +318,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
           ),
           const SizedBox(width: 8),
           ElevatedButton(
-            onPressed: () async {
-              final pinOk = await WalletPinDialog.promptPinIfRequired(
-                context,
-                ref,
-                amount: 0,
-                title: 'Authorize Top Up',
-                subtitle: 'Enter your 4-digit Security PIN to proceed with Top Up',
-                force: true,
-              );
-              if (pinOk && context.mounted) {
-                WalletAddMoneySheet.show(context, ref);
-              }
+            onPressed: () {
+              WalletAddMoneySheet.show(context, ref);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.orange,
