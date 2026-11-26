@@ -47,7 +47,25 @@ class PermissionGuard extends ConsumerWidget {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) => child, // Fallback gracefully in demo mode
+      error: (err, _) => Center(
+        child: Padding(
+          padding: AppSpacing.insetAllLg,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.security_rounded, size: 64, color: Colors.red),
+              AppSpacing.gapMd,
+              Text('Access Verification Failed', style: AppTypography.h1),
+              AppSpacing.gapXs,
+              Text(
+                'Could not verify user permissions. Access strictly denied.',
+                style: AppTypography.caption,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

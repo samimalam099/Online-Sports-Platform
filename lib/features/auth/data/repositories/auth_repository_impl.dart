@@ -225,6 +225,23 @@ class AuthRepositoryImpl implements AuthRepository {
       if (cachedUser == null) {
         return Result.success(null);
       }
+
+      // Synchronize session online with backend /users/me
+      try {
+        final freshUser = await _remoteDataSource.fetchCurrentUser(cachedUser.id);
+        await _localDataSource.cacheUser(freshUser);
+        if (freshUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
+          await _localDataSource.saveOnboardingCompleted(true);
+        }
+        return Result.success(freshUser.toEntity());
+      } on UnauthorizedError {
+        // Token has expired or was revoked on the server
+        await _localDataSource.clearUser();
+        return Result.success(null);
+      } catch (_) {
+        // Offline or server temporarily unreachable; continue with cached session
+      }
+
       if (cachedUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
         await _localDataSource.saveOnboardingCompleted(true);
       }

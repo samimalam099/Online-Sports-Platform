@@ -37,7 +37,6 @@ class EnvConfig {
 
   static const List<String> devFallbackUrls = [
     'https://api.playxera.in/api/v1',
-    'http://172.16.178.43:3000/api/v1',
     'http://10.0.2.2:3000/api/v1',
     'http://localhost:3000/api/v1',
     'http://127.0.0.1:3000/api/v1',
@@ -66,9 +65,7 @@ class EnvConfig {
 
     switch (environment) {
       case AppEnvironment.dev:
-        final defaultDevUrl = (!kIsWeb && Platform.isAndroid)
-            ? 'http://10.0.2.2:3000/api/v1'
-            : 'http://localhost:3000/api/v1';
+        const defaultDevUrl = 'https://api.playxera.in/api/v1';
 
         String finalDevUrl = resolvedApiUrl.isNotEmpty ? resolvedApiUrl : defaultDevUrl;
         if (!kIsWeb && Platform.isAndroid && finalDevUrl.contains('localhost')) {

@@ -7,6 +7,7 @@ import {
   Req,
   HttpCode,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
@@ -21,11 +22,14 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(private readonly authService: AuthService) {}
 
   @HttpCode(HttpStatus.OK)
   @Post('send-otp')
-  async sendOtp(@Body() dto: SendOtpDto) {
+  async sendOtp(@Body() dto: SendOtpDto, @Req() req: Request) {
+    this.logger.log(`[AUTH] Send OTP requested for phone: ${dto.phone} | IP: ${req.ip}`);
     const result = await this.authService.sendOtp(dto);
     return {
       message: 'OTP sent successfully',
@@ -38,7 +42,9 @@ export class AuthController {
   async verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: Request) {
     const ipAddress = req.ip;
     const userAgent = req.headers['user-agent'];
+    this.logger.log(`[AUTH] Verify OTP attempted for phone: ${dto.phone} | IP: ${ipAddress}`);
     const result = await this.authService.verifyOtp(dto, ipAddress, userAgent);
+    this.logger.log(`[AUTH] OTP verified successfully for user: ${result.user?.id} | Role: ${result.user?.role}`);
     return {
       message: 'OTP verified successfully',
       data: result,
@@ -49,7 +55,9 @@ export class AuthController {
   async register(@Body() dto: RegisterDto, @Req() req: Request) {
     const ipAddress = req.ip;
     const userAgent = req.headers['user-agent'];
+    this.logger.log(`[AUTH] Register attempt: email=${dto.email}, mobile=${dto.mobile}, role=${dto.role} | IP: ${ipAddress}`);
     const result = await this.authService.register(dto, ipAddress, userAgent);
+    this.logger.log(`[AUTH] User registered successfully: id=${result.user?.id}, email=${result.user?.email}, role=${result.user?.role}`);
     return {
       message: 'User registered successfully',
       data: result,
@@ -61,7 +69,9 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Req() req: Request) {
     const ipAddress = req.ip;
     const userAgent = req.headers['user-agent'];
+    this.logger.log(`[AUTH] Login attempt for identifier: ${dto.identifier} | IP: ${ipAddress}`);
     const result = await this.authService.login(dto, ipAddress, userAgent);
+    this.logger.log(`[AUTH] Login successful: id=${result.user?.id}, email=${result.user?.email}, role=${result.user?.role}`);
     return {
       message: 'Login successful',
       data: result,
@@ -73,7 +83,9 @@ export class AuthController {
   async googleLogin(@Body() dto: GoogleLoginDto, @Req() req: Request) {
     const ipAddress = req.ip;
     const userAgent = req.headers['user-agent'];
+    this.logger.log(`[AUTH] Google Sign-In attempt for email: ${dto.email} (name: ${dto.name}) | IP: ${ipAddress}`);
     const result = await this.authService.googleLogin(dto, ipAddress, userAgent);
+    this.logger.log(`[AUTH] Google Sign-In successful: id=${result.user?.id}, email=${result.user?.email}, role=${result.user?.role}`);
     return {
       message: 'Google login successful',
       data: result,
@@ -82,7 +94,8 @@ export class AuthController {
 
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
-  async refresh(@Body() dto: RefreshTokenDto) {
+  async refresh(@Body() dto: RefreshTokenDto, @Req() req: Request) {
+    this.logger.log(`[AUTH] Refresh tokens requested | IP: ${req.ip}`);
     const result = await this.authService.refreshTokens(dto);
     return {
       message: 'Tokens refreshed successfully',
@@ -92,7 +105,8 @@ export class AuthController {
 
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  async logout(@Body() dto: RefreshTokenDto) {
+  async logout(@Body() dto: RefreshTokenDto, @Req() req: Request) {
+    this.logger.log(`[AUTH] Logout requested | IP: ${req.ip}`);
     const result = await this.authService.logout(dto.refreshToken);
     return {
       message: result.message,
@@ -101,7 +115,8 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Get('me')
-  async getMe(@CurrentUser('id') userId: string) {
+  async getMe(@CurrentUser('id') userId: string, @Req() req: Request) {
+    this.logger.log(`[AUTH] Session verification (getMe) for userId: ${userId} | IP: ${req.ip}`);
     const user = await this.authService.getMe(userId);
     return {
       data: user,

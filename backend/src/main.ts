@@ -89,6 +89,30 @@ async function bootstrap() {
   // Apply security rate limiting across all incoming requests
   app.use(rateLimiterMiddleware);
 
+  // Real-time HTTP Request & API Activity Logger (PM2 & server logs)
+  const httpLogger = new Logger('HTTP');
+  app.use((req: any, res: any, next: any) => {
+    const { method, url, ip } = req;
+    const userAgent = req.headers['user-agent'] || 'Unknown-Client';
+    const startTime = Date.now();
+
+    res.on('finish', () => {
+      const { statusCode } = res;
+      const duration = Date.now() - startTime;
+      const logMessage = `[${method}] ${url} -> ${statusCode} (${duration}ms) | IP: ${ip} | UA: ${userAgent}`;
+
+      if (statusCode >= 500) {
+        httpLogger.error(logMessage);
+      } else if (statusCode >= 400) {
+        httpLogger.warn(logMessage);
+      } else {
+        httpLogger.log(logMessage);
+      }
+    });
+
+    next();
+  });
+
   // URL Normalizer: Rewrite incoming paths without /api/v1 so any client or direct call never 404s, and sanitize duplicate /api/v1/api/v1
   app.use((req: any, res: any, next: any) => {
     let url = req.url || '';

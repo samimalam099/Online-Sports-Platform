@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   UnauthorizedException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -33,6 +34,8 @@ export interface UserSanitized {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -251,21 +254,26 @@ export class AuthService {
     });
 
     if (!user) {
+      this.logger.warn(`[AUTH] Login failed: User not found for identifier "${cleanIdentifier}"`);
       throw new UnauthorizedException('Invalid credentials');
     }
 
     if (!user.isActive) {
+      this.logger.warn(`[AUTH] Login failed: Account deactivated for user ${user.id} (${cleanIdentifier})`);
       throw new UnauthorizedException('Account is deactivated. Please contact support.');
     }
 
     const isPasswordValid = await this.comparePassword(
-  dto.password,
-  user.passwordHash,
-);
+      dto.password,
+      user.passwordHash,
+    );
 
-if (!isPasswordValid) {
-  throw new UnauthorizedException('Invalid credentials');
+    if (!isPasswordValid) {
+      this.logger.warn(`[AUTH] Login failed: Password mismatch for user ${user.id} (${cleanIdentifier})`);
+      throw new UnauthorizedException('Invalid credentials');
     }
+
+    this.logger.log(`[AUTH] User authenticated successfully: id=${user.id}, email=${user.email}, role=${user.role}`);
 
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
@@ -399,36 +407,8 @@ if (!isPasswordValid) {
     });
 
     if (!user) {
-      const defaultEmail = `${phone}@playxera.local`;
-      const randomPassword = crypto.randomBytes(16).toString('hex');
-      const passwordHash = await this.hashPassword(randomPassword);
-
-      user = await this.prisma.user.create({
-        data: {
-          name: `Player ${phone.slice(-4)}`,
-          email: defaultEmail,
-          mobile: phone,
-          passwordHash,
-          role: Role.PLAYER,
-          isActive: true,
-          isVerified: true,
-          playerProfile: {
-            create: {
-              preferredSport: 'Cricket',
-              primaryPosition: 'All-Rounder',
-            },
-          },
-        },
-        include: {
-          playerProfile: true,
-          organizerProfile: true,
-          coachProfile: true,
-        },
-      });
-    }
-
-    if (!user) {
-      throw new BadRequestException('Failed to create or find user account');
+      this.logger.warn(`[AUTH] verifyOtp: No registered account found for phone: ${phone}. Blocking dummy account creation.`);
+      throw new BadRequestException('No registered account found for this mobile number. Please complete Sign-Up to create an account.');
     }
 
     if (!user.isActive) {
@@ -474,6 +454,8 @@ if (!isPasswordValid) {
       const randomPassword = crypto.randomUUID();
       const passwordHash = await this.hashPassword(randomPassword);
 
+      this.logger.log(`[AUTH] Google Sign-In: New user detected for email "${email}". Registering real user account...`);
+
       user = await this.prisma.$transaction(async (tx) => {
         const newUser = await tx.user.create({
           data: {
@@ -502,6 +484,9 @@ if (!isPasswordValid) {
           },
         });
       });
+      this.logger.log(`[AUTH] Google Sign-In: New user registered: id=${user?.id}, email=${user?.email}`);
+    } else {
+      this.logger.log(`[AUTH] Google Sign-In: Existing user logged in: id=${user.id}, email=${user.email}, role=${user.role}`);
     }
 
     if (!user || !user.isActive) {
