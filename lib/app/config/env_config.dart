@@ -63,18 +63,24 @@ class EnvConfig {
         ? (dotenv.env['FIREBASE_PROJECT_ID'] ?? 'play-ccbd7')
         : 'play-ccbd7';
 
+    String resolveTargetUrl(String rawUrl, String defaultUrl) {
+      String url = rawUrl.isNotEmpty ? rawUrl : defaultUrl;
+      if (kIsWeb && (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1')) {
+        // In local Chrome web debug, connect to local backend to prevent remote Cloudflare CORS preflight block
+        if (dartDefineUrl.isEmpty && (dotenvUrl.isEmpty || dotenvUrl.contains('api.playxera.in'))) {
+          url = 'http://localhost:3000/api/v1';
+        }
+      } else if (!kIsWeb && Platform.isAndroid && url.contains('localhost')) {
+        url = url.replaceAll('localhost', '10.0.2.2');
+      }
+      return url;
+    }
+
     switch (environment) {
       case AppEnvironment.dev:
-        const defaultDevUrl = 'https://api.playxera.in/api/v1';
-
-        String finalDevUrl = resolvedApiUrl.isNotEmpty ? resolvedApiUrl : defaultDevUrl;
-        if (!kIsWeb && Platform.isAndroid && finalDevUrl.contains('localhost')) {
-          finalDevUrl = finalDevUrl.replaceAll('localhost', '10.0.2.2');
-        }
-
         _instance = EnvConfig._(
           environment: AppEnvironment.dev,
-          apiBaseUrl: finalDevUrl,
+          apiBaseUrl: resolveTargetUrl(resolvedApiUrl, 'https://api.playxera.in/api/v1'),
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'DEV_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
           googleWebClientId: webClientId,
@@ -85,9 +91,7 @@ class EnvConfig {
       case AppEnvironment.staging:
         _instance = EnvConfig._(
           environment: AppEnvironment.staging,
-          apiBaseUrl: resolvedApiUrl.isNotEmpty
-              ? resolvedApiUrl
-              : 'https://api.playxera.in/api/v1',
+          apiBaseUrl: resolveTargetUrl(resolvedApiUrl, 'https://api.playxera.in/api/v1'),
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'STAGING_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
           googleWebClientId: webClientId,
@@ -98,9 +102,7 @@ class EnvConfig {
       case AppEnvironment.prod:
         _instance = EnvConfig._(
           environment: AppEnvironment.prod,
-          apiBaseUrl: resolvedApiUrl.isNotEmpty
-              ? resolvedApiUrl
-              : 'https://api.playxera.in/api/v1',
+          apiBaseUrl: resolveTargetUrl(resolvedApiUrl, 'https://api.playxera.in/api/v1'),
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'PROD_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
           googleWebClientId: webClientId,
