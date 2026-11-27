@@ -56,7 +56,7 @@ class WalletPinDialog extends ConsumerStatefulWidget {
     if (!context.mounted) return false;
 
     // 2. Prompt user to enter their 4-digit PIN before proceeding to payment
-    final result = await showDialog<bool>(
+    final result = await showDialog<dynamic>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => WalletPinDialog(
@@ -66,7 +66,57 @@ class WalletPinDialog extends ConsumerStatefulWidget {
       ),
     );
 
-    return result == true;
+    return result != null && result != false;
+  }
+
+  /// Prompts for wallet PIN and returns the verified PIN string, or null if cancelled/failed.
+  static Future<String?> requestPin(
+    BuildContext context,
+    WidgetRef ref, {
+    required double amount,
+    String? title,
+    String? subtitle,
+  }) async {
+    final secService = ref.read(walletSecurityServiceProvider);
+    final userId = ref.read(activeUserIdProvider);
+
+    if (!context.mounted) return null;
+
+    final isSet = await secService.isPinSet(userId: userId);
+    if (!context.mounted) return null;
+
+    // 1. If PIN is not set yet, prompt user to set their 4-digit security PIN first
+    if (!isSet) {
+      final setupSuccess = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => const SetupWalletPinDialog(),
+      );
+      if (setupSuccess != true) {
+        return null;
+      }
+      return secService.lastVerifiedPin;
+    }
+
+    if (!context.mounted) return null;
+
+    // 2. Prompt user to enter their 4-digit PIN
+    final result = await showDialog<dynamic>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => WalletPinDialog(
+        title: title ?? 'Authorize Withdrawal',
+        subtitle: subtitle ?? 'Enter your 4-digit Security PIN to proceed',
+        amount: amount,
+      ),
+    );
+
+    if (result is String && result.isNotEmpty) {
+      return result;
+    } else if (result == true) {
+      return secService.lastVerifiedPin;
+    }
+    return null;
   }
 
   @override
@@ -113,7 +163,7 @@ class _WalletPinDialogState extends ConsumerState<WalletPinDialog> {
     if (!mounted) return;
 
     if (isValid) {
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(pin);
     } else {
       setState(() {
         _isVerifying = false;

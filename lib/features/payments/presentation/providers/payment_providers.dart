@@ -165,8 +165,11 @@ final userWalletProvider = FutureProvider<UserWallet>((ref) async {
     if (data.isNotEmpty) {
       return UserWallet.fromJson(data, userId);
     }
-  } catch (_) {
-    // Fallback to local data source if backend fails or offline
+  } catch (e) {
+    if (e.toString().contains('401') || e.toString().toLowerCase().contains('unauthorized')) {
+      rethrow;
+    }
+    // Fallback to local data source if offline
   }
   return dataSource.getWallet(userId);
 });

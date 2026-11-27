@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/user_wallet.dart';
+import '../../data/services/wallet_security_service.dart';
 import '../providers/payment_providers.dart';
 import 'wallet_pin_dialog.dart';
 
@@ -300,20 +301,24 @@ class WalletWithdrawSheet {
                                 return;
                               }
 
-                              // Enforce 4-digit Wallet PIN verification before connecting to backend
-                              final pinOk =
-                                  await WalletPinDialog.promptPinIfRequired(
-                                context,
-                                ref,
-                                amount: amt,
-                                title: 'Authorize Withdrawal',
-                                subtitle:
-                                    'Enter your 4-digit Wallet PIN to proceed with ₹${amt.toStringAsFixed(2)} withdrawal',
-                                force:
-                                    true, // Always enforce PIN check for withdrawals
-                              );
-                              if (!pinOk) {
-                                return;
+                              // Check if PIN is configured/required
+                              final secService = ref.read(walletSecurityServiceProvider);
+                              final userId = ref.read(activeUserIdProvider);
+                              final isPinSet = await secService.isPinSet(userId: userId);
+
+                              String? enteredPin;
+                              if (isPinSet && context.mounted) {
+                                enteredPin = await WalletPinDialog.requestPin(
+                                  context,
+                                  ref,
+                                  amount: amt,
+                                  title: 'Authorize Withdrawal',
+                                  subtitle:
+                                      'Enter your 4-digit Wallet PIN to proceed with ₹${amt.toStringAsFixed(2)} withdrawal',
+                                );
+                                if (enteredPin == null) {
+                                  return;
+                                }
                               }
 
                               setModalState(() => isSubmitting = true);
@@ -343,6 +348,7 @@ class WalletWithdrawSheet {
                                   upiId: upiController.text.trim().isNotEmpty
                                       ? upiController.text.trim()
                                       : null,
+                                  pin: enteredPin,
                                 );
 
                                 if (ctx.mounted) Navigator.pop(ctx);

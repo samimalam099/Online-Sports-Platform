@@ -678,15 +678,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                             ? null
                             : () async {
                                 final pin = pinController.text.trim();
-                                if (pin.length < 4) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter your 4 or 6-digit PIN'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
 
                                 setModalState(() => isSubmitting = true);
                                 try {
@@ -698,10 +689,12 @@ class WalletAddMoneySheet extends StatelessWidget {
                                     paymentMethod: selectedMethod == 'UPI'
                                         ? (upiSubMode == 'QR' ? 'UPI_QR' : 'UPI')
                                         : 'CARD',
-                                    pin: pin,
+                                    pin: pin.isNotEmpty ? pin : null,
                                   );
-                                  final orderId = initResult['orderId']?.toString() ??
-                                      'order_plx_${DateTime.now().millisecondsSinceEpoch}';
+                                  final orderId = initResult['orderId']?.toString();
+                                  if (orderId == null || orderId.isEmpty) {
+                                    throw Exception('Unable to create top-up order. Please ensure you are logged in.');
+                                  }
 
                                   // 2. Complete payment verification with backend
                                   final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
