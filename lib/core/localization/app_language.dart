@@ -31,13 +31,6 @@ class AppLanguage {
       locale: Locale('hi'),
     ),
     AppLanguage(
-      code: 'hinglish',
-      name: 'Hinglish',
-      nativeName: 'Hinglish (Hindi in English script)',
-      flag: '🇮🇳',
-      locale: Locale('en', 'IN'),
-    ),
-    AppLanguage(
       code: 'mr',
       name: 'Marathi',
       nativeName: 'मराठी',
@@ -79,13 +72,6 @@ class AppLanguage {
       flag: '🇮🇳',
       locale: Locale('pa'),
     ),
-    AppLanguage(
-      code: 'es',
-      name: 'Spanish',
-      nativeName: 'Español',
-      flag: '🇪🇸',
-      locale: Locale('es'),
-    ),
   ];
 
   static AppLanguage fromCode(String code) {
@@ -96,9 +82,6 @@ class AppLanguage {
   }
 
   static AppLanguage fromLocale(Locale locale) {
-    if (locale.languageCode == 'en' && locale.countryCode == 'IN') {
-      return fromCode('hinglish');
-    }
     return supportedLanguages.firstWhere(
       (lang) => lang.locale.languageCode == locale.languageCode,
       orElse: () => supportedLanguages.first,

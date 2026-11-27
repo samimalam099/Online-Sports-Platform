@@ -23,7 +23,7 @@ class _PolicyDetailPageState extends ConsumerState<PolicyDetailPage> {
       return _isHindiSelectedOverride!;
     }
     final locale = ref.watch(localeProvider);
-    return locale.languageCode == 'hi' || locale.languageCode == 'hinglish';
+    return locale.languageCode == 'hi';
   }
 
   @override

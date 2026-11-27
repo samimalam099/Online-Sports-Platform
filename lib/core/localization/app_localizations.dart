@@ -17,14 +17,12 @@ class AppLocalizations {
   static const List<Locale> supportedLocales = [
     Locale('en'),
     Locale('hi'),
-    Locale('en', 'IN'), // Hinglish
     Locale('mr'),
     Locale('bn'),
     Locale('gu'),
     Locale('ta'),
     Locale('te'),
     Locale('pa'),
-    Locale('es'),
   ];
 
   static final Map<String, Map<String, String>> _localizedValues = {
@@ -288,131 +286,6 @@ class AppLocalizations {
       'notifications': 'सूचनाएं',
     },
 
-    // 3. Hinglish
-    'hinglish': {
-      'app_name': 'PlayXera',
-      'home': 'Home',
-      'explore': 'Explore',
-      'book': 'Book',
-      'matches': 'Matches',
-      'grounds': 'Grounds',
-      'academies': 'Academies',
-      'coaches': 'Coaches',
-      'tournaments': 'Tournaments',
-      'profile': 'Profile',
-      'settings': 'Settings',
-
-      'settings_title': 'Settings aur Preferences',
-      'user_greeting': 'Playxera User',
-      'legal_policies_header': 'LEGAL AUR POLICIES',
-      'legal_policy_center': 'Legal aur Policy Center',
-      'legal_policy_sub': 'Saari booking, refund aur app policies check karein',
-      'refund_policy': 'Refund aur Cancellation Policy',
-      'refund_policy_sub': 'Time-based refund schedule aur rules',
-      'terms_conditions': 'Terms aur Conditions',
-      'terms_conditions_sub': 'Platform rules aur agreements',
-      'privacy_policy': 'Privacy Policy aur Data Safety',
-      'privacy_policy_sub': 'Aapka data secure aur safe hai',
-      'booking_policy': 'Ground Booking Policy',
-      'booking_policy_sub': 'Slot timing, check-in aur ground rules',
-
-      'preferences_header': 'PREFERENCES AUR NOTIFICATIONS',
-      'notification_prefs': 'Notification Preferences',
-      'notification_prefs_sub': 'Match updates aur booking reminders',
-      'language_option': 'Language / Bhasha',
-      'language_option_sub': 'Apni pasandida bhasha choose karein',
-
-      'support_header': 'SUPPORT AUR HELP',
-      'customer_support': 'Customer Support aur Help',
-      'customer_support_sub': 'Kisi bhi dikkat ke liye help team se baat karein',
-
-      'account_header': 'ACCOUNT AUR SECURITY',
-      'logout': 'Log Out Karein',
-      'logout_sub': 'PlayXera account se safely sign out karein',
-      'logout_confirm': 'Kya aap sach me log out karna chahte hain?',
-      'cancel': 'Cancel',
-
-      'select_language': 'Language Select Karein',
-      'select_language_sub': 'App ke liye apni preferred language choose karein',
-      'search_language': 'Language search karein...',
-      'language_changed_toast': 'Language successfully change ho gayi:',
-      'save_language': 'Apply Karein',
-
-      'matches_fixtures': 'Matches aur Fixtures',
-      'all_matches': 'Sabhi Matches',
-      'live': 'Live',
-      'upcoming': 'Upcoming',
-      'completed': 'Completed',
-      'nearby': 'Paas me',
-      'all_india': 'All India',
-      'search_matches_hint': 'Team, tournament ya ground search karein...',
-      'no_matches_found': 'Koi match nahi mila',
-      'reset_filters': 'Filters Clear Karein',
-      'view_scorecard': 'Scorecard Dekhein',
-      'batting': 'Batting',
-      'yet_to_bat': 'Batting baaki hai',
-
-      'next': 'Next',
-      'get_started': 'Shuru Karein',
-      'save': 'Save',
-      'done': 'Done',
-      'retry': 'Dobara Koshish Karein',
-      'submit': 'Submit',
-      'search': 'Search',
-      'loading': 'Load ho raha hai...',
-
-      // Home Screen
-      'search_home_hint': 'Sports, grounds, academies search karein...',
-      'recommended_for_you': 'AAPKE LIYE RECOMMENDED',
-      'ready_next_game': 'Agli game ke liye taiyaar hain?',
-      'book_ground': 'Ground Book Karein',
-      'explore_academy': 'Academy Dekhein',
-      'quick_actions': 'Quick Actions',
-      'book_train': 'BOOK AUR TRAIN',
-      'compete_shop': 'COMPETE AUR SHOP',
-      'community_ai': 'COMMUNITY AUR AI',
-      'ground': 'Ground',
-      'academy': 'Academy',
-      'coach': 'Coach',
-      'book_slot': 'Slot Book Karein',
-      'join_batch': 'Batch Join Karein',
-      'coach_sessions': '1-on-1 Sessions',
-      'featured_venues': 'Top Grounds',
-      'live_matches': 'Live Matches',
-      'view_all': 'Sabhi Dekhein',
-
-      // Matches Screen
-      'matches_title': 'Matches',
-      'nearby_games': 'Paas ke games',
-      'all_india_tournaments': 'All India tournaments',
-
-      // Grounds Screen
-      'find_grounds': 'Grounds aur Courts Khojein',
-      'search_grounds_hint': 'Ground, court ya sport search karein',
-      'my_bookings': 'Meri Bookings',
-
-      // Profile Screen
-      'my_profile': 'Sports Profile',
-      'edit_profile': 'Profile Edit Karein',
-      'my_stats': 'Mere Stats',
-      'my_achievements': 'Achievements',
-
-      // Organizer & Partner Dashboards
-      'organizer_hub': 'Organizer Hub',
-      'ground_academies_hub': 'Ground & Academies',
-      'dashboard': 'Dashboard',
-      'my_events': 'Mere Events',
-      'create_event': 'Event Banayein',
-      'teams': 'Teams',
-      'team_approvals': 'Team Approvals',
-      'players': 'Players',
-      'fixtures': 'Fixtures',
-      'results': 'Results',
-      'rules': 'Rules aur Regulations',
-      'wallet': 'Wallet aur Payouts',
-      'notifications': 'Notifications',
-    },
-
     // 4. Marathi (मराठी)
     'mr': {
       'app_name': 'PlayXera',
@@ -603,44 +476,10 @@ class AppLocalizations {
       'logout': 'ਲੌਗ ਆਉਟ',
     },
 
-    // 10. Spanish (Español)
-    'es': {
-      'app_name': 'PlayXera',
-      'home': 'Inicio',
-      'explore': 'Explorar',
-      'book': 'Reservar',
-      'matches': 'Partidos',
-      'grounds': 'Canchas',
-      'academies': 'Academias',
-      'coaches': 'Entrenadores',
-      'tournaments': 'Torneos',
-      'profile': 'Perfil',
-      'settings': 'Configuración',
-      'settings_title': 'Ajustes y Preferencias',
-      'legal_policies_header': 'LEGAL Y POLÍTICAS',
-      'preferences_header': 'PREFERENCIAS Y NOTIFICACIONES',
-      'language_option': 'Idioma / Language',
-      'language_option_sub': 'Elige tu idioma preferido para la interfaz',
-      'select_language': 'Seleccionar Idioma',
-      'matches_fixtures': 'Partidos y Calendario',
-      'all_matches': 'Todos los Partidos',
-      'live': 'En Vivo',
-      'upcoming': 'Próximos',
-      'completed': 'Completados',
-      'nearby': 'Cercanos',
-      'all_india': 'Toda la India',
-      'next': 'Siguiente',
-      'get_started': 'Comenzar',
-      'save': 'Guardar',
-      'cancel': 'Cancelar',
-      'logout': 'Cerrar Sesión',
-    },
   };
 
   String translate(String key) {
-    final langKey = locale.languageCode == 'en' && locale.countryCode == 'IN'
-        ? 'hinglish'
-        : locale.languageCode;
+    final langKey = locale.languageCode;
 
     // Check selected language dictionary, fallback to English, fallback to key itself
     return _localizedValues[langKey]?[key] ??
@@ -665,7 +504,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool shouldReload(_AppLocalizationsDelegate old) => false;
+  bool shouldReload(_AppLocalizationsDelegate old) => true;
 }
 
 extension LocalizationExtension on BuildContext {

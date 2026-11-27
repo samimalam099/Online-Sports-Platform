@@ -88,7 +88,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
   Widget build(BuildContext context) {
     final policiesAsync = ref.watch(publishedPoliciesProvider);
     final currentLang = ref.watch(currentLanguageProvider);
-    final isHindi = currentLang.code == 'hi' || currentLang.code == 'hinglish';
+    final isHindi = currentLang.code == 'hi';
 
     final categories = isHindi
         ? const ['सभी नीतियां', 'बुकिंग एवं रिफंड', 'कानूनी एवं गोपनीयता', 'पार्टनर्स एवं वेन्यू']

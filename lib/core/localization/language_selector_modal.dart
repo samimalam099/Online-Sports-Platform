@@ -6,7 +6,6 @@ import 'app_localizations.dart';
 import 'locale_provider.dart';
 
 void showLanguageSelectorModal(BuildContext context, WidgetRef ref) {
-  final currentLang = ref.read(currentLanguageProvider);
   String searchQuery = '';
 
   showModalBottomSheet(
@@ -14,15 +13,18 @@ void showLanguageSelectorModal(BuildContext context, WidgetRef ref) {
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
-      return StatefulBuilder(
-        builder: (ctx, setState) {
-          final filteredLanguages = AppLanguage.supportedLanguages.where((l) {
-            if (searchQuery.trim().isEmpty) return true;
-            final q = searchQuery.toLowerCase().trim();
-            return l.name.toLowerCase().contains(q) ||
-                l.nativeName.toLowerCase().contains(q) ||
-                l.code.toLowerCase().contains(q);
-          }).toList();
+      return Consumer(
+        builder: (bottomSheetContext, sheetRef, _) {
+          final currentLang = sheetRef.watch(currentLanguageProvider);
+          return StatefulBuilder(
+            builder: (ctx, setState) {
+              final filteredLanguages = AppLanguage.supportedLanguages.where((l) {
+                if (searchQuery.trim().isEmpty) return true;
+                final q = searchQuery.toLowerCase().trim();
+                return l.name.toLowerCase().contains(q) ||
+                    l.nativeName.toLowerCase().contains(q) ||
+                    l.code.toLowerCase().contains(q);
+              }).toList();
 
           return Container(
             height: MediaQuery.of(context).size.height * 0.75,
@@ -140,9 +142,11 @@ void showLanguageSelectorModal(BuildContext context, WidgetRef ref) {
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           onTap: () async {
-                            await ref.read(localeProvider.notifier).setLanguage(lang);
+                            await sheetRef.read(localeProvider.notifier).setLanguage(lang);
+                            if (sheetContext.mounted) {
+                              Navigator.pop(sheetContext);
+                            }
                             if (context.mounted) {
-                              Navigator.pop(ctx);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
@@ -245,6 +249,8 @@ void showLanguageSelectorModal(BuildContext context, WidgetRef ref) {
           );
         },
       );
+    },
+  );
     },
   );
 }

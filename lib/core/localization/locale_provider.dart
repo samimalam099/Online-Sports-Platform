@@ -41,14 +41,14 @@ class LocaleNotifier extends StateNotifier<Locale> {
       await _storage.setString(AppConstants.languageKey, language.code);
     } catch (_) {}
 
-    // Sync to backend user preferences
-    try {
-      await _apiClient.patch('/users/me', data: {
-        'language': language.code,
-        'preferredLanguage': language.code,
-      });
-    } catch (e) {
+    // Sync to backend user preferences in the background without blocking UI
+    _apiClient.patch('/users/me', data: {
+      'language': language.code,
+      'preferredLanguage': language.code,
+    }).then((_) {
+      debugPrint('Language preference synced to backend: ${language.code}');
+    }).catchError((e) {
       debugPrint('Language preference backend sync handled: $e');
-    }
+    });
   }
 }
