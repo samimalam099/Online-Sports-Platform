@@ -768,9 +768,12 @@ class WalletAddMoneySheet extends StatelessWidget {
                                 } catch (e) {
                                   if (modalContext.mounted) {
                                     setModalState(() => isSubmitting = false);
+                                    final msg = e.toString().contains('503')
+                                        ? 'Payment service is updating on the server. Please try again shortly.'
+                                        : 'Payment failed: $e';
                                     ScaffoldMessenger.of(modalContext).showSnackBar(
                                       SnackBar(
-                                        content: Text('Payment failed: $e'),
+                                        content: Text(msg),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
