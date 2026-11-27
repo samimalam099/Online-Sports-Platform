@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
@@ -659,61 +658,28 @@ class WalletAddMoneySheet extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 14),
-                              // QR Actions: Direct App Pay & Scanner
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppColors.primaryGreen,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        padding: const EdgeInsets.symmetric(vertical: 10),
-                                      ),
-                                      icon: const Icon(Icons.bolt_rounded, size: 16),
-                                      label: const Text(
-                                        'Pay with App',
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                      ),
-                                      onPressed: () async {
-                                        await UpiUtils.launchUpiApp(amount: entered);
-                                        setModalState(() => currentStep = 3);
-                                      },
+                              // QR Action: Direct App Pay
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primaryGreen,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
+                                    padding: const EdgeInsets.symmetric(vertical: 12),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: isDark ? Colors.white : AppColors.primary,
-                                        side: BorderSide(
-                                            color: isDark ? Colors.white38 : AppColors.primary),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        padding: const EdgeInsets.symmetric(vertical: 10),
-                                      ),
-                                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                                      label: const Text(
-                                        'Scan Camera',
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                      ),
-                                      onPressed: () {
-                                        _showQrScannerModal(modalContext, (scanned) {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(
-                                              content: Text('QR Code verified! Ready to pay.'),
-                                              backgroundColor: AppColors.primaryGreen,
-                                            ),
-                                          );
-                                          setModalState(() => currentStep = 3);
-                                        });
-                                      },
-                                    ),
+                                  icon: const Icon(Icons.bolt_rounded, size: 18),
+                                  label: const Text(
+                                    'Pay with App',
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                                   ),
-                                ],
+                                  onPressed: () async {
+                                    await UpiUtils.launchUpiApp(amount: entered);
+                                    setModalState(() => currentStep = 3);
+                                  },
+                                ),
                               ),
                             ],
                           ),
@@ -1364,204 +1330,6 @@ class WalletAddMoneySheet extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  static void _showQrScannerModal(
-    BuildContext context,
-    Function(String scannedCode) onScanned,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (scannerCtx) => Container(
-        height: MediaQuery.of(scannerCtx).size.height * 0.72,
-        decoration: const BoxDecoration(
-          color: Color(0xFF101827),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryGreen, size: 24),
-                SizedBox(width: 8),
-                Text(
-                  'Scan UPI QR Code',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Point camera at merchant or terminal QR code',
-              style: TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 20),
-            // Scanner Viewfinder Area
-            Expanded(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 240,
-                    height: 240,
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.primaryGreen.withAlpha(120), width: 2),
-                    ),
-                    child: Stack(
-                      children: [
-                        // Corner brackets
-                        Align(
-                          alignment: Alignment.topLeft,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              border: Border(
-                                top: BorderSide(color: AppColors.primaryGreen, width: 4),
-                                left: BorderSide(color: AppColors.primaryGreen, width: 4),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.topRight,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              border: Border(
-                                top: BorderSide(color: AppColors.primaryGreen, width: 4),
-                                right: BorderSide(color: AppColors.primaryGreen, width: 4),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomLeft,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(color: AppColors.primaryGreen, width: 4),
-                                left: BorderSide(color: AppColors.primaryGreen, width: 4),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomRight,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(color: AppColors.primaryGreen, width: 4),
-                                right: BorderSide(color: AppColors.primaryGreen, width: 4),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Center icon & status
-                        Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.crop_free_rounded, size: 80, color: Colors.white.withAlpha(150)),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryGreen.withAlpha(40),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Text(
-                                  'Camera viewfinder active...',
-                                  style: TextStyle(color: AppColors.primaryGreen, fontSize: 11),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Actions
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white30),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    icon: const Icon(Icons.photo_library_rounded, size: 18),
-                    label: const Text('From Gallery', style: TextStyle(fontSize: 12)),
-                    onPressed: () async {
-                      try {
-                        final picker = ImagePicker();
-                        final img = await picker.pickImage(source: ImageSource.gallery);
-                        if (img != null && scannerCtx.mounted) {
-                          Navigator.pop(scannerCtx);
-                          onScanned('upi://pay?pa=playxera@razorpay&pn=PlayXera%20Sports&am=200');
-                        }
-                      } catch (_) {
-                        if (scannerCtx.mounted) {
-                          Navigator.pop(scannerCtx);
-                          onScanned('upi://pay?pa=playxera@razorpay&pn=PlayXera%20Sports&am=200');
-                        }
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryGreen,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    icon: const Icon(Icons.flash_on_rounded, size: 18),
-                    label: const Text('Capture QR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    onPressed: () {
-                      Navigator.pop(scannerCtx);
-                      onScanned('upi://pay?pa=playxera@razorpay&pn=PlayXera%20Sports&am=200');
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
