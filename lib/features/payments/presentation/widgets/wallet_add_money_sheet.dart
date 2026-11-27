@@ -450,52 +450,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 14),
-
-                        // Quick 1-Tap App Launches
-                        const Text(
-                          'Or pay directly via installed UPI app:',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: UpiUtils.popularUpiApps.map((app) {
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 8.0),
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    side: BorderSide(color: app.brandColor.withAlpha(120)),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 8),
-                                  ),
-                                  icon: Icon(app.icon, size: 16, color: app.brandColor),
-                                  label: Text(
-                                    app.name,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: app.brandColor,
-                                    ),
-                                  ),
-                                  onPressed: () async {
-                                    upiIdController.text = 'user@${app.shortTag.toLowerCase()}';
-                                    setModalState(() {});
-                                    await UpiUtils.launchUpiApp(
-                                      amount: entered,
-                                      packageName: app.packageName,
-                                    );
-                                    setModalState(() => currentStep = 3);
-                                  },
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
