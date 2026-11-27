@@ -560,6 +560,25 @@ class WalletAddMoneySheet extends StatelessWidget {
                                   ),
                                 ],
                               ),
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryGreen.withAlpha(15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.shield_outlined, size: 14, color: AppColors.primaryGreen),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Payment verify hone ke baad hi wallet me add hoga',
+                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -647,7 +666,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                 : 'I Have Paid • Add ₹${entered.toStringAsFixed(0)} to Wallet')
                             : 'Pay ₹${entered.toStringAsFixed(0)}';
 
-                        Future<void> completePaymentSuccess(String paymentMethod) async {
+                        Future<void> completePaymentSuccess(String paymentMethod, {String? paymentIdOverride}) async {
                           setModalState(() => isSubmitting = true);
                           try {
                             final actions = ref.read(walletActionsProvider);
@@ -661,7 +680,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                 'order_${DateTime.now().millisecondsSinceEpoch}';
 
                             // 2. Complete payment verification with backend or local fallback
-                            final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
+                            final payId = paymentIdOverride ?? 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
                             await actions.verifyTopup(
                               orderId: orderId,
                               paymentId: payId,
@@ -744,6 +763,201 @@ class WalletAddMoneySheet extends StatelessWidget {
                               );
                             }
                           }
+                        }
+
+                        Future<void> handleQrPaidWallet() async {
+                          final utrController = TextEditingController();
+                          bool isVerifyingUtr = false;
+
+                          await showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (sheetCtx) => StatefulBuilder(
+                              builder: (utrModalContext, setUtrState) {
+                                final isModalDark = Theme.of(utrModalContext).brightness == Brightness.dark;
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    color: isModalDark ? AppColors.darkSurface : Colors.white,
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                                  ),
+                                  padding: EdgeInsets.only(
+                                    left: 20,
+                                    right: 20,
+                                    top: 20,
+                                    bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      // Pull handle
+                                      Center(
+                                        child: Container(
+                                          width: 40,
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey.withAlpha(100),
+                                            borderRadius: BorderRadius.circular(2),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primaryGreen.withAlpha(25),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.verified_user_rounded,
+                                              color: AppColors.primaryGreen,
+                                              size: 24,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const Text(
+                                                'Verify QR Payment',
+                                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                              ),
+                                              Text(
+                                                'Amount to verify: ₹${entered.toStringAsFixed(2)}',
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppColors.primaryGreen,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 14),
+
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: Colors.amber.withAlpha(25),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(color: Colors.amber.shade700.withAlpha(100)),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 20),
+                                            const SizedBox(width: 10),
+                                            const Expanded(
+                                              child: Text(
+                                                'Jab tak QR se payment final na ho, tab tak wallet me add nahi hoga. Apne payment receipt se 12-digit UPI Reference (UTR) No. enter karein.',
+                                                style: TextStyle(fontSize: 11.5, height: 1.3),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+
+                                      const Text(
+                                        'Enter 12-Digit UPI Ref / UTR Number',
+                                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      TextField(
+                                        controller: utrController,
+                                        keyboardType: TextInputType.number,
+                                        autofocus: true,
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.digitsOnly,
+                                          LengthLimitingTextInputFormatter(12),
+                                        ],
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 2,
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText: 'e.g. 402812345678',
+                                          hintStyle: const TextStyle(letterSpacing: 1, color: Colors.grey, fontSize: 14),
+                                          prefixIcon: const Icon(Icons.receipt_long_rounded),
+                                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        'PhonePe / GPay / Paytm me payment receipt par UPI Ref No. / UTR milta hai.',
+                                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                                      ),
+                                      const SizedBox(height: 20),
+
+                                      SizedBox(
+                                        width: double.infinity,
+                                        height: 48,
+                                        child: ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppColors.primaryGreen,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          onPressed: isVerifyingUtr
+                                              ? null
+                                              : () async {
+                                                  final utr = utrController.text.trim();
+                                                  if (utr.length != 12) {
+                                                    ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'Kripya 12-digit ka valid UPI Reference (UTR) number enter karein.',
+                                                        ),
+                                                        backgroundColor: AppColors.error,
+                                                      ),
+                                                    );
+                                                    return;
+                                                  }
+                                                  if (RegExp(r'^(\d)\1{11}$').hasMatch(utr)) {
+                                                    ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'Invalid UTR number. Asli payment receipt se 12-digit number daalein.',
+                                                        ),
+                                                        backgroundColor: AppColors.error,
+                                                      ),
+                                                    );
+                                                    return;
+                                                  }
+
+                                                  setUtrState(() => isVerifyingUtr = true);
+                                                  if (sheetCtx.mounted) {
+                                                    Navigator.of(sheetCtx).pop();
+                                                  }
+
+                                                  await completePaymentSuccess('UPI_QR', paymentIdOverride: 'UTR_$utr');
+                                                },
+                                          child: isVerifyingUtr
+                                              ? const SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                                )
+                                              : const Text(
+                                                  'Verify Payment & Add Money',
+                                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                                ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          );
                         }
 
                         if (selectedMethod == 'UPI' && upiSubMode == 'QR') {
@@ -831,7 +1045,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                     onPressed: isSubmitting
                                         ? null
                                         : () async {
-                                            await completePaymentSuccess('UPI_QR');
+                                            await handleQrPaidWallet();
                                           },
                                   ),
                                 ),
