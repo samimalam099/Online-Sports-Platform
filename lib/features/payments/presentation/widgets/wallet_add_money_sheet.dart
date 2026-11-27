@@ -960,6 +960,145 @@ class WalletAddMoneySheet extends StatelessWidget {
                           );
                         }
 
+                        Future<void> showUpiAppChooser() async {
+                          await showModalBottomSheet(
+                            context: context,
+                            backgroundColor: Colors.transparent,
+                            builder: (chooserCtx) {
+                              final isChooserDark = Theme.of(chooserCtx).brightness == Brightness.dark;
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: isChooserDark ? AppColors.darkSurface : Colors.white,
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                                ),
+                                padding: const EdgeInsets.only(left: 20, right: 20, top: 18, bottom: 28),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Center(
+                                      child: Container(
+                                        width: 40,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.withAlpha(100),
+                                          borderRadius: BorderRadius.circular(2),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    const Text(
+                                      'Select UPI App to Pay',
+                                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                    ),
+                                    Text(
+                                      'Amount to pay: ₹${entered.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 13, color: AppColors.primaryGreen, fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 18),
+
+                                    // PhonePe
+                                    _buildUpiAppTile(
+                                      name: 'PhonePe',
+                                      icon: Icons.phone_android_rounded,
+                                      color: const Color(0xFF5F259F),
+                                      onTap: () async {
+                                        Navigator.of(chooserCtx).pop();
+                                        final ok = await UpiUtils.launchUpiApp(
+                                          amount: entered,
+                                          packageName: 'com.phonepe.app',
+                                        );
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text(ok
+                                                  ? 'PhonePe opened. Payment hone ke baad "Paid Wallet" par tap karein.'
+                                                  : 'PhonePe app open nahi ho paya. Kripya QR code scan karein.'),
+                                              backgroundColor: ok ? const Color(0xFF5F259F) : AppColors.error,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(height: 10),
+
+                                    // Google Pay
+                                    _buildUpiAppTile(
+                                      name: 'Google Pay',
+                                      icon: Icons.g_mobiledata_rounded,
+                                      color: const Color(0xFF1A73E8),
+                                      onTap: () async {
+                                        Navigator.of(chooserCtx).pop();
+                                        final ok = await UpiUtils.launchUpiApp(
+                                          amount: entered,
+                                          packageName: 'com.google.android.apps.nbu.paisa.user',
+                                        );
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text(ok
+                                                  ? 'Google Pay opened. Payment hone ke baad "Paid Wallet" par tap karein.'
+                                                  : 'Google Pay open nahi ho paya. Kripya QR code scan karein.'),
+                                              backgroundColor: ok ? const Color(0xFF1A73E8) : AppColors.error,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(height: 10),
+
+                                    // Paytm
+                                    _buildUpiAppTile(
+                                      name: 'Paytm',
+                                      icon: Icons.payment_rounded,
+                                      color: const Color(0xFF00B9F1),
+                                      onTap: () async {
+                                        Navigator.of(chooserCtx).pop();
+                                        final ok = await UpiUtils.launchUpiApp(
+                                          amount: entered,
+                                          packageName: 'net.one97.paytm',
+                                        );
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text(ok
+                                                  ? 'Paytm opened. Payment hone ke baad "Paid Wallet" par tap karein.'
+                                                  : 'Paytm open nahi ho paya. Kripya QR code scan karein.'),
+                                              backgroundColor: ok ? const Color(0xFF00B9F1) : AppColors.error,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(height: 10),
+
+                                    // Other UPI App
+                                    _buildUpiAppTile(
+                                      name: 'Other UPI App / BHIM',
+                                      icon: Icons.account_balance_wallet_rounded,
+                                      color: const Color(0xFF2E7D32),
+                                      onTap: () async {
+                                        Navigator.of(chooserCtx).pop();
+                                        final ok = await UpiUtils.launchUpiApp(amount: entered);
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text(ok
+                                                  ? 'UPI app opened. Payment hone ke baad "Paid Wallet" par tap karein.'
+                                                  : 'UPI app open nahi ho paya. Kripya QR code scan karein.'),
+                                              backgroundColor: ok ? AppColors.primaryGreen : AppColors.error,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          );
+                        }
+
                         if (selectedMethod == 'UPI' && upiSubMode == 'QR') {
                           return Row(
                             children: [
@@ -985,21 +1124,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                         color: AppColors.primaryGreen,
                                       ),
                                     ),
-                                    onPressed: isSubmitting
-                                        ? null
-                                        : () async {
-                                            await UpiUtils.launchUpiApp(amount: entered);
-                                            if (context.mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                const SnackBar(
-                                                  content: Text(
-                                                    'UPI App opened. Tap "Paid Wallet" to confirm.',
-                                                  ),
-                                                  duration: Duration(seconds: 3),
-                                                ),
-                                              );
-                                            }
-                                          },
+                                    onPressed: isSubmitting ? null : () => showUpiAppChooser(),
                                   ),
                                 ),
                               ),
@@ -1281,6 +1406,51 @@ class WalletAddMoneySheet extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _buildUpiAppTile({
+    required String name,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withAlpha(18),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withAlpha(70)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                name,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color),
+          ],
         ),
       ),
     );

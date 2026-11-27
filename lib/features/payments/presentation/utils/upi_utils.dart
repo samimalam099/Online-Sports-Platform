@@ -250,12 +250,16 @@ class UpiUtils {
     required double amount,
     String? merchantVpa,
     String merchantName = defaultMerchantName,
-    String transactionNote = 'PlayXera Wallet Top-up',
+    String transactionNote = 'PlayXera Topup',
     String? transactionRef,
   }) {
     final vpa = (merchantVpa != null && merchantVpa.isNotEmpty) ? merchantVpa : UpiUtils.merchantVpa;
-    final tr = transactionRef ?? 'PLX_${DateTime.now().millisecondsSinceEpoch}';
-    final query = 'pa=$vpa&pn=${Uri.encodeComponent(merchantName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(transactionNote)}&tr=$tr';
+    final cleanNote = transactionNote.replaceAll('-', ' ');
+    final cleanName = merchantName.replaceAll('-', ' ');
+    final trParam = (transactionRef != null && transactionRef.isNotEmpty)
+        ? '&tr=${transactionRef.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')}'
+        : '';
+    final query = 'pa=$vpa&pn=${Uri.encodeComponent(cleanName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(cleanNote)}$trParam';
     return 'upi://pay?$query';
   }
 
@@ -274,47 +278,54 @@ class UpiUtils {
   }
 
   /// Launches the target UPI application directly (e.g. PhonePe, GPay, Paytm)
-  /// or falls back to system UPI chooser
+  /// or falls back to standard UPI chooser
   static Future<bool> launchUpiApp({
     required double amount,
     String? packageName,
     String? merchantVpa,
     String merchantName = defaultMerchantName,
-    String transactionNote = 'PlayXera Wallet Top-up',
+    String transactionNote = 'PlayXera Topup',
   }) async {
     final vpa = (merchantVpa != null && merchantVpa.isNotEmpty) ? merchantVpa : UpiUtils.merchantVpa;
-    final upiUriString = buildUpiUriString(
-      amount: amount,
-      merchantVpa: vpa,
-      merchantName: merchantName,
-      transactionNote: transactionNote,
-    );
-    final upiUri = Uri.parse(upiUriString);
+    final cleanNote = transactionNote.replaceAll('-', ' ');
+    final cleanName = merchantName.replaceAll('-', ' ');
+    final query = 'pa=$vpa&pn=${Uri.encodeComponent(cleanName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(cleanNote)}';
 
-    // 1. Try launching direct Android Intent targeting the specific package if given
-    if (packageName != null && packageName.isNotEmpty) {
-      final intentUriString =
-          'intent://pay?pa=$vpa&pn=${Uri.encodeComponent(merchantName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(transactionNote)}#Intent;scheme=upi;package=$packageName;end';
-      final intentUri = Uri.parse(intentUriString);
-
+    // 1. Direct custom schemes for prominent apps (bypasses Google Play Services crash)
+    if (packageName == 'com.phonepe.app') {
       try {
-        if (await canLaunchUrl(intentUri)) {
-          final launched = await launchUrl(intentUri, mode: LaunchMode.externalApplication);
-          if (launched) return true;
+        final phonepeUri = Uri.parse('phonepe://pay?$query');
+        if (await canLaunchUrl(phonepeUri)) {
+          return await launchUrl(phonepeUri, mode: LaunchMode.externalApplication);
         }
-      } catch (_) {
-        // Fallback to standard UPI URI below
-      }
+      } catch (_) {}
     }
 
-    // 2. Launch generic UPI payment URI (opens UPI chooser on Android/iOS)
+    if (packageName == 'net.one97.paytm') {
+      try {
+        final paytmUri = Uri.parse('paytmmp://pay?$query');
+        if (await canLaunchUrl(paytmUri)) {
+          return await launchUrl(paytmUri, mode: LaunchMode.externalApplication);
+        }
+      } catch (_) {}
+    }
+
+    if (packageName == 'com.google.android.apps.nbu.paisa.user') {
+      try {
+        final gpayUri = Uri.parse('gpay://upi/pay?$query');
+        if (await canLaunchUrl(gpayUri)) {
+          return await launchUrl(gpayUri, mode: LaunchMode.externalApplication);
+        }
+      } catch (_) {}
+    }
+
+    // 2. Standard clean upi://pay URI (without invalid merchant-only tr parameter)
+    final upiUri = Uri.parse('upi://pay?$query');
     try {
       if (await canLaunchUrl(upiUri)) {
         return await launchUrl(upiUri, mode: LaunchMode.externalApplication);
-      } else {
-        // Force external application launch attempt
-        return await launchUrl(upiUri, mode: LaunchMode.externalApplication);
       }
+      return await launchUrl(upiUri, mode: LaunchMode.externalApplication);
     } catch (_) {
       return false;
     }
