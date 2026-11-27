@@ -560,41 +560,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 14),
-                              // QR Action: Direct App Pay
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryGreen,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
-                                  ),
-                                  icon: const Icon(Icons.bolt_rounded, size: 18),
-                                  label: const Text(
-                                    'Pay with App',
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                                  ),
-                                  onPressed: isSubmitting
-                                      ? null
-                                      : () async {
-                                          await UpiUtils.launchUpiApp(amount: entered);
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'UPI App opened. Tap "I Have Paid" below once payment is completed.',
-                                                ),
-                                                duration: Duration(seconds: 3),
-                                              ),
-                                            );
-                                          }
-                                        },
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -781,6 +746,100 @@ class WalletAddMoneySheet extends StatelessWidget {
                           }
                         }
 
+                        if (selectedMethod == 'UPI' && upiSubMode == 'QR') {
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 50,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: isDark ? AppColors.darkSurface : const Color(0xFFE8F5E9),
+                                      foregroundColor: AppColors.primaryGreen,
+                                      side: const BorderSide(color: AppColors.primaryGreen, width: 1.5),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                    icon: const Icon(Icons.bolt_rounded, size: 18, color: AppColors.primaryGreen),
+                                    label: const Text(
+                                      'Pay with App',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primaryGreen,
+                                      ),
+                                    ),
+                                    onPressed: isSubmitting
+                                        ? null
+                                        : () async {
+                                            await UpiUtils.launchUpiApp(amount: entered);
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'UPI App opened. Tap "Paid Wallet" to confirm.',
+                                                  ),
+                                                  duration: Duration(seconds: 3),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 50,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.primaryGreen,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      elevation: 2,
+                                    ),
+                                    icon: isSubmitting
+                                        ? const SizedBox.shrink()
+                                        : const Icon(Icons.check_circle_outline_rounded, size: 18),
+                                    label: isSubmitting
+                                        ? const Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              SizedBox(
+                                                width: 16,
+                                                height: 16,
+                                                child: CircularProgressIndicator(
+                                                  color: Colors.white,
+                                                  strokeWidth: 2,
+                                                ),
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text(
+                                                'Adding...',
+                                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                              ),
+                                            ],
+                                          )
+                                        : const Text(
+                                            'Paid Wallet',
+                                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                          ),
+                                    onPressed: isSubmitting
+                                        ? null
+                                        : () async {
+                                            await completePaymentSuccess('UPI_QR');
+                                          },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+
                         return SizedBox(
                           width: double.infinity,
                           height: 50,
@@ -867,11 +926,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       await completePaymentSuccess('UPI');
                                       return;
                                     }
-
-                                    if (selectedMethod == 'UPI' && upiSubMode == 'QR') {
-                                      await completePaymentSuccess('UPI_QR');
-                                      return;
-                                    }
                                   },
                             child: isSubmitting
                                 ? const Row(
@@ -901,11 +955,9 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 8),
                                       Icon(
-                                        selectedMethod == 'UPI' && upiSubMode == 'QR'
-                                            ? Icons.check_circle_outline_rounded
-                                            : (selectedMethod == 'UPI' && upiSubMode == 'ID' && detected != null
-                                                ? Icons.launch_rounded
-                                                : Icons.arrow_forward_rounded),
+                                        selectedMethod == 'UPI' && upiSubMode == 'ID' && detected != null
+                                            ? Icons.launch_rounded
+                                            : Icons.arrow_forward_rounded,
                                         size: 18,
                                       ),
                                     ],
