@@ -94,7 +94,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         photoUrl: account.photoUrl,
       );
 
-      return result.fold(
+      final isSuccess = result.fold(
         onSuccess: (user) {
           if (!user.isProfileCompleted) {
             state = ProfileIncomplete(user: user);
@@ -108,6 +108,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           return false;
         },
       );
+      return isSuccess;
     } catch (e) {
       final errStr = e.toString();
       if (errStr.contains('appClientId != null') || errStr.contains('ClientID not set')) {

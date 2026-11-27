@@ -504,7 +504,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
           'quantity': quantity,
         },
       );
-      return getCart(userId);
+      return await getCart(userId);
     } catch (_) {}
 
     return getCart(userId);
@@ -522,7 +522,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
         queryParameters: {'userId': userId},
         data: {'quantity': quantity},
       );
-      return getCart(userId);
+      return await getCart(userId);
     } catch (_) {}
 
     return getCart(userId);
@@ -538,7 +538,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
         '/marketplace/cart/$cartItemId',
         queryParameters: {'userId': userId},
       );
-      return getCart(userId);
+      return await getCart(userId);
     } catch (_) {}
 
     return getCart(userId);
@@ -595,7 +595,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
         queryParameters: {'userId': userId},
         data: {'productId': productId},
       );
-      return getWishlist(userId);
+      return await getWishlist(userId);
     } catch (_) {}
 
     return getWishlist(userId);
@@ -611,7 +611,7 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
         '/marketplace/wishlist/$productId',
         queryParameters: {'userId': userId},
       );
-      return getWishlist(userId);
+      return await getWishlist(userId);
     } catch (_) {}
 
     return getWishlist(userId);

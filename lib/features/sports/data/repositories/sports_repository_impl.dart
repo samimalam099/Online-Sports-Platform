@@ -119,7 +119,7 @@ class SportsRepositoryImpl implements SportsRepository {
   }) async {
     try {
       final allResult = await getAllSports();
-      return allResult.fold(
+      final Result<List<SportEntity>> res = allResult.fold<Result<List<SportEntity>>>(
         onSuccess: (entities) {
           if (userPreferredSports != null && userPreferredSports.isNotEmpty) {
             final prefsLower =
@@ -136,6 +136,7 @@ class SportsRepositoryImpl implements SportsRepository {
         },
         onFailure: (failure) => Result.failure(failure),
       );
+      return res;
     } catch (e) {
       return Result.failure(UIErrorFailure(
           message: 'Failed to load recommendations: ${e.toString()}'));

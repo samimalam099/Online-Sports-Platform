@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -118,7 +119,9 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
               ),
               AppSpacing.gapXs,
               Text(
-                'A 6-digit OTP has been sent to $displayPhone\n(Development Master OTP: 123456)',
+                kDebugMode
+                    ? 'A 6-digit OTP has been sent to $displayPhone\n(Development Master OTP: 123456)'
+                    : 'A 6-digit OTP has been sent to $displayPhone',
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.gapLg,

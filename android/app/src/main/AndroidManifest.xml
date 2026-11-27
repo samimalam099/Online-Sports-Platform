@@ -64,5 +64,11 @@
             <data android:scheme="https" android:host="www.google.com" />
         </intent>
         <package android:name="com.google.android.apps.maps" />
+
+        <!-- Package visibility queries for UPI payment apps (GPay, PhonePe, Paytm, BHIM) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
+        </intent>
     </queries>
 </manifest>
