@@ -308,7 +308,7 @@ class WalletAddMoneySheet extends StatelessWidget {
 
                       if (upiSubMode == 'ID') ...[
                         const Text(
-                          'Enter your UPI ID / Virtual Payment Address (VPA)',
+                          'Enter your UPI ID',
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
@@ -914,52 +914,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                         );
                       },
                     ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: isSubmitting
-                            ? null
-                            : () async {
-                                setModalState(() => isSubmitting = true);
-                                try {
-                                  final actions = ref.read(walletActionsProvider);
-                                  final payId = 'pay_sim_${DateTime.now().millisecondsSinceEpoch}';
-                                  await actions.verifyTopup(
-                                    orderId: 'order_sim_${DateTime.now().millisecondsSinceEpoch}',
-                                    paymentId: payId,
-                                    signature: 'sandbox_verified_sig',
-                                    amount: entered,
-                                  );
-                                  if (modalContext.mounted) {
-                                    Navigator.of(modalContext).pop();
-                                  }
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          '₹${entered.toStringAsFixed(2)} added to wallet successfully (Instant Simulation)',
-                                        ),
-                                        backgroundColor: AppColors.primaryGreen,
-                                      ),
-                                    );
-                                  }
-                                } catch (_) {
-                                  if (modalContext.mounted) {
-                                    setModalState(() => isSubmitting = false);
-                                  }
-                                }
-                              },
-                        icon: const Icon(Icons.flash_on_rounded, size: 16, color: Colors.orange),
-                        label: const Text(
-                          'Instant Test Credit (Skip external bank transfer)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.orange,
-                          ),
-                        ),
-                      ),
-                    ),
+
                   ],
                 ],
               ),
