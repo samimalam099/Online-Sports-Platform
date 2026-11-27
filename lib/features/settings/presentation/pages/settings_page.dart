@@ -409,15 +409,15 @@ class SettingsPage extends ConsumerWidget {
                 child: Column(
                   children: [
                     _buildGrievanceRow(Icons.email_outlined, 'Grievance Email',
-                        'grievance@playxera.com'),
+                        'playxera99@gmail.com'),
                     const Divider(height: 16),
                     _buildGrievanceRow(Icons.phone_outlined, 'Helpline Phone',
-                        '+91 9999999999'),
+                        '+91 7324898732'),
                     const Divider(height: 16),
                     _buildGrievanceRow(
                         Icons.access_time_rounded,
                         'Resolution SLA',
-                        '24h Acknowledgment, 15 days resolution'),
+                        '24/7 Support, 2-3 days resolution'),
                   ],
                 ),
               ),

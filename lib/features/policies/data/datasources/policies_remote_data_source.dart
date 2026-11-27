@@ -411,7 +411,7 @@ Welcome to Playxera. By registering an account, booking a sports facility, enter
 ---
 
 ### 5. GRIEVANCE REDRESSAL
-For any complaints, disputes, or inquiries, reach out to our Grievance Officer at: **grievance@playxera.com**.
+For any complaints, disputes, or inquiries, reach out to our Grievance Officer at: **playxera99@gmail.com**, Helpline: **+91 7324898732**.
 ''',
           contentHindi: '''# प्लेक्सेरा नियम एवं शर्तें
 
@@ -467,8 +467,8 @@ For any complaints, disputes, or inquiries, reach out to our Grievance Officer a
 
 ### 10. शिकायत निवारण और संपर्क
 किसी भी शिकायत या प्रश्न के लिए हमारे शिकायत अधिकारी से संपर्क करें:
-- **ईमेल:** grievance@playxera.com
-- **सपोर्ट:** support@playxera.com
+- **ईमेल:** playxera99@gmail.com
+- **हेल्पलाइन:** +91 7324898732
 - **पता:** प्लेक्सेरा स्पोर्ट्स प्लेटफ़ॉर्म, भारत
 ''',
           effectiveDate: now,
@@ -495,7 +495,7 @@ Playxera is committed to maintaining a secure, fair, and transparent sporting en
 - **Transparency:** All rules, fees, and timelines are communicated upfront before transactions.
 - **Safety & Compliance:** Ground facilities, coaches, and organizers comply with local safety and sporting standards.
 - **Fair Play:** Players and teams are evaluated on verifiable match statistics and community standards.
-- **Support:** Users can contact customer grievance redressal at support@playxera.com for any assistance.
+- **Support:** Users can contact customer grievance redressal at playxera99@gmail.com for any assistance.
 ''',
           effectiveDate: now,
         );

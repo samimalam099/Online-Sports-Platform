@@ -319,8 +319,8 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                       const SizedBox(height: 6),
                       Text(
                         isHindi
-                            ? 'ये परिचालन नीतियां सूचना प्रौद्योगिकी अधिनियम, 2000, डिजिटल व्यक्तिगत डेटा संरक्षण (DPDP) अधिनियम, 2023 और उपभोक्ता संरक्षण (ई-कॉमर्स) नियमों के तहत शासित हैं। आधिकारिक शिकायत अधिकारी: grievance@playxera.com।'
-                            : 'These operational policies are governed under the Information Technology Act, 2000, Digital Personal Data Protection Act, 2023, and Consumer Protection (E-Commerce) Rules, 2020. Official Grievance Officer: grievance@playxera.com.',
+                            ? 'ये परिचालन नीतियां सूचना प्रौद्योगिकी अधिनियम, 2000, डिजिटल व्यक्तिगत डेटा संरक्षण (DPDP) अधिनियम, 2023 और उपभोक्ता संरक्षण (ई-कॉमर्स) नियमों के तहत शासित हैं। आधिकारिक शिकायत ईमेल: playxera99@gmail.com, हेल्पलाइन: +91 7324898732।'
+                            : 'These operational policies are governed under the Information Technology Act, 2000, Digital Personal Data Protection Act, 2023, and Consumer Protection (E-Commerce) Rules, 2020. Official Grievance Email: playxera99@gmail.com, Helpline: +91 7324898732.',
                         style: TextStyle(color: Colors.grey.shade700, fontSize: 11, height: 1.35),
                       ),
                     ],

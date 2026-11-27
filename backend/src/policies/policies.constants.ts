@@ -10,8 +10,8 @@ export interface PolicySeedData {
 export const PLAYXERA_POLICY_CONFIG = {
   companyName: process.env.PLAYXERA_COMPANY_NAME || 'Playxera Sports Platform',
   platformName: 'Playxera',
-  contactEmail: process.env.PLAYXERA_SUPPORT_EMAIL || 'support@playxera.com',
-  grievanceEmail: process.env.PLAYXERA_GRIEVANCE_EMAIL || 'grievance@playxera.com',
+  contactEmail: process.env.PLAYXERA_SUPPORT_EMAIL || 'playxera99@gmail.com',
+  grievanceEmail: process.env.PLAYXERA_GRIEVANCE_EMAIL || 'playxera99@gmail.com',
   registeredAddress: process.env.PLAYXERA_REGISTERED_ADDRESS || 'Registered Office details configurable upon corporate establishment',
   governingLaw: 'Laws of India',
   jurisdiction: 'Courts having competent jurisdiction in India',
