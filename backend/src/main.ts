@@ -61,13 +61,31 @@ async function bootstrap() {
       if (!requestOrigin || isDev) {
         return callback(null, true);
       }
-      if (allowedOriginsList.includes(requestOrigin)) {
+      // Allow local development on any port (e.g. Flutter Web localhost:19523, 8080, etc.)
+      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin)) {
         return callback(null, true);
       }
-      return callback(new Error('Cross-Origin Request Blocked by Security Policy'), false);
+      // Allow all playxera.in subdomains & apex domain
+      if (/^https?:\/\/([a-z0-9-]+\.)*playxera\.in$/.test(requestOrigin)) {
+        return callback(null, true);
+      }
+      if (allowedOriginsList.includes(requestOrigin) || allowedOriginsList.includes('*')) {
+        return callback(null, true);
+      }
+      return callback(null, false);
     },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    allowedHeaders: ['Content-Type', 'Accept', 'Authorization', 'X-Requested-With', 'clienteventid', 'x-client-id'],
+    allowedHeaders: [
+      'Content-Type',
+      'Accept',
+      'Authorization',
+      'X-Requested-With',
+      'clienteventid',
+      'x-client-id',
+      'x-user-id',
+      'baggage',
+      'sentry-trace',
+    ],
     credentials: true,
     optionsSuccessStatus: 200,
   });

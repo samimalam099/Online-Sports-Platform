@@ -122,6 +122,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
         state = const AuthError(
           message: 'Google Sign-In configuration error (SHA-1 fingerprint mismatch). Kripya Firebase Console me SHA-1 verify karein.',
         );
+      } else if (errStr.contains('popup_closed') || errStr.contains('cancelled') || errStr.contains('Canceled')) {
+        // User closed or dismissed the Google sign-in popup
+        state = const Unauthenticated();
+        return false;
+      } else if (errStr.contains('popup_blocked')) {
+        state = const AuthError(
+          message: 'Google Sign-In popup was blocked by your browser. Please allow popups for this site.',
+        );
       } else {
         state = AuthError(message: 'Google Sign-In failed: $e');
       }
