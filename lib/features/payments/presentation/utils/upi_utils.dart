@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Metadata for a detected UPI application or bank provider
@@ -23,6 +25,42 @@ class UpiAppInfo {
 class UpiUtils {
   static const String defaultMerchantVpa = 'playxera@razorpay';
   static const String defaultMerchantName = 'PlayXera Sports';
+
+  static String? _customMerchantVpa;
+
+  /// Returns current active merchant VPA (configured in app, .env, or default)
+  static String get merchantVpa {
+    if (_customMerchantVpa != null && _customMerchantVpa!.isNotEmpty) {
+      return _customMerchantVpa!;
+    }
+    try {
+      final envVpa = dotenv.env['MERCHANT_UPI_ID'];
+      if (envVpa != null && envVpa.trim().isNotEmpty) {
+        return envVpa.trim();
+      }
+    } catch (_) {}
+    return defaultMerchantVpa;
+  }
+
+  /// Sets custom merchant UPI ID dynamically
+  static Future<void> setMerchantVpa(String vpa) async {
+    _customMerchantVpa = vpa.trim();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('merchant_upi_id', vpa.trim());
+    } catch (_) {}
+  }
+
+  /// Loads persisted merchant UPI ID on app start
+  static Future<void> loadPersistedMerchantVpa() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString('merchant_upi_id');
+      if (saved != null && saved.trim().isNotEmpty) {
+        _customMerchantVpa = saved.trim();
+      }
+    } catch (_) {}
+  }
 
   /// Predefined known UPI apps for quick 1-tap launching
   static const List<UpiAppInfo> popularUpiApps = [
@@ -210,20 +248,21 @@ class UpiUtils {
   /// Builds the standard NPCI UPI URI string
   static String buildUpiUriString({
     required double amount,
-    String merchantVpa = defaultMerchantVpa,
+    String? merchantVpa,
     String merchantName = defaultMerchantName,
     String transactionNote = 'PlayXera Wallet Top-up',
     String? transactionRef,
   }) {
+    final vpa = (merchantVpa != null && merchantVpa.isNotEmpty) ? merchantVpa : UpiUtils.merchantVpa;
     final tr = transactionRef ?? 'PLX_${DateTime.now().millisecondsSinceEpoch}';
-    final query = 'pa=$merchantVpa&pn=${Uri.encodeComponent(merchantName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(transactionNote)}&tr=$tr';
+    final query = 'pa=$vpa&pn=${Uri.encodeComponent(merchantName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(transactionNote)}&tr=$tr';
     return 'upi://pay?$query';
   }
 
   /// Builds a high-resolution QR code image URL for scanning & payment
   static String buildQrCodeUrl({
     required double amount,
-    String merchantVpa = defaultMerchantVpa,
+    String? merchantVpa,
     String merchantName = defaultMerchantName,
   }) {
     final upiPayload = buildUpiUriString(
@@ -239,13 +278,14 @@ class UpiUtils {
   static Future<bool> launchUpiApp({
     required double amount,
     String? packageName,
-    String merchantVpa = defaultMerchantVpa,
+    String? merchantVpa,
     String merchantName = defaultMerchantName,
     String transactionNote = 'PlayXera Wallet Top-up',
   }) async {
+    final vpa = (merchantVpa != null && merchantVpa.isNotEmpty) ? merchantVpa : UpiUtils.merchantVpa;
     final upiUriString = buildUpiUriString(
       amount: amount,
-      merchantVpa: merchantVpa,
+      merchantVpa: vpa,
       merchantName: merchantName,
       transactionNote: transactionNote,
     );
@@ -254,7 +294,7 @@ class UpiUtils {
     // 1. Try launching direct Android Intent targeting the specific package if given
     if (packageName != null && packageName.isNotEmpty) {
       final intentUriString =
-          'intent://pay?pa=$merchantVpa&pn=${Uri.encodeComponent(merchantName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(transactionNote)}#Intent;scheme=upi;package=$packageName;end';
+          'intent://pay?pa=$vpa&pn=${Uri.encodeComponent(merchantName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(transactionNote)}#Intent;scheme=upi;package=$packageName;end';
       final intentUri = Uri.parse(intentUriString);
 
       try {

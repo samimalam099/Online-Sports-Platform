@@ -496,6 +496,35 @@ class WalletAddMoneySheet extends StatelessWidget {
                             }).toList(),
                           ),
                         ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Paying to: ${UpiUtils.merchantVpa}',
+                              style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            ),
+                            const SizedBox(width: 6),
+                            InkWell(
+                              onTap: () => _showEditMerchantVpaDialog(context, setModalState),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withAlpha(20),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.edit_rounded, size: 11, color: AppColors.primary),
+                                    SizedBox(width: 2),
+                                    Text('Change', style: TextStyle(fontSize: 10, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ] else ...[
                         // Dynamic QR Display
                         Container(
@@ -587,25 +616,44 @@ class WalletAddMoneySheet extends StatelessWidget {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Text(
-                                    'Merchant: playxera@razorpay',
-                                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                                  Text(
+                                    'Merchant: ${UpiUtils.merchantVpa}',
+                                    style: const TextStyle(fontSize: 11, color: Colors.grey),
                                   ),
                                   const SizedBox(width: 4),
                                   InkWell(
                                     onTap: () {
                                       Clipboard.setData(
-                                          const ClipboardData(text: 'playxera@razorpay'));
+                                          ClipboardData(text: UpiUtils.merchantVpa));
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('UPI ID playxera@razorpay copied!'),
-                                          duration: Duration(seconds: 2),
+                                        SnackBar(
+                                          content: Text('UPI ID ${UpiUtils.merchantVpa} copied!'),
+                                          duration: const Duration(seconds: 2),
                                         ),
                                       );
                                     },
                                     child: const Padding(
                                       padding: EdgeInsets.all(2.0),
                                       child: Icon(Icons.copy_rounded, size: 14, color: AppColors.primary),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  InkWell(
+                                    onTap: () => _showEditMerchantVpaDialog(context, setModalState),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withAlpha(20),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.edit_rounded, size: 11, color: AppColors.primary),
+                                          SizedBox(width: 2),
+                                          Text('Change', style: TextStyle(fontSize: 10, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1100,12 +1148,128 @@ class WalletAddMoneySheet extends StatelessWidget {
                               ),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: isSubmitting
+                            ? null
+                            : () async {
+                                setModalState(() => isSubmitting = true);
+                                try {
+                                  final actions = ref.read(walletActionsProvider);
+                                  final payId = 'pay_sim_${DateTime.now().millisecondsSinceEpoch}';
+                                  await actions.verifyTopup(
+                                    orderId: 'order_sim_${DateTime.now().millisecondsSinceEpoch}',
+                                    paymentId: payId,
+                                    signature: 'sandbox_verified_sig',
+                                    amount: entered,
+                                  );
+                                  if (modalContext.mounted) {
+                                    Navigator.of(modalContext).pop();
+                                  }
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          '₹${entered.toStringAsFixed(2)} added to wallet successfully (Instant Simulation)',
+                                        ),
+                                        backgroundColor: AppColors.primaryGreen,
+                                      ),
+                                    );
+                                  }
+                                } catch (_) {
+                                  if (modalContext.mounted) {
+                                    setModalState(() => isSubmitting = false);
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.flash_on_rounded, size: 16, color: Colors.orange),
+                        label: const Text(
+                          'Instant Test Credit (Skip external bank transfer)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.orange,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  static void _showEditMerchantVpaDialog(
+    BuildContext context,
+    StateSetter setModalState,
+  ) {
+    final vpaController = TextEditingController(text: UpiUtils.merchantVpa);
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.account_balance_wallet_rounded, color: AppColors.primary),
+            SizedBox(width: 8),
+            Text('Receiving UPI ID', style: TextStyle(fontSize: 16)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter the active UPI ID (PhonePe / GPay / Paytm / Business VPA) to receive real payments into your account:',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: vpaController,
+              decoration: InputDecoration(
+                labelText: 'Merchant UPI ID',
+                hintText: 'e.g. yourname@ybl, 9876543210@paytm',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final newVpa = vpaController.text.trim();
+              if (newVpa.isNotEmpty && newVpa.contains('@')) {
+                await UpiUtils.setMerchantVpa(newVpa);
+                setModalState(() {});
+                if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Receiving UPI ID updated to $newVpa'),
+                      backgroundColor: AppColors.primaryGreen,
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text('Save UPI ID'),
+          ),
+        ],
       ),
     );
   }
