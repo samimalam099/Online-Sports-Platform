@@ -1205,3 +1205,1075 @@ class GeneralScoringPanel extends StatelessWidget {
     );
   }
 }
+
+// ==========================================
+// 7. HOCKEY SCORING PANEL (Field / Turf Hockey)
+// ==========================================
+class HockeyScoringPanel extends StatelessWidget {
+  final bool isOrganizer;
+  final bool isHomeTeamSelected;
+  final String homeTeamName;
+  final String awayTeamName;
+  final String homeTeamId;
+  final String awayTeamId;
+  final List<Map<String, dynamic>> registeredPlayers;
+  final String? selectedScorerId;
+  final String matchPeriod;
+  final ValueChanged<bool> onTeamSelected;
+  final ValueChanged<String> onPeriodChanged;
+  final ValueChanged<String> onScorerChanged;
+  final void Function({
+    required String eventType,
+    required int eventValue,
+  }) onSendScoringEvent;
+  final VoidCallback onUndoLastEvent;
+
+  const HockeyScoringPanel({
+    super.key,
+    required this.isOrganizer,
+    required this.isHomeTeamSelected,
+    required this.homeTeamName,
+    required this.awayTeamName,
+    required this.homeTeamId,
+    required this.awayTeamId,
+    required this.registeredPlayers,
+    required this.selectedScorerId,
+    required this.matchPeriod,
+    required this.onTeamSelected,
+    required this.onPeriodChanged,
+    required this.onScorerChanged,
+    required this.onSendScoringEvent,
+    required this.onUndoLastEvent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTeamName = isHomeTeamSelected ? homeTeamName : awayTeamName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('ACTIVE TEAM FOR SCORING',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        ActiveTeamSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamName: homeTeamName,
+          awayTeamName: awayTeamName,
+          onTeamSelected: onTeamSelected,
+        ),
+        const SizedBox(height: 12),
+        ActivePlayerScorerSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamId: homeTeamId,
+          awayTeamId: awayTeamId,
+          registeredPlayers: registeredPlayers,
+          selectedScorerId: selectedScorerId,
+          onScorerChanged: onScorerChanged,
+        ),
+        const SizedBox(height: 8),
+        const Text('HOCKEY QUARTER / PERIOD',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              'Q1 (15m)',
+              'Q2 (15m)',
+              'Halftime',
+              'Q3 (15m)',
+              'Q4 (15m)',
+              'Shootout',
+              'Full Time'
+            ].map((quarter) {
+              final isSel = matchPeriod == quarter;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(quarter,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isSel ? FontWeight.bold : FontWeight.normal)),
+                  selected: isSel,
+                  onSelected: (val) {
+                    if (val) onPeriodChanged(quarter);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('HOCKEY ACTIONS ($activeTeamName)',
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 10),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          childAspectRatio: 2.8,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          children: [
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'FIELD_GOAL', eventValue: 1),
+              icon: const Icon(Icons.sports_hockey_rounded, size: 18),
+              label: const Text('🏑 Field Goal (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'PENALTY_CORNER_GOAL', eventValue: 1),
+              icon: const Icon(Icons.flag_rounded, size: 18),
+              label: const Text('🎯 PC Goal (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.indigo, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'PENALTY_STROKE', eventValue: 1),
+              icon: const Icon(Icons.gps_fixed_rounded, size: 18),
+              label: const Text('⚡ Penalty Stroke (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'PENALTY_CORNER_EARNED', eventValue: 0),
+              icon: const Icon(Icons.outlined_flag_rounded, size: 18),
+              label: const Text('🚩 PC Earned',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green.shade800,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'GREEN_CARD', eventValue: 0),
+              icon: const Icon(Icons.style_rounded, size: 18),
+              label: const Text('🟩 Green Card (2m)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber.shade800,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'YELLOW_CARD', eventValue: 0),
+              icon: const Icon(Icons.style_rounded, size: 18),
+              label: const Text('🟨 Yellow Card (5m)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'RED_CARD', eventValue: 0),
+              icon: const Icon(Icons.style_rounded, size: 18),
+              label: const Text('🟥 Red Card',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'SHOOTOUT_GOAL', eventValue: 1),
+              icon: const Icon(Icons.sports_score_rounded, size: 18),
+              label: const Text('🏆 Shootout Goal (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: () =>
+                    onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
+                icon: const Icon(Icons.remove_circle_outline, size: 16),
+                label: const Text('-1 Goal (Deduct)',
+                    style: TextStyle(fontSize: 11)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onUndoLastEvent,
+                icon: const Icon(Icons.undo, size: 16),
+                label: const Text('Undo Last Event',
+                    style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ==========================================
+// 8. VOLLEYBALL SCORING PANEL
+// ==========================================
+class VolleyballScoringPanel extends StatelessWidget {
+  final bool isOrganizer;
+  final bool isHomeTeamSelected;
+  final String homeTeamName;
+  final String awayTeamName;
+  final String homeTeamId;
+  final String awayTeamId;
+  final List<Map<String, dynamic>> registeredPlayers;
+  final String? selectedScorerId;
+  final String matchPeriod;
+  final ValueChanged<bool> onTeamSelected;
+  final ValueChanged<String> onPeriodChanged;
+  final ValueChanged<String> onScorerChanged;
+  final void Function({
+    required String eventType,
+    required int eventValue,
+  }) onSendScoringEvent;
+  final VoidCallback onUndoLastEvent;
+
+  const VolleyballScoringPanel({
+    super.key,
+    required this.isOrganizer,
+    required this.isHomeTeamSelected,
+    required this.homeTeamName,
+    required this.awayTeamName,
+    required this.homeTeamId,
+    required this.awayTeamId,
+    required this.registeredPlayers,
+    required this.selectedScorerId,
+    required this.matchPeriod,
+    required this.onTeamSelected,
+    required this.onPeriodChanged,
+    required this.onScorerChanged,
+    required this.onSendScoringEvent,
+    required this.onUndoLastEvent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTeamName = isHomeTeamSelected ? homeTeamName : awayTeamName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('ACTIVE TEAM FOR SCORING',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        ActiveTeamSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamName: homeTeamName,
+          awayTeamName: awayTeamName,
+          onTeamSelected: onTeamSelected,
+        ),
+        const SizedBox(height: 12),
+        ActivePlayerScorerSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamId: homeTeamId,
+          awayTeamId: awayTeamId,
+          registeredPlayers: registeredPlayers,
+          selectedScorerId: selectedScorerId,
+          onScorerChanged: onScorerChanged,
+        ),
+        const SizedBox(height: 8),
+        const Text('VOLLEYBALL SET CONTROL',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              'Set 1 (25pts)',
+              'Set 2 (25pts)',
+              'Set 3 (25pts)',
+              'Set 4 (25pts)',
+              'Decider Set (15pts)',
+              'Match Finished'
+            ].map((set) {
+              final isSel = matchPeriod == set;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(set,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isSel ? FontWeight.bold : FontWeight.normal)),
+                  selected: isSel,
+                  onSelected: (val) {
+                    if (val) onPeriodChanged(set);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('VOLLEYBALL ACTIONS ($activeTeamName)',
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 10),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          childAspectRatio: 2.8,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          children: [
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'SPIKE_KILL', eventValue: 1),
+              icon: const Icon(Icons.flash_on_rounded, size: 18),
+              label: const Text('🏐 Spike / Kill (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'BLOCK_POINT', eventValue: 1),
+              icon: const Icon(Icons.shield_rounded, size: 18),
+              label: const Text('🛑 Block (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber.shade800,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'ACE', eventValue: 1),
+              icon: const Icon(Icons.sports_volleyball_rounded, size: 18),
+              label: const Text('⚡ Service Ace (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'SET_WON', eventValue: 1),
+              icon: const Icon(Icons.emoji_events_rounded, size: 18),
+              label: const Text('🏆 Set Won',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'FAULT', eventValue: 0),
+              icon: const Icon(Icons.block_rounded, size: 18),
+              label: const Text('❌ Net / Service Fault',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'TIMEOUT', eventValue: 0),
+              icon: const Icon(Icons.timer_outlined, size: 18),
+              label: const Text('⏱️ Timeout Called',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: () =>
+                    onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
+                icon: const Icon(Icons.remove_circle_outline, size: 16),
+                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onUndoLastEvent,
+                icon: const Icon(Icons.undo, size: 16),
+                label: const Text('Undo Last Event',
+                    style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ==========================================
+// 9. TABLE TENNIS SCORING PANEL (Ping Pong)
+// ==========================================
+class TableTennisScoringPanel extends StatelessWidget {
+  final bool isOrganizer;
+  final bool isHomeTeamSelected;
+  final String homeTeamName;
+  final String awayTeamName;
+  final String homeTeamId;
+  final String awayTeamId;
+  final List<Map<String, dynamic>> registeredPlayers;
+  final String? selectedScorerId;
+  final String matchPeriod;
+  final ValueChanged<bool> onTeamSelected;
+  final ValueChanged<String> onPeriodChanged;
+  final ValueChanged<String> onScorerChanged;
+  final void Function({
+    required String eventType,
+    required int eventValue,
+  }) onSendScoringEvent;
+  final VoidCallback onUndoLastEvent;
+
+  const TableTennisScoringPanel({
+    super.key,
+    required this.isOrganizer,
+    required this.isHomeTeamSelected,
+    required this.homeTeamName,
+    required this.awayTeamName,
+    required this.homeTeamId,
+    required this.awayTeamId,
+    required this.registeredPlayers,
+    required this.selectedScorerId,
+    required this.matchPeriod,
+    required this.onTeamSelected,
+    required this.onPeriodChanged,
+    required this.onScorerChanged,
+    required this.onSendScoringEvent,
+    required this.onUndoLastEvent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTeamName = isHomeTeamSelected ? homeTeamName : awayTeamName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('ACTIVE PLAYER / TEAM FOR SCORING',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        ActiveTeamSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamName: homeTeamName,
+          awayTeamName: awayTeamName,
+          onTeamSelected: onTeamSelected,
+        ),
+        const SizedBox(height: 12),
+        ActivePlayerScorerSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamId: homeTeamId,
+          awayTeamId: awayTeamId,
+          registeredPlayers: registeredPlayers,
+          selectedScorerId: selectedScorerId,
+          onScorerChanged: onScorerChanged,
+        ),
+        const SizedBox(height: 8),
+        const Text('TABLE TENNIS GAME CONTROL (11 PTS)',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              'Game 1',
+              'Game 2',
+              'Game 3',
+              'Game 4',
+              'Game 5',
+              'Game 6',
+              'Game 7',
+              'Match Finished'
+            ].map((game) {
+              final isSel = matchPeriod == game;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(game,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isSel ? FontWeight.bold : FontWeight.normal)),
+                  selected: isSel,
+                  onSelected: (val) {
+                    if (val) onPeriodChanged(game);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('TABLE TENNIS ACTIONS ($activeTeamName)',
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 10),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          childAspectRatio: 2.8,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          children: [
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
+              icon: const Icon(Icons.add_circle_outline, size: 18),
+              label: const Text('🏓 Point Won (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber.shade800,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'ACE', eventValue: 1),
+              icon: const Icon(Icons.flash_on_rounded, size: 18),
+              label: const Text('⚡ Service Ace (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'EDGE_BALL', eventValue: 1),
+              icon: const Icon(Icons.sports_tennis_rounded, size: 18),
+              label: const Text('🔀 Edge / Net In (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'GAME_WON', eventValue: 1),
+              icon: const Icon(Icons.emoji_events_rounded, size: 18),
+              label: const Text('🏆 Game Won',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'FAULT', eventValue: 0),
+              icon: const Icon(Icons.close_rounded, size: 18),
+              label: const Text('❌ Unforced Error',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'TIMEOUT', eventValue: 0),
+              icon: const Icon(Icons.timer_outlined, size: 18),
+              label: const Text('⏱️ Timeout (1 min)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: () =>
+                    onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
+                icon: const Icon(Icons.remove_circle_outline, size: 16),
+                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onUndoLastEvent,
+                icon: const Icon(Icons.undo, size: 16),
+                label: const Text('Undo Last Event',
+                    style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ==========================================
+// 10. COMBAT SPORTS SCORING PANEL (Boxing / MMA / Karate / Taekwondo / Wrestling)
+// ==========================================
+class CombatSportsScoringPanel extends StatelessWidget {
+  final bool isOrganizer;
+  final bool isHomeTeamSelected;
+  final String homeTeamName;
+  final String awayTeamName;
+  final String homeTeamId;
+  final String awayTeamId;
+  final List<Map<String, dynamic>> registeredPlayers;
+  final String? selectedScorerId;
+  final String matchPeriod;
+  final ValueChanged<bool> onTeamSelected;
+  final ValueChanged<String> onPeriodChanged;
+  final ValueChanged<String> onScorerChanged;
+  final void Function({
+    required String eventType,
+    required int eventValue,
+  }) onSendScoringEvent;
+  final VoidCallback onUndoLastEvent;
+
+  const CombatSportsScoringPanel({
+    super.key,
+    required this.isOrganizer,
+    required this.isHomeTeamSelected,
+    required this.homeTeamName,
+    required this.awayTeamName,
+    required this.homeTeamId,
+    required this.awayTeamId,
+    required this.registeredPlayers,
+    required this.selectedScorerId,
+    required this.matchPeriod,
+    required this.onTeamSelected,
+    required this.onPeriodChanged,
+    required this.onScorerChanged,
+    required this.onSendScoringEvent,
+    required this.onUndoLastEvent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTeamName = isHomeTeamSelected ? homeTeamName : awayTeamName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('ACTIVE FIGHTER / CORNER',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        ActiveTeamSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamName: homeTeamName,
+          awayTeamName: awayTeamName,
+          onTeamSelected: onTeamSelected,
+        ),
+        const SizedBox(height: 12),
+        ActivePlayerScorerSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamId: homeTeamId,
+          awayTeamId: awayTeamId,
+          registeredPlayers: registeredPlayers,
+          selectedScorerId: selectedScorerId,
+          onScorerChanged: onScorerChanged,
+        ),
+        const SizedBox(height: 8),
+        const Text('ROUND CONTROL',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              'Round 1',
+              'Round 2',
+              'Round 3',
+              'Round 4',
+              'Round 5',
+              'Bout Ended'
+            ].map((round) {
+              final isSel = matchPeriod == round;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(round,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isSel ? FontWeight.bold : FontWeight.normal)),
+                  selected: isSel,
+                  onSelected: (val) {
+                    if (val) onPeriodChanged(round);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('COMBAT ACTIONS ($activeTeamName)',
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 10),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          childAspectRatio: 2.8,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          children: [
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'STRIKE', eventValue: 1),
+              icon: const Icon(Icons.sports_mma_rounded, size: 18),
+              label: const Text('🥊 Strike / Punch (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.indigo, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'KICK_STRIKE', eventValue: 2),
+              icon: const Icon(Icons.sports_kabaddi_rounded, size: 18),
+              label: const Text('🥋 Head Kick / High (+2)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'TAKEDOWN', eventValue: 2),
+              icon: const Icon(Icons.fitness_center_rounded, size: 18),
+              label: const Text('🤼 Takedown (+2)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'REVERSAL', eventValue: 1),
+              icon: const Icon(Icons.sync_rounded, size: 18),
+              label: const Text('🔄 Escape / Reversal (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange.shade800,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'KNOCKDOWN', eventValue: 1),
+              icon: const Icon(Icons.offline_bolt_rounded, size: 18),
+              label: const Text('💥 Knockdown (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
+              icon: const Icon(Icons.warning_amber_rounded, size: 18),
+              label: const Text('⚠️ Warning / Penalty (-1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: () =>
+                    onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
+                icon: const Icon(Icons.remove_circle_outline, size: 16),
+                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onUndoLastEvent,
+                icon: const Icon(Icons.undo, size: 16),
+                label: const Text('Undo Last Event',
+                    style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ==========================================
+// 11. ESPORTS SCORING PANEL (BGMI, Valorant, Free Fire, CS, FIFA)
+// ==========================================
+class EsportsScoringPanel extends StatelessWidget {
+  final bool isOrganizer;
+  final bool isHomeTeamSelected;
+  final String homeTeamName;
+  final String awayTeamName;
+  final String homeTeamId;
+  final String awayTeamId;
+  final List<Map<String, dynamic>> registeredPlayers;
+  final String? selectedScorerId;
+  final String matchPeriod;
+  final ValueChanged<bool> onTeamSelected;
+  final ValueChanged<String> onPeriodChanged;
+  final ValueChanged<String> onScorerChanged;
+  final void Function({
+    required String eventType,
+    required int eventValue,
+  }) onSendScoringEvent;
+  final VoidCallback onUndoLastEvent;
+
+  const EsportsScoringPanel({
+    super.key,
+    required this.isOrganizer,
+    required this.isHomeTeamSelected,
+    required this.homeTeamName,
+    required this.awayTeamName,
+    required this.homeTeamId,
+    required this.awayTeamId,
+    required this.registeredPlayers,
+    required this.selectedScorerId,
+    required this.matchPeriod,
+    required this.onTeamSelected,
+    required this.onPeriodChanged,
+    required this.onScorerChanged,
+    required this.onSendScoringEvent,
+    required this.onUndoLastEvent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTeamName = isHomeTeamSelected ? homeTeamName : awayTeamName;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('ACTIVE TEAM / CLAN FOR SCORING',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        ActiveTeamSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamName: homeTeamName,
+          awayTeamName: awayTeamName,
+          onTeamSelected: onTeamSelected,
+        ),
+        const SizedBox(height: 12),
+        ActivePlayerScorerSelector(
+          isHomeTeamSelected: isHomeTeamSelected,
+          homeTeamId: homeTeamId,
+          awayTeamId: awayTeamId,
+          registeredPlayers: registeredPlayers,
+          selectedScorerId: selectedScorerId,
+          onScorerChanged: onScorerChanged,
+        ),
+        const SizedBox(height: 8),
+        const Text('MAP / ROUND CONTROL',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              'Map 1',
+              'Map 2',
+              'Map 3',
+              'Decider Map',
+              'Match Completed'
+            ].map((map) {
+              final isSel = matchPeriod == map;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(map,
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isSel ? FontWeight.bold : FontWeight.normal)),
+                  selected: isSel,
+                  onSelected: (val) {
+                    if (val) onPeriodChanged(map);
+                  },
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('ESPORTS ACTIONS ($activeTeamName)',
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 0.6)),
+        const SizedBox(height: 10),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          childAspectRatio: 2.8,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          children: [
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'ROUND_WON', eventValue: 1),
+              icon: const Icon(Icons.emoji_events_rounded, size: 18),
+              label: const Text('🎯 Round Won (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'KILL_FRAG', eventValue: 1),
+              icon: const Icon(Icons.gps_fixed_rounded, size: 18),
+              label: const Text('💀 Kill / Frag (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'OBJECTIVE', eventValue: 1),
+              icon: const Icon(Icons.flag_rounded, size: 18),
+              label: const Text('💣 Spike / Defuse (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber.shade800,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'PLACEMENT_POINT', eventValue: 1),
+              icon: const Icon(Icons.military_tech_rounded, size: 18),
+              label: const Text('👑 Placement Pt (+1)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple,
+                  foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'MAP_WON', eventValue: 1),
+              icon: const Icon(Icons.stars_rounded, size: 18),
+              label: const Text('🏆 Map Won',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey, foregroundColor: Colors.white),
+              onPressed: () =>
+                  onSendScoringEvent(eventType: 'TIMEOUT', eventValue: 0),
+              icon: const Icon(Icons.pause_circle_outline, size: 18),
+              label: const Text('⏱️ Tactical Timeout',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: () =>
+                    onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
+                icon: const Icon(Icons.remove_circle_outline, size: 16),
+                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onUndoLastEvent,
+                icon: const Icon(Icons.undo, size: 16),
+                label: const Text('Undo Last Event',
+                    style: TextStyle(fontSize: 11)),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

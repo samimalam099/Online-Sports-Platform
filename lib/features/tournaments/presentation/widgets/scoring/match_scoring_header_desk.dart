@@ -40,27 +40,50 @@ class MatchScoringHeaderDesk extends StatelessWidget {
     final s = raw.toLowerCase().trim();
     if (s.contains('cricket')) return 'Cricket';
     if (s.contains('foot') || s.contains('soccer')) return 'Football';
-    if (s.contains('basket')) return 'Basketball';
-    if (s.contains('badminton')) return 'Badminton';
-    if (s.contains('tennis')) return 'Tennis';
-    if (s.contains('volley')) return 'Volleyball';
-    if (s.contains('kabaddi')) return 'Kabaddi';
-    if (s.contains('table') || s.contains('ping')) return 'Table Tennis';
     if (s.contains('hockey')) return 'Hockey';
-    return 'Cricket';
+    if (s.contains('basket')) return 'Basketball';
+    if (s.contains('volley')) return 'Volleyball';
+    if (s.contains('badminton')) return 'Badminton';
+    if (s.contains('table') || s.contains('ping')) return 'Table Tennis';
+    if (s.contains('tennis')) return 'Tennis';
+    if (s.contains('kabaddi')) return 'Kabaddi';
+    if (s.contains('box') ||
+        s.contains('mma') ||
+        s.contains('karate') ||
+        s.contains('taekwondo') ||
+        s.contains('wrestl') ||
+        s.contains('combat')) {
+      return 'Combat Sports';
+    }
+    if (s.contains('esport') ||
+        s.contains('gaming') ||
+        s.contains('bgmi') ||
+        s.contains('valorant') ||
+        s.contains('fifa')) {
+      return 'Esports';
+    }
+    return 'General';
   }
 
   String _getSportEmoji(String sport) {
     final s = sport.toLowerCase();
     if (s.contains('cricket')) return '🏏';
     if (s.contains('foot') || s.contains('soccer')) return '⚽';
-    if (s.contains('basket')) return '🏀';
-    if (s.contains('badminton')) return '🏸';
-    if (s.contains('tennis')) return '🎾';
-    if (s.contains('volley')) return '🏐';
-    if (s.contains('kabaddi')) return '🤼';
-    if (s.contains('table') || s.contains('ping')) return '🏓';
     if (s.contains('hockey')) return '🏑';
+    if (s.contains('basket')) return '🏀';
+    if (s.contains('volley')) return '🏐';
+    if (s.contains('badminton')) return '🏸';
+    if (s.contains('table') || s.contains('ping')) return '🏓';
+    if (s.contains('tennis')) return '🎾';
+    if (s.contains('kabaddi')) return '🤼';
+    if (s.contains('box') ||
+        s.contains('mma') ||
+        s.contains('karate') ||
+        s.contains('taekwondo') ||
+        s.contains('combat')) {
+      return '🥊';
+    }
+    if (s.contains('esport') || s.contains('gaming')) return '🎮';
     return '🎯';
   }
 
@@ -130,11 +153,15 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                   itemBuilder: (ctx) => [
                     'Cricket',
                     'Football',
+                    'Hockey',
                     'Basketball',
+                    'Volleyball',
                     'Badminton',
                     'Tennis',
-                    'Volleyball',
+                    'Table Tennis',
                     'Kabaddi',
+                    'Combat Sports',
+                    'Esports',
                     'General',
                   ]
                       .map((s) => PopupMenuItem(

@@ -90,14 +90,29 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     final s = raw.toLowerCase().trim();
     if (s.contains('cricket')) return 'Cricket';
     if (s.contains('foot') || s.contains('soccer')) return 'Football';
-    if (s.contains('basket')) return 'Basketball';
-    if (s.contains('badminton')) return 'Badminton';
-    if (s.contains('tennis')) return 'Tennis';
-    if (s.contains('volley')) return 'Volleyball';
-    if (s.contains('kabaddi')) return 'Kabaddi';
-    if (s.contains('table') || s.contains('ping')) return 'Table Tennis';
     if (s.contains('hockey')) return 'Hockey';
-    return 'Cricket';
+    if (s.contains('basket')) return 'Basketball';
+    if (s.contains('volley')) return 'Volleyball';
+    if (s.contains('badminton')) return 'Badminton';
+    if (s.contains('table') || s.contains('ping')) return 'Table Tennis';
+    if (s.contains('tennis')) return 'Tennis';
+    if (s.contains('kabaddi')) return 'Kabaddi';
+    if (s.contains('box') ||
+        s.contains('mma') ||
+        s.contains('karate') ||
+        s.contains('taekwondo') ||
+        s.contains('wrestl') ||
+        s.contains('combat')) {
+      return 'Combat Sports';
+    }
+    if (s.contains('esport') ||
+        s.contains('gaming') ||
+        s.contains('bgmi') ||
+        s.contains('valorant') ||
+        s.contains('fifa')) {
+      return 'Esports';
+    }
+    return 'General';
   }
 
   @override
@@ -1263,12 +1278,14 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     final normSport = _getNormalizedSport(_sportName);
     final isCricket = normSport == 'Cricket';
     final isFootball = normSport == 'Football';
+    final isHockey = normSport == 'Hockey';
     final isBasketball = normSport == 'Basketball';
-    final isBadmintonOrTennis = normSport == 'Badminton' ||
-        normSport == 'Tennis' ||
-        normSport == 'Volleyball' ||
-        normSport == 'Table Tennis';
+    final isVolleyball = normSport == 'Volleyball';
+    final isTableTennis = normSport == 'Table Tennis';
+    final isBadmintonOrTennis = normSport == 'Badminton' || normSport == 'Tennis';
     final isKabaddi = normSport == 'Kabaddi';
+    final isCombat = normSport == 'Combat Sports';
+    final isEsports = normSport == 'Esports';
 
     return Scaffold(
       appBar: AppBar(
@@ -1410,8 +1427,80 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                               eventType: eventType, eventValue: eventValue),
                       onUndoLastEvent: _undoLastEvent,
                     ),
+                  ] else if (isHockey) ...[
+                    HockeyScoringPanel(
+                      isOrganizer: isOrganizer,
+                      isHomeTeamSelected: _isHomeTeamSelected,
+                      homeTeamName: _homeTeamName,
+                      awayTeamName: _awayTeamName,
+                      homeTeamId: _homeTeamId,
+                      awayTeamId: _awayTeamId,
+                      registeredPlayers: _registeredPlayers,
+                      selectedScorerId: _selectedScorerId,
+                      matchPeriod: _matchPeriod,
+                      onTeamSelected: (isHome) =>
+                          setState(() => _isHomeTeamSelected = isHome),
+                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
+                      onScorerChanged: (id) =>
+                          setState(() => _selectedScorerId = id),
+                      onSendScoringEvent: ({
+                        required String eventType,
+                        required int eventValue,
+                      }) =>
+                          _sendScoringEvent(
+                              eventType: eventType, eventValue: eventValue),
+                      onUndoLastEvent: _undoLastEvent,
+                    ),
                   ] else if (isBasketball) ...[
                     BasketballScoringPanel(
+                      isOrganizer: isOrganizer,
+                      isHomeTeamSelected: _isHomeTeamSelected,
+                      homeTeamName: _homeTeamName,
+                      awayTeamName: _awayTeamName,
+                      homeTeamId: _homeTeamId,
+                      awayTeamId: _awayTeamId,
+                      registeredPlayers: _registeredPlayers,
+                      selectedScorerId: _selectedScorerId,
+                      matchPeriod: _matchPeriod,
+                      onTeamSelected: (isHome) =>
+                          setState(() => _isHomeTeamSelected = isHome),
+                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
+                      onScorerChanged: (id) =>
+                          setState(() => _selectedScorerId = id),
+                      onSendScoringEvent: ({
+                        required String eventType,
+                        required int eventValue,
+                      }) =>
+                          _sendScoringEvent(
+                              eventType: eventType, eventValue: eventValue),
+                      onUndoLastEvent: _undoLastEvent,
+                    ),
+                  ] else if (isVolleyball) ...[
+                    VolleyballScoringPanel(
+                      isOrganizer: isOrganizer,
+                      isHomeTeamSelected: _isHomeTeamSelected,
+                      homeTeamName: _homeTeamName,
+                      awayTeamName: _awayTeamName,
+                      homeTeamId: _homeTeamId,
+                      awayTeamId: _awayTeamId,
+                      registeredPlayers: _registeredPlayers,
+                      selectedScorerId: _selectedScorerId,
+                      matchPeriod: _matchPeriod,
+                      onTeamSelected: (isHome) =>
+                          setState(() => _isHomeTeamSelected = isHome),
+                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
+                      onScorerChanged: (id) =>
+                          setState(() => _selectedScorerId = id),
+                      onSendScoringEvent: ({
+                        required String eventType,
+                        required int eventValue,
+                      }) =>
+                          _sendScoringEvent(
+                              eventType: eventType, eventValue: eventValue),
+                      onUndoLastEvent: _undoLastEvent,
+                    ),
+                  ] else if (isTableTennis) ...[
+                    TableTennisScoringPanel(
                       isOrganizer: isOrganizer,
                       isHomeTeamSelected: _isHomeTeamSelected,
                       homeTeamName: _homeTeamName,
@@ -1460,6 +1549,54 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     ),
                   ] else if (isKabaddi) ...[
                     KabaddiScoringPanel(
+                      isOrganizer: isOrganizer,
+                      isHomeTeamSelected: _isHomeTeamSelected,
+                      homeTeamName: _homeTeamName,
+                      awayTeamName: _awayTeamName,
+                      homeTeamId: _homeTeamId,
+                      awayTeamId: _awayTeamId,
+                      registeredPlayers: _registeredPlayers,
+                      selectedScorerId: _selectedScorerId,
+                      matchPeriod: _matchPeriod,
+                      onTeamSelected: (isHome) =>
+                          setState(() => _isHomeTeamSelected = isHome),
+                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
+                      onScorerChanged: (id) =>
+                          setState(() => _selectedScorerId = id),
+                      onSendScoringEvent: ({
+                        required String eventType,
+                        required int eventValue,
+                      }) =>
+                          _sendScoringEvent(
+                              eventType: eventType, eventValue: eventValue),
+                      onUndoLastEvent: _undoLastEvent,
+                    ),
+                  ] else if (isCombat) ...[
+                    CombatSportsScoringPanel(
+                      isOrganizer: isOrganizer,
+                      isHomeTeamSelected: _isHomeTeamSelected,
+                      homeTeamName: _homeTeamName,
+                      awayTeamName: _awayTeamName,
+                      homeTeamId: _homeTeamId,
+                      awayTeamId: _awayTeamId,
+                      registeredPlayers: _registeredPlayers,
+                      selectedScorerId: _selectedScorerId,
+                      matchPeriod: _matchPeriod,
+                      onTeamSelected: (isHome) =>
+                          setState(() => _isHomeTeamSelected = isHome),
+                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
+                      onScorerChanged: (id) =>
+                          setState(() => _selectedScorerId = id),
+                      onSendScoringEvent: ({
+                        required String eventType,
+                        required int eventValue,
+                      }) =>
+                          _sendScoringEvent(
+                              eventType: eventType, eventValue: eventValue),
+                      onUndoLastEvent: _undoLastEvent,
+                    ),
+                  ] else if (isEsports) ...[
+                    EsportsScoringPanel(
                       isOrganizer: isOrganizer,
                       isHomeTeamSelected: _isHomeTeamSelected,
                       homeTeamName: _homeTeamName,
