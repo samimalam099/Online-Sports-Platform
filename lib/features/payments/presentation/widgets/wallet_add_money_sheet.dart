@@ -561,15 +561,15 @@ class WalletAddMoneySheet extends StatelessWidget {
                           // Advance to Step 3: PIN
                           setModalState(() => currentStep = 3);
                         },
-                        child: Row(
+                        child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              selectedMethod == 'UPI' ? 'Continue to Enter PIN' : 'Continue to OTP / PIN',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              'Continue to Enter PIN',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                             ),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.arrow_forward_rounded, size: 18),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_forward_rounded, size: 18),
                           ],
                         ),
                       ),
@@ -613,13 +613,13 @@ class WalletAddMoneySheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
 
-                    Row(
+                    const Row(
                       children: [
-                        const Icon(Icons.lock_rounded, color: AppColors.primary, size: 20),
-                        const SizedBox(width: 8),
+                        Icon(Icons.lock_rounded, color: AppColors.primary, size: 20),
+                        SizedBox(width: 8),
                         Text(
-                          selectedMethod == 'UPI' ? 'ENTER 4 OR 6-DIGIT UPI PIN' : 'ENTER 6-DIGIT BANK OTP / PIN',
-                          style: const TextStyle(
+                          'ENTER 4-DIGIT PIN',
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.8,
@@ -629,7 +629,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'UPI PIN will be securely verified by your bank to debit payment',
+                      'Enter your 4-digit PIN to securely authorize the payment',
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                     const SizedBox(height: 14),
@@ -648,10 +648,10 @@ class WalletAddMoneySheet extends StatelessWidget {
                       ),
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(6),
+                        LengthLimitingTextInputFormatter(4),
                       ],
                       decoration: InputDecoration(
-                        hintText: '••••••',
+                        hintText: '••••',
                         hintStyle: const TextStyle(letterSpacing: 16, color: Colors.grey),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -678,6 +678,15 @@ class WalletAddMoneySheet extends StatelessWidget {
                             ? null
                             : () async {
                                 final pin = pinController.text.trim();
+                                if (pin.length != 4) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Please enter your 4-digit PIN'),
+                                      backgroundColor: Colors.redAccent,
+                                    ),
+                                  );
+                                  return;
+                                }
 
                                 setModalState(() => isSubmitting = true);
                                 try {
