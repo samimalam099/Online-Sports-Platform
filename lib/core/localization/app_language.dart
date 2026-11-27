@@ -19,8 +19,8 @@ class AppLanguage {
     AppLanguage(
       code: 'en',
       name: 'English',
-      nativeName: 'English (US/UK)',
-      flag: '🇺🇸',
+      nativeName: 'English (India)',
+      flag: '🇮🇳',
       locale: Locale('en'),
     ),
     AppLanguage(

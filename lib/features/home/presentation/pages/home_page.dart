@@ -90,7 +90,7 @@ class HomePage extends ConsumerWidget {
                       onPressed: () => ref
                           .read(sportSearchQueryProvider.notifier)
                           .state = '',
-                      child: const Text('Clear'),
+                      child: Text(context.tr('clear')),
                     ),
                   ],
                 ),
@@ -472,8 +472,8 @@ class HomePage extends ConsumerWidget {
                           Expanded(
                             child: _buildQuickActionTile(
                               context,
-                              title: 'Matches',
-                              subtitle: 'Local Games',
+                              title: context.tr('matches'),
+                              subtitle: context.tr('local_games'),
                               icon: Icons.sports_soccer_rounded,
                               color: const Color(0xFF2980B9),
                               gradientColors: const [
@@ -487,8 +487,8 @@ class HomePage extends ConsumerWidget {
                           Expanded(
                             child: _buildQuickActionTile(
                               context,
-                              title: 'Tournament',
-                              subtitle: 'Leagues',
+                              title: context.tr('tournaments'),
+                              subtitle: context.tr('leagues'),
                               icon: Icons.emoji_events_rounded,
                               color: const Color(0xFF27AE60),
                               gradientColors: const [
@@ -502,8 +502,8 @@ class HomePage extends ConsumerWidget {
                           Expanded(
                             child: _buildQuickActionTile(
                               context,
-                              title: 'Buy Product',
-                              subtitle: 'Sports Gear',
+                              title: context.tr('buy_product'),
+                              subtitle: context.tr('sports_gear'),
                               icon: Icons.shopping_bag_rounded,
                               color: const Color(0xFF6C5CE7),
                               gradientColors: const [
@@ -534,7 +534,7 @@ class HomePage extends ConsumerWidget {
                                   color: AppColors.primary, size: 20),
                               const SizedBox(width: 6),
                               Expanded(
-                                child: Text('Nearby Academies & Grounds',
+                                child: Text(context.tr('nearby_academies_grounds'),
                                     style: AppTypography.h2,
                                     overflow: TextOverflow.ellipsis),
                               ),
@@ -542,7 +542,7 @@ class HomePage extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Top academies & grounds mapped to your location',
+                            context.tr('top_academies_sub'),
                             style: AppTypography.caption,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -586,7 +586,7 @@ class HomePage extends ConsumerWidget {
                     },
                     decoration: InputDecoration(
                       hintText:
-                          'Search & identify ground by name, sport, or city...',
+                          context.tr('search_identify_ground_hint'),
                       hintStyle: TextStyle(
                         fontSize: 12,
                         color: isDark
@@ -618,8 +618,8 @@ class HomePage extends ConsumerWidget {
                         ? nearbyPlaces
                         : recommendations;
                     if (displayItems.isEmpty) {
-                      return const Center(
-                        child: Text('No nearby academies or grounds found.'),
+                      return Center(
+                        child: Text(context.tr('no_nearby_found')),
                       );
                     }
                     return ListView.separated(
@@ -823,7 +823,7 @@ class HomePage extends ConsumerWidget {
                               onPressed: () =>
                                   context.push(AppRoutes.venueMap),
                               icon: const Icon(Icons.map_rounded, size: 16),
-                              label: const Text('Explore Map'),
+                              label: Text(context.tr('explore_map')),
                             ),
                           ],
                         ),
@@ -952,44 +952,6 @@ class HomePage extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  String _getSportEmoji(String sport) {
-    switch (sport.toLowerCase()) {
-      case 'cricket':
-        return '🏏';
-      case 'football':
-        return '⚽';
-      case 'badminton':
-        return '🏸';
-      case 'tennis':
-        return '🎾';
-      case 'basketball':
-        return '🏀';
-      case 'pickleball':
-      case 'table tennis':
-        return '🏓';
-      case 'volleyball':
-        return '🏐';
-      case 'swimming':
-        return '🏊';
-      case 'hockey':
-        return '🏑';
-      case 'golf':
-        return '⛳';
-      case 'squash':
-        return '💥';
-      case 'athletics':
-        return '🏃';
-      case 'boxing':
-        return '🥊';
-      case 'chess':
-        return '♟️';
-      case 'cycling':
-        return '🚴';
-      default:
-        return '🏆';
-    }
   }
 
   Map<String, dynamic> _getSportBannerData(String sportName) {
