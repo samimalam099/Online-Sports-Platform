@@ -388,16 +388,6 @@ class SettingsPage extends ConsumerWidget {
                   ),
                 ],
               ),
-              const Divider(height: 20),
-              const Text(
-                'Playxera Grievance Redressal Officer',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Designated under the Information Technology Act, 2000 and Digital Personal Data Protection Act, 2023.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-              ),
               const SizedBox(height: 12),
               Container(
                 padding: AppSpacing.insetAllMd,
