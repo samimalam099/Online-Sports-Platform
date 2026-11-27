@@ -941,6 +941,75 @@ class WalletAddMoneySheet extends StatelessWidget {
                           );
                         }
 
+                        void showSetMerchantVpaDialog() {
+                          final controller = TextEditingController();
+                          showDialog(
+                            context: context,
+                            builder: (dialogCtx) => AlertDialog(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              title: const Text('Enter Real Receiving UPI ID', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Apna real PhonePe, Paytm ya Google Pay UPI ID daalein jisme payment aayega:',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    controller: controller,
+                                    keyboardType: TextInputType.emailAddress,
+                                    autofocus: true,
+                                    decoration: InputDecoration(
+                                      hintText: 'e.g. 9876543210@ybl ya name@okhdfcbank',
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                      prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                                  child: const Text('Cancel'),
+                                ),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primaryGreen,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  onPressed: () async {
+                                    final vpa = controller.text.trim();
+                                    if (vpa.isEmpty || !vpa.contains('@')) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Please enter a valid UPI ID with @ symbol'),
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    await UpiUtils.setMerchantVpa(vpa);
+                                    if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                                    setModalState(() {});
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Receiving UPI ID updated to $vpa! Ab Pay with App try karein.'),
+                                          backgroundColor: AppColors.primaryGreen,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  child: const Text('Save & Update'),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
                         Future<void> showUpiAppChooser() async {
                           await showModalBottomSheet(
                             context: context,
@@ -977,6 +1046,57 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       style: const TextStyle(fontSize: 13, color: AppColors.primaryGreen, fontWeight: FontWeight.bold),
                                     ),
                                     const SizedBox(height: 18),
+
+                                    if (UpiUtils.merchantVpa == 'playxera@razorpay') ...[
+                                      Container(
+                                        margin: const EdgeInsets.only(bottom: 14),
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: Colors.amber.withAlpha(25),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: Colors.amber.shade700.withAlpha(100)),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Icon(Icons.warning_amber_rounded, color: Colors.amber.shade800, size: 20),
+                                                const SizedBox(width: 8),
+                                                const Text(
+                                                  'Receiving UPI ID Setup Needed',
+                                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            const Text(
+                                              'UPI ID currently placeholder (playxera@razorpay) hai. GPay/PhonePe fake ID par "Something went wrong" bolti hain. Apna real UPI ID daalein.',
+                                              style: TextStyle(fontSize: 11.5, color: Colors.black87),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            SizedBox(
+                                              height: 34,
+                                              child: ElevatedButton.icon(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: Colors.amber.shade800,
+                                                  foregroundColor: Colors.white,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                                  elevation: 0,
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                ),
+                                                icon: const Icon(Icons.edit_rounded, size: 14),
+                                                label: const Text('Set Real UPI ID', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                                onPressed: () {
+                                                  Navigator.of(chooserCtx).pop();
+                                                  showSetMerchantVpaDialog();
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
 
                                     // PhonePe
                                     _buildUpiAppTile(
