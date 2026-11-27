@@ -142,6 +142,23 @@ class PaymentLocalDataSource {
             id: 'w_$userId', userId: userId, balance: 0.0, currency: 'INR');
   }
 
+  Future<UserWallet> creditWallet(String userId, double amount) async {
+    final current = await getWallet(userId);
+    final updated = UserWallet(
+      id: current.id,
+      userId: userId,
+      balance: current.balance + amount,
+      currency: current.currency,
+      status: current.status,
+    );
+    _wallets[userId] = updated;
+    return updated;
+  }
+
+  Future<void> addTransaction(FinancialTransaction txn) async {
+    _transactions.insert(0, txn);
+  }
+
   Future<void> debitWallet(String userId, double amount) async {
     final current = await getWallet(userId);
     final newBalance =

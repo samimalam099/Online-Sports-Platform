@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/user_wallet.dart';
 import '../../data/services/wallet_security_service.dart';
 import '../providers/payment_providers.dart';
+import '../utils/upi_utils.dart';
 import 'wallet_pin_dialog.dart';
 
 class WalletWithdrawSheet {
@@ -232,14 +233,39 @@ class WalletWithdrawSheet {
                   const SizedBox(height: 10),
                   TextField(
                     controller: upiController,
+                    onChanged: (_) => setModalState(() {}),
                     decoration: InputDecoration(
                       labelText: 'UPI ID (Optional for fast payout)',
-                      hintText: 'player@upi',
+                      hintText: 'player@upi (e.g. mobile@paytm or name@ybl)',
+                      prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
                       isDense: true,
                     ),
+                  ),
+                  Builder(
+                    builder: (_) {
+                      final detected = UpiUtils.detectUpiApp(upiController.text);
+                      if (detected == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6.0),
+                        child: Row(
+                          children: [
+                            Icon(detected.icon, size: 14, color: detected.brandColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Payout destination: ${detected.name} (${detected.bankOrProvider})',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: detected.brandColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 20),
 

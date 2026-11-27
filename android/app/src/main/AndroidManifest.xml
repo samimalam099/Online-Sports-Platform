@@ -65,7 +65,14 @@
         </intent>
         <package android:name="com.google.android.apps.maps" />
 
-        <!-- Package visibility queries for UPI payment apps (GPay, PhonePe, Paytm, BHIM) -->
+        <!-- Package visibility queries for UPI payment apps (PhonePe, GPay, Paytm, BHIM, Amazon Pay, CRED) -->
+        <package android:name="com.phonepe.app" />
+        <package android:name="com.google.android.apps.nbu.paisa.user" />
+        <package android:name="net.one97.paytm" />
+        <package android:name="in.org.npci.upiapp" />
+        <package android:name="in.amazon.mShop.android.shopping" />
+        <package android:name="com.dreamplug.androidapp" />
+
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="upi" />
