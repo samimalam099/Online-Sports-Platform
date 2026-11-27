@@ -238,7 +238,13 @@ class AuthRepositoryImpl implements AuthRepository {
         // Token has expired or was revoked on the server
         await _localDataSource.clearUser();
         return Result.success(null);
-      } catch (_) {
+      } catch (e) {
+        if ((e is AppException && e.statusCode == 401) ||
+            e.toString().contains('401') ||
+            e.toString().toLowerCase().contains('unauthorized')) {
+          await _localDataSource.clearUser();
+          return Result.success(null);
+        }
         // Offline or server temporarily unreachable; continue with cached session
       }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -75,33 +76,47 @@ class _WalletPageState extends ConsumerState<WalletPage> {
           loading: () => const Center(
             child: CircularProgressIndicator(),
           ),
-          error: (err, stack) => Center(
-            child: Padding(
-              padding: AppSpacing.insetAllLg,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.error_outline_rounded,
-                    size: 48,
-                    color: AppColors.error,
-                  ),
-                  AppSpacing.gapMd,
-                  Text(
-                    'Failed to load wallet: $err',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  AppSpacing.gapMd,
-                  ElevatedButton.icon(
-                    onPressed: () => ref.invalidate(userWalletProvider),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Try Again'),
-                  ),
-                ],
+          error: (err, stack) {
+            final isAuthError = err.toString().contains('401') ||
+                err.toString().toLowerCase().contains('unauthorized');
+
+            return Center(
+              child: Padding(
+                padding: AppSpacing.insetAllLg,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isAuthError ? Icons.lock_outline_rounded : Icons.error_outline_rounded,
+                      size: 48,
+                      color: isAuthError ? AppColors.primary : AppColors.error,
+                    ),
+                    AppSpacing.gapMd,
+                    Text(
+                      isAuthError
+                          ? 'Please log in to access your PlayXera wallet.'
+                          : 'Failed to load wallet: $err',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    AppSpacing.gapMd,
+                    if (isAuthError)
+                      ElevatedButton.icon(
+                        onPressed: () => context.push('/login'),
+                        icon: const Icon(Icons.login_rounded),
+                        label: const Text('Log In to Continue'),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        onPressed: () => ref.invalidate(userWalletProvider),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Try Again'),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
