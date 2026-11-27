@@ -560,25 +560,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryGreen.withAlpha(15),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.shield_outlined, size: 14, color: AppColors.primaryGreen),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      'Payment verify hone ke baad hi wallet me add hoga',
-                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.primaryGreen),
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ],
                           ),
                         ),
