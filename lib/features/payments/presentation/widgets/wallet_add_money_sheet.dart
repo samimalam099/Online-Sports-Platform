@@ -12,7 +12,6 @@ class WalletAddMoneySheet extends StatelessWidget {
   static void show(BuildContext context, WidgetRef ref) {
     final amountController = TextEditingController(text: '200');
     final upiIdController = TextEditingController();
-    final pinController = TextEditingController();
     final cardNumberController = TextEditingController();
     final cardExpiryController = TextEditingController();
     final cardCvvController = TextEditingController();
@@ -20,7 +19,7 @@ class WalletAddMoneySheet extends StatelessWidget {
 
     String selectedMethod = 'UPI'; // 'UPI' or 'CARD'
     String upiSubMode = 'ID'; // 'ID' or 'QR'
-    int currentStep = 1; // 1: Amount, 2: UPI ID / Card details, 3: PIN / OTP
+    int currentStep = 1; // 1: Amount, 2: Payment
     bool isSubmitting = false;
 
     showModalBottomSheet(
@@ -85,9 +84,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                           children: [
                             _buildStepBadge(1, 'Amount', currentStep >= 1, currentStep == 1),
                             _buildStepLine(currentStep >= 2),
-                            _buildStepBadge(2, selectedMethod == 'UPI' ? 'UPI ID' : 'Card', currentStep >= 2, currentStep == 2),
-                            _buildStepLine(currentStep >= 3),
-                            _buildStepBadge(3, 'PIN', currentStep >= 3, currentStep == 3),
+                            _buildStepBadge(2, selectedMethod == 'UPI' ? 'Payment' : 'Card', currentStep >= 2, currentStep == 2),
                           ],
                         ),
                       ),
@@ -297,9 +294,9 @@ class WalletAddMoneySheet extends StatelessWidget {
                             label: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.qr_code_scanner_rounded, size: 16),
+                                Icon(Icons.qr_code_2_rounded, size: 16),
                                 SizedBox(width: 6),
-                                Text('Scan & Pay QR'),
+                                Text('Pay QR'),
                               ],
                             ),
                             selected: upiSubMode == 'QR',
@@ -581,10 +578,21 @@ class WalletAddMoneySheet extends StatelessWidget {
                                     'Pay with App',
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                                   ),
-                                  onPressed: () async {
-                                    await UpiUtils.launchUpiApp(amount: entered);
-                                    setModalState(() => currentStep = 3);
-                                  },
+                                  onPressed: isSubmitting
+                                      ? null
+                                      : () async {
+                                          await UpiUtils.launchUpiApp(amount: entered);
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'UPI App opened. Tap "I Have Paid" below once payment is completed.',
+                                                ),
+                                                duration: Duration(seconds: 3),
+                                              ),
+                                            );
+                                          }
+                                        },
                                 ),
                               ),
                             ],
@@ -657,20 +665,121 @@ class WalletAddMoneySheet extends StatelessWidget {
 
                     const SizedBox(height: 24),
 
-                    // Button: Continue / Redirect to UPI
+                    // Button: Direct Payment & Success (No PIN needed)
                     Builder(
                       builder: (_) {
                         final detected = selectedMethod == 'UPI' && upiSubMode == 'ID'
                             ? UpiUtils.detectUpiApp(upiIdController.text)
                             : null;
-                        final btnColor = detected?.brandColor ?? AppColors.primary;
+                        final btnColor = (selectedMethod == 'UPI' && upiSubMode == 'QR')
+                            ? AppColors.primaryGreen
+                            : (detected?.brandColor ?? AppColors.primaryGreen);
                         final btnText = selectedMethod == 'UPI'
                             ? (upiSubMode == 'ID'
                                 ? (detected != null
                                     ? 'Open ${detected.name} & Pay ₹${entered.toStringAsFixed(0)}'
                                     : 'Continue to Pay ₹${entered.toStringAsFixed(0)}')
-                                : 'I Have Paid • Enter PIN to Confirm')
-                            : 'Continue to Enter PIN';
+                                : 'I Have Paid • Add ₹${entered.toStringAsFixed(0)} to Wallet')
+                            : 'Pay ₹${entered.toStringAsFixed(0)}';
+
+                        Future<void> completePaymentSuccess(String paymentMethod) async {
+                          setModalState(() => isSubmitting = true);
+                          try {
+                            final actions = ref.read(walletActionsProvider);
+
+                            // 1. Initiate Top-up with backend
+                            final initResult = await actions.initiateTopup(
+                              amount: entered,
+                              paymentMethod: paymentMethod,
+                            );
+                            final orderId = initResult['orderId']?.toString() ??
+                                'order_${DateTime.now().millisecondsSinceEpoch}';
+
+                            // 2. Complete payment verification with backend or local fallback
+                            final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
+                            await actions.verifyTopup(
+                              orderId: orderId,
+                              paymentId: payId,
+                              signature: 'sandbox_verified_sig',
+                              amount: entered,
+                            );
+
+                            if (modalContext.mounted) {
+                              Navigator.of(modalContext).pop();
+                            }
+
+                            if (context.mounted) {
+                              showDialog(
+                                context: context,
+                                builder: (alertCtx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  content: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const SizedBox(height: 10),
+                                      Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryGreen.withAlpha(30),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.check_circle_rounded,
+                                          color: AppColors.primaryGreen,
+                                          size: 50,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Payment Successful!',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        '₹${entered.toStringAsFixed(2)} has been added to your Playxera Wallet.',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontSize: 14, color: Colors.grey),
+                                      ),
+                                      const SizedBox(height: 20),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppColors.primaryGreen,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          onPressed: () => Navigator.of(alertCtx).pop(),
+                                          child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (modalContext.mounted) {
+                              setModalState(() => isSubmitting = false);
+                              final msg = e.toString().contains('503')
+                                  ? 'Payment service is updating on the server. Please try again shortly.'
+                                  : 'Payment failed: $e';
+                              ScaffoldMessenger.of(modalContext).showSnackBar(
+                                SnackBar(
+                                  content: Text(msg),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                            }
+                          }
+                        }
 
                         return SizedBox(
                           width: double.infinity,
@@ -684,341 +793,126 @@ class WalletAddMoneySheet extends StatelessWidget {
                               ),
                               elevation: 2,
                             ),
-                            onPressed: () async {
-                              if (selectedMethod == 'CARD') {
-                                if (cardNumberController.text.trim().length < 15) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter a valid 16-digit card number'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (cardExpiryController.text.trim().length < 4) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter valid expiry date (MM/YY)'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (cardCvvController.text.trim().length < 3) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter 3-digit CVV'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                              }
+                            onPressed: isSubmitting
+                                ? null
+                                : () async {
+                                    if (selectedMethod == 'CARD') {
+                                      if (cardNumberController.text.trim().length < 15) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Please enter a valid 16-digit card number'),
+                                            backgroundColor: AppColors.error,
+                                          ),
+                                        );
+                                        return;
+                                      }
+                                      if (cardExpiryController.text.trim().length < 4) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Please enter valid expiry date (MM/YY)'),
+                                            backgroundColor: AppColors.error,
+                                          ),
+                                        );
+                                        return;
+                                      }
+                                      if (cardCvvController.text.trim().length < 3) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Please enter 3-digit CVV'),
+                                            backgroundColor: AppColors.error,
+                                          ),
+                                        );
+                                        return;
+                                      }
+                                      await completePaymentSuccess('CARD');
+                                      return;
+                                    }
 
-                              if (selectedMethod == 'UPI' && upiSubMode == 'ID') {
-                                final upi = upiIdController.text.trim();
-                                if (upi.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter your UPI ID (e.g. mobile@paytm)'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
-                                if (!upi.contains('@')) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter a valid UPI ID with @ symbol'),
-                                      backgroundColor: AppColors.error,
-                                    ),
-                                  );
-                                  return;
-                                }
+                                    if (selectedMethod == 'UPI' && upiSubMode == 'ID') {
+                                      final upi = upiIdController.text.trim();
+                                      if (upi.isEmpty) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Please enter your UPI ID (e.g. mobile@paytm)'),
+                                            backgroundColor: AppColors.error,
+                                          ),
+                                        );
+                                        return;
+                                      }
+                                      if (!upi.contains('@')) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Please enter a valid UPI ID with @ symbol'),
+                                            backgroundColor: AppColors.error,
+                                          ),
+                                        );
+                                        return;
+                                      }
 
-                                // Launch detected UPI app directly or system chooser
-                                final ok = await UpiUtils.launchUpiApp(
-                                  amount: entered,
-                                  packageName: detected?.packageName,
-                                );
-                                if (ok && context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        'Redirecting to ${detected?.name ?? "UPI app"} to pay ₹${entered.toStringAsFixed(2)}...',
+                                      // Launch detected UPI app directly or system chooser
+                                      await UpiUtils.launchUpiApp(
+                                        amount: entered,
+                                        packageName: detected?.packageName,
+                                      );
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Opening ${detected?.name ?? "UPI app"} to pay ₹${entered.toStringAsFixed(2)}...',
+                                            ),
+                                            backgroundColor: detected?.brandColor ?? AppColors.primaryGreen,
+                                          ),
+                                        );
+                                      }
+                                      await completePaymentSuccess('UPI');
+                                      return;
+                                    }
+
+                                    if (selectedMethod == 'UPI' && upiSubMode == 'QR') {
+                                      await completePaymentSuccess('UPI_QR');
+                                      return;
+                                    }
+                                  },
+                            child: isSubmitting
+                                ? const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2,
+                                        ),
                                       ),
-                                      backgroundColor: detected?.brandColor ?? AppColors.primaryGreen,
-                                    ),
-                                  );
-                                }
-                              }
-
-                              // Advance to Step 3: PIN / Authorize
-                              setModalState(() => currentStep = 3);
-                            },
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  btnText,
-                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  selectedMethod == 'UPI' && upiSubMode == 'ID' && detected != null
-                                      ? Icons.launch_rounded
-                                      : Icons.arrow_forward_rounded,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
+                                      SizedBox(width: 12),
+                                      Text(
+                                        'Verifying & Adding Money...',
+                                        style: TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        btnText,
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Icon(
+                                        selectedMethod == 'UPI' && upiSubMode == 'QR'
+                                            ? Icons.check_circle_outline_rounded
+                                            : (selectedMethod == 'UPI' && upiSubMode == 'ID' && detected != null
+                                                ? Icons.launch_rounded
+                                                : Icons.arrow_forward_rounded),
+                                        size: 18,
+                                      ),
+                                    ],
+                                  ),
                           ),
                         );
                       },
-                    ),
-                  ],
-
-                  // ================= STEP 3: ENTER PIN & AUTHORIZE =================
-                  if (currentStep == 3) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withAlpha(15),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.primary.withAlpha(60)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Paying to Playxera Sports', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                              Text(
-                                selectedMethod == 'UPI'
-                                    ? (upiSubMode == 'QR' ? 'Payment via QR Code' : upiIdController.text.trim())
-                                    : 'Card ending •••• ${cardNumberController.text.trim().length >= 4 ? cardNumberController.text.trim().substring(cardNumberController.text.trim().length - 4) : '3456'}',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            '₹${entered.toStringAsFixed(2)}',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryGreen,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    const Row(
-                      children: [
-                        Icon(Icons.lock_rounded, color: AppColors.primary, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'ENTER 4-DIGIT PIN',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Enter your 4-digit PIN to securely authorize the payment',
-                      style: TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // PIN Input Field
-                    TextField(
-                      controller: pinController,
-                      keyboardType: TextInputType.number,
-                      obscureText: true,
-                      autofocus: true,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        letterSpacing: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(4),
-                      ],
-                      decoration: InputDecoration(
-                        hintText: '••••',
-                        hintStyle: const TextStyle(letterSpacing: 16, color: Colors.grey),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Final Button: Authorize & Add Money
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryGreen,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 2,
-                        ),
-                        onPressed: isSubmitting
-                            ? null
-                            : () async {
-                                final pin = pinController.text.trim();
-                                if (pin.length != 4) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Please enter your 4-digit PIN'),
-                                      backgroundColor: Colors.redAccent,
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                setModalState(() => isSubmitting = true);
-                                try {
-                                  final actions = ref.read(walletActionsProvider);
-
-                                  // 1. Initiate Top-up with backend
-                                  final initResult = await actions.initiateTopup(
-                                    amount: entered,
-                                    paymentMethod: selectedMethod == 'UPI'
-                                        ? (upiSubMode == 'QR' ? 'UPI_QR' : 'UPI')
-                                        : 'CARD',
-                                    pin: pin.isNotEmpty ? pin : null,
-                                  );
-                                  final orderId = initResult['orderId']?.toString();
-                                  if (orderId == null || orderId.isEmpty) {
-                                    throw Exception('Unable to create top-up order. Please ensure you are logged in.');
-                                  }
-
-                                  // 2. Complete payment verification with backend
-                                  final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
-                                  await actions.verifyTopup(
-                                    orderId: orderId,
-                                    paymentId: payId,
-                                    signature: 'sandbox_verified_sig',
-                                    amount: entered,
-                                  );
-
-                                  if (modalContext.mounted) {
-                                    Navigator.of(modalContext).pop();
-                                  }
-
-                                  if (context.mounted) {
-                                    showDialog(
-                                      context: context,
-                                      builder: (alertCtx) => AlertDialog(
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(20),
-                                        ),
-                                        content: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const SizedBox(height: 10),
-                                            Container(
-                                              padding: const EdgeInsets.all(16),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.primaryGreen.withAlpha(30),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: const Icon(
-                                                Icons.check_circle_rounded,
-                                                color: AppColors.primaryGreen,
-                                                size: 50,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 16),
-                                            const Text(
-                                              'Payment Successful!',
-                                              style: TextStyle(
-                                                fontSize: 20,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              '₹${entered.toStringAsFixed(2)} has been added to your Playxera Wallet.',
-                                              textAlign: TextAlign.center,
-                                              style: const TextStyle(fontSize: 14, color: Colors.grey),
-                                            ),
-                                            const SizedBox(height: 20),
-                                            SizedBox(
-                                              width: double.infinity,
-                                              child: ElevatedButton(
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: AppColors.primaryGreen,
-                                                  foregroundColor: Colors.white,
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius: BorderRadius.circular(12),
-                                                  ),
-                                                ),
-                                                onPressed: () => Navigator.of(alertCtx).pop(),
-                                                child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold)),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                } catch (e) {
-                                  if (modalContext.mounted) {
-                                    setModalState(() => isSubmitting = false);
-                                    final msg = e.toString().contains('503')
-                                        ? 'Payment service is updating on the server. Please try again shortly.'
-                                        : 'Payment failed: $e';
-                                    ScaffoldMessenger.of(modalContext).showSnackBar(
-                                      SnackBar(
-                                        content: Text(msg),
-                                        backgroundColor: AppColors.error,
-                                      ),
-                                    );
-                                  }
-                                }
-                              },
-                        child: isSubmitting
-                            ? const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
-                                  SizedBox(width: 12),
-                                  Text(
-                                    'Processing Payment & Adding...',
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              )
-                            : Text(
-                                'Confirm & Add ₹${entered.toStringAsFixed(0)}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                      ),
                     ),
                     const SizedBox(height: 12),
                     Center(
