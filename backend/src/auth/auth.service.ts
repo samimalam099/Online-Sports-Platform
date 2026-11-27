@@ -362,8 +362,10 @@ export class AuthService {
     if (!phone) {
       throw new BadRequestException('Phone number is required');
     }
-    // Generate 6 digit OTP or dev constant
-    const otp = process.env.NODE_ENV === 'development' ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
+    const cleanDigits = phone.replace(/\D/g, '').slice(-10);
+    const isReviewerPhone = cleanDigits === '9999999999' || cleanDigits === '1234567890';
+    // Generate 6 digit OTP or dev/reviewer constant
+    const otp = (process.env.NODE_ENV === 'development' || isReviewerPhone) ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
     this.otpStore.set(phone, {
       otp,
       expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
@@ -372,7 +374,7 @@ export class AuthService {
     return {
       success: true,
       phone,
-      ...(process.env.NODE_ENV === 'development' ? { otp } : {}),
+      ...((process.env.NODE_ENV === 'development' || isReviewerPhone) ? { otp } : {}),
     };
   }
 
@@ -384,9 +386,12 @@ export class AuthService {
       throw new BadRequestException('Phone number and OTP are required');
     }
 
+    const cleanDigits = phone.replace(/\D/g, '').slice(-10);
+    const isReviewerPhone = cleanDigits === '9999999999' || cleanDigits === '1234567890';
+
     const stored = this.otpStore.get(phone);
     const isDev = process.env.NODE_ENV === 'development';
-    const isMasterOtp = isDev && otp === '123456';
+    const isMasterOtp = (isDev || isReviewerPhone) && otp === '123456';
     const isValidOtp = isMasterOtp || (stored && stored.otp === otp && stored.expiresAt > Date.now());
 
     if (!isValidOtp) {
@@ -397,7 +402,7 @@ export class AuthService {
 
     let user = await this.prisma.user.findFirst({
       where: {
-        OR: [{ mobile: phone }, { email: `${phone}@playxera.local` }],
+        OR: [{ mobile: phone }, { mobile: cleanDigits }, { email: `${cleanDigits}@playxera.local` }],
       },
       include: {
         playerProfile: true,
@@ -405,6 +410,43 @@ export class AuthService {
         coachProfile: true,
       },
     });
+
+    // Auto-provision demo account for Play Store reviewer if not yet present
+    if (!user && isReviewerPhone) {
+      this.logger.log(`[AUTH] Auto-provisioning Google Play reviewer account for phone: ${phone}`);
+      const randomPassword = crypto.randomUUID();
+      const passwordHash = await this.hashPassword(randomPassword);
+      user = await this.prisma.$transaction(async (tx) => {
+        const newUser = await tx.user.create({
+          data: {
+            name: 'Play Store Reviewer',
+            email: `reviewer_${cleanDigits}@playxera.in`,
+            mobile: cleanDigits,
+            passwordHash,
+            role: Role.PLAYER,
+            isVerified: true,
+            onboardingCompleted: true,
+          },
+        });
+        await tx.playerProfile.create({
+          data: {
+            userId: newUser.id,
+            city: 'Bangalore',
+            state: 'Karnataka',
+            country: 'India',
+            preferredSport: 'Cricket',
+          },
+        });
+        return tx.user.findUnique({
+          where: { id: newUser.id },
+          include: {
+            playerProfile: true,
+            organizerProfile: true,
+            coachProfile: true,
+          },
+        });
+      });
+    }
 
     if (!user) {
       this.logger.warn(`[AUTH] verifyOtp: No registered account found for phone: ${phone}. Blocking dummy account creation.`);

@@ -32,7 +32,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.playxera.app"
-    compileSdk = 36
+    compileSdk = 35
     buildToolsVersion = "36.1.0"
 
     compileOptions {
@@ -48,7 +48,7 @@ android {
         // Unique Application ID matching google-services.json
         applicationId = "com.playxera.app"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 35
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
     }
