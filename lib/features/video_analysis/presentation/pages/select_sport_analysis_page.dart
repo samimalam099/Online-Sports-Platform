@@ -191,12 +191,11 @@ class _SelectSportAnalysisPageState
                                 videoId: videoAsset.id,
                               );
 
-                          if (mounted) {
-                            context.push(
-                              AppRoutes.videoAnalysisProcessing
-                                  .replaceAll(':id', job.sessionId),
-                            );
-                          }
+                          if (!context.mounted) return;
+                          context.push(
+                            AppRoutes.videoAnalysisProcessing
+                                .replaceAll(':id', job.sessionId),
+                          );
                         }
                       },
                 child: const Text('Start AI Analysis'),

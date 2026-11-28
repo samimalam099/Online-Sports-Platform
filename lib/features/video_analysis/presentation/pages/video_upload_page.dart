@@ -14,8 +14,8 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
   final _descController = TextEditingController();
   String _selectedSport = 'cricket';
   VideoVisibility _visibility = VideoVisibility.private;
-  bool _isUploading = false;
-  double _uploadProgress = 0.0;
+  final bool _isUploading = false;
+  final double _uploadProgress = 0.0;
 
   @override
   void dispose() {
@@ -28,8 +28,8 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Row(
-          children: const [
+        title: const Row(
+          children: [
             Icon(Icons.video_library_outlined, color: Colors.orange),
             SizedBox(width: 8),
             Text('AI Video Analysis'),

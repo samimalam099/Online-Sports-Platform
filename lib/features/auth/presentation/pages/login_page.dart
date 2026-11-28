@@ -477,7 +477,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         final success = await ref
                             .read(authNotifierProvider.notifier)
                             .loginWithGoogle();
-                        if (success && mounted) {
+                        if (!mounted) return;
+                        if (success) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Google Sign-In successful! Welcome to Playxera.'),
@@ -485,7 +486,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ),
                           );
                           _navigateToUserDashboard();
-                        } else if (mounted) {
+                        } else {
                           final authState = ref.read(authNotifierProvider);
                           if (authState is AuthError) {
                             ScaffoldMessenger.of(context).showSnackBar(

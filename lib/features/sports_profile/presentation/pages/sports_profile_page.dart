@@ -290,15 +290,15 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                   debugPrint('Failed to save name to backend: $e');
                 }
               }
+              if (!context.mounted) return;
+              final messenger = ScaffoldMessenger.of(context);
               if (ctx.mounted) Navigator.of(ctx).pop();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Name updated successfully!'),
-                    backgroundColor: AppColors.primaryGreen,
-                  ),
-                );
-              }
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Name updated successfully!'),
+                  backgroundColor: AppColors.primaryGreen,
+                ),
+              );
             },
             child: const Text('Save'),
           ),

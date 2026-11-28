@@ -172,17 +172,18 @@ class _OrganizerCreateTournamentPageState
                   try {
                     await ref.read(tournamentRepositoryProvider).createTournament(newTournament);
                     ref.invalidate(tournamentsListProvider);
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    if (!context.mounted) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    Navigator.pop(context);
+                    messenger.showSnackBar(
                       SnackBar(
                         content: Text(
                             'Tournament "${_nameCtrl.text.trim()}" published successfully to database.'),
                         backgroundColor: Colors.green,
                       ),
                     );
-                    Navigator.pop(context);
                   } catch (e) {
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Failed to publish tournament: $e'),

@@ -303,11 +303,18 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       {String? city, String? groundType, String? sport, String? search}) async {
     try {
       final queryParams = <String, dynamic>{};
-      if (city != null && city.isNotEmpty) queryParams['city'] = city;
-      if (groundType != null && groundType.isNotEmpty)
+      if (city != null && city.isNotEmpty) {
+        queryParams['city'] = city;
+      }
+      if (groundType != null && groundType.isNotEmpty) {
         queryParams['groundType'] = groundType;
-      if (sport != null && sport.isNotEmpty) queryParams['sport'] = sport;
-      if (search != null && search.isNotEmpty) queryParams['search'] = search;
+      }
+      if (sport != null && sport.isNotEmpty) {
+        queryParams['sport'] = sport;
+      }
+      if (search != null && search.isNotEmpty) {
+        queryParams['search'] = search;
+      }
 
       final res =
           await _apiClient.get('/grounds', queryParameters: queryParams);
@@ -921,8 +928,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.post('/grounds', data: data);
       final obj = _unwrapObject(res);
-      if (obj == null)
+      if (obj == null) {
         throw const UnknownError(message: 'Failed to create ground');
+      }
       return _mapJsonToVenue(obj);
     } catch (e) {
       if (e is AppException) rethrow;

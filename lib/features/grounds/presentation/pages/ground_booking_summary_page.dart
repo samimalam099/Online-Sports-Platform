@@ -552,6 +552,7 @@ class _GroundBookingSummaryPageState
                                   ref.read(groundBookingRepositoryProvider);
 
                               final currentWallet = walletAsync.asData?.value;
+                              if (!context.mounted) return;
                               if (currentWallet != null &&
                                   currentWallet.balance < totalRupees) {
                                 setState(() => _isProcessingPayment = false);

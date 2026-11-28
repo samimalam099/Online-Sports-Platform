@@ -314,6 +314,7 @@ class _CoachBookingSummaryPageState
                             final bookingRepo =
                                 ref.read(coachBookingRepositoryProvider);
 
+                            if (!context.mounted) return;
                             if (!hasEnough && currentWallet != null) {
                               await TopUpAndPaySheet.show(
                                 context,
@@ -339,7 +340,7 @@ class _CoachBookingSummaryPageState
                                       locationNotes: locationNotes,
                                     );
                                   } catch (e) {
-                                    if (mounted) {
+                                    if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
                                           content: Text('Payment failed: $e'),

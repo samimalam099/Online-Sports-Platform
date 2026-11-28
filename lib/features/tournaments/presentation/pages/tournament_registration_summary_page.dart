@@ -270,7 +270,7 @@ class _TournamentRegistrationSummaryPageState
                                   subtitle: 'Enter your 4-digit PIN to register for ${tourn.name}',
                                 );
                                 if (!pinOk) return;
-                                if (!mounted) return;
+                                if (!context.mounted) return;
 
                                 if (!hasEnough && currentWallet != null) {
                                   await TopUpAndPaySheet.show(
@@ -290,7 +290,7 @@ class _TournamentRegistrationSummaryPageState
                                           priceBreakdown: priceBreakdown,
                                         );
                                       } catch (e) {
-                                        if (mounted) {
+                                        if (context.mounted) {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text('Payment failed: $e'),

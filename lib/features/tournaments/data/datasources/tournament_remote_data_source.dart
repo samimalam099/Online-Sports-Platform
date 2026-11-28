@@ -404,7 +404,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       final res = await _apiClient.post('/tournaments', data: payload);
       final rawObj = _unwrapObject(res);
       if (rawObj == null || rawObj['id'] == null) {
-        throw ServerError(message: 'Server returned an invalid tournament response');
+        throw const ServerError(message: 'Server returned an invalid tournament response');
       }
       return _mapJsonToTournament(rawObj);
     } catch (e) {
@@ -594,7 +594,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       );
       final raw = _unwrapObject(res);
       if (raw == null || raw['id'] == null) {
-        throw ServerError(message: 'Server returned an invalid registration response');
+        throw const ServerError(message: 'Server returned an invalid registration response');
       }
 
       final statusStr = (raw['status'] ?? 'PENDING').toString().toUpperCase();
@@ -699,7 +699,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       );
       final rawObj = _unwrapObject(res);
       if (rawObj == null || rawObj['teamId'] == null) {
-        throw ServerError(message: 'Server returned an invalid captain-team registration response');
+        throw const ServerError(message: 'Server returned an invalid captain-team registration response');
       }
       return rawObj;
     } catch (e) {

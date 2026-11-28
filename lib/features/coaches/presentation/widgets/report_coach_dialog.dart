@@ -94,16 +94,16 @@ class _ReportCoachDialogState extends ConsumerState<ReportCoachDialog> {
                     category: _selectedCategory,
                     description: _descController.text,
                   );
-                  if (mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Report submitted successfully. Thank you for keeping our community safe.'),
-                        backgroundColor: AppColors.success,
-                      ),
-                    );
-                  }
+                  if (!mounted) return;
+                  final messenger = ScaffoldMessenger.of(context);
+                  Navigator.pop(context);
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                          'Report submitted successfully. Thank you for keeping our community safe.'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
                 },
           child: _isSubmitting
               ? const SizedBox(

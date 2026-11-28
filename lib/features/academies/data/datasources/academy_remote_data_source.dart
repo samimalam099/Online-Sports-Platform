@@ -72,8 +72,9 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
     try {
       final res = await _apiClient.patch('/academies/$id', data: data);
       final obj = _unwrapObject(res);
-      if (obj == null)
+      if (obj == null) {
         throw const UnknownError(message: 'Failed to update academy');
+      }
       return AcademyModel.fromJson(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -105,8 +106,9 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
     try {
       final res = await _apiClient.post('/academies', data: data);
       final obj = _unwrapObject(res);
-      if (obj == null)
+      if (obj == null) {
         throw const UnknownError(message: 'Failed to create academy');
+      }
       return AcademyModel.fromJson(obj);
     } catch (e) {
       if (e is AppException) rethrow;
@@ -121,10 +123,12 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
       final queryParams = <String, dynamic>{
         'limit': 50,
       };
-      if (search != null && search.trim().isNotEmpty)
+      if (search != null && search.trim().isNotEmpty) {
         queryParams['search'] = search.trim();
-      if (city != null && city.trim().isNotEmpty)
+      }
+      if (city != null && city.trim().isNotEmpty) {
         queryParams['city'] = city.trim();
+      }
       if (sportId != null && sportId.trim().isNotEmpty && sportId != 'all') {
         queryParams['sportId'] = sportId.trim();
       }

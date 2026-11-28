@@ -291,8 +291,9 @@ class _OrganizerDashboardPageState
                             ref.invalidate(
                                 tournamentFixturesProvider(selectedTournamentId));
                             if (!mounted) return;
+                            final messenger = ScaffoldMessenger.of(context);
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(
                                 content: Text(
                                     res['message']?.toString() ??
@@ -302,6 +303,7 @@ class _OrganizerDashboardPageState
                             );
                             _onSelectTab('matches');
                           } catch (e) {
+                            if (!mounted) return;
                             setDialogState(() => isGenerating = false);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -586,6 +588,7 @@ class _OrganizerDashboardPageState
                           lastDate: DateTime.now().add(const Duration(days: 365)),
                         );
                         if (pickedDate != null) {
+                          if (!context.mounted) return;
                           final pickedTime = await showTimePicker(
                             context: context,
                             initialTime: TimeOfDay.fromDateTime(selectedDateTime),
@@ -653,8 +656,9 @@ class _OrganizerDashboardPageState
                             ref.invalidate(organizerDashboardDataProvider);
                             ref.invalidate(tournamentFixturesProvider(selectedTournamentId));
                             if (!mounted) return;
+                            final messenger = ScaffoldMessenger.of(context);
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               const SnackBar(
                                 content: Text('Custom match fixture created successfully!'),
                                 backgroundColor: AppColors.primaryGreen,

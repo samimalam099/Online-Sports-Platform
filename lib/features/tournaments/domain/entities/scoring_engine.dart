@@ -59,10 +59,11 @@ class FootballScoringAdapter implements ScoringAdapter {
     int away = currentScore.awayPoints;
 
     if (eventType == 'goal') {
-      if (isHomeGoal)
+      if (isHomeGoal) {
         home += 1;
-      else
+      } else {
         away += 1;
+      }
     }
 
     return MatchScore(

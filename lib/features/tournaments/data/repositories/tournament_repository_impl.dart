@@ -337,9 +337,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String userId,
     required String tournamentId,
   }) async {
-    if (_remoteDataSource != null) {
+    final remote = _remoteDataSource;
+    if (remote != null) {
       try {
-        return await _remoteDataSource.followTournament(userId, tournamentId);
+        return remote.followTournament(userId, tournamentId);
       } catch (_) {}
     }
     return _localDataSource?.followTournament(userId, tournamentId) ?? false;
@@ -350,9 +351,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String userId,
     required String tournamentId,
   }) async {
-    if (_remoteDataSource != null) {
+    final remote = _remoteDataSource;
+    if (remote != null) {
       try {
-        return await _remoteDataSource.unfollowTournament(userId, tournamentId);
+        return remote.unfollowTournament(userId, tournamentId);
       } catch (_) {}
     }
     return _localDataSource?.unfollowTournament(userId, tournamentId) ?? false;
@@ -363,9 +365,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String userId,
     required String tournamentId,
   }) async {
-    if (_remoteDataSource != null) {
+    final remote = _remoteDataSource;
+    if (remote != null) {
       try {
-        return await _remoteDataSource.isTournamentFollowed(userId, tournamentId);
+        return remote.isTournamentFollowed(userId, tournamentId);
       } catch (_) {}
     }
     return _localDataSource?.isTournamentFollowed(userId, tournamentId) ?? false;
@@ -375,9 +378,10 @@ class TournamentRepositoryImpl implements TournamentRepository {
   Future<List<String>> getFollowedTournamentIds({
     required String userId,
   }) async {
-    if (_remoteDataSource != null) {
+    final remote = _remoteDataSource;
+    if (remote != null) {
       try {
-        return await _remoteDataSource.getFollowedTournamentIds(userId);
+        return remote.getFollowedTournamentIds(userId);
       } catch (_) {}
     }
     return _localDataSource?.getFollowedTournamentIds(userId) ?? [];

@@ -115,17 +115,16 @@ class _CoachReviewModalWidgetState
                             comment: _commentController.text,
                           );
                       setState(() => _isSubmitting = false);
-                      if (mounted) {
-                        final messenger = ScaffoldMessenger.of(context);
-                        Navigator.pop(context);
-                        messenger.showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Coach review request sent! Coach will be notified.',
-                            ),
+                      if (!context.mounted) return;
+                      final messenger = ScaffoldMessenger.of(context);
+                      Navigator.pop(context);
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Coach review request sent! Coach will be notified.',
                           ),
-                        );
-                      }
+                        ),
+                      );
                     },
               child: _isSubmitting
                   ? const SizedBox(

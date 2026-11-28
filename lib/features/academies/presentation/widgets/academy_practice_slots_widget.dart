@@ -242,7 +242,7 @@ class _AcademyPracticeSlotsWidgetState
                           Text(isBooked ? '• Status: BOOKED / FULL 🔴' : '• Status: AVAILABLE FOR PLAYER BOOKING 🟢'),
                           if (isBooked) ...[
                             const SizedBox(height: 4),
-                            Text('• Student: ' + (slot['studentName'] ?? 'Enrolled Member')),
+                            Text('• Student: ${(slot['studentName'] ?? 'Enrolled Member')}'),
                             const Text('• Plan: Active Monthly Practice Membership'),
                           ] else ...[
                             const SizedBox(height: 4),
@@ -514,9 +514,9 @@ class _AcademyPracticeSlotsWidgetState
                   });
                 } catch (_) {}
 
-                if (!mounted) return;
+                if (!context.mounted) return;
                 final messenger = ScaffoldMessenger.of(context);
-                Navigator.pop(dialogCtx);
+                if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                 messenger.showSnackBar(
                   const SnackBar(
                     content: Text('Academy practice slots & monthly fee updated successfully!'),
