@@ -96,28 +96,31 @@ class DirectionsService {
 
       if (res.statusCode == 200 && res.data != null) {
         final data = res.data['data'] ?? res.data;
-        final rawPolyline = data['polyline'] as List?;
-        final points = <LatLng>[];
-        if (rawPolyline != null) {
-          for (final p in rawPolyline) {
-            if (p is List && p.length >= 2) {
-              points.add(LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()));
+        final dist = (data['distanceKm'] as num?)?.toDouble();
+        if (dist != null && dist > 0) {
+          final rawPolyline = data['polyline'] as List?;
+          final points = <LatLng>[];
+          if (rawPolyline != null) {
+            for (final p in rawPolyline) {
+              if (p is List && p.length >= 2) {
+                points.add(LatLng((p[0] as num).toDouble(), (p[1] as num).toDouble()));
+              }
             }
           }
-        }
 
-        return RouteResult(
-          origin: origin,
-          destination: destination,
-          mode: mode,
-          distanceKm: (data['distanceKm'] as num?)?.toDouble() ?? 0.0,
-          distanceText: (data['distanceText'] ?? '').toString(),
-          durationMinutes: (data['durationMinutes'] as num?)?.toInt() ?? 1,
-          durationText: (data['durationText'] ?? '').toString(),
-          polylinePoints: points.isNotEmpty ? points : [origin, destination],
-          trafficStatus: (data['trafficStatus'] ?? 'NORMAL').toString(),
-          googleMapsUrl: (data['googleMapsUrl'] ?? '').toString(),
-        );
+          return RouteResult(
+            origin: origin,
+            destination: destination,
+            mode: mode,
+            distanceKm: dist,
+            distanceText: (data['distanceText'] ?? '${dist.toStringAsFixed(1)} km').toString(),
+            durationMinutes: (data['durationMinutes'] as num?)?.toInt() ?? 1,
+            durationText: (data['durationText'] ?? '').toString(),
+            polylinePoints: points.isNotEmpty ? points : [origin, destination],
+            trafficStatus: (data['trafficStatus'] ?? 'NORMAL').toString(),
+            googleMapsUrl: (data['googleMapsUrl'] ?? '').toString(),
+          );
+        }
       }
     } catch (e) {
       debugPrint('[DirectionsService] Backend route failed: $e. Trying OSRM fallback.');

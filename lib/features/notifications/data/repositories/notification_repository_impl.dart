@@ -128,12 +128,6 @@ class NotificationRepositoryImpl implements NotificationRepository {
     return _localDataSource?.getPreferences(userId) ??
         NotificationPreference(
           userId: userId,
-          matchReminders: true,
-          bookingUpdates: true,
-          chatAlerts: true,
-          marketingEmails: false,
-          pushEnabled: true,
-          quietHoursEnabled: false,
         );
   }
 
@@ -224,8 +218,9 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   Future<AcademyFollow> followAcademy(AcademyFollow follow) async {
-    if (_remoteDataSource != null) {
-      return _remoteDataSource!.followAcademy(follow);
+    final remote = _remoteDataSource;
+    if (remote != null) {
+      return remote.followAcademy(follow);
     }
     return _localDataSource!.followAcademy(follow);
   }
@@ -235,9 +230,9 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required String userId,
     required String academyId,
   }) async {
-    if (_remoteDataSource != null) {
-      return _remoteDataSource!
-          .unfollowAcademy(userId: userId, academyId: academyId);
+    final remote = _remoteDataSource;
+    if (remote != null) {
+      return remote.unfollowAcademy(userId: userId, academyId: academyId);
     }
     _localDataSource!.unfollowAcademy(userId, academyId);
   }
@@ -255,16 +250,18 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   Future<List<FailedNotification>> getFailedNotifications() async {
-    if (_remoteDataSource != null) {
-      return _remoteDataSource!.getFailedNotifications();
+    final remote = _remoteDataSource;
+    if (remote != null) {
+      return remote.getFailedNotifications();
     }
     return _localDataSource!.getFailedNotifications();
   }
 
   @override
   Future<bool> retryFailedNotification(String failedId) async {
-    if (_remoteDataSource != null) {
-      await _remoteDataSource!.retryFailedNotification(failedId);
+    final remote = _remoteDataSource;
+    if (remote != null) {
+      await remote.retryFailedNotification(failedId);
       return true;
     }
     return _localDataSource!.retryFailedNotification(failedId);

@@ -23,7 +23,41 @@ class PartnerLocalDataSource {
   }
 
   void _seedData() {
-    // Clean production state: all partner data persisted in backend
+    final now = DateTime.now();
+    _batches.add(
+      const Batch(
+        id: 'batch_1',
+        academyId: 'acad_1',
+        sportId: 'cricket',
+        name: 'Morning Cricket Batch',
+        capacity: 20,
+        currentEnrollment: 2,
+        schedule: 'Mon, Wed, Fri 07:00-08:30 AM',
+        priceInRupees: 2500,
+        status: BatchStatus.active,
+      ),
+    );
+
+    _memberships.addAll([
+      AcademyMembership(
+        id: 'mem_rohan',
+        academyId: 'acad_1',
+        playerId: 'player_rohan',
+        playerName: 'Rohan Sharma',
+        batchId: 'batch_1',
+        status: MembershipStatus.active,
+        joinedAt: now.subtract(const Duration(days: 30)),
+      ),
+      AcademyMembership(
+        id: 'mem_kabir',
+        academyId: 'acad_1',
+        playerId: 'player_kabir',
+        playerName: 'Kabir Sen',
+        batchId: 'batch_1',
+        status: MembershipStatus.active,
+        joinedAt: now.subtract(const Duration(days: 20)),
+      ),
+    ]);
   }
 
   Future<List<AcademyMembership>> getAcademyMemberships(

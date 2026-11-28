@@ -11,7 +11,6 @@ import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_standing.dart';
 import '../../domain/entities/tournament_stats_and_leaderboard.dart';
 import '../../../sports/presentation/utils/sport_image_resolver.dart';
-import 'tournament_local_data_source.dart';
 
 abstract class TournamentRemoteDataSource {
   Future<List<Tournament>> getTournaments({

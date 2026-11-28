@@ -18,7 +18,29 @@ class NotificationLocalDataSource {
     _initMockData();
   }
 
-  void _initMockData() {}
+  void _initMockData() {
+    final now = DateTime.now();
+    _notifications.addAll([
+      AppNotification(
+        id: 'notif_1',
+        userId: 'current_user',
+        type: NotificationType.match,
+        category: NotificationCategory.match,
+        title: 'Match Reminder',
+        body: 'Your cricket match starts in 1 hour.',
+        createdAt: now.subtract(const Duration(minutes: 30)),
+      ),
+      AppNotification(
+        id: 'notif_2',
+        userId: 'current_user',
+        type: NotificationType.marketplace,
+        category: NotificationCategory.marketplace,
+        title: 'Order Confirmed',
+        body: 'Your sports kit order has been processed.',
+        createdAt: now.subtract(const Duration(hours: 2)),
+      ),
+    ]);
+  }
 
   List<AppNotification> getNotifications({
     String? userId,

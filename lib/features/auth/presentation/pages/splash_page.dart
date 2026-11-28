@@ -83,7 +83,11 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       body: Stack(
         children: [
           // Background Fullscreen Muted Video Player
-          if (_isVideoInitialized && _controller != null)
+          if (_isVideoInitialized &&
+              _controller != null &&
+              _controller!.value.isInitialized &&
+              _controller!.value.size.width > 0 &&
+              _controller!.value.size.height > 0)
             SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.cover,

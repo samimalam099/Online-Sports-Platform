@@ -38,6 +38,51 @@ class AcademyManagementLocalDataSource {
   final List<CoachReview> _coachReviews = [];
   final List<CoachBooking> _coachBookings = [];
 
+  AcademyManagementLocalDataSource() {
+    _initMockData();
+  }
+
+  void _initMockData() {
+    final now = DateTime.now();
+    _facilities.addAll([
+      const AcademyFacility(
+        id: 'af_1',
+        academyId: 'academy_101',
+        venueId: 'venue_1',
+        name: 'Members Only Practice Court',
+        sportId: 'cricket',
+        description: 'Exclusive facility for active members',
+        accessPolicy: FacilityAccessPolicy.membersOnly,
+      ),
+      const AcademyFacility(
+        id: 'af_2',
+        academyId: 'academy_101',
+        venueId: 'venue_1',
+        name: 'Public Synthetic Turf',
+        sportId: 'cricket',
+        description: 'Open to all players and students',
+        accessPolicy: FacilityAccessPolicy.public,
+      ),
+    ]);
+
+    _memberships.add(
+      AcademyMembership(
+        id: 'mem_1',
+        membershipNumber: 'SP-10101',
+        userId: 'usr_101',
+        academyId: 'academy_101',
+        academyName: 'Champions Sports Academy',
+        sportName: 'Cricket',
+        planName: 'Pro Monthly Membership',
+        batchName: 'Morning Batch A',
+        startDate: now.subtract(const Duration(days: 10)),
+        endDate: now.add(const Duration(days: 30)),
+        status: MembershipStatus.active,
+        createdAt: now.subtract(const Duration(days: 10)),
+      ),
+    );
+  }
+
   Future<List<AcademySport>> getAcademySports(String academyId) async {
     return _sports.where((s) => s.academyId == academyId).toList();
   }

@@ -30,7 +30,84 @@ class SportsProfileLocalDataSourceImpl implements SportsProfileLocalDataSource {
   }
 
   void _initMockProfiles() {
-    // Clean production state
+    final now = DateTime.now();
+    _profileStore['user_a'] = SportsInterestProfile(
+      id: 'profile_user_a',
+      userId: 'user_a',
+      primarySports: ['Cricket'],
+      secondarySports: [],
+      skillLevels: {'Cricket': SkillLevel.intermediate},
+      sportInterests: [
+        SportInterest(
+          sportId: 'cricket',
+          sportName: 'Cricket',
+          interestScore: 85.0,
+          skillLevel: SkillLevel.intermediate,
+          priority: 1,
+          lastActiveAt: now,
+        ),
+      ],
+      preferredActivities: ['Academies', 'Grounds'],
+      preferredGameTypes: [],
+      preferredPlayingTimes: [PreferredPlayingTime.evening],
+      preferredDays: [PreferredDay.saturday, PreferredDay.sunday],
+      locationPreference: const LocationPreference(),
+      pricePreference: PricePreference.noPreference,
+      goals: [SportsGoal.fitness],
+      lastUpdatedAt: now,
+    );
+
+    _profileStore['user_b'] = SportsInterestProfile(
+      id: 'profile_user_b',
+      userId: 'user_b',
+      primarySports: ['Football'],
+      secondarySports: [],
+      skillLevels: {'Football': SkillLevel.intermediate},
+      sportInterests: [
+        SportInterest(
+          sportId: 'football',
+          sportName: 'Football',
+          interestScore: 85.0,
+          skillLevel: SkillLevel.intermediate,
+          priority: 1,
+          lastActiveAt: now,
+        ),
+      ],
+      preferredActivities: ['Grounds', 'Tournaments'],
+      preferredGameTypes: [],
+      preferredPlayingTimes: [PreferredPlayingTime.morning],
+      preferredDays: [PreferredDay.saturday, PreferredDay.sunday],
+      locationPreference: const LocationPreference(),
+      pricePreference: PricePreference.noPreference,
+      goals: [SportsGoal.playCasually],
+      lastUpdatedAt: now,
+    );
+
+    _profileStore['user_c'] = SportsInterestProfile(
+      id: 'profile_user_c',
+      userId: 'user_c',
+      primarySports: ['Tennis'],
+      secondarySports: [],
+      skillLevels: {'Tennis': SkillLevel.advanced},
+      sportInterests: [
+        SportInterest(
+          sportId: 'tennis',
+          sportName: 'Tennis',
+          interestScore: 85.0,
+          skillLevel: SkillLevel.advanced,
+          priority: 1,
+          lastActiveAt: now,
+        ),
+      ],
+      preferredActivities: ['Coaches', 'Academies'],
+      preferredGameTypes: [],
+      preferredPlayingTimes: [PreferredPlayingTime.evening],
+      preferredDays: [PreferredDay.saturday, PreferredDay.sunday],
+      locationPreference: const LocationPreference(),
+      pricePreference: PricePreference.noPreference,
+      goals: [SportsGoal.learnSport],
+      lastUpdatedAt: now,
+    );
   }
 
   @override

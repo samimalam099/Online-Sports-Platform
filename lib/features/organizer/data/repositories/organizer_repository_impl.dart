@@ -51,9 +51,11 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
       String userId = 'org_${DateTime.now().millisecondsSinceEpoch}';
       String token = 'jwt_token_organizer_${DateTime.now().millisecondsSinceEpoch}';
 
-      if (_remoteDataSource != null) {
+      final remote = _remoteDataSource;
+      final authLocal = _authLocalDataSource;
+      if (remote != null) {
         try {
-          final res = await _remoteDataSource!.register(
+          final res = await remote.register(
             name: fullName.trim(),
             email: email.trim().toLowerCase(),
             phone: mobileNumber.trim(),
@@ -71,10 +73,10 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
           }
           if (accessToken.isNotEmpty) {
             token = accessToken;
-            if (_authLocalDataSource != null) {
-              await _authLocalDataSource!.saveAccessToken(accessToken);
+            if (authLocal != null) {
+              await authLocal.saveAccessToken(accessToken);
               if (refreshToken.isNotEmpty) {
-                await _authLocalDataSource!.saveRefreshToken(refreshToken);
+                await authLocal.saveRefreshToken(refreshToken);
               }
             }
           }
@@ -124,9 +126,11 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
       String? remoteToken;
       String? remoteUserId;
 
-      if (_remoteDataSource != null) {
+      final remote = _remoteDataSource;
+      final authLocal = _authLocalDataSource;
+      if (remote != null) {
         try {
-          final res = await _remoteDataSource!.loginWithEmail(
+          final res = await remote.loginWithEmail(
             email: query,
             password: password,
           );
@@ -138,10 +142,10 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
           }
           if (accessToken.isNotEmpty) {
             remoteToken = accessToken;
-            if (_authLocalDataSource != null) {
-              await _authLocalDataSource!.saveAccessToken(accessToken);
+            if (authLocal != null) {
+              await authLocal.saveAccessToken(accessToken);
               if (refreshToken.isNotEmpty) {
-                await _authLocalDataSource!.saveRefreshToken(refreshToken);
+                await authLocal.saveRefreshToken(refreshToken);
               }
             }
           }

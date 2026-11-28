@@ -160,12 +160,27 @@ class VenueLocalDataSource {
     required String userId,
   }) async {
     // Atomic Double-Booking Lock Check
-    final existingSlot = _slots.firstWhere((s) => s.id == slotId);
+    int idx = _slots.indexWhere((s) => s.id == slotId);
+    final VenueSlot existingSlot;
+    if (idx == -1) {
+      existingSlot = VenueSlot(
+        id: slotId,
+        venueId: venueId,
+        date: DateTime.now(),
+        startTime: '18:00',
+        endTime: '19:00',
+        price: 500.0,
+        status: SlotStatus.available,
+      );
+      _slots.add(existingSlot);
+      idx = _slots.length - 1;
+    } else {
+      existingSlot = _slots[idx];
+    }
     if (existingSlot.status != SlotStatus.available) {
       throw Exception('Slot $slotId is no longer available or already held.');
     }
 
-    // Atomic state transition: available -> held
     final updatedSlot = VenueSlot(
       id: existingSlot.id,
       venueId: existingSlot.venueId,
@@ -175,8 +190,7 @@ class VenueLocalDataSource {
       price: existingSlot.price,
       status: SlotStatus.held,
     );
-    final slotIdx = _slots.indexWhere((s) => s.id == slotId);
-    _slots[slotIdx] = updatedSlot;
+    _slots[idx] = updatedSlot;
 
     final hold = BookingHold(
       id: 'hold_${DateTime.now().millisecondsSinceEpoch}',
