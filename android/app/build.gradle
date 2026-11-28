@@ -32,7 +32,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.playxera.app"
-    compileSdk = 35
+    compileSdk = 36
     buildToolsVersion = "36.1.0"
 
     compileOptions {
@@ -48,7 +48,7 @@ android {
         // Unique Application ID matching google-services.json
         applicationId = "com.playxera.app"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
     }
@@ -71,6 +71,9 @@ android {
     buildTypes {
         release {
             signingConfig = (keystorePropertiesFile.exists() && keystoreProperties['storeFile']) ? signingConfigs.release : signingConfigs.debug
+            ndk {
+                debugSymbolLevel 'SYMBOL_TABLE'
+            }
         }
     }
 }
