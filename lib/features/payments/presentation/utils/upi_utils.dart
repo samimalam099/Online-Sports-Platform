@@ -277,6 +277,12 @@ class UpiUtils {
     return 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=${Uri.encodeComponent(upiPayload)}';
   }
 
+  /// Checks if current merchant UPI ID is a placeholder/unregistered test ID
+  static bool get isPlaceholderVpa {
+    final v = merchantVpa.toLowerCase();
+    return v == defaultMerchantVpa || v.contains('placeholder') || v.contains('example') || v == 'test@upi';
+  }
+
   /// Launches the target UPI application directly (e.g. PhonePe, GPay, Paytm)
   /// or falls back to standard UPI chooser
   static Future<bool> launchUpiApp({
@@ -286,46 +292,61 @@ class UpiUtils {
     String merchantName = defaultMerchantName,
     String transactionNote = 'PlayXera Topup',
   }) async {
-    final vpa = (merchantVpa != null && merchantVpa.isNotEmpty) ? merchantVpa : UpiUtils.merchantVpa;
-    final cleanNote = transactionNote.replaceAll('-', ' ');
-    final cleanName = merchantName.replaceAll('-', ' ');
-    final query = 'pa=$vpa&pn=${Uri.encodeComponent(cleanName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(cleanNote)}';
-
-    // 1. Direct custom schemes for prominent apps (bypasses Google Play Services crash)
-    if (packageName == 'com.phonepe.app') {
-      try {
-        final phonepeUri = Uri.parse('phonepe://pay?$query');
-        if (await canLaunchUrl(phonepeUri)) {
-          return await launchUrl(phonepeUri, mode: LaunchMode.externalApplication);
-        }
-      } catch (_) {}
-    }
-
-    if (packageName == 'net.one97.paytm') {
-      try {
-        final paytmUri = Uri.parse('paytmmp://pay?$query');
-        if (await canLaunchUrl(paytmUri)) {
-          return await launchUrl(paytmUri, mode: LaunchMode.externalApplication);
-        }
-      } catch (_) {}
-    }
-
-    if (packageName == 'com.google.android.apps.nbu.paisa.user') {
-      try {
-        final gpayUri = Uri.parse('gpay://upi/pay?$query');
-        if (await canLaunchUrl(gpayUri)) {
-          return await launchUrl(gpayUri, mode: LaunchMode.externalApplication);
-        }
-      } catch (_) {}
-    }
-
-    // 2. Standard clean upi://pay URI (without invalid merchant-only tr parameter)
-    final upiUri = Uri.parse('upi://pay?$query');
     try {
+      final vpa = (merchantVpa != null && merchantVpa.isNotEmpty) ? merchantVpa : UpiUtils.merchantVpa;
+      final cleanNote = transactionNote.replaceAll('-', ' ');
+      final cleanName = merchantName.replaceAll('-', ' ');
+      final query = 'pa=$vpa&pn=${Uri.encodeComponent(cleanName)}&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(cleanNote)}';
+
+      // 1. App-specific launches with intents (prevents routing to Google Play Services)
+      if (packageName == 'com.phonepe.app') {
+        try {
+          final phonepeUri = Uri.parse('phonepe://pay?$query');
+          if (await canLaunchUrl(phonepeUri)) {
+            return await launchUrl(phonepeUri, mode: LaunchMode.externalApplication);
+          }
+          final intentUri = Uri.parse('intent://pay?$query#Intent;scheme=upi;package=com.phonepe.app;end');
+          if (await canLaunchUrl(intentUri)) {
+            return await launchUrl(intentUri, mode: LaunchMode.externalApplication);
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      if (packageName == 'net.one97.paytm') {
+        try {
+          final paytmUri = Uri.parse('paytmmp://pay?$query');
+          if (await canLaunchUrl(paytmUri)) {
+            return await launchUrl(paytmUri, mode: LaunchMode.externalApplication);
+          }
+          final intentUri = Uri.parse('intent://pay?$query#Intent;scheme=upi;package=net.one97.paytm;end');
+          if (await canLaunchUrl(intentUri)) {
+            return await launchUrl(intentUri, mode: LaunchMode.externalApplication);
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      if (packageName == 'com.google.android.apps.nbu.paisa.user') {
+        try {
+          final gpayUri = Uri.parse('gpay://upi/pay?$query');
+          if (await canLaunchUrl(gpayUri)) {
+            return await launchUrl(gpayUri, mode: LaunchMode.externalApplication);
+          }
+          final intentUri = Uri.parse('intent://pay?$query#Intent;scheme=upi;package=com.google.android.apps.nbu.paisa.user;end');
+          if (await canLaunchUrl(intentUri)) {
+            return await launchUrl(intentUri, mode: LaunchMode.externalApplication);
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      // 2. Generic UPI app launcher (Only when no specific package requested)
+      final upiUri = Uri.parse('upi://pay?$query');
       if (await canLaunchUrl(upiUri)) {
         return await launchUrl(upiUri, mode: LaunchMode.externalApplication);
       }
-      return await launchUrl(upiUri, mode: LaunchMode.externalApplication);
+      return false;
     } catch (_) {
       return false;
     }

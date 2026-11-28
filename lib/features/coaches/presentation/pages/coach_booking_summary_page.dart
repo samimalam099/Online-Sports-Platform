@@ -309,6 +309,7 @@ class _CoachBookingSummaryPageState
                               subtitle: 'Enter your 4-digit PIN to book session with ${coach.name}',
                             );
                             if (!pinOk) return;
+                            if (!mounted) return;
 
                             final bookingRepo =
                                 ref.read(coachBookingRepositoryProvider);

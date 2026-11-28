@@ -270,6 +270,7 @@ class _TournamentRegistrationSummaryPageState
                                   subtitle: 'Enter your 4-digit PIN to register for ${tourn.name}',
                                 );
                                 if (!pinOk) return;
+                                if (!mounted) return;
 
                                 if (!hasEnough && currentWallet != null) {
                                   await TopUpAndPaySheet.show(

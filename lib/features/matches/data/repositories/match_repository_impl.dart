@@ -118,9 +118,9 @@ class MatchRepositoryImpl implements MatchRepository {
     required String matchId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.followMatch(userId, matchId);
+      return _remoteDataSource.followMatch(userId, matchId);
     }
-    return _localDataSource!.followMatch(userId, matchId);
+    return _localDataSource?.followMatch(userId, matchId) ?? false;
   }
 
   @override
@@ -129,9 +129,9 @@ class MatchRepositoryImpl implements MatchRepository {
     required String matchId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.unfollowMatch(userId, matchId);
+      return _remoteDataSource.unfollowMatch(userId, matchId);
     }
-    return _localDataSource!.unfollowMatch(userId, matchId);
+    return _localDataSource?.unfollowMatch(userId, matchId) ?? false;
   }
 
   @override
@@ -140,16 +140,16 @@ class MatchRepositoryImpl implements MatchRepository {
     required String matchId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.isMatchFollowed(userId, matchId);
+      return _remoteDataSource.isMatchFollowed(userId, matchId);
     }
-    return _localDataSource!.isMatchFollowed(userId, matchId);
+    return _localDataSource?.isMatchFollowed(userId, matchId) ?? false;
   }
 
   @override
   Future<List<String>> getFollowedMatchIds({required String userId}) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getFollowedMatchIds(userId);
+      return _remoteDataSource.getFollowedMatchIds(userId);
     }
-    return _localDataSource!.getFollowedMatchIds(userId);
+    return _localDataSource?.getFollowedMatchIds(userId) ?? [];
   }
 }

@@ -1225,7 +1225,15 @@ class WalletAddMoneySheet extends StatelessWidget {
                                         color: AppColors.primaryGreen,
                                       ),
                                     ),
-                                    onPressed: isSubmitting ? null : () => showUpiAppChooser(),
+                                    onPressed: isSubmitting
+                                        ? null
+                                        : () {
+                                            if (UpiUtils.isPlaceholderVpa) {
+                                              showSetMerchantVpaDialog();
+                                            } else {
+                                              showUpiAppChooser();
+                                            }
+                                          },
                                   ),
                                 ),
                               ),

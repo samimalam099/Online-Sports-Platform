@@ -140,9 +140,10 @@ class AcademyAttendanceNotifier
   }) async {
     try {
       state = const AsyncValue.loading();
-      if (_ref != null) {
+      final r = _ref;
+      if (r != null) {
         try {
-          final apiClient = _ref!.read(apiClientProvider);
+          final apiClient = r.read(apiClientProvider);
           final res = await apiClient.get('/academies/$academyId/sessions/$batchId/attendance');
           final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
           if (raw.isNotEmpty) {
@@ -181,9 +182,10 @@ class AcademyAttendanceNotifier
   }
 
   Future<void> markAttendance(AttendanceRecord record) async {
-    if (_ref != null) {
+    final r = _ref;
+    if (r != null) {
       try {
-        final apiClient = _ref!.read(apiClientProvider);
+        final apiClient = r.read(apiClientProvider);
         await apiClient.post(
           '/academies/${record.academyId}/sessions/${record.batchId}/attendance',
           data: {
@@ -210,9 +212,10 @@ class AcademyAttendanceNotifier
     required String batchId,
     required List<AttendanceRecord> records,
   }) async {
-    if (_ref != null) {
+    final r = _ref;
+    if (r != null) {
       try {
-        final apiClient = _ref!.read(apiClientProvider);
+        final apiClient = r.read(apiClientProvider);
         await apiClient.post(
           '/academies/$academyId/sessions/$batchId/attendance',
           data: {
@@ -282,9 +285,10 @@ class CoachNotesNotifier
   Future<void> loadNotes() async {
     try {
       state = const AsyncValue.loading();
-      if (_ref != null) {
+      final r = _ref;
+      if (r != null) {
         try {
-          final apiClient = _ref!.read(apiClientProvider);
+          final apiClient = r.read(apiClientProvider);
           final res = await apiClient.get('/coaches/$_coachId/notes');
           final raw = res is Map && res['data'] is List ? res['data'] as List : (res is List ? res : []);
           if (raw.isNotEmpty) {
@@ -314,9 +318,10 @@ class CoachNotesNotifier
   }
 
   Future<void> createNote(CoachSessionNote note) async {
-    if (_ref != null) {
+    final r = _ref;
+    if (r != null) {
       try {
-        final apiClient = _ref!.read(apiClientProvider);
+        final apiClient = r.read(apiClientProvider);
         await apiClient.post(
           '/coaches/$_coachId/notes',
           data: {

@@ -515,8 +515,9 @@ class _AcademyPracticeSlotsWidgetState
                 } catch (_) {}
 
                 if (!mounted) return;
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(dialogCtx);
-                ScaffoldMessenger.of(this.context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(
                     content: Text('Academy practice slots & monthly fee updated successfully!'),
                     backgroundColor: Colors.green,

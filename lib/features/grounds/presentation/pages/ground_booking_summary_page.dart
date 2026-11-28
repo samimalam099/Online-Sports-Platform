@@ -544,6 +544,7 @@ class _GroundBookingSummaryPageState
                             if (!pinOk) {
                               return;
                             }
+                            if (!mounted) return;
 
                             setState(() => _isProcessingPayment = true);
                             try {

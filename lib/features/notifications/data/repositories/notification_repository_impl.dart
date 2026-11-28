@@ -22,7 +22,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
   NotificationRepositoryImpl.remote(
       NotificationRemoteDataSource remoteDataSource)
       : _remoteDataSource = remoteDataSource,
-        _localDataSource = null;
+        _localDataSource = NotificationLocalDataSource();
 
   @override
   Future<List<AppNotification>> getNotifications({
@@ -30,96 +30,132 @@ class NotificationRepositoryImpl implements NotificationRepository {
     NotificationCategory? category,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getNotifications(
-        userId: userId,
-        category: category,
-      );
+      try {
+        return await _remoteDataSource.getNotifications(
+          userId: userId,
+          category: category,
+        );
+      } catch (_) {}
     }
-    return _localDataSource!.getNotifications(
-      userId: userId,
-      category: category,
-    );
+    return _localDataSource?.getNotifications(
+          userId: userId,
+          category: category,
+        ) ??
+        [];
   }
 
   @override
   Future<int> getUnreadCount({String? userId}) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getUnreadCount(userId: userId);
+      try {
+        return await _remoteDataSource.getUnreadCount(userId: userId);
+      } catch (_) {}
     }
-    return _localDataSource!.getUnreadCount(userId: userId);
+    return _localDataSource?.getUnreadCount(userId: userId) ?? 0;
   }
 
   @override
   Future<void> markRead(String notificationId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.markRead(notificationId);
+      try {
+        await _remoteDataSource.markRead(notificationId);
+        return;
+      } catch (_) {}
     }
-    _localDataSource!.markRead(notificationId);
+    _localDataSource?.markRead(notificationId);
   }
 
   @override
   Future<void> markAllRead({String? userId}) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.markAllRead(userId: userId);
+      try {
+        await _remoteDataSource.markAllRead(userId: userId);
+        return;
+      } catch (_) {}
     }
-    _localDataSource!.markAllRead(userId: userId);
+    _localDataSource?.markAllRead(userId: userId);
   }
 
   @override
   Future<DeviceToken> registerDevice(DeviceToken token) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.registerDevice(token);
+      try {
+        return await _remoteDataSource.registerDevice(token);
+      } catch (_) {}
     }
-    return _localDataSource!.registerDevice(token);
+    return _localDataSource?.registerDevice(token) ?? token;
   }
 
   @override
   Future<void> unregisterDevice(String tokenId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.unregisterDevice(tokenId);
+      try {
+        await _remoteDataSource.unregisterDevice(tokenId);
+        return;
+      } catch (_) {}
     }
-    _localDataSource!.unregisterDevice(tokenId);
+    _localDataSource?.unregisterDevice(tokenId);
   }
 
   @override
   Future<List<DeviceToken>> getActiveDeviceTokens(String userId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getActiveDeviceTokens(userId);
+      try {
+        return await _remoteDataSource.getActiveDeviceTokens(userId);
+      } catch (_) {}
     }
-    return _localDataSource!.getActiveDeviceTokens(userId);
+    return _localDataSource?.getActiveDeviceTokens(userId) ?? [];
   }
 
   @override
   Future<void> purgeStaleTokens(String userId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.purgeStaleTokens(userId);
+      try {
+        await _remoteDataSource.purgeStaleTokens(userId);
+        return;
+      } catch (_) {}
     }
-    _localDataSource!.purgeStaleTokens(userId);
+    _localDataSource?.purgeStaleTokens(userId);
   }
 
   @override
   Future<NotificationPreference> getPreferences(String userId) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getPreferences(userId);
+      try {
+        return await _remoteDataSource.getPreferences(userId);
+      } catch (_) {}
     }
-    return _localDataSource!.getPreferences(userId);
+    return _localDataSource?.getPreferences(userId) ??
+        NotificationPreference(
+          userId: userId,
+          matchReminders: true,
+          bookingUpdates: true,
+          chatAlerts: true,
+          marketingEmails: false,
+          pushEnabled: true,
+          quietHoursEnabled: false,
+        );
   }
 
   @override
   Future<NotificationPreference> updatePreferences(
       NotificationPreference preference) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.updatePreferences(preference);
+      try {
+        return await _remoteDataSource.updatePreferences(preference);
+      } catch (_) {}
     }
-    return _localDataSource!.updatePreferences(preference);
+    return _localDataSource?.updatePreferences(preference) ?? preference;
   }
 
   @override
   Future<MatchFollow> followMatch(MatchFollow follow) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.followMatch(follow);
+      try {
+        return await _remoteDataSource.followMatch(follow);
+      } catch (_) {}
     }
-    return _localDataSource!.followMatch(follow);
+    return _localDataSource?.followMatch(follow) ?? follow;
   }
 
   @override
@@ -128,9 +164,12 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required String matchId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.unfollowMatch(userId: userId, matchId: matchId);
+      try {
+        await _remoteDataSource.unfollowMatch(userId: userId, matchId: matchId);
+        return;
+      } catch (_) {}
     }
-    _localDataSource!.unfollowMatch(userId, matchId);
+    _localDataSource?.unfollowMatch(userId, matchId);
   }
 
   @override
@@ -139,18 +178,22 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required String matchId,
   }) async {
     if (_remoteDataSource != null) {
-      await _remoteDataSource!.getPreferences(userId);
-      return false;
+      try {
+        await _remoteDataSource.getPreferences(userId);
+        return false;
+      } catch (_) {}
     }
-    return _localDataSource!.isMatchFollowed(userId, matchId);
+    return _localDataSource?.isMatchFollowed(userId, matchId) ?? false;
   }
 
   @override
   Future<TournamentFollow> followTournament(TournamentFollow follow) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.followTournament(follow);
+      try {
+        return await _remoteDataSource.followTournament(follow);
+      } catch (_) {}
     }
-    return _localDataSource!.followTournament(follow);
+    return _localDataSource?.followTournament(follow) ?? follow;
   }
 
   @override
@@ -159,10 +202,13 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required String tournamentId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!
-          .unfollowTournament(userId: userId, tournamentId: tournamentId);
+      try {
+        await _remoteDataSource
+            .unfollowTournament(userId: userId, tournamentId: tournamentId);
+        return;
+      } catch (_) {}
     }
-    _localDataSource!.unfollowTournament(userId, tournamentId);
+    _localDataSource?.unfollowTournament(userId, tournamentId);
   }
 
   @override

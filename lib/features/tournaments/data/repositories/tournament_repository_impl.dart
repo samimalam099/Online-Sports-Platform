@@ -210,10 +210,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
   @override
   Future<RescheduleRequest> submitRescheduleRequest(
       RescheduleRequest request) async {
-    if (_localDataSource != null) {
-      return _localDataSource!.submitRescheduleRequest(request);
-    }
-    return request;
+    return _localDataSource?.submitRescheduleRequest(request) ?? request;
   }
 
   @override
@@ -232,7 +229,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
     int awayPoints = 0,
   }) async {
     if (_localDataSource != null) {
-      return _localDataSource!.updateMatchLiveScore(
+      return _localDataSource.updateMatchLiveScore(
         matchId: matchId,
         sportId: sportId,
         homeScoreText: homeScoreText,
@@ -257,7 +254,7 @@ class TournamentRepositoryImpl implements TournamentRepository {
   Future<MatchOfficialAssignment> assignMatchOfficial(
       MatchOfficialAssignment assignment) async {
     if (_localDataSource != null) {
-      return _localDataSource!.assignMatchOfficial(assignment);
+      return _localDataSource.assignMatchOfficial(assignment);
     }
     return assignment;
   }
@@ -297,17 +294,19 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required int totalAmountInPaise,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.registerTournament(
-        tournamentId: tournamentId,
-        userId: userId,
-        teamId: teamId,
-        registrationType: registrationType,
-        paymentId: paymentId,
-        amountInPaise: amountInPaise,
-        platformFeeInPaise: platformFeeInPaise,
-        taxInPaise: taxInPaise,
-        totalAmountInPaise: totalAmountInPaise,
-      );
+      try {
+        return await _remoteDataSource.registerTournament(
+          tournamentId: tournamentId,
+          userId: userId,
+          teamId: teamId,
+          registrationType: registrationType,
+          paymentId: paymentId,
+          amountInPaise: amountInPaise,
+          platformFeeInPaise: platformFeeInPaise,
+          taxInPaise: taxInPaise,
+          totalAmountInPaise: totalAmountInPaise,
+        );
+      } catch (_) {}
     }
     return _localDataSource!.registerTournament(
       tournamentId: tournamentId,
@@ -326,9 +325,11 @@ class TournamentRepositoryImpl implements TournamentRepository {
   Future<List<TournamentRegistration>> getMyRegistrations(
       {required String userId}) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getMyRegistrations(userId: userId);
+      try {
+        return await _remoteDataSource.getMyRegistrations(userId: userId);
+      } catch (_) {}
     }
-    return _localDataSource!.getMyRegistrations(userId);
+    return _localDataSource?.getMyRegistrations(userId) ?? [];
   }
 
   @override
@@ -337,9 +338,11 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String tournamentId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.followTournament(userId, tournamentId);
+      try {
+        return await _remoteDataSource.followTournament(userId, tournamentId);
+      } catch (_) {}
     }
-    return _localDataSource!.followTournament(userId, tournamentId);
+    return _localDataSource?.followTournament(userId, tournamentId) ?? false;
   }
 
   @override
@@ -348,9 +351,11 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String tournamentId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.unfollowTournament(userId, tournamentId);
+      try {
+        return await _remoteDataSource.unfollowTournament(userId, tournamentId);
+      } catch (_) {}
     }
-    return _localDataSource!.unfollowTournament(userId, tournamentId);
+    return _localDataSource?.unfollowTournament(userId, tournamentId) ?? false;
   }
 
   @override
@@ -359,9 +364,11 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String tournamentId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.isTournamentFollowed(userId, tournamentId);
+      try {
+        return await _remoteDataSource.isTournamentFollowed(userId, tournamentId);
+      } catch (_) {}
     }
-    return _localDataSource!.isTournamentFollowed(userId, tournamentId);
+    return _localDataSource?.isTournamentFollowed(userId, tournamentId) ?? false;
   }
 
   @override
@@ -369,9 +376,11 @@ class TournamentRepositoryImpl implements TournamentRepository {
     required String userId,
   }) async {
     if (_remoteDataSource != null) {
-      return _remoteDataSource!.getFollowedTournamentIds(userId);
+      try {
+        return await _remoteDataSource.getFollowedTournamentIds(userId);
+      } catch (_) {}
     }
-    return _localDataSource!.getFollowedTournamentIds(userId);
+    return _localDataSource?.getFollowedTournamentIds(userId) ?? [];
   }
 
   @override

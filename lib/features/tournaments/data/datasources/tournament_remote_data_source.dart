@@ -148,7 +148,6 @@ abstract class TournamentRemoteDataSource {
 
 class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   final ApiClient _apiClient;
-  final TournamentLocalDataSource _fallbackLocalDS = TournamentLocalDataSource();
   final Set<String> _followed = {};
 
   TournamentRemoteDataSourceImpl(this._apiClient);
@@ -587,7 +586,6 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     required int taxInPaise,
     required int totalAmountInPaise,
   }) async {
-    TournamentRegistration? reg;
     try {
       final res = await _apiClient.post(
         '/tournaments/$tournamentId/register',
