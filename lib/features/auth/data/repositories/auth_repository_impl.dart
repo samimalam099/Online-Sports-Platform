@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/utils/result.dart';
@@ -217,42 +218,54 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<UserEntity?>> getCurrentUser() async {
     try {
       final token = await _localDataSource.getAccessToken();
-      if (token == null || token.isEmpty) {
-        await _localDataSource.clearUser();
-        return Result.success(null);
-      }
       final cachedUser = await _localDataSource.getCachedUser();
-      if (cachedUser == null) {
+
+      // If no token and no cached user exist, session is truly empty
+      if ((token == null || token.isEmpty) && cachedUser == null) {
         return Result.success(null);
       }
 
-      // Synchronize session online with backend /users/me
-      try {
-        final freshUser = await _remoteDataSource.fetchCurrentUser(cachedUser.id);
-        await _localDataSource.cacheUser(freshUser);
-        if (freshUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
-          await _localDataSource.saveOnboardingCompleted(true);
-        }
-        return Result.success(freshUser.toEntity());
-      } on UnauthorizedError {
-        // Token has expired or was revoked on the server
-        await _localDataSource.clearUser();
-        return Result.success(null);
-      } catch (e) {
-        if ((e is AppException && e.statusCode == 401) ||
-            e.toString().contains('401') ||
-            e.toString().toLowerCase().contains('unauthorized')) {
+      // If we have a cached user, use it immediately and attempt background sync
+      if (cachedUser != null) {
+        try {
+          final freshUser = await _remoteDataSource.fetchCurrentUser(cachedUser.id);
+          await _localDataSource.cacheUser(freshUser);
+          if (freshUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
+            await _localDataSource.saveOnboardingCompleted(true);
+          }
+          return Result.success(freshUser.toEntity());
+        } on UnauthorizedError {
+          // Token definitively revoked by auth service
           await _localDataSource.clearUser();
           return Result.success(null);
+        } catch (e) {
+          // Offline, timeout, or server unavailable: retain cached session so user stays logged in
+          debugPrint('[AuthRepository] Online sync failed ($e). Retaining local user session.');
         }
-        // Offline or server temporarily unreachable; continue with cached session
+
+        if (cachedUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
+          await _localDataSource.saveOnboardingCompleted(true);
+        }
+        return Result.success(cachedUser.toEntity());
       }
 
-      if (cachedUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
-        await _localDataSource.saveOnboardingCompleted(true);
+      // If token exists but cachedUser is null, attempt remote fetch
+      if (token != null && token.isNotEmpty) {
+        try {
+          final freshUser = await _remoteDataSource.fetchCurrentUser('me');
+          await _localDataSource.cacheUser(freshUser);
+          return Result.success(freshUser.toEntity());
+        } catch (_) {
+          return Result.success(null);
+        }
       }
-      return Result.success(cachedUser.toEntity());
+
+      return Result.success(null);
     } catch (e) {
+      try {
+        final fallback = await _localDataSource.getCachedUser();
+        if (fallback != null) return Result.success(fallback.toEntity());
+      } catch (_) {}
       return Result.failure(UIErrorFailure(
           message: 'Failed to retrieve session: ${e.toString()}'));
     }

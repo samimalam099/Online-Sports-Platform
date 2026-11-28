@@ -69,9 +69,9 @@ class UserModel {
           json['createdAt'] as String? ?? DateTime.now().toIso8601String(),
       updatedAt:
           json['updatedAt'] as String? ?? DateTime.now().toIso8601String(),
-      playerProfile: json['playerProfile'] != null
+      playerProfile: json['playerProfile'] is Map
           ? PlayerProfileModel.fromJson(
-              json['playerProfile'] as Map<String, dynamic>)
+              Map<String, dynamic>.from(json['playerProfile'] as Map))
           : null,
     );
   }

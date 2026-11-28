@@ -32,28 +32,50 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> saveAccessToken(String token) async {
-    await _secureStorage.write(AppConstants.authTokenKey, token);
+    try {
+      await _secureStorage.write(AppConstants.authTokenKey, token);
+    } catch (_) {}
+    await _storageService.setString(AppConstants.authTokenKey, token);
   }
 
   @override
   Future<String?> getAccessToken() async {
-    return await _secureStorage.read(AppConstants.authTokenKey);
+    try {
+      final token = await _secureStorage.read(AppConstants.authTokenKey);
+      if (token != null && token.isNotEmpty) {
+        return token;
+      }
+    } catch (_) {}
+    return _storageService.getString(AppConstants.authTokenKey);
   }
 
   @override
   Future<void> saveRefreshToken(String token) async {
-    await _secureStorage.write(AppConstants.refreshTokenKey, token);
+    try {
+      await _secureStorage.write(AppConstants.refreshTokenKey, token);
+    } catch (_) {}
+    await _storageService.setString(AppConstants.refreshTokenKey, token);
   }
 
   @override
   Future<String?> getRefreshToken() async {
-    return await _secureStorage.read(AppConstants.refreshTokenKey);
+    try {
+      final token = await _secureStorage.read(AppConstants.refreshTokenKey);
+      if (token != null && token.isNotEmpty) {
+        return token;
+      }
+    } catch (_) {}
+    return _storageService.getString(AppConstants.refreshTokenKey);
   }
 
   @override
   Future<void> clearTokens() async {
-    await _secureStorage.delete(AppConstants.authTokenKey);
-    await _secureStorage.delete(AppConstants.refreshTokenKey);
+    try {
+      await _secureStorage.delete(AppConstants.authTokenKey);
+      await _secureStorage.delete(AppConstants.refreshTokenKey);
+    } catch (_) {}
+    await _storageService.remove(AppConstants.authTokenKey);
+    await _storageService.remove(AppConstants.refreshTokenKey);
   }
 
   @override
@@ -67,8 +89,12 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
     final jsonStr = _storageService.getString(_userCacheKey);
     if (jsonStr == null || jsonStr.isEmpty) return null;
     try {
-      final Map<String, dynamic> jsonMap = jsonDecode(jsonStr);
-      return UserModel.fromJson(jsonMap);
+      final decoded = jsonDecode(jsonStr);
+      if (decoded is Map) {
+        final Map<String, dynamic> jsonMap = Map<String, dynamic>.from(decoded);
+        return UserModel.fromJson(jsonMap);
+      }
+      return null;
     } catch (_) {
       return null;
     }

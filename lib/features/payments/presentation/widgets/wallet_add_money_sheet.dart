@@ -32,6 +32,77 @@ class WalletAddMoneySheet extends StatelessWidget {
           final isDark = theme.brightness == Brightness.dark;
           final entered = double.tryParse(amountController.text) ?? 200.0;
 
+          void showSetMerchantVpaDialog() {
+            final controller = TextEditingController(
+              text: UpiUtils.isPlaceholderVpa ? '' : UpiUtils.merchantVpa,
+            );
+            showDialog(
+              context: context,
+              builder: (dialogCtx) => AlertDialog(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                title: const Text('Enter Real Receiving UPI ID', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Apna real PhonePe, Paytm ya Google Pay UPI ID daalein jisme payment aayega:',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controller,
+                      keyboardType: TextInputType.emailAddress,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: 'e.g. 9876543210@ybl ya name@okhdfcbank',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogCtx).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryGreen,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    onPressed: () async {
+                      final vpa = controller.text.trim();
+                      if (vpa.isEmpty || !vpa.contains('@')) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Please enter a valid UPI ID with @ symbol'),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                        return;
+                      }
+                      await UpiUtils.setMerchantVpa(vpa);
+                      if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                      setModalState(() {});
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Receiving UPI ID updated to $vpa! Ab Pay with App try karein.'),
+                            backgroundColor: AppColors.primaryGreen,
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text('Save & Update'),
+                  ),
+                ],
+              ),
+            );
+          }
+
           return Container(
             decoration: BoxDecoration(
               color: isDark ? AppColors.darkSurface : Colors.white,
@@ -558,6 +629,28 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       child: Icon(Icons.copy_rounded, size: 14, color: AppColors.primary),
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
+                                  InkWell(
+                                    onTap: showSetMerchantVpaDialog,
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(2.0),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.edit_rounded, size: 13, color: AppColors.primaryGreen),
+                                          SizedBox(width: 2),
+                                          Text(
+                                            'Change',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: AppColors.primaryGreen,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],
@@ -937,75 +1030,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                                   ),
                                 );
                               },
-                            ),
-                          );
-                        }
-
-                        void showSetMerchantVpaDialog() {
-                          final controller = TextEditingController();
-                          showDialog(
-                            context: context,
-                            builder: (dialogCtx) => AlertDialog(
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                              title: const Text('Enter Real Receiving UPI ID', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                              content: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Apna real PhonePe, Paytm ya Google Pay UPI ID daalein jisme payment aayega:',
-                                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  TextField(
-                                    controller: controller,
-                                    keyboardType: TextInputType.emailAddress,
-                                    autofocus: true,
-                                    decoration: InputDecoration(
-                                      hintText: 'e.g. 9876543210@ybl ya name@okhdfcbank',
-                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                                      prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(dialogCtx).pop(),
-                                  child: const Text('Cancel'),
-                                ),
-                                ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryGreen,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  ),
-                                  onPressed: () async {
-                                    final vpa = controller.text.trim();
-                                    if (vpa.isEmpty || !vpa.contains('@')) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Please enter a valid UPI ID with @ symbol'),
-                                          backgroundColor: AppColors.error,
-                                        ),
-                                      );
-                                      return;
-                                    }
-                                    await UpiUtils.setMerchantVpa(vpa);
-                                    if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-                                    setModalState(() {});
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('Receiving UPI ID updated to $vpa! Ab Pay with App try karein.'),
-                                          backgroundColor: AppColors.primaryGreen,
-                                        ),
-                                      );
-                                    }
-                                  },
-                                  child: const Text('Save & Update'),
-                                ),
-                              ],
                             ),
                           );
                         }

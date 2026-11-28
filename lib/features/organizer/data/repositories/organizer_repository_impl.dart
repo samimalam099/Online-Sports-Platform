@@ -2,6 +2,7 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/utils/result.dart';
 import '../../../auth/data/datasources/auth_local_data_source.dart';
 import '../../../auth/data/datasources/auth_remote_data_source.dart';
+import '../../../auth/data/models/user_model.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../domain/entities/organizer_profile.dart';
 import '../../domain/repositories/organizer_repository.dart';
@@ -70,6 +71,9 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
           final userObj = res['user'];
           if (userObj != null) {
             userId = userObj.id;
+            if (userObj is UserModel && authLocal != null) {
+              await authLocal.cacheUser(userObj);
+            }
           }
           if (accessToken.isNotEmpty) {
             token = accessToken;
@@ -139,6 +143,9 @@ class OrganizerRepositoryImpl implements OrganizerRepository {
           final userObj = res['user'];
           if (userObj != null) {
             remoteUserId = userObj.id;
+            if (userObj is UserModel && authLocal != null) {
+              await authLocal.cacheUser(userObj);
+            }
           }
           if (accessToken.isNotEmpty) {
             remoteToken = accessToken;
