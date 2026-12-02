@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/user_wallet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletBalanceCard extends StatelessWidget {
   final UserWallet wallet;
 
@@ -59,7 +60,7 @@ class WalletBalanceCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'PLAYXERA WALLET',
+                        context.tr('PLAYXERA WALLET'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.caption.copyWith(
@@ -92,7 +93,7 @@ class WalletBalanceCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'ACTIVE & VERIFIED',
+                      context.tr('ACTIVE & VERIFIED'),
                       style: AppTypography.caption.copyWith(
                         color: Colors.white,
                         fontSize: 10,
@@ -106,7 +107,7 @@ class WalletBalanceCard extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'AVAILABLE BALANCE',
+            context.tr('AVAILABLE BALANCE'),
             style: AppTypography.caption.copyWith(
               color: Colors.white70,
               fontWeight: FontWeight.w600,
@@ -157,7 +158,7 @@ class WalletBalanceCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '₹${wallet.lockedAmount.toStringAsFixed(2)} reserved for pending withdrawal',
+                    context.tr('₹{toStringAsFixed} reserved for pending withdrawal', {'toStringAsFixed': '${wallet.lockedAmount.toStringAsFixed(2)}'}),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11,

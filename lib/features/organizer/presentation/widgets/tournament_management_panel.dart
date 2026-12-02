@@ -10,6 +10,7 @@ import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../providers/organizer_dashboard_provider.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentManagementPanel extends ConsumerStatefulWidget {
   final List<OrganizerEventItem> events;
 
@@ -96,7 +97,7 @@ class _TournamentManagementPanelState
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Tournament status updated to "$newBackendStatus"'),
+            content: Text(context.tr('Tournament status updated to "{newBackendStatus}"', {'newBackendStatus': '$newBackendStatus'})),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -106,7 +107,7 @@ class _TournamentManagementPanelState
         setState(() => _isUpdatingStatus = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update status: $e'),
+            content: Text(context.tr('Failed to update status: {e}', {'e': '$e'})),
             backgroundColor: Colors.red,
           ),
         );
@@ -131,7 +132,7 @@ class _TournamentManagementPanelState
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Registration ${newStatus.toLowerCase()} successfully!'),
+            content: Text(context.tr('Registration {toLowerCase} successfully!', {'toLowerCase': '${newStatus.toLowerCase()}'})),
             backgroundColor: newStatus == 'APPROVED' ? AppColors.primaryGreen : Colors.red,
           ),
         );
@@ -139,7 +140,7 @@ class _TournamentManagementPanelState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update registration: $e')),
+          SnackBar(content: Text(context.tr('Failed to update registration: {e}', {'e': '$e'}))),
         );
       }
     }
@@ -165,7 +166,7 @@ class _TournamentManagementPanelState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error generating fixtures: $e'),
+            content: Text(context.tr('Error generating fixtures: {e}', {'e': '$e'})),
             backgroundColor: Colors.red,
           ),
         );
@@ -182,7 +183,7 @@ class _TournamentManagementPanelState
 
     if (approvedList.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No approved teams available. Please approve registered teams first.')),
+        SnackBar(content: Text(context.tr('No approved teams available. Please approve registered teams first.'))),
       );
       return;
     }
@@ -204,13 +205,13 @@ class _TournamentManagementPanelState
           }
 
           return AlertDialog(
-            title: const Text('Add Match Fixture', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            title: Text(ctx.tr('Add Match Fixture'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Home Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  Text(ctx.tr('Select Home Team:'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
                   const SizedBox(height: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -237,7 +238,7 @@ class _TournamentManagementPanelState
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Select Away Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  Text(ctx.tr('Select Away Team:'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
                   const SizedBox(height: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -266,17 +267,17 @@ class _TournamentManagementPanelState
                   const SizedBox(height: 12),
                   TextField(
                     controller: roundController,
-                    decoration: const InputDecoration(labelText: 'Round / Group', isDense: true),
+                    decoration: InputDecoration(labelText: ctx.tr('Round / Group'), isDense: true),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: venueController,
-                    decoration: const InputDecoration(labelText: 'Venue / Stadium', isDense: true),
+                    decoration: InputDecoration(labelText: ctx.tr('Venue / Stadium'), isDense: true),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: timeController,
-                    decoration: const InputDecoration(labelText: 'Scheduled Time', isDense: true),
+                    decoration: InputDecoration(labelText: ctx.tr('Scheduled Time'), isDense: true),
                   ),
                 ],
               ),
@@ -284,7 +285,7 @@ class _TournamentManagementPanelState
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(ctx.tr('Cancel')),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -294,7 +295,7 @@ class _TournamentManagementPanelState
                 onPressed: () async {
                   if (selectedTeamAId == selectedTeamBId) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Home and Away teams must be different')),
+                      SnackBar(content: Text(ctx.tr('Home and Away teams must be different'))),
                     );
                     return;
                   }
@@ -316,8 +317,8 @@ class _TournamentManagementPanelState
                       ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
                       ref.invalidate(organizerDashboardDataProvider);
                       messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Match fixture created successfully!'),
+                        SnackBar(
+                          content: Text(ctx.tr('Match fixture created successfully!')),
                           backgroundColor: AppColors.primaryGreen,
                         ),
                       );
@@ -325,12 +326,12 @@ class _TournamentManagementPanelState
                   } catch (e) {
                     if (mounted) {
                       messenger.showSnackBar(
-                        SnackBar(content: Text('Error creating fixture: $e')),
+                        SnackBar(content: Text(ctx.tr('Error creating fixture: {e}', {'e': '$e'}))),
                       );
                     }
                   }
                 },
-                child: const Text('Create Match', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(ctx.tr('Create Match'), style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           );
@@ -364,14 +365,14 @@ class _TournamentManagementPanelState
           final awayOptions = approvedList.where((t) => t['id'].toString() != selectedTeamAId).toList();
 
           return AlertDialog(
-            title: const Text('Edit Match Fixture', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            title: Text(ctx.tr('Edit Match Fixture'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (approvedList.isNotEmpty) ...[
-                    const Text('Select Home Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                    Text(ctx.tr('Select Home Team:'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
                     const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -396,7 +397,7 @@ class _TournamentManagementPanelState
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text('Select Away Team:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                    Text(ctx.tr('Select Away Team:'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
                     const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -424,12 +425,12 @@ class _TournamentManagementPanelState
                   ],
                   TextField(
                     controller: venueController,
-                    decoration: const InputDecoration(labelText: 'Venue / Stadium', isDense: true),
+                    decoration: InputDecoration(labelText: ctx.tr('Venue / Stadium'), isDense: true),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: timeController,
-                    decoration: const InputDecoration(labelText: 'Scheduled Time', isDense: true),
+                    decoration: InputDecoration(labelText: ctx.tr('Scheduled Time'), isDense: true),
                   ),
                 ],
               ),
@@ -437,7 +438,7 @@ class _TournamentManagementPanelState
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(ctx.tr('Cancel')),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -461,8 +462,8 @@ class _TournamentManagementPanelState
                       ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
                       ref.invalidate(organizerDashboardDataProvider);
                       messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Match fixture updated successfully!'),
+                        SnackBar(
+                          content: Text(ctx.tr('Match fixture updated successfully!')),
                           backgroundColor: AppColors.primaryGreen,
                         ),
                       );
@@ -470,12 +471,12 @@ class _TournamentManagementPanelState
                   } catch (e) {
                     if (mounted) {
                       messenger.showSnackBar(
-                        SnackBar(content: Text('Error updating fixture: $e')),
+                        SnackBar(content: Text(ctx.tr('Error updating fixture: {e}', {'e': '$e'}))),
                       );
                     }
                   }
                 },
-                child: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(ctx.tr('Save Changes'), style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           );
@@ -489,21 +490,21 @@ class _TournamentManagementPanelState
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.warning_amber_rounded, color: Colors.red),
             SizedBox(width: 8),
-            Text('Delete Match Fixture', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(ctx.tr('Delete Match Fixture'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ],
         ),
         content: Text(
-          'Are you sure you want to delete this fixture (${m.teamAName} vs ${m.teamBName})? This action cannot be undone.',
+          ctx.tr('Are you sure you want to delete this fixture ({teamAName} vs {teamBName})? This action cannot be undone.', {'teamAName': '${m.teamAName}', 'teamBName': '${m.teamBName}'}),
           style: const TextStyle(fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -523,8 +524,8 @@ class _TournamentManagementPanelState
                   ref.invalidate(tournamentFixturesProvider(_selectedTournamentId!));
                   ref.invalidate(organizerDashboardDataProvider);
                   messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Match fixture deleted successfully!'),
+                    SnackBar(
+                      content: Text(ctx.tr('Match fixture deleted successfully!')),
                       backgroundColor: Colors.red,
                     ),
                   );
@@ -532,12 +533,12 @@ class _TournamentManagementPanelState
               } catch (e) {
                 if (mounted) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text('Failed to delete fixture: $e')),
+                    SnackBar(content: Text(ctx.tr('Failed to delete fixture: {e}', {'e': '$e'}))),
                   );
                 }
               }
             },
-            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(ctx.tr('Delete'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -564,13 +565,13 @@ class _TournamentManagementPanelState
           children: [
             const Icon(Icons.emoji_events_outlined, size: 48, color: Colors.grey),
             const SizedBox(height: 12),
-            const Text(
-              'No Tournaments Found',
+            Text(
+              context.tr('No Tournaments Found'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Create a tournament event to start managing teams, fixtures, and live scores.',
+            Text(
+              context.tr('Create a tournament event to start managing teams, fixtures, and live scores.'),
               style: TextStyle(fontSize: 12, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
@@ -608,7 +609,7 @@ class _TournamentManagementPanelState
               ),
             ),
             const SizedBox(width: 8),
-            Text('Tournament Management Hub', style: AppTypography.h3),
+            Text(context.tr('Tournament Management Hub'), style: AppTypography.h3),
           ],
         ),
         const SizedBox(height: 14),
@@ -670,7 +671,7 @@ class _TournamentManagementPanelState
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text('Selected Event:', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                        Text(context.tr('Selected Event:'), style: TextStyle(fontSize: 11, color: Colors.grey)),
                                         DropdownButton<String>(
                                           value: _selectedTournamentId,
                                           isDense: true,
@@ -726,14 +727,14 @@ class _TournamentManagementPanelState
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primaryGreen,
                                       ),
-                                      items: const [
-                                        DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
-                                        DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
-                                        DropdownMenuItem(value: 'REGISTRATION_CLOSED', child: Text('REGISTRATION CLOSED')),
-                                        DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
-                                        DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
-                                        DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
-                                        DropdownMenuItem(value: 'DRAFT', child: Text('DRAFT')),
+                                      items: [
+                                        DropdownMenuItem(value: 'UPCOMING', child: Text(context.tr('UPCOMING'))),
+                                        DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text(context.tr('REGISTRATION OPEN'))),
+                                        DropdownMenuItem(value: 'REGISTRATION_CLOSED', child: Text(context.tr('REGISTRATION CLOSED'))),
+                                        DropdownMenuItem(value: 'ONGOING', child: Text(context.tr('LIVE / ONGOING'))),
+                                        DropdownMenuItem(value: 'COMPLETED', child: Text(context.tr('COMPLETED'))),
+                                        DropdownMenuItem(value: 'CANCELLED', child: Text(context.tr('CANCELLED'))),
+                                        DropdownMenuItem(value: 'DRAFT', child: Text(context.tr('DRAFT'))),
                                       ],
                                       onChanged: _isUpdatingStatus
                                           ? null
@@ -763,7 +764,7 @@ class _TournamentManagementPanelState
                                   children: [
                                     Row(
                                       children: [
-                                        const Text('Event: ', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                        Text(context.tr('Event: '), style: TextStyle(fontSize: 12, color: Colors.grey)),
                                         DropdownButton<String>(
                                           value: _selectedTournamentId,
                                           isDense: true,
@@ -801,7 +802,7 @@ class _TournamentManagementPanelState
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  const Text('Live Status', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                  Text(context.tr('Live Status'), style: TextStyle(fontSize: 10, color: Colors.grey)),
                                   const SizedBox(height: 2),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -819,14 +820,14 @@ class _TournamentManagementPanelState
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primaryGreen,
                                       ),
-                                      items: const [
-                                        DropdownMenuItem(value: 'UPCOMING', child: Text('UPCOMING')),
-                                        DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text('REGISTRATION OPEN')),
-                                        DropdownMenuItem(value: 'REGISTRATION_CLOSED', child: Text('REGISTRATION CLOSED')),
-                                        DropdownMenuItem(value: 'ONGOING', child: Text('LIVE / ONGOING')),
-                                        DropdownMenuItem(value: 'COMPLETED', child: Text('COMPLETED')),
-                                        DropdownMenuItem(value: 'CANCELLED', child: Text('CANCELLED')),
-                                        DropdownMenuItem(value: 'DRAFT', child: Text('DRAFT')),
+                                      items: [
+                                        DropdownMenuItem(value: 'UPCOMING', child: Text(context.tr('UPCOMING'))),
+                                        DropdownMenuItem(value: 'REGISTRATION_OPEN', child: Text(context.tr('REGISTRATION OPEN'))),
+                                        DropdownMenuItem(value: 'REGISTRATION_CLOSED', child: Text(context.tr('REGISTRATION CLOSED'))),
+                                        DropdownMenuItem(value: 'ONGOING', child: Text(context.tr('LIVE / ONGOING'))),
+                                        DropdownMenuItem(value: 'COMPLETED', child: Text(context.tr('COMPLETED'))),
+                                        DropdownMenuItem(value: 'CANCELLED', child: Text(context.tr('CANCELLED'))),
+                                        DropdownMenuItem(value: 'DRAFT', child: Text(context.tr('DRAFT'))),
                                       ],
                                       onChanged: _isUpdatingStatus
                                           ? null
@@ -853,9 +854,9 @@ class _TournamentManagementPanelState
                 indicatorColor: AppColors.primary,
                 labelPadding: const EdgeInsets.symmetric(horizontal: 16),
                 tabs: [
-                  Tab(text: 'Teams ($regCount)'),
-                  Tab(text: 'Fixtures ($fixtureCount)'),
-                  const Tab(text: 'Points Table'),
+                  Tab(text: context.tr('Teams ({regCount})', {'regCount': '$regCount'})),
+                  Tab(text: context.tr('Fixtures ({fixtureCount})', {'fixtureCount': '$fixtureCount'})),
+                  Tab(text: context.tr('Points Table')),
                 ],
               ),
 
@@ -970,9 +971,9 @@ class _TournamentManagementPanelState
                 children: [
                   const Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
                   const SizedBox(height: 12),
-                  const Text('No Registered Teams', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text(context.tr('No Registered Teams'), style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  const Text('Teams that register will appear here for management and approvals.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  Text(context.tr('Teams that register will appear here for management and approvals.'), style: TextStyle(color: Colors.grey, fontSize: 12)),
                 ],
               ),
             ),
@@ -985,7 +986,7 @@ class _TournamentManagementPanelState
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Failed to load registrations: $err', style: const TextStyle(color: Colors.red))),
+      error: (err, _) => Center(child: Text(context.tr('Failed to load registrations: {err}', {'err': '$err'}), style: const TextStyle(color: Colors.red))),
     );
   }
 
@@ -1098,7 +1099,7 @@ class _TournamentManagementPanelState
                         size: 16,
                       ),
                       label: Text(
-                        isExpanded ? 'Hide Roster' : 'View Roster',
+                        isExpanded ? context.tr('Hide Roster') : context.tr('View Roster'),
                         style: const TextStyle(fontSize: 11),
                       ),
                     ),
@@ -1113,7 +1114,7 @@ class _TournamentManagementPanelState
                         ),
                         onPressed: () => _updateRegStatus(regId, 'APPROVED'),
                         icon: const Icon(Icons.check_circle_outline, size: 14),
-                        label: const Text('Approve', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        label: Text(context.tr('Approve'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
                     if (regId.isNotEmpty)
                       ElevatedButton.icon(
@@ -1126,7 +1127,7 @@ class _TournamentManagementPanelState
                         ),
                         onPressed: () => _updateRegStatus(regId, 'REJECTED'),
                         icon: const Icon(Icons.cancel_outlined, size: 14),
-                        label: const Text('Reject', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        label: Text(context.tr('Reject'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
                   ],
                 ),
@@ -1142,8 +1143,8 @@ class _TournamentManagementPanelState
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
               ),
               child: roster.isEmpty
-                  ? const Text(
-                      'Official registered squad roster active.',
+                  ? Text(
+                      context.tr('Official registered squad roster active.'),
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     )
                   : Column(
@@ -1186,8 +1187,8 @@ class _TournamentManagementPanelState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Match Fixtures',
+              Text(
+                context.tr('Match Fixtures'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               Row(
@@ -1202,7 +1203,7 @@ class _TournamentManagementPanelState
                     ),
                     onPressed: _generateFixtures,
                     icon: const Icon(Icons.auto_awesome_rounded, size: 12),
-                    label: const Text('Auto-Draw', style: TextStyle(fontSize: 10)),
+                    label: Text(context.tr('Auto-Draw'), style: TextStyle(fontSize: 10)),
                   ),
                   const SizedBox(width: 6),
                   ElevatedButton.icon(
@@ -1215,7 +1216,7 @@ class _TournamentManagementPanelState
                     ),
                     onPressed: _showAddCustomFixtureDialog,
                     icon: const Icon(Icons.add_rounded, size: 12),
-                    label: const Text('+ Custom', style: TextStyle(fontSize: 10)),
+                    label: Text(context.tr('+ Custom'), style: TextStyle(fontSize: 10)),
                   ),
                 ],
               ),
@@ -1234,9 +1235,9 @@ class _TournamentManagementPanelState
                       children: [
                         const Icon(Icons.sports_soccer_outlined, size: 48, color: Colors.grey),
                         const SizedBox(height: 12),
-                        const Text('No Matches Scheduled Yet', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(context.tr('No Matches Scheduled Yet'), style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
-                        const Text('Tap "Auto-Draw" or "+ Custom" above to add matches for this tournament.', style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
+                        Text(context.tr('Tap "Auto-Draw" or "+ Custom" above to add matches for this tournament.'), style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
                       ],
                     ),
                   ),
@@ -1287,7 +1288,7 @@ class _TournamentManagementPanelState
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    'MATCH ${index + 1}',
+                                    ctx.tr('MATCH {index}', {'index': '${index + 1}'}),
                                     style: const TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.bold,
@@ -1307,7 +1308,7 @@ class _TournamentManagementPanelState
                                   ),
                                   child: Text(
                                     isLive
-                                        ? '🔴 LIVE'
+                                        ? ctx.tr('🔴 LIVE')
                                         : (isCompleted ? 'COMPLETED' : 'SCHEDULED'),
                                     style: TextStyle(
                                       fontSize: 9.5,
@@ -1326,7 +1327,7 @@ class _TournamentManagementPanelState
                                 IconButton(
                                   icon: const Icon(Icons.edit_calendar_rounded, color: AppColors.primary, size: 18),
                                   onPressed: () => _showEditFixtureDialog(m),
-                                  tooltip: 'Edit Fixture',
+                                  tooltip: ctx.tr('Edit Fixture'),
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -1335,7 +1336,7 @@ class _TournamentManagementPanelState
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
                                   onPressed: () => _confirmDeleteFixture(m),
-                                  tooltip: 'Delete Fixture',
+                                  tooltip: ctx.tr('Delete Fixture'),
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -1387,8 +1388,8 @@ class _TournamentManagementPanelState
                                     color: Colors.amber.withAlpha(45),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Text(
-                                    'VS',
+                                  child: Text(
+                                    ctx.tr('VS'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 10,
@@ -1485,7 +1486,7 @@ class _TournamentManagementPanelState
                                 size: 13,
                               ),
                               label: Text(
-                                isLive ? 'Live Score' : 'Score Match',
+                                isLive ? ctx.tr('Live Score') : ctx.tr('Score Match'),
                                 style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -1498,7 +1499,7 @@ class _TournamentManagementPanelState
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, _) => Center(child: Text('Failed to load fixtures: $err', style: const TextStyle(color: Colors.red))),
+            error: (err, _) => Center(child: Text(context.tr('Failed to load fixtures: {err}', {'err': '$err'}), style: const TextStyle(color: Colors.red))),
           ),
         ),
       ],
@@ -1533,11 +1534,11 @@ class _TournamentManagementPanelState
       builder: (ctx) => StatefulBuilder(
         builder: (sbContext, setDialogState) {
           return AlertDialog(
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.edit_note_rounded, color: AppColors.primary),
                 SizedBox(width: 8),
-                Text('Edit Points Table', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(ctx.tr('Edit Points Table'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ],
             ),
             content: SingleChildScrollView(
@@ -1545,7 +1546,7 @@ class _TournamentManagementPanelState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Team:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  Text(ctx.tr('Select Team:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
                   const SizedBox(height: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1582,7 +1583,7 @@ class _TournamentManagementPanelState
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text('Team Match & Points Statistics:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                  Text(ctx.tr('Team Match & Points Statistics:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -1590,7 +1591,7 @@ class _TournamentManagementPanelState
                         child: TextField(
                           controller: playedCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Played (P)', isDense: true, border: OutlineInputBorder()),
+                          decoration: InputDecoration(labelText: ctx.tr('Played (P)'), isDense: true, border: OutlineInputBorder()),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1598,7 +1599,7 @@ class _TournamentManagementPanelState
                         child: TextField(
                           controller: wonCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Won (W)', isDense: true, border: OutlineInputBorder()),
+                          decoration: InputDecoration(labelText: ctx.tr('Won (W)'), isDense: true, border: OutlineInputBorder()),
                         ),
                       ),
                     ],
@@ -1610,7 +1611,7 @@ class _TournamentManagementPanelState
                         child: TextField(
                           controller: lostCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Lost (L)', isDense: true, border: OutlineInputBorder()),
+                          decoration: InputDecoration(labelText: ctx.tr('Lost (L)'), isDense: true, border: OutlineInputBorder()),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1618,7 +1619,7 @@ class _TournamentManagementPanelState
                         child: TextField(
                           controller: drawnCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Drawn (D)', isDense: true, border: OutlineInputBorder()),
+                          decoration: InputDecoration(labelText: ctx.tr('Drawn (D)'), isDense: true, border: OutlineInputBorder()),
                         ),
                       ),
                     ],
@@ -1627,12 +1628,12 @@ class _TournamentManagementPanelState
                   TextField(
                     controller: pointsCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Points (PTS)', isDense: true, border: OutlineInputBorder()),
+                    decoration: InputDecoration(labelText: ctx.tr('Points (PTS)'), isDense: true, border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: reasonCtrl,
-                    decoration: const InputDecoration(labelText: 'Reason / Note', isDense: true, border: OutlineInputBorder()),
+                    decoration: InputDecoration(labelText: ctx.tr('Reason / Note'), isDense: true, border: OutlineInputBorder()),
                   ),
                 ],
               ),
@@ -1640,7 +1641,7 @@ class _TournamentManagementPanelState
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(ctx.tr('Cancel')),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -1686,8 +1687,8 @@ class _TournamentManagementPanelState
                       ref.invalidate(tournamentStandingsProvider(tournamentId));
                       ref.invalidate(pointsTableProvider(tournamentId));
                       messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Points table updated successfully!'),
+                        SnackBar(
+                          content: Text(ctx.tr('Points table updated successfully!')),
                           backgroundColor: AppColors.primaryGreen,
                         ),
                       );
@@ -1695,12 +1696,12 @@ class _TournamentManagementPanelState
                   } catch (e) {
                     if (mounted) {
                       messenger.showSnackBar(
-                        SnackBar(content: Text('Failed to update points table: $e'), backgroundColor: Colors.red),
+                        SnackBar(content: Text(ctx.tr('Failed to update points table: {e}', {'e': '$e'})), backgroundColor: Colors.red),
                       );
                     }
                   }
                 },
-                child: const Text('Save Standings', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(ctx.tr('Save Standings'), style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           );
@@ -1719,10 +1720,10 @@ class _TournamentManagementPanelState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Tournament Standings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              Text(context.tr('Tournament Standings'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
               ElevatedButton.icon(
                 icon: const Icon(Icons.edit_note_rounded, size: 16),
-                label: const Text('Edit Points Table', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                label: Text(context.tr('Edit Points Table'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -1747,14 +1748,14 @@ class _TournamentManagementPanelState
                       children: [
                         const Icon(Icons.leaderboard_outlined, size: 48, color: Colors.grey),
                         const SizedBox(height: 12),
-                        const Text('No Standings Data Yet', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(context.tr('No Standings Data Yet'), style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
-                        const Text('Points table and standings will generate automatically as matches finish, or you can edit/initialize them manually.', style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
+                        Text(context.tr('Points table and standings will generate automatically as matches finish, or you can edit/initialize them manually.'), style: TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           onPressed: () => _showEditPointsDialog(tournamentId),
                           icon: const Icon(Icons.add_chart_rounded, size: 16),
-                          label: const Text('Initialize Points Table'),
+                          label: Text(context.tr('Initialize Points Table')),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
@@ -1787,14 +1788,14 @@ class _TournamentManagementPanelState
                       decoration: BoxDecoration(
                         color: AppColors.primary.withAlpha(isDark ? 30 : 15),
                       ),
-                      children: const [
+                      children: [
                         Padding(padding: EdgeInsets.all(6), child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                        Padding(padding: EdgeInsets.all(6), child: Text('Team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text(context.tr('Team'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
                         Padding(padding: EdgeInsets.all(6), child: Text('P', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
                         Padding(padding: EdgeInsets.all(6), child: Text('W', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
                         Padding(padding: EdgeInsets.all(6), child: Text('L', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                        Padding(padding: EdgeInsets.all(6), child: Text('PTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                        Padding(padding: EdgeInsets.all(6), child: Text('Edit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text(context.tr('PTS'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.all(6), child: Text(context.tr('Edit'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
                       ],
                     ),
                     ...standings.asMap().entries.map((entry) {
@@ -1814,7 +1815,7 @@ class _TournamentManagementPanelState
                               icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.primary),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
-                              tooltip: 'Edit ${s.teamName} Points',
+                              tooltip: context.tr('Edit {teamName} Points', {'teamName': '${s.teamName}'}),
                               onPressed: () => _showEditPointsDialog(tournamentId, targetStanding: s),
                             ),
                           ),
@@ -1826,7 +1827,7 @@ class _TournamentManagementPanelState
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, _) => Center(child: Text('Failed to load standings: $err', style: const TextStyle(color: Colors.red))),
+            error: (err, _) => Center(child: Text(context.tr('Failed to load standings: {err}', {'err': '$err'}), style: const TextStyle(color: Colors.red))),
           ),
         ),
       ],

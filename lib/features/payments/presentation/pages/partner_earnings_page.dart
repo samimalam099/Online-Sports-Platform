@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PartnerEarningsPage extends ConsumerWidget {
   const PartnerEarningsPage({super.key});
 
@@ -14,13 +15,13 @@ class PartnerEarningsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Partner Financial Earnings'),
+        title: Text(context.tr('Partner Financial Earnings')),
       ),
       body: earningsAsync.when(
         data: (earnings) {
           if (earnings.isEmpty) {
-            return const Center(
-                child: Text('No partner earnings records found.'));
+            return Center(
+                child: Text(context.tr('No partner earnings records found.')));
           }
 
           final totalNet = earnings.fold(0.0, (sum, e) => sum + e.netAmount);
@@ -37,7 +38,7 @@ class PartnerEarningsPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('TOTAL AVAILABLE EARNINGS',
+                        Text(context.tr('TOTAL AVAILABLE EARNINGS'),
                             style: AppTypography.caption.copyWith(
                                 color: Colors.white70,
                                 fontWeight: FontWeight.bold)),
@@ -46,7 +47,7 @@ class PartnerEarningsPage extends ConsumerWidget {
                             style: AppTypography.heading1
                                 .copyWith(color: Colors.white)),
                         AppSpacing.gapSm,
-                        Text('Net earnings after platform fee deduction',
+                        Text(context.tr('Net earnings after platform fee deduction'),
                             style: AppTypography.caption
                                 .copyWith(color: Colors.white70)),
                       ],
@@ -54,7 +55,7 @@ class PartnerEarningsPage extends ConsumerWidget {
                   ),
                 ),
                 AppSpacing.gapLg,
-                Text('Settlement Breakdown', style: AppTypography.heading3),
+                Text(context.tr('Settlement Breakdown'), style: AppTypography.heading3),
                 AppSpacing.gapSm,
                 ...earnings.map((e) {
                   return Card(
@@ -62,7 +63,7 @@ class PartnerEarningsPage extends ConsumerWidget {
                       title: Text(
                           '${e.referenceType.toUpperCase()} (${e.referenceId})'),
                       subtitle: Text(
-                          'Gross: ₹${e.grossAmount} • Fee: -₹${e.platformFee} • Status: ${e.status.name}'),
+                          context.tr('Gross: ₹{grossAmount} • Fee: -₹{platformFee} • Status: {name}', {'grossAmount': '${e.grossAmount}', 'platformFee': '${e.platformFee}', 'name': '${e.status.name}'})),
                       trailing: Text(
                         '₹${e.netAmount.toStringAsFixed(2)}',
                         style: AppTypography.subtitle1.copyWith(
@@ -78,7 +79,7 @@ class PartnerEarningsPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) =>
-            Center(child: Text('Error loading partner earnings: $err')),
+            Center(child: Text(context.tr('Error loading partner earnings: {err}', {'err': '$err'}))),
       ),
     );
   }

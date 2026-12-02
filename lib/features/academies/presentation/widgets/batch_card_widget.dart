@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/academy_batch.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class BatchCardWidget extends StatelessWidget {
   final AcademyBatch batch;
 
@@ -85,7 +86,7 @@ class BatchCardWidget extends StatelessWidget {
                     size: 16, color: AppColors.darkTextMuted),
                 AppSpacing.gapXs,
                 Text(
-                  'Coach: ${batch.coachName!}',
+                  context.tr('Coach: {coachName}', {'coachName': '${batch.coachName!}'}),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -104,8 +105,8 @@ class BatchCardWidget extends StatelessWidget {
               AppSpacing.gapXs,
               Text(
                 isFull
-                    ? 'Batch Full'
-                    : '${batch.availableSeats}/${batch.capacity} seats available',
+                    ? context.tr('Batch Full')
+                    : context.tr('{availableSeats}/{capacity} seats available', {'availableSeats': '${batch.availableSeats}', 'capacity': '${batch.capacity}'}),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -128,7 +129,7 @@ class BatchCardWidget extends StatelessWidget {
                 ),
               ),
               AppButton(
-                text: isFull ? 'Full' : 'Join Academy',
+                text: isFull ? context.tr('Full') : context.tr('Join Academy'),
                 onPressed: isFull
                     ? null
                     : () {

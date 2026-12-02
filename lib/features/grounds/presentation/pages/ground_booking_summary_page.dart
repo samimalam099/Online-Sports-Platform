@@ -16,6 +16,7 @@ import '../widgets/reservation_countdown_timer.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundBookingSummaryPage extends ConsumerStatefulWidget {
   final String groundId;
 
@@ -48,9 +49,9 @@ class _GroundBookingSummaryPageState
 
     if (resource == null || slot == null || reservation == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Booking Summary')),
-        body: const Center(
-            child: Text('Invalid booking session. Please select slot again.')),
+        appBar: AppBar(title: Text(context.tr('Booking Summary'))),
+        body: Center(
+            child: Text(context.tr('Invalid booking session. Please select slot again.'))),
       );
     }
 
@@ -78,11 +79,11 @@ class _GroundBookingSummaryPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Review Booking Summary'),
+        title: Text(context.tr('Review Booking Summary')),
         actions: [
           IconButton(
             icon: const Icon(Icons.home_rounded),
-            tooltip: 'Home',
+            tooltip: context.tr('Home'),
             onPressed: () => context.go('/home'),
           ),
         ],
@@ -90,7 +91,7 @@ class _GroundBookingSummaryPageState
       body: venueAsync.when(
         data: (venue) {
           if (venue == null) {
-            return const Center(child: Text('Venue not found'));
+            return Center(child: Text(context.tr('Venue not found')));
           }
 
           final walletAsync = ref.watch(userWalletProvider);
@@ -106,8 +107,8 @@ class _GroundBookingSummaryPageState
                   expiresAt: reservation.expiresAt,
                   onExpired: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Reservation expired! Slot released.')),
+                      SnackBar(
+                          content: Text(context.tr('Reservation expired! Slot released.'))),
                     );
                     context.pop();
                   },
@@ -146,7 +147,7 @@ class _GroundBookingSummaryPageState
                                     size: 16, color: AppColors.textSecondary),
                                 const SizedBox(width: 6),
                                 Expanded(
-                                  child: Text('Dates: $datesText',
+                                  child: Text(context.tr('Dates: {datesText}', {'datesText': '$datesText'}),
                                       style: AppTypography.bodySmall
                                           .copyWith(fontWeight: FontWeight.w600)),
                                 ),
@@ -154,7 +155,7 @@ class _GroundBookingSummaryPageState
                             ),
                             const SizedBox(height: 6),
                             if (dateSlotsMap.length > 1) ...[
-                              Text('Schedule per Date:',
+                              Text(context.tr('Schedule per Date:'),
                                   style: AppTypography.caption.copyWith(
                                       color: AppColors.textSecondary,
                                       fontWeight: FontWeight.bold)),
@@ -202,7 +203,7 @@ class _GroundBookingSummaryPageState
                                     size: 16, color: AppColors.textSecondary),
                                 const SizedBox(width: 6),
                                 Text(
-                                    'Playing Area: ${venue.groundAreaText}',
+                                    context.tr('Playing Area: {groundAreaText}', {'groundAreaText': '${venue.groundAreaText}'}),
                                     style: AppTypography.bodySmall
                                         .copyWith(fontWeight: FontWeight.w600)),
                               ],
@@ -214,7 +215,7 @@ class _GroundBookingSummaryPageState
 
                       // Equipment Rental Items (if any)
                       if (selectedEquipments.isNotEmpty) ...[
-                        Text('Selected Equipment',
+                        Text(context.tr('Selected Equipment'),
                             style: AppTypography.h3
                                 .copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: AppSpacing.xs),
@@ -235,7 +236,7 @@ class _GroundBookingSummaryPageState
                       ],
 
                       // Financial Fee Breakdown
-                      Text('Fee Breakdown',
+                      Text(context.tr('Fee Breakdown'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.sm),
@@ -252,7 +253,7 @@ class _GroundBookingSummaryPageState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Total Payable',
+                          Text(context.tr('Total Payable'),
                               style: AppTypography.h2
                                   .copyWith(fontWeight: FontWeight.bold)),
                           Text(
@@ -285,7 +286,7 @@ class _GroundBookingSummaryPageState
                                     size: 18, color: AppColors.primary),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Cancellation & Refund Policy',
+                                  context.tr('Cancellation & Refund Policy'),
                                   style: AppTypography.bodyMedium.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
@@ -318,7 +319,7 @@ class _GroundBookingSummaryPageState
                             InkWell(
                               onTap: () => context.push('/policies/REFUND_CANCELLATION'),
                               child: Text(
-                                'Read full Refund Policy & Legal Terms →',
+                                context.tr('Read full Refund Policy & Legal Terms →'),
                                 style: AppTypography.caption.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
@@ -346,7 +347,7 @@ class _GroundBookingSummaryPageState
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Payment Method',
+                                  context.tr('Payment Method'),
                                   style: AppTypography.bodyMedium.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.textPrimary,
@@ -359,14 +360,14 @@ class _GroundBookingSummaryPageState
                                     color: AppColors.primary.withAlpha(20),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(Icons.bolt_rounded,
                                           size: 14, color: AppColors.primary),
                                       SizedBox(width: 4),
                                       Text(
-                                        '1-Tap Fast Pay',
+                                        context.tr('1-Tap Fast Pay'),
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
@@ -410,8 +411,8 @@ class _GroundBookingSummaryPageState
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'Playxera Wallet',
+                                        Text(
+                                          context.tr('Playxera Wallet'),
                                           style: TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: 14),
@@ -423,8 +424,8 @@ class _GroundBookingSummaryPageState
                                                 w.balance >= totalRupees;
                                             return Text(
                                               hasEnough
-                                                  ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
-                                                  : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(totalRupees - w.balance).toStringAsFixed(2)} more)',
+                                                  ? context.tr('Available: ₹{toStringAsFixed} (Sufficient)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}'})
+                                                  : context.tr('Available: ₹{toStringAsFixed} (Need ₹{toStringAsFixed2} more)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}', 'toStringAsFixed2': '${(totalRupees - w.balance).toStringAsFixed(2)}'}),
                                               style: TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w600,
@@ -434,12 +435,12 @@ class _GroundBookingSummaryPageState
                                               ),
                                             );
                                           },
-                                          loading: () => const Text(
-                                            'Checking wallet balance...',
+                                          loading: () => Text(
+                                            context.tr('Checking wallet balance...'),
                                             style: TextStyle(fontSize: 11),
                                           ),
-                                          error: (_, __) => const Text(
-                                            'Wallet available',
+                                          error: (_, __) => Text(
+                                            context.tr('Wallet available'),
                                             style: TextStyle(fontSize: 11),
                                           ),
                                         ),
@@ -464,7 +465,7 @@ class _GroundBookingSummaryPageState
                                       ),
                                       icon: const Icon(Icons.add_rounded,
                                           size: 14),
-                                      label: const Text('Add Money',
+                                      label: Text(context.tr('Add Money'),
                                           style: TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: 11)),
@@ -497,7 +498,7 @@ class _GroundBookingSummaryPageState
                           controlAffinity: ListTileControlAffinity.leading,
                           activeColor: AppColors.primary,
                           title: Text(
-                            'I have read and agree to the Playxera Terms & Conditions, Ground Booking Policy, and Refund Policy.',
+                            context.tr('I have read and agree to the Playxera Terms & Conditions, Ground Booking Policy, and Refund Policy.'),
                             style: AppTypography.caption.copyWith(
                               fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
@@ -525,8 +526,8 @@ class _GroundBookingSummaryPageState
                             final currentUser = ref.read(currentUserProvider);
                             if (currentUser == null) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Please log in to complete your booking.'),
+                                SnackBar(
+                                  content: Text(context.tr('Please log in to complete your booking.')),
                                   backgroundColor: AppColors.error,
                                 ),
                               );
@@ -669,8 +670,8 @@ class _GroundBookingSummaryPageState
                                   const SizedBox(width: 8),
                                   Text(
                                     hasEnough
-                                        ? 'Pay ${breakdown.totalRupees} via Wallet'
-                                        : 'Add ₹${shortfall.toStringAsFixed(2)} to Wallet to Pay',
+                                        ? context.tr('Pay {totalRupees} via Wallet', {'totalRupees': '${breakdown.totalRupees}'})
+                                        : context.tr('Add ₹{toStringAsFixed} to Wallet to Pay', {'toStringAsFixed': '${shortfall.toStringAsFixed(2)}'}),
                                     style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold),
@@ -686,7 +687,7 @@ class _GroundBookingSummaryPageState
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, __) => Center(child: Text('Error: $err')),
+        error: (err, __) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -760,8 +761,8 @@ class _GroundBookingSummaryPageState
       await ref.read(authNotifierProvider.notifier).signOut();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Session expired. Please sign in to confirm your booking.'),
+          SnackBar(
+            content: Text(context.tr('Session expired. Please sign in to confirm your booking.')),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),

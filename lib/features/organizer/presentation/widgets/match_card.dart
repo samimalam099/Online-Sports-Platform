@@ -4,6 +4,7 @@ import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import 'live_points_table_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MatchCard extends StatelessWidget {
   final OrganizerMatchItem match;
   final VoidCallback onViewMatch;
@@ -20,7 +21,7 @@ class MatchCard extends StatelessWidget {
 
     final dummyEvent = OrganizerEventItem(
       id: match.id,
-      title: '${match.teamA} vs ${match.teamB}',
+      title: context.tr('{teamA} vs {teamB}', {'teamA': '${match.teamA}', 'teamB': '${match.teamB}'}),
       sport: match.sport,
       format: 'League Match',
       date: match.date,
@@ -65,13 +66,13 @@ class MatchCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${match.teamA} vs ${match.teamB}',
+                      context.tr('{teamA} vs {teamB}', {'teamA': '${match.teamA}', 'teamB': '${match.teamB}'}),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${match.sport} • ${match.date} at ${match.time}',
+                      context.tr('{sport} • {date} at {time}', {'sport': '${match.sport}', 'date': '${match.date}', 'time': '${match.time}'}),
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                     Text(
@@ -98,7 +99,7 @@ class MatchCard extends StatelessWidget {
                     LivePointsTableModal.show(context, dummyEvent);
                   },
                   icon: const Icon(Icons.leaderboard_rounded, size: 14, color: AppColors.primary),
-                  label: const Text('Live Points Table', style: TextStyle(fontSize: 11)),
+                  label: Text(context.tr('Live Points Table'), style: TextStyle(fontSize: 11)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -113,7 +114,7 @@ class MatchCard extends StatelessWidget {
                   ),
                   onPressed: onViewMatch,
                   icon: const Icon(Icons.sensors_rounded, size: 14),
-                  label: const Text('Live Score', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  label: Text(context.tr('Live Score'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

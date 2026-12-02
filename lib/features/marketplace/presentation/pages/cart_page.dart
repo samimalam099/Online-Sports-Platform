@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/marketplace_providers.dart';
 import '../widgets/quantity_stepper_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CartPage extends ConsumerWidget {
   const CartPage({super.key});
 
@@ -17,11 +18,11 @@ class CartPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Shopping Cart'),
+        title: Text(context.tr('Shopping Cart')),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_sweep_outlined),
-            tooltip: 'Clear Cart',
+            tooltip: context.tr('Clear Cart'),
             onPressed: () {
               ref.read(cartNotifierProvider.notifier).clearCart();
             },
@@ -38,16 +39,16 @@ class CartPage extends ConsumerWidget {
                   const Icon(Icons.remove_shopping_cart_outlined,
                       size: 64, color: Colors.grey),
                   AppSpacing.gapMd,
-                  Text('Your Cart is Empty', style: AppTypography.h2),
+                  Text(context.tr('Your Cart is Empty'), style: AppTypography.h2),
                   AppSpacing.gapXs,
                   Text(
-                    'Browse our sports marketplace and add gear to your cart.',
+                    context.tr('Browse our sports marketplace and add gear to your cart.'),
                     style: AppTypography.caption,
                   ),
                   AppSpacing.gapLg,
                   ElevatedButton.icon(
                     icon: const Icon(Icons.storefront_rounded),
-                    label: const Text('Explore Marketplace'),
+                    label: Text(context.tr('Explore Marketplace')),
                     onPressed: () => context.go(AppRoutes.marketplace),
                   ),
                 ],
@@ -102,7 +103,7 @@ class CartPage extends ConsumerWidget {
                                   ),
                                   if (item.variantSnapshot != null)
                                     Text(
-                                      'Variant: ${item.variantSnapshot!.name}',
+                                      context.tr('Variant: {name}', {'name': '${item.variantSnapshot!.name}'}),
                                       style: AppTypography.caption,
                                     ),
                                   AppSpacing.gapXs,
@@ -163,7 +164,7 @@ class CartPage extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Subtotal', style: AppTypography.caption),
+                        Text(context.tr('Subtotal'), style: AppTypography.caption),
                         Text('₹${(subtotalPaise / 100.0).toStringAsFixed(0)}'),
                       ],
                     ),
@@ -171,9 +172,9 @@ class CartPage extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Delivery Fee', style: AppTypography.caption),
+                        Text(context.tr('Delivery Fee'), style: AppTypography.caption),
                         Text(deliveryFeePaise == 0
-                            ? 'FREE'
+                            ? context.tr('FREE')
                             : '₹${(deliveryFeePaise / 100.0).toStringAsFixed(0)}'),
                       ],
                     ),
@@ -181,7 +182,7 @@ class CartPage extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('GST Tax (18%)', style: AppTypography.caption),
+                        Text(context.tr('GST Tax (18%)'), style: AppTypography.caption),
                         Text('₹${(taxPaise / 100.0).toStringAsFixed(0)}'),
                       ],
                     ),
@@ -189,7 +190,7 @@ class CartPage extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Total Amount', style: AppTypography.h2),
+                        Text(context.tr('Total Amount'), style: AppTypography.h2),
                         Text(
                           '₹${(totalPaise / 100.0).toStringAsFixed(0)}',
                           style: AppTypography.h2
@@ -216,7 +217,7 @@ class CartPage extends ConsumerWidget {
                             context.push(AppRoutes.checkout);
                           }
                         },
-                        child: const Text('Proceed to Checkout'),
+                        child: Text(context.tr('Proceed to Checkout')),
                       ),
                     ),
                   ],
@@ -226,7 +227,7 @@ class CartPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

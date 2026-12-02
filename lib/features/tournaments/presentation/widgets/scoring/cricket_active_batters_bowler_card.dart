@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_colors.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CricketBattingAndBowlerHeader extends StatelessWidget {
   final bool isOrganizer;
   final bool isFirstInnings;
@@ -59,8 +60,8 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
                     Expanded(
                       child: Text(
                         isFirstInnings
-                            ? '1st Innings (Batting)'
-                            : '2nd Innings (Batting)',
+                            ? context.tr('1st Innings (Batting)')
+                            : context.tr('2nd Innings (Batting)'),
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -82,7 +83,7 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Bowling: $bowlingTeamName',
+                  context.tr('Bowling: {bowlingTeamName}', {'bowlingTeamName': '$bowlingTeamName'}),
                   style: const TextStyle(fontSize: 10, color: Colors.grey),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -104,8 +105,8 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
                           ),
                           onPressed: onChooseBattingBowling,
                           icon: const Icon(Icons.sports_cricket, size: 12, color: AppColors.primary),
-                          label: const Text(
-                            'Choose Bat/Bowl',
+                          label: Text(
+                            context.tr('Choose Bat/Bowl'),
                             style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.primary),
                           ),
                         ),
@@ -118,8 +119,8 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
                         ),
                         onPressed: onToggleInnings,
                         icon: const Icon(Icons.swap_horiz_rounded, size: 12),
-                        label: const Text(
-                          'Switch Innings',
+                        label: Text(
+                          context.tr('Switch Innings'),
                           style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -143,14 +144,14 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.sports_baseball_rounded,
                         color: Colors.deepOrange, size: 16),
                     SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Current Bowler',
+                        context.tr('Current Bowler'),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -172,7 +173,7 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$bOvers ov • $bWkts wkt / $bRuns runs',
+                  context.tr('{bOvers} ov • {bWkts} wkt / {bRuns} runs', {'bOvers': '$bOvers', 'bWkts': '$bWkts', 'bRuns': '$bRuns'}),
                   style: const TextStyle(
                     fontSize: 10,
                     color: Colors.deepOrange,
@@ -192,8 +193,8 @@ class CricketBattingAndBowlerHeader extends StatelessWidget {
                     ),
                     onPressed: onOpenSelectBowler,
                     icon: const Icon(Icons.sports_baseball_outlined, size: 13),
-                    label: const Text(
-                      'Change Bowler',
+                    label: Text(
+                      context.tr('Change Bowler'),
                       style:
                           TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
                     ),
@@ -260,8 +261,8 @@ class CricketWicketFallenAlertBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '🚨 WICKET HAS FALLEN! (विकेट गिर गया)',
+                    Text(
+                      context.tr('🚨 WICKET HAS FALLEN! (विकेट गिर गया)'),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
@@ -295,8 +296,8 @@ class CricketWicketFallenAlertBanner extends StatelessWidget {
                 icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
                 label: Text(
                   isStrikerVacant
-                      ? 'CHOOSE NEXT STRIKER BATTER 🏏'
-                      : 'CHOOSE NEXT NON-STRIKER BATTER 🏏',
+                      ? context.tr('CHOOSE NEXT STRIKER BATTER 🏏')
+                      : context.tr('CHOOSE NEXT NON-STRIKER BATTER 🏏'),
                   style: const TextStyle(
                       fontWeight: FontWeight.bold, fontSize: 12),
                 ),
@@ -353,7 +354,7 @@ class CricketBatterCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        isStriker ? '⭐ STRIKER OUT' : 'NON-STRIKER OUT',
+                        isStriker ? context.tr('⭐ STRIKER OUT') : context.tr('NON-STRIKER OUT'),
                         style: const TextStyle(
                           fontSize: 8.5,
                           fontWeight: FontWeight.bold,
@@ -366,8 +367,8 @@ class CricketBatterCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Wicket Fallen!',
+                Text(
+                  context.tr('Wicket Fallen!'),
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
@@ -376,8 +377,8 @@ class CricketBatterCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   isOrganizer
-                      ? 'Tap to choose next batter'
-                      : 'Awaiting next batter',
+                      ? context.tr('Tap to choose next batter')
+                      : context.tr('Awaiting next batter'),
                   style: const TextStyle(fontSize: 10, color: Colors.grey),
                 ),
                 if (isOrganizer) ...[
@@ -389,14 +390,14 @@ class CricketBatterCard extends StatelessWidget {
                       color: Colors.red,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.person_add_alt_1_rounded,
                             color: Colors.white, size: 13),
                         SizedBox(width: 4),
                         Text(
-                          'Choose Batter',
+                          context.tr('Choose Batter'),
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -443,7 +444,7 @@ class CricketBatterCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    isStriker ? '⭐ STRIKER' : 'NON-STRIKER',
+                    isStriker ? context.tr('⭐ STRIKER') : context.tr('NON-STRIKER'),
                     style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.bold,
@@ -463,7 +464,7 @@ class CricketBatterCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 9.5, color: Colors.grey)),
               const SizedBox(height: 6),
               Text(
-                '$runs Runs ($balls Balls)',
+                context.tr('{runs} Runs ({balls} Balls)', {'runs': '$runs', 'balls': '$balls'}),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 11,
@@ -471,7 +472,7 @@ class CricketBatterCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '$fours × 4  •  $sixes × 6  •  SR: $sr',
+                context.tr('{fours} × 4  •  {sixes} × 6  •  SR: {sr}', {'fours': '$fours', 'sixes': '$sixes', 'sr': '$sr'}),
                 style: const TextStyle(fontSize: 9.5, color: Colors.grey),
               ),
             ],
@@ -503,8 +504,8 @@ class CricketCurrentBattersSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'CURRENT BATTERS',
+        Text(
+          context.tr('CURRENT BATTERS'),
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
@@ -542,21 +543,21 @@ class CricketCurrentBattersSection extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => onOpenSelectBatter(true),
                   icon: const Icon(Icons.person_add_rounded, size: 14),
-                  label: const Text('Change Striker',
+                  label: Text(context.tr('Change Striker'),
                       style: TextStyle(fontSize: 11)),
                 ),
               ),
               const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: onSwapStriker,
-                child: const Text('Swap ⇄', style: TextStyle(fontSize: 11)),
+                child: Text(context.tr('Swap ⇄'), style: TextStyle(fontSize: 11)),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => onOpenSelectBatter(false),
                   icon: const Icon(Icons.person_add_rounded, size: 14),
-                  label: const Text('Change Non-Striker',
+                  label: Text(context.tr('Change Non-Striker'),
                       style: TextStyle(fontSize: 11)),
                 ),
               ),

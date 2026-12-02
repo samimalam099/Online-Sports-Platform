@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/admin_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AdminAnalyticsPage extends ConsumerStatefulWidget {
   const AdminAnalyticsPage({super.key});
 
@@ -21,7 +22,7 @@ class _AdminAnalyticsPageState extends ConsumerState<AdminAnalyticsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Platform Analytics'),
+        title: Text(context.tr('Platform Analytics')),
       ),
       body: Column(
         children: [
@@ -32,7 +33,7 @@ class _AdminAnalyticsPageState extends ConsumerState<AdminAnalyticsPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 ChoiceChip(
-                  label: const Text('Today'),
+                  label: Text(context.tr('Today')),
                   selected: _dateRange == 'today',
                   onSelected: (s) {
                     if (s) setState(() => _dateRange = 'today');
@@ -40,7 +41,7 @@ class _AdminAnalyticsPageState extends ConsumerState<AdminAnalyticsPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('7 Days'),
+                  label: Text(context.tr('7 Days')),
                   selected: _dateRange == '7d',
                   onSelected: (s) {
                     if (s) setState(() => _dateRange = '7d');
@@ -48,7 +49,7 @@ class _AdminAnalyticsPageState extends ConsumerState<AdminAnalyticsPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('30 Days'),
+                  label: Text(context.tr('30 Days')),
                   selected: _dateRange == '30d',
                   onSelected: (s) {
                     if (s) setState(() => _dateRange = '30d');
@@ -56,7 +57,7 @@ class _AdminAnalyticsPageState extends ConsumerState<AdminAnalyticsPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('90 Days'),
+                  label: Text(context.tr('90 Days')),
                   selected: _dateRange == '90d',
                   onSelected: (s) {
                     if (s) setState(() => _dateRange = '90d');
@@ -75,7 +76,7 @@ class _AdminAnalyticsPageState extends ConsumerState<AdminAnalyticsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Platform Activity Growth', style: AppTypography.h2),
+                      Text(context.tr('Platform Activity Growth'), style: AppTypography.h2),
                       AppSpacing.gapMd,
                       _buildAnalyticsTile(
                           'New User Registrations',
@@ -108,7 +109,7 @@ class _AdminAnalyticsPageState extends ConsumerState<AdminAnalyticsPage> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading analytics: $err')),
+                  Center(child: Text(context.tr('Error loading analytics: {err}', {'err': '$err'}))),
             ),
           ),
         ],

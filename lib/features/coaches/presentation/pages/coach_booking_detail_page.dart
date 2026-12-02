@@ -8,6 +8,7 @@ import '../../domain/entities/coach_enums.dart';
 import '../providers/coach_providers.dart';
 import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachBookingDetailPage extends ConsumerWidget {
   final String bookingId;
 
@@ -19,7 +20,7 @@ class CoachBookingDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Coach Booking Pass'),
+        title: Text(context.tr('Coach Booking Pass')),
       ),
       body: bookingsAsync.when(
         data: (bookings) {
@@ -91,8 +92,8 @@ class CoachBookingDetailPage extends ConsumerWidget {
                               size: 160, color: Colors.black),
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        const Text(
-                            'Show QR code to your coach at session start',
+                        Text(
+                            context.tr('Show QR code to your coach at session start'),
                             style: TextStyle(
                                 fontSize: 12, color: AppColors.textSecondary)),
                       ],
@@ -108,7 +109,7 @@ class CoachBookingDetailPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Session Information',
+                        Text(context.tr('Session Information'),
                             style: AppTypography.h3
                                 .copyWith(fontWeight: FontWeight.bold)),
                         const Divider(),
@@ -137,7 +138,7 @@ class CoachBookingDetailPage extends ConsumerWidget {
                     height: 48,
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.cancel, color: AppColors.error),
-                      label: const Text('Cancel Booking',
+                      label: Text(context.tr('Cancel Booking'),
                           style: TextStyle(color: AppColors.error)),
                       onPressed: () {
                         CancellationQuoteModal.show(
@@ -160,7 +161,7 @@ class CoachBookingDetailPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, __) => Center(child: Text('Error: $err')),
+        error: (err, __) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

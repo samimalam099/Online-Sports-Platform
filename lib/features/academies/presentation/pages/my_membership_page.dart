@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../providers/booking_providers.dart';
 import '../providers/academy_system_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyMembershipPage extends ConsumerWidget {
   const MyMembershipPage({super.key});
 
@@ -13,7 +14,7 @@ class MyMembershipPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Academy Memberships'),
+        title: Text(context.tr('My Academy Memberships')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -32,16 +33,16 @@ class MyMembershipPage extends ConsumerWidget {
                   const SizedBox(height: 100),
                   const Icon(Icons.block_rounded, size: 64, color: Colors.grey),
                   const SizedBox(height: 16),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Academy Memberships Disabled',
+                      context.tr('Academy Memberships Disabled'),
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Membership purchases have been disabled. Please book practice sessions directly.',
+                      context.tr('Membership purchases have been disabled. Please book practice sessions directly.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey),
                     ),
@@ -54,7 +55,7 @@ class MyMembershipPage extends ConsumerWidget {
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () => context.go('/academies'),
-                      child: const Text('Back to Academies'),
+                      child: Text(context.tr('Back to Academies')),
                     ),
                   ),
                 ],
@@ -103,7 +104,7 @@ class MyMembershipPage extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                m.isActive ? 'ACTIVE' : 'DISABLED',
+                                m.isActive ? context.tr('ACTIVE') : context.tr('DISABLED'),
                                 style: TextStyle(
                                   color: m.isActive
                                       ? Colors.green.shade800
@@ -116,9 +117,9 @@ class MyMembershipPage extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text('Membership #: ${m.membershipNumber}'),
-                        Text('Sport: ${m.sportName} • Batch: ${m.batchName}'),
-                        Text('Plan: ${m.planName}'),
+                        Text(context.tr('Membership #: {membershipNumber}', {'membershipNumber': '${m.membershipNumber}'})),
+                        Text(context.tr('Sport: {sportName} • Batch: {batchName}', {'sportName': '${m.sportName}', 'batchName': '${m.batchName}'})),
+                        Text(context.tr('Plan: {planName}', {'planName': '${m.planName}'})),
                         Text(
                           'Valid: ${m.startDate.toString().split(" ")[0]} to ${m.endDate.toString().split(" ")[0]}',
                         ),
@@ -129,7 +130,7 @@ class MyMembershipPage extends ConsumerWidget {
                               OutlinedButton(
                                 onPressed: () =>
                                     context.push('/memberships/${m.id}/renew'),
-                                child: const Text('Renew Plan'),
+                                child: Text(context.tr('Renew Plan')),
                               ),
                             if (m.isActive) const SizedBox(width: 8),
                             if (m.isActive)
@@ -139,20 +140,20 @@ class MyMembershipPage extends ConsumerWidget {
                                   foregroundColor: Colors.white,
                                 ),
                                 icon: const Icon(Icons.block_rounded, size: 16),
-                                label: const Text('Disable Membership'),
+                                label: Text(context.tr('Disable Membership')),
                                 onPressed: () async {
                                   final confirm = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogCtx) => AlertDialog(
-                                      title: const Text('Disable Membership'),
+                                      title: Text(context.tr('Disable Membership')),
                                       content: Text(
-                                        'Are you sure you want to disable your active membership for "${m.academyName}"?',
+                                        context.tr('Are you sure you want to disable your active membership for "{academyName}"?', {'academyName': '${m.academyName}'}),
                                       ),
                                       actions: [
                                         TextButton(
                                           onPressed: () =>
                                               Navigator.pop(dialogCtx, false),
-                                          child: const Text('Cancel'),
+                                          child: Text(context.tr('Cancel')),
                                         ),
                                         ElevatedButton(
                                           style: ElevatedButton.styleFrom(
@@ -161,7 +162,7 @@ class MyMembershipPage extends ConsumerWidget {
                                           ),
                                           onPressed: () =>
                                               Navigator.pop(dialogCtx, true),
-                                          child: const Text('Disable'),
+                                          child: Text(context.tr('Disable')),
                                         ),
                                       ],
                                     ),
@@ -180,9 +181,9 @@ class MyMembershipPage extends ConsumerWidget {
                                       ScaffoldMessenger.of(
                                         context,
                                       ).showSnackBar(
-                                        const SnackBar(
+                                        SnackBar(
                                           content: Text(
-                                            'Membership disabled successfully',
+                                            context.tr('Membership disabled successfully'),
                                           ),
                                         ),
                                       );
@@ -201,7 +202,7 @@ class MyMembershipPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

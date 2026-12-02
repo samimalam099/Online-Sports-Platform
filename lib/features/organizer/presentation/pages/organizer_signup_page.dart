@@ -8,6 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/organizer_auth_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OrganizerSignupPage extends ConsumerStatefulWidget {
   const OrganizerSignupPage({super.key});
 
@@ -55,8 +56,8 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Organizer account created successfully! Welcome to PlayXera.'),
+        SnackBar(
+          content: Text(context.tr('Organizer account created successfully! Welcome to PlayXera.')),
           backgroundColor: AppColors.primaryGreen,
         ),
       );
@@ -71,7 +72,7 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Organizer Registration'),
+        title: Text(context.tr('Organizer Registration')),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
@@ -112,13 +113,13 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Host & Manage Tournaments',
+                            context.tr('Host & Manage Tournaments'),
                             style: AppTypography.h2,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Create your PlayXera Organizer Account to start managing events, fixtures, and teams.',
+                            context.tr('Create your PlayXera Organizer Account to start managing events, fixtures, and teams.'),
                             style: AppTypography.bodySmall.copyWith(
                               color: isDark
                                   ? AppColors.darkTextMuted
@@ -184,9 +185,9 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                     // Full Name
                     TextFormField(
                       controller: _fullNameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name *',
-                        hintText: 'e.g. Rajesh Sharma',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Full Name *'),
+                        hintText: context.tr('e.g. Rajesh Sharma'),
                         prefixIcon: Icon(Icons.person_outline_rounded),
                       ),
                       validator: (val) {
@@ -202,9 +203,9 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email Address *',
-                        hintText: 'organizer@domain.com',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Email Address *'),
+                        hintText: context.tr('organizer@domain.com'),
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                       validator: (val) {
@@ -228,9 +229,9 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                         LengthLimitingTextInputFormatter(10),
                         FilteringTextInputFormatter.digitsOnly,
                       ],
-                      decoration: const InputDecoration(
-                        labelText: 'Mobile Number *',
-                        hintText: '10-digit phone number',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Mobile Number *'),
+                        hintText: context.tr('10-digit phone number'),
                         prefixIcon: Icon(Icons.phone_outlined),
                       ),
                       validator: (val) {
@@ -248,9 +249,9 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                     // Organization / Academy Name
                     TextFormField(
                       controller: _organizationController,
-                      decoration: const InputDecoration(
-                        labelText: 'Organization / Academy Name *',
-                        hintText: 'e.g. Jaipur Sports Club',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Organization / Academy Name *'),
+                        hintText: context.tr('e.g. Jaipur Sports Club'),
                         prefixIcon: Icon(Icons.business_outlined),
                       ),
                       validator: (val) {
@@ -265,9 +266,9 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                     // City
                     TextFormField(
                       controller: _cityController,
-                      decoration: const InputDecoration(
-                        labelText: 'City *',
-                        hintText: 'e.g. Jaipur, Rajasthan',
+                      decoration: InputDecoration(
+                        labelText: context.tr('City *'),
+                        hintText: context.tr('e.g. Jaipur, Rajasthan'),
                         prefixIcon: Icon(Icons.location_city_outlined),
                       ),
                       validator: (val) {
@@ -284,7 +285,7 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Password *',
+                        labelText: context.tr('Password *'),
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -316,7 +317,7 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                       controller: _confirmPasswordController,
                       obscureText: _obscureConfirmPassword,
                       decoration: InputDecoration(
-                        labelText: 'Confirm Password *',
+                        labelText: context.tr('Confirm Password *'),
                         prefixIcon: const Icon(Icons.lock_reset_rounded),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -360,8 +361,8 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Register as Organizer',
+                          : Text(
+                              context.tr('Register as Organizer'),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -374,11 +375,11 @@ class _OrganizerSignupPageState extends ConsumerState<OrganizerSignupPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text('Already have an Organizer account? '),
+                        Text(context.tr('Already have an Organizer account? ')),
                         GestureDetector(
                           onTap: () => context.go(AppRoutes.login),
-                          child: const Text(
-                            'Sign In',
+                          child: Text(
+                            context.tr('Sign In'),
                             style: TextStyle(
                               color: AppColors.primary,
                               fontWeight: FontWeight.bold,

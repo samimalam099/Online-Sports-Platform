@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/recommendation_feedback.dart';
 import '../../domain/entities/recommendation_score.dart';
@@ -74,7 +75,7 @@ class RecommendationCardWidget extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Recommendation Controls',
+                  ctx.tr('Recommendation Controls'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -88,7 +89,7 @@ class RecommendationCardWidget extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.thumb_up_alt_rounded,
                       color: AppColors.primary),
-                  title: const Text('Show More Like This'),
+                  title: Text(ctx.tr('Show More Like This')),
                   onTap: () {
                     ref.read(recommendationEngineProvider).submitFeedback(
                           RecommendationFeedback(
@@ -106,7 +107,7 @@ class RecommendationCardWidget extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.thumb_down_alt_rounded,
                       color: AppColors.warning),
-                  title: const Text('Show Less Like This'),
+                  title: Text(ctx.tr('Show Less Like This')),
                   onTap: () {
                     ref.read(recommendationEngineProvider).submitFeedback(
                           RecommendationFeedback(
@@ -124,7 +125,7 @@ class RecommendationCardWidget extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.visibility_off_rounded,
                       color: AppColors.error),
-                  title: const Text('Not Interested / Hide Item'),
+                  title: Text(ctx.tr('Not Interested / Hide Item')),
                   onTap: () {
                     ref
                         .read(recommendationEngineProvider)
@@ -135,7 +136,7 @@ class RecommendationCardWidget extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.info_outline_rounded,
                       color: AppColors.secondary),
-                  title: const Text('Why am I seeing this?'),
+                  title: Text(ctx.tr('Why am I seeing this?')),
                   subtitle: Text(item.explanation),
                   onTap: () => Navigator.pop(ctx),
                 ),
@@ -166,7 +167,7 @@ class RecommendationCardWidget extends ConsumerWidget {
                 avatar: Icon(_getTypeIcon(item.itemType),
                     size: 16, color: badgeColor),
                 label: Text(
-                  item.itemType.displayName,
+                  context.tr(item.itemType.displayName),
                   style: TextStyle(
                     color: badgeColor,
                     fontWeight: FontWeight.bold,
@@ -186,7 +187,7 @@ class RecommendationCardWidget extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '$matchPercent% Match',
+                      context.tr('{percent}% Match', {'percent': '$matchPercent'}),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.bold,
@@ -220,7 +221,7 @@ class RecommendationCardWidget extends ConsumerWidget {
                   size: 15, color: AppColors.primary),
               const SizedBox(width: 4),
               Text(
-                'Jaipur • 2.4 km away',
+                context.tr('Jaipur • 2.4 km away'),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -237,13 +238,13 @@ class RecommendationCardWidget extends ConsumerWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   child: Row(
-                    children: const [
-                      Icon(Icons.map_rounded,
+                    children: [
+                      const Icon(Icons.map_rounded,
                           size: 14, color: AppColors.primary),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
-                        'Map',
-                        style: TextStyle(
+                        context.tr('Map'),
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../academies/data/models/academy_model.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyBookingsModal {
   static void show(BuildContext context, WidgetRef ref, AcademyModel academy) {
     showModalBottomSheet(
@@ -33,15 +34,15 @@ class AcademyBookingsModal {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${academy.name} - Student Admissions',
+                            context.tr('{name} - Student Admissions', {'name': '${academy.name}'}),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const Text(
-                            'Live list of students enrolled in academy batches',
+                          Text(
+                            context.tr('Live list of students enrolled in academy batches'),
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                         ],
@@ -73,11 +74,11 @@ class AcademyBookingsModal {
                     final memberships = snapshot.data ?? [];
 
                     if (memberships.isEmpty) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.all(24.0),
                         child: Center(
                           child: Text(
-                            'No student admissions found for this academy.',
+                            context.tr('No student admissions found for this academy.'),
                           ),
                         ),
                       );
@@ -167,7 +168,7 @@ class AcademyBookingsModal {
                                         size: 14, color: Colors.grey),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Contact: $studentContact',
+                                      context.tr('Contact: {studentContact}', {'studentContact': '$studentContact'}),
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                   ],
@@ -182,7 +183,7 @@ class AcademyBookingsModal {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Sport & Plan: $sportName ($planName)',
+                                      context.tr('Sport & Plan: {sportName} ({planName})', {'sportName': '$sportName', 'planName': '$planName'}),
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -211,7 +212,7 @@ class AcademyBookingsModal {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'Fee Paid: ₹${fee.toStringAsFixed(0)}',
+                                      context.tr('Fee Paid: ₹{toStringAsFixed}', {'toStringAsFixed': '${fee.toStringAsFixed(0)}'}),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: Colors.purple,
@@ -219,7 +220,7 @@ class AcademyBookingsModal {
                                       ),
                                     ),
                                     Text(
-                                      'Enrolled: $startDate',
+                                      context.tr('Enrolled: {startDate}', {'startDate': '$startDate'}),
                                       style: const TextStyle(
                                         fontSize: 10,
                                         color: Colors.grey,

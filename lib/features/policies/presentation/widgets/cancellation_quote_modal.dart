@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../coaches/presentation/providers/coach_providers.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
@@ -77,15 +78,15 @@ class _CancellationQuoteModalState
       ),
       child: quoteAsync.when(
         data: (quote) => _buildQuoteContent(context, quote),
-        loading: () => const SizedBox(
+        loading: () => SizedBox(
           height: 300,
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Calculating cancellation eligibility & refund quote...'),
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(context.tr('Calculating cancellation eligibility & refund quote...')),
               ],
             ),
           ),
@@ -98,11 +99,11 @@ class _CancellationQuoteModalState
               children: [
                 const Icon(Icons.error_outline, size: 40, color: Colors.red),
                 const SizedBox(height: 12),
-                Text('Error computing refund: $err', textAlign: TextAlign.center),
+                Text(context.tr('Error computing refund: {error}', {'error': '$err'}), textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Close'),
+                  child: Text(context.tr('Close')),
                 ),
               ],
             ),
@@ -123,7 +124,7 @@ class _CancellationQuoteModalState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Cancellation & Refund Quote',
+              Text(context.tr('Cancellation & Refund Quote'),
                   style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
               IconButton(
                 icon: const Icon(Icons.close_rounded),
@@ -133,7 +134,7 @@ class _CancellationQuoteModalState
           ),
           const SizedBox(height: 4),
           Text(
-            '${quote.venueName} • Booking #${quote.bookingNumber}',
+            '${quote.venueName} • ${context.tr('Booking')} #${quote.bookingNumber}',
             style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
           ),
           const Divider(height: 20),
@@ -153,12 +154,14 @@ class _CancellationQuoteModalState
                   children: [
                     Icon(Icons.rule_rounded, color: badgeColor, size: 20),
                     const SizedBox(width: 8),
-                    Text(
-                      '${quote.applicableRule.replaceAll('_', ' ')} (${quote.refundPercentage.toInt()}% Refund)',
-                      style: TextStyle(
-                        color: badgeColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                    Expanded(
+                      child: Text(
+                        '${quote.applicableRule.replaceAll('_', ' ')} (${quote.refundPercentage.toInt()}% ${context.tr('Refund')})',
+                        style: TextStyle(
+                          color: badgeColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ],
@@ -170,7 +173,7 @@ class _CancellationQuoteModalState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Time remaining before slot: ${quote.hoursRemaining} hours',
+                  context.tr('Time remaining before slot: {hours} hours', {'hours': '${quote.hoursRemaining}'}),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -189,19 +192,19 @@ class _CancellationQuoteModalState
               padding: AppSpacing.insetAllMd,
               child: Column(
                 children: [
-                  _buildFinancialRow('Original Booking Paid', '₹${quote.originalAmountRupees}'),
+                  _buildFinancialRow(context.tr('Original Booking Paid'), '₹${quote.originalAmountRupees}'),
                   const Divider(height: 16),
-                  _buildFinancialRow('Eligible Refund Base', '₹${quote.eligibleAmountRupees}'),
-                  _buildFinancialRow('Refund Percentage', '${quote.refundPercentage.toInt()}%'),
+                  _buildFinancialRow(context.tr('Eligible Refund Base'), '₹${quote.eligibleAmountRupees}'),
+                  _buildFinancialRow(context.tr('Refund Percentage'), '${quote.refundPercentage.toInt()}%'),
                   _buildFinancialRow(
-                    'Calculated Refund Amount',
+                    context.tr('Calculated Refund Amount'),
                     '₹${quote.refundAmountRupees}',
                     isBold: true,
                     textColor: quote.refundPercentage > 0 ? Colors.green.shade800 : Colors.red,
                   ),
                   if (quote.retainedAmountPaise > 0)
                     _buildFinancialRow(
-                      'Retained by Venue / Fee',
+                      context.tr('Retained by Venue / Fee'),
                       '₹${quote.retainedAmountRupees}',
                       textColor: Colors.orange.shade900,
                     ),
@@ -219,14 +222,14 @@ class _CancellationQuoteModalState
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.red.shade200),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: Colors.red, size: 18),
-                  SizedBox(width: 8),
+                  const Icon(Icons.info_outline, color: Colors.red, size: 18),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Notice: Under standard policy, 0% refund applies for cancellations under 12 hours. You may submit an exceptional reason for Administrator review.',
-                      style: TextStyle(fontSize: 11, color: Colors.red),
+                      context.tr('Notice: Under standard policy, 0% refund applies for cancellations under 12 hours. You may submit an exceptional reason for Administrator review.'),
+                      style: const TextStyle(fontSize: 11, color: Colors.red),
                     ),
                   ),
                 ],
@@ -237,18 +240,18 @@ class _CancellationQuoteModalState
           const SizedBox(height: AppSpacing.md),
 
           // Mandatory Reason TextField
-          const Text(
-            'Reason for Cancellation *',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          Text(
+            context.tr('Reason for Cancellation *'),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 6),
           TextField(
             controller: _reasonController,
             maxLines: 2,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              hintText: 'e.g. Injury during match warmup, weather closure, personal emergency',
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              hintText: context.tr('e.g. Injury during match warmup, weather closure, personal emergency'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
           ),
 
@@ -260,7 +263,7 @@ class _CancellationQuoteModalState
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Keep Booking'),
+                  child: Text(context.tr('Keep Booking')),
                 ),
               ),
               const SizedBox(width: 12),
@@ -277,15 +280,15 @@ class _CancellationQuoteModalState
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
                       : const Icon(Icons.cancel_outlined, size: 18),
-                  label: Text(_isExecutingCancel ? 'Cancelling...' : 'Confirm Cancel'),
+                  label: Text(_isExecutingCancel ? context.tr('Cancelling...') : context.tr('Confirm Cancel')),
                   onPressed: _isExecutingCancel
                       ? null
                       : () async {
                           final reason = _reasonController.text.trim();
                           if (reason.isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please provide a reason for cancellation.'),
+                              SnackBar(
+                                content: Text(context.tr('Please provide a reason for cancellation.')),
                                 backgroundColor: Colors.orange,
                               ),
                             );
@@ -333,7 +336,10 @@ class _CancellationQuoteModalState
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    '✅ Booking cancelled under ${quote.applicableRule}. Refund of ₹${quote.refundAmountRupees} credited to your Playxera Wallet.',
+                                    context.tr('✅ Booking cancelled under {rule}. Refund of ₹{amount} credited to your Playxera Wallet.', {
+                                      'rule': quote.applicableRule,
+                                      'amount': '${quote.refundAmountRupees}',
+                                    }),
                                   ),
                                   backgroundColor: Colors.green,
                                 ),
@@ -343,7 +349,7 @@ class _CancellationQuoteModalState
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Failed to cancel booking: $e'),
+                                  content: Text(context.tr('Failed to cancel booking: {error}', {'error': '$e'})),
                                   backgroundColor: Colors.red,
                                 ),
                               );

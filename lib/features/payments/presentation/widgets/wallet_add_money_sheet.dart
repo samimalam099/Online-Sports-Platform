@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
 import '../utils/upi_utils.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletAddMoneySheet extends StatelessWidget {
   const WalletAddMoneySheet({super.key});
 
@@ -40,13 +41,13 @@ class WalletAddMoneySheet extends StatelessWidget {
               context: context,
               builder: (dialogCtx) => AlertDialog(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                title: const Text('Enter Real Receiving UPI ID', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                title: Text(ctx.tr('Enter Real Receiving UPI ID'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Apna real PhonePe, Paytm ya Google Pay UPI ID daalein jisme payment aayega:',
+                    Text(
+                      ctx.tr('Apna real PhonePe, Paytm ya Google Pay UPI ID daalein jisme payment aayega:'),
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                     const SizedBox(height: 12),
@@ -55,7 +56,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                       keyboardType: TextInputType.emailAddress,
                       autofocus: true,
                       decoration: InputDecoration(
-                        hintText: 'e.g. 9876543210@ybl ya name@okhdfcbank',
+                        hintText: ctx.tr('e.g. 9876543210@ybl ya name@okhdfcbank'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
                       ),
@@ -65,7 +66,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(dialogCtx).pop(),
-                    child: const Text('Cancel'),
+                    child: Text(ctx.tr('Cancel')),
                   ),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -77,8 +78,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                       final vpa = controller.text.trim();
                       if (vpa.isEmpty || !vpa.contains('@')) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Please enter a valid UPI ID with @ symbol'),
+                          SnackBar(
+                            content: Text(ctx.tr('Please enter a valid UPI ID with @ symbol')),
                             backgroundColor: AppColors.error,
                           ),
                         );
@@ -90,13 +91,13 @@ class WalletAddMoneySheet extends StatelessWidget {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Receiving UPI ID updated to $vpa! Ab Pay with App try karein.'),
+                            content: Text(ctx.tr('Receiving UPI ID updated to {vpa}! Ab Pay with App try karein.', {'vpa': '$vpa'})),
                             backgroundColor: AppColors.primaryGreen,
                           ),
                         );
                       }
                     },
-                    child: const Text('Save & Update'),
+                    child: Text(ctx.tr('Save & Update')),
                   ),
                 ],
               ),
@@ -183,9 +184,9 @@ class WalletAddMoneySheet extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Add Money to Wallet', style: AppTypography.heading2),
-                            const Text(
-                              'Instant credit with 100% server verification',
+                            Text(ctx.tr('Add Money to Wallet'), style: AppTypography.heading2),
+                            Text(
+                              ctx.tr('Instant credit with 100% server verification'),
                               style: TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                           ],
@@ -194,8 +195,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
 
-                    const Text(
-                      'Enter Deposit Amount',
+                    Text(
+                      ctx.tr('Enter Deposit Amount'),
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
@@ -251,8 +252,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                     const SizedBox(height: 20),
 
                     // Method Selector
-                    const Text(
-                      'Select Payment Method',
+                    Text(
+                      ctx.tr('Select Payment Method'),
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
@@ -292,8 +293,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                           final amt = double.tryParse(amountController.text) ?? 0.0;
                           if (amt < 10) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Minimum deposit amount is ₹10'),
+                              SnackBar(
+                                content: Text(ctx.tr('Minimum deposit amount is ₹10')),
                                 backgroundColor: AppColors.error,
                               ),
                             );
@@ -303,7 +304,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                           setModalState(() => currentStep = 2);
                         },
                         child: Text(
-                          'Proceed to Pay ₹${entered.toStringAsFixed(0)}',
+                          ctx.tr('Proceed to Pay ₹{toStringAsFixed}', {'toStringAsFixed': '${entered.toStringAsFixed(0)}'}),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -334,9 +335,9 @@ class WalletAddMoneySheet extends StatelessWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Enter UPI Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                              Text(ctx.tr('Enter UPI Details'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                               Text(
-                                'Amount to pay: ₹${entered.toStringAsFixed(2)}',
+                                ctx.tr('Amount to pay: ₹{toStringAsFixed}', {'toStringAsFixed': '${entered.toStringAsFixed(2)}'}),
                                 style: const TextStyle(fontSize: 12, color: Colors.grey),
                               ),
                             ],
@@ -349,12 +350,12 @@ class WalletAddMoneySheet extends StatelessWidget {
                       Row(
                         children: [
                           ChoiceChip(
-                            label: const Row(
+                            label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.alternate_email_rounded, size: 16),
                                 SizedBox(width: 6),
-                                Text('Enter UPI ID'),
+                                Text(ctx.tr('Enter UPI ID')),
                               ],
                             ),
                             selected: upiSubMode == 'ID',
@@ -362,12 +363,12 @@ class WalletAddMoneySheet extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           ChoiceChip(
-                            label: const Row(
+                            label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.qr_code_2_rounded, size: 16),
                                 SizedBox(width: 6),
-                                Text('Pay QR'),
+                                Text(ctx.tr('Pay QR')),
                               ],
                             ),
                             selected: upiSubMode == 'QR',
@@ -378,8 +379,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                       const SizedBox(height: 16),
 
                       if (upiSubMode == 'ID') ...[
-                        const Text(
-                          'Enter your UPI ID',
+                        Text(
+                          ctx.tr('Enter your UPI ID'),
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
@@ -388,8 +389,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                           keyboardType: TextInputType.emailAddress,
                           onChanged: (_) => setModalState(() {}),
                           decoration: InputDecoration(
-                            labelText: 'UPI ID',
-                            hintText: 'e.g. rahul@oksbi or 9876543210@paytm',
+                            labelText: ctx.tr('UPI ID'),
+                            hintText: ctx.tr('e.g. rahul@oksbi or 9876543210@paytm'),
                             prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
                             suffixIcon: upiIdController.text.isNotEmpty
                                 ? IconButton(
@@ -456,8 +457,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                                 color: Colors.green.shade600,
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
-                                              child: const Text(
-                                                'AUTO-DETECTED',
+                                              child: Text(
+                                                ctx.tr('AUTO-DETECTED'),
                                                 style: TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 9,
@@ -485,8 +486,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                         ),
 
                         // Quick Handle Suggestions
-                        const Text(
-                          'Quick handles:',
+                        Text(
+                          ctx.tr('Quick handles:'),
                           style: TextStyle(fontSize: 11, color: Colors.grey),
                         ),
                         const SizedBox(height: 4),
@@ -567,13 +568,13 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           width: 170,
                                           height: 170,
                                           color: Colors.grey.shade100,
-                                          child: const Column(
+                                          child: Column(
                                             mainAxisAlignment: MainAxisAlignment.center,
                                             children: [
                                               Icon(Icons.qr_code_2_rounded,
                                                   size: 80, color: Colors.black87),
                                               SizedBox(height: 4),
-                                              Text('UPI QR Code',
+                                              Text(ctx.tr('UPI QR Code'),
                                                   style: TextStyle(
                                                       fontSize: 12,
                                                       fontWeight: FontWeight.bold,
@@ -584,8 +585,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    const Text(
-                                      'Scan with GPay / PhonePe / Paytm / BHIM',
+                                    Text(
+                                      ctx.tr('Scan with GPay / PhonePe / Paytm / BHIM'),
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
@@ -597,7 +598,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                'Amount: ₹${entered.toStringAsFixed(2)}',
+                                ctx.tr('Amount: ₹{toStringAsFixed}', {'toStringAsFixed': '${entered.toStringAsFixed(2)}'}),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -609,7 +610,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'Merchant: ${UpiUtils.merchantVpa}',
+                                    ctx.tr('Merchant: {merchantVpa}', {'merchantVpa': '${UpiUtils.merchantVpa}'}),
                                     style: const TextStyle(fontSize: 11, color: Colors.grey),
                                   ),
                                   const SizedBox(width: 4),
@@ -619,7 +620,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           ClipboardData(text: UpiUtils.merchantVpa));
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
-                                          content: Text('UPI ID ${UpiUtils.merchantVpa} copied!'),
+                                          content: Text(ctx.tr('UPI ID {merchantVpa} copied!', {'merchantVpa': '${UpiUtils.merchantVpa}'})),
                                           duration: const Duration(seconds: 2),
                                         ),
                                       );
@@ -632,7 +633,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   InkWell(
                                     onTap: showSetMerchantVpaDialog,
-                                    child: const Padding(
+                                    child: Padding(
                                       padding: EdgeInsets.all(2.0),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -640,7 +641,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           Icon(Icons.edit_rounded, size: 13, color: AppColors.primaryGreen),
                                           SizedBox(width: 2),
                                           Text(
-                                            'Change',
+                                            ctx.tr('Change'),
                                             style: TextStyle(
                                               fontSize: 11,
                                               color: AppColors.primaryGreen,
@@ -659,7 +660,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                       ],
                     ] else ...[
                       // Card details
-                      const Text('Enter Card Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      Text(ctx.tr('Enter Card Details'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 14),
                       TextField(
                         controller: cardNumberController,
@@ -669,7 +670,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                           LengthLimitingTextInputFormatter(16),
                         ],
                         decoration: InputDecoration(
-                          labelText: 'Card Number',
+                          labelText: ctx.tr('Card Number'),
                           hintText: '1234 5678 9012 3456',
                           prefixIcon: const Icon(Icons.credit_card_rounded),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -684,7 +685,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                               keyboardType: TextInputType.datetime,
                               inputFormatters: [LengthLimitingTextInputFormatter(5)],
                               decoration: InputDecoration(
-                                labelText: 'Expiry (MM/YY)',
+                                labelText: ctx.tr('Expiry (MM/YY)'),
                                 hintText: '12/28',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               ),
@@ -701,7 +702,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                 LengthLimitingTextInputFormatter(4),
                               ],
                               decoration: InputDecoration(
-                                labelText: 'CVV',
+                                labelText: ctx.tr('CVV'),
                                 hintText: '123',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               ),
@@ -714,8 +715,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                         controller: cardHolderController,
                         textCapitalization: TextCapitalization.words,
                         decoration: InputDecoration(
-                          labelText: 'Cardholder Name',
-                          hintText: 'Name on card',
+                          labelText: ctx.tr('Cardholder Name'),
+                          hintText: ctx.tr('Name on card'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -790,8 +791,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                         ),
                                       ),
                                       const SizedBox(height: 16),
-                                      const Text(
-                                        'Payment Successful!',
+                                      Text(
+                                        ctx.tr('Payment Successful!'),
                                         style: TextStyle(
                                           fontSize: 20,
                                           fontWeight: FontWeight.bold,
@@ -799,7 +800,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        '₹${entered.toStringAsFixed(2)} has been added to your Playxera Wallet.',
+                                        ctx.tr('₹{toStringAsFixed} has been added to your Playxera Wallet.', {'toStringAsFixed': '${entered.toStringAsFixed(2)}'}),
                                         textAlign: TextAlign.center,
                                         style: const TextStyle(fontSize: 14, color: Colors.grey),
                                       ),
@@ -815,7 +816,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                             ),
                                           ),
                                           onPressed: () => Navigator.of(alertCtx).pop(),
-                                          child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold)),
+                                          child: Text(ctx.tr('Done'), style: TextStyle(fontWeight: FontWeight.bold)),
                                         ),
                                       ),
                                     ],
@@ -896,12 +897,12 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              const Text(
-                                                'Verify QR Payment',
+                                              Text(
+                                                ctx.tr('Verify QR Payment'),
                                                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                                               ),
                                               Text(
-                                                'Amount to verify: ₹${entered.toStringAsFixed(2)}',
+                                                ctx.tr('Amount to verify: ₹{toStringAsFixed}', {'toStringAsFixed': '${entered.toStringAsFixed(2)}'}),
                                                 style: const TextStyle(
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.bold,
@@ -925,9 +926,9 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           children: [
                                             Icon(Icons.info_outline_rounded, color: Colors.amber.shade800, size: 20),
                                             const SizedBox(width: 10),
-                                            const Expanded(
+                                            Expanded(
                                               child: Text(
-                                                'Jab tak QR se payment final na ho, tab tak wallet me add nahi hoga. Apne payment receipt se 12-digit UPI Reference (UTR) No. enter karein.',
+                                                ctx.tr('Jab tak QR se payment final na ho, tab tak wallet me add nahi hoga. Apne payment receipt se 12-digit UPI Reference (UTR) No. enter karein.'),
                                                 style: TextStyle(fontSize: 11.5, height: 1.3),
                                               ),
                                             ),
@@ -936,8 +937,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 16),
 
-                                      const Text(
-                                        'Enter 12-Digit UPI Ref / UTR Number',
+                                      Text(
+                                        ctx.tr('Enter 12-Digit UPI Ref / UTR Number'),
                                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                                       ),
                                       const SizedBox(height: 6),
@@ -963,8 +964,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      const Text(
-                                        'PhonePe / GPay / Paytm me payment receipt par UPI Ref No. / UTR milta hai.',
+                                      Text(
+                                        ctx.tr('PhonePe / GPay / Paytm me payment receipt par UPI Ref No. / UTR milta hai.'),
                                         style: TextStyle(fontSize: 11, color: Colors.grey),
                                       ),
                                       const SizedBox(height: 20),
@@ -986,9 +987,9 @@ class WalletAddMoneySheet extends StatelessWidget {
                                                   final utr = utrController.text.trim();
                                                   if (utr.length != 12) {
                                                     ScaffoldMessenger.of(sheetCtx).showSnackBar(
-                                                      const SnackBar(
+                                                      SnackBar(
                                                         content: Text(
-                                                          'Kripya 12-digit ka valid UPI Reference (UTR) number enter karein.',
+                                                          ctx.tr('Kripya 12-digit ka valid UPI Reference (UTR) number enter karein.'),
                                                         ),
                                                         backgroundColor: AppColors.error,
                                                       ),
@@ -997,9 +998,9 @@ class WalletAddMoneySheet extends StatelessWidget {
                                                   }
                                                   if (RegExp(r'^(\d)\1{11}$').hasMatch(utr)) {
                                                     ScaffoldMessenger.of(sheetCtx).showSnackBar(
-                                                      const SnackBar(
+                                                      SnackBar(
                                                         content: Text(
-                                                          'Invalid UTR number. Asli payment receipt se 12-digit number daalein.',
+                                                          ctx.tr('Invalid UTR number. Asli payment receipt se 12-digit number daalein.'),
                                                         ),
                                                         backgroundColor: AppColors.error,
                                                       ),
@@ -1020,8 +1021,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                                   height: 20,
                                                   child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                                                 )
-                                              : const Text(
-                                                  'Verify Payment & Add Money',
+                                              : Text(
+                                                  ctx.tr('Verify Payment & Add Money'),
                                                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                                                 ),
                                         ),
@@ -1061,12 +1062,12 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(height: 16),
-                                    const Text(
-                                      'Select UPI App to Pay',
+                                    Text(
+                                      ctx.tr('Select UPI App to Pay'),
                                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                                     ),
                                     Text(
-                                      'Amount to pay: ₹${entered.toStringAsFixed(2)}',
+                                      ctx.tr('Amount to pay: ₹{toStringAsFixed}', {'toStringAsFixed': '${entered.toStringAsFixed(2)}'}),
                                       style: const TextStyle(fontSize: 13, color: AppColors.primaryGreen, fontWeight: FontWeight.bold),
                                     ),
                                     const SizedBox(height: 18),
@@ -1087,15 +1088,15 @@ class WalletAddMoneySheet extends StatelessWidget {
                                               children: [
                                                 Icon(Icons.warning_amber_rounded, color: Colors.amber.shade800, size: 20),
                                                 const SizedBox(width: 8),
-                                                const Text(
-                                                  'Receiving UPI ID Setup Needed',
+                                                Text(
+                                                  ctx.tr('Receiving UPI ID Setup Needed'),
                                                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                                                 ),
                                               ],
                                             ),
                                             const SizedBox(height: 4),
-                                            const Text(
-                                              'UPI ID currently placeholder (playxera@razorpay) hai. GPay/PhonePe fake ID par "Something went wrong" bolti hain. Apna real UPI ID daalein.',
+                                            Text(
+                                              ctx.tr('UPI ID currently placeholder (playxera@razorpay) hai. GPay/PhonePe fake ID par "Something went wrong" bolti hain. Apna real UPI ID daalein.'),
                                               style: TextStyle(fontSize: 11.5, color: Colors.black87),
                                             ),
                                             const SizedBox(height: 8),
@@ -1110,7 +1111,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                                 ),
                                                 icon: const Icon(Icons.edit_rounded, size: 14),
-                                                label: const Text('Set Real UPI ID', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                                label: Text(ctx.tr('Set Real UPI ID'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                                 onPressed: () {
                                                   Navigator.of(chooserCtx).pop();
                                                   showSetMerchantVpaDialog();
@@ -1137,8 +1138,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text(ok
-                                                  ? 'PhonePe opened. Payment hone ke baad "Paid Wallet" par tap karein.'
-                                                  : 'PhonePe app open nahi ho paya. Kripya QR code scan karein.'),
+                                                  ? ctx.tr('PhonePe opened. Payment hone ke baad "Paid Wallet" par tap karein.')
+                                                  : ctx.tr('PhonePe app open nahi ho paya. Kripya QR code scan karein.')),
                                               backgroundColor: ok ? const Color(0xFF5F259F) : AppColors.error,
                                             ),
                                           );
@@ -1162,8 +1163,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text(ok
-                                                  ? 'Google Pay opened. Payment hone ke baad "Paid Wallet" par tap karein.'
-                                                  : 'Google Pay open nahi ho paya. Kripya QR code scan karein.'),
+                                                  ? ctx.tr('Google Pay opened. Payment hone ke baad "Paid Wallet" par tap karein.')
+                                                  : ctx.tr('Google Pay open nahi ho paya. Kripya QR code scan karein.')),
                                               backgroundColor: ok ? const Color(0xFF1A73E8) : AppColors.error,
                                             ),
                                           );
@@ -1187,8 +1188,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text(ok
-                                                  ? 'Paytm opened. Payment hone ke baad "Paid Wallet" par tap karein.'
-                                                  : 'Paytm open nahi ho paya. Kripya QR code scan karein.'),
+                                                  ? ctx.tr('Paytm opened. Payment hone ke baad "Paid Wallet" par tap karein.')
+                                                  : ctx.tr('Paytm open nahi ho paya. Kripya QR code scan karein.')),
                                               backgroundColor: ok ? const Color(0xFF00B9F1) : AppColors.error,
                                             ),
                                           );
@@ -1209,8 +1210,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text(ok
-                                                  ? 'UPI app opened. Payment hone ke baad "Paid Wallet" par tap karein.'
-                                                  : 'UPI app open nahi ho paya. Kripya QR code scan karein.'),
+                                                  ? ctx.tr('UPI app opened. Payment hone ke baad "Paid Wallet" par tap karein.')
+                                                  : ctx.tr('UPI app open nahi ho paya. Kripya QR code scan karein.')),
                                               backgroundColor: ok ? AppColors.primaryGreen : AppColors.error,
                                             ),
                                           );
@@ -1241,8 +1242,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       elevation: 0,
                                     ),
                                     icon: const Icon(Icons.bolt_rounded, size: 18, color: AppColors.primaryGreen),
-                                    label: const Text(
-                                      'Pay with App',
+                                    label: Text(
+                                      ctx.tr('Pay with App'),
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
@@ -1278,7 +1279,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                         ? const SizedBox.shrink()
                                         : const Icon(Icons.check_circle_outline_rounded, size: 18),
                                     label: isSubmitting
-                                        ? const Row(
+                                        ? Row(
                                             mainAxisAlignment: MainAxisAlignment.center,
                                             children: [
                                               SizedBox(
@@ -1291,13 +1292,13 @@ class WalletAddMoneySheet extends StatelessWidget {
                                               ),
                                               SizedBox(width: 8),
                                               Text(
-                                                'Adding...',
+                                                ctx.tr('Adding...'),
                                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                               ),
                                             ],
                                           )
-                                        : const Text(
-                                            'Paid Wallet',
+                                        : Text(
+                                            ctx.tr('Paid Wallet'),
                                             style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                                           ),
                                     onPressed: isSubmitting
@@ -1330,8 +1331,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                     if (selectedMethod == 'CARD') {
                                       if (cardNumberController.text.trim().length < 15) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Please enter a valid 16-digit card number'),
+                                          SnackBar(
+                                            content: Text(ctx.tr('Please enter a valid 16-digit card number')),
                                             backgroundColor: AppColors.error,
                                           ),
                                         );
@@ -1339,8 +1340,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       }
                                       if (cardExpiryController.text.trim().length < 4) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Please enter valid expiry date (MM/YY)'),
+                                          SnackBar(
+                                            content: Text(ctx.tr('Please enter valid expiry date (MM/YY)')),
                                             backgroundColor: AppColors.error,
                                           ),
                                         );
@@ -1348,8 +1349,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       }
                                       if (cardCvvController.text.trim().length < 3) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Please enter 3-digit CVV'),
+                                          SnackBar(
+                                            content: Text(ctx.tr('Please enter 3-digit CVV')),
                                             backgroundColor: AppColors.error,
                                           ),
                                         );
@@ -1363,8 +1364,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       final upi = upiIdController.text.trim();
                                       if (upi.isEmpty) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Please enter your UPI ID (e.g. mobile@paytm)'),
+                                          SnackBar(
+                                            content: Text(ctx.tr('Please enter your UPI ID (e.g. mobile@paytm)')),
                                             backgroundColor: AppColors.error,
                                           ),
                                         );
@@ -1372,8 +1373,8 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       }
                                       if (!upi.contains('@')) {
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Please enter a valid UPI ID with @ symbol'),
+                                          SnackBar(
+                                            content: Text(ctx.tr('Please enter a valid UPI ID with @ symbol')),
                                             backgroundColor: AppColors.error,
                                           ),
                                         );
@@ -1400,7 +1401,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                     }
                                   },
                             child: isSubmitting
-                                ? const Row(
+                                ? Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       SizedBox(
@@ -1413,7 +1414,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       ),
                                       SizedBox(width: 12),
                                       Text(
-                                        'Verifying & Adding Money...',
+                                        ctx.tr('Verifying & Adding Money...'),
                                         style: TextStyle(fontWeight: FontWeight.bold),
                                       ),
                                     ],

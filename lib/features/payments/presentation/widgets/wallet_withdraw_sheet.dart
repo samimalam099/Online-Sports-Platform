@@ -8,6 +8,7 @@ import '../providers/payment_providers.dart';
 import '../utils/upi_utils.dart';
 import 'wallet_pin_dialog.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletWithdrawSheet {
   static void show(
     BuildContext context,
@@ -63,12 +64,12 @@ class WalletWithdrawSheet {
                         size: 26,
                       ),
                       const SizedBox(width: 8),
-                      Text('Withdraw to Bank', style: AppTypography.heading2),
+                      Text(ctx.tr('Withdraw to Bank'), style: AppTypography.heading2),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Available to withdraw: ₹${wallet.balance.toStringAsFixed(2)}. Min: ₹100.',
+                    ctx.tr('Available to withdraw: ₹{toStringAsFixed}. Min: ₹100.', {'toStringAsFixed': '${wallet.balance.toStringAsFixed(2)}'}),
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
@@ -97,7 +98,7 @@ class WalletWithdrawSheet {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      labelText: 'Withdrawal Amount',
+                      labelText: ctx.tr('Withdrawal Amount'),
                       suffixIcon: TextButton(
                         onPressed: () {
                           setModalState(() {
@@ -105,7 +106,7 @@ class WalletWithdrawSheet {
                                 wallet.balance.toStringAsFixed(0);
                           });
                         },
-                        child: const Text('All'),
+                        child: Text(ctx.tr('All')),
                       ),
                     ),
                   ),
@@ -118,8 +119,8 @@ class WalletWithdrawSheet {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Select Verified Bank Account',
+                            Text(
+                              ctx.tr('Select Verified Bank Account'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -143,7 +144,7 @@ class WalletWithdrawSheet {
                                     '${acc.bankName} (${acc.accountNumber})',
                                   ),
                                   subtitle: Text(
-                                    '${acc.accountHolderName} • IFSC: ${acc.ifscCode}',
+                                    ctx.tr('{accountHolderName} • IFSC: {ifscCode}', {'accountHolderName': '${acc.accountHolderName}', 'ifscCode': '${acc.ifscCode}'}),
                                   ),
                                   onTap: () {
                                     setModalState(() {
@@ -171,15 +172,15 @@ class WalletWithdrawSheet {
                   ),
 
                   // Bank details fields
-                  const Text(
-                    'Bank Account Details',
+                  Text(
+                    ctx.tr('Bank Account Details'),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: holderController,
                     decoration: InputDecoration(
-                      labelText: 'Account Holder Name',
+                      labelText: ctx.tr('Account Holder Name'),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -191,7 +192,7 @@ class WalletWithdrawSheet {
                     controller: accNumController,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Bank Account Number',
+                      labelText: ctx.tr('Bank Account Number'),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -206,8 +207,8 @@ class WalletWithdrawSheet {
                           controller: ifscController,
                           textCapitalization: TextCapitalization.characters,
                           decoration: InputDecoration(
-                            labelText: 'IFSC Code',
-                            hintText: 'SBIN0001234',
+                            labelText: ctx.tr('IFSC Code'),
+                            hintText: ctx.tr('SBIN0001234'),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -220,7 +221,7 @@ class WalletWithdrawSheet {
                         child: TextField(
                           controller: bankNameController,
                           decoration: InputDecoration(
-                            labelText: 'Bank Name',
+                            labelText: ctx.tr('Bank Name'),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -235,8 +236,8 @@ class WalletWithdrawSheet {
                     controller: upiController,
                     onChanged: (_) => setModalState(() {}),
                     decoration: InputDecoration(
-                      labelText: 'UPI ID (Optional for fast payout)',
-                      hintText: 'player@upi (e.g. mobile@paytm or name@ybl)',
+                      labelText: ctx.tr('UPI ID (Optional for fast payout)'),
+                      hintText: ctx.tr('player@upi (e.g. mobile@paytm or name@ybl)'),
                       prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -255,7 +256,7 @@ class WalletWithdrawSheet {
                             Icon(detected.icon, size: 14, color: detected.brandColor),
                             const SizedBox(width: 4),
                             Text(
-                              'Payout destination: ${detected.name} (${detected.bankOrProvider})',
+                              ctx.tr('Payout destination: {name} ({bankOrProvider})', {'name': '${detected.name}', 'bankOrProvider': '${detected.bankOrProvider}'}),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -288,9 +289,9 @@ class WalletWithdrawSheet {
                                   double.tryParse(amountController.text) ?? 0;
                               if (amt < 100) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'Minimum withdrawal amount is ₹100',
+                                      ctx.tr('Minimum withdrawal amount is ₹100'),
                                     ),
                                     backgroundColor: AppColors.error,
                                   ),
@@ -301,7 +302,7 @@ class WalletWithdrawSheet {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'Withdrawal amount (₹$amt) exceeds available balance (₹${wallet.balance.toStringAsFixed(2)})',
+                                      ctx.tr('Withdrawal amount (₹{amt}) exceeds available balance (₹{toStringAsFixed})', {'amt': '$amt', 'toStringAsFixed': '${wallet.balance.toStringAsFixed(2)}'}),
                                     ),
                                     backgroundColor: AppColors.error,
                                   ),
@@ -317,9 +318,9 @@ class WalletWithdrawSheet {
 
                               if (!hasValidBank && !hasValidUpi) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'Please enter Bank Account & IFSC, or a valid UPI ID (e.g. name@upi)',
+                                      ctx.tr('Please enter Bank Account & IFSC, or a valid UPI ID (e.g. name@upi)'),
                                     ),
                                     backgroundColor: AppColors.error,
                                   ),
@@ -382,7 +383,7 @@ class WalletWithdrawSheet {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        'Withdrawal request for ₹${amt.toStringAsFixed(2)} submitted successfully! Funds reserved.',
+                                        ctx.tr('Withdrawal request for ₹{toStringAsFixed} submitted successfully! Funds reserved.', {'toStringAsFixed': '${amt.toStringAsFixed(2)}'}),
                                       ),
                                       backgroundColor: AppColors.primaryGreen,
                                     ),
@@ -394,7 +395,7 @@ class WalletWithdrawSheet {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        'Withdrawal request failed: $e',
+                                        ctx.tr('Withdrawal request failed: {e}', {'e': '$e'}),
                                       ),
                                       backgroundColor: AppColors.error,
                                     ),
@@ -404,8 +405,8 @@ class WalletWithdrawSheet {
                             },
                       child: isSubmitting
                           ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text(
-                              'Request Withdrawal',
+                          : Text(
+                              ctx.tr('Request Withdrawal'),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,

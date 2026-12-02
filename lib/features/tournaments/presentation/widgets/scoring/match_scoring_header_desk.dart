@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class MatchScoringHeaderDesk extends StatelessWidget {
   final bool isOrganizer;
   final String sportName;
@@ -111,8 +112,8 @@ class MatchScoringHeaderDesk extends StatelessWidget {
               children: [
                 Text(
                   isOrganizer
-                      ? 'OFFICIAL PLAYXERA SCORING DESK'
-                      : 'LIVE MATCH SCORECARD',
+                      ? context.tr('OFFICIAL PLAYXERA SCORING DESK')
+                      : context.tr('LIVE MATCH SCORECARD'),
                   style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.bold,
@@ -206,15 +207,15 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                       if (isCricket)
                         Text(
                           (maxOvers != null && maxOvers! > 0)
-                              ? '($homeOvers / $maxOvers ov)'
-                              : '($homeOvers ov)',
+                              ? context.tr('({homeOvers} / {maxOvers} ov)', {'homeOvers': '$homeOvers', 'maxOvers': '$maxOvers'})
+                              : context.tr('({homeOvers} ov)', {'homeOvers': '$homeOvers'}),
                           style: const TextStyle(
                               fontSize: 11, color: Colors.white70),
                         )
                       else
                         Text(
                           isFootball
-                              ? 'Goals'
+                              ? context.tr('Goals')
                               : (isBasketball
                                   ? 'Points'
                                   : (isBadmintonOrTennis
@@ -230,8 +231,8 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Column(
                     children: [
-                      const Text(
-                        'VS',
+                      Text(
+                        context.tr('VS'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
@@ -286,15 +287,15 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                       if (isCricket)
                         Text(
                           (maxOvers != null && maxOvers! > 0)
-                              ? '($awayOvers / $maxOvers ov)'
-                              : '($awayOvers ov)',
+                              ? context.tr('({awayOvers} / {maxOvers} ov)', {'awayOvers': '$awayOvers', 'maxOvers': '$maxOvers'})
+                              : context.tr('({awayOvers} ov)', {'awayOvers': '$awayOvers'}),
                           style: const TextStyle(
                               fontSize: 11, color: Colors.white70),
                         )
                       else
                         Text(
                           isFootball
-                              ? 'Goals'
+                              ? context.tr('Goals')
                               : (isBasketball
                                   ? 'Points'
                                   : (isBadmintonOrTennis
@@ -317,13 +318,13 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: Colors.orangeAccent, width: 1.2),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.check_circle, color: Colors.orangeAccent, size: 15),
                     SizedBox(width: 6),
                     Text(
-                      'COMPLETE OVER',
+                      context.tr('COMPLETE OVER'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w900,

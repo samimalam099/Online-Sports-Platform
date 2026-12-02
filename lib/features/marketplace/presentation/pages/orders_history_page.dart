@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/marketplace_enums.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OrdersHistoryPage extends ConsumerStatefulWidget {
   const OrdersHistoryPage({super.key});
 
@@ -24,7 +25,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Orders'),
+        title: Text(context.tr('My Orders')),
       ),
       body: Column(
         children: [
@@ -35,7 +36,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('All Orders'),
+                  label: Text(context.tr('All Orders')),
                   selected: _selectedStatus == null,
                   onSelected: (selected) {
                     if (selected) setState(() => _selectedStatus = null);
@@ -43,7 +44,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Confirmed'),
+                  label: Text(context.tr('Confirmed')),
                   selected: _selectedStatus == MarketplaceOrderStatus.confirmed,
                   onSelected: (selected) {
                     if (selected) {
@@ -54,7 +55,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Shipped'),
+                  label: Text(context.tr('Shipped')),
                   selected: _selectedStatus == MarketplaceOrderStatus.shipped,
                   onSelected: (selected) {
                     if (selected) {
@@ -65,7 +66,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Delivered'),
+                  label: Text(context.tr('Delivered')),
                   selected: _selectedStatus == MarketplaceOrderStatus.delivered,
                   onSelected: (selected) {
                     if (selected) {
@@ -76,7 +77,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Cancelled'),
+                  label: Text(context.tr('Cancelled')),
                   selected: _selectedStatus == MarketplaceOrderStatus.cancelled,
                   onSelected: (selected) {
                     if (selected) {
@@ -101,10 +102,10 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
                         const Icon(Icons.receipt_long_outlined,
                             size: 64, color: Colors.grey),
                         AppSpacing.gapMd,
-                        Text('No Orders Found', style: AppTypography.h2),
+                        Text(context.tr('No Orders Found'), style: AppTypography.h2),
                         AppSpacing.gapXs,
                         Text(
-                          'Place an order in the sports marketplace to track it here.',
+                          context.tr('Place an order in the sports marketplace to track it here.'),
                           style: AppTypography.caption,
                         ),
                       ],
@@ -129,7 +130,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
                         ),
                         title: Text(o.orderNumber, style: AppTypography.h3),
                         subtitle: Text(
-                          'Date: ${o.createdAt.toString().substring(0, 10)} • Status: ${o.orderStatus.name.toUpperCase()}',
+                          context.tr('Date: {substring} • Status: {toUpperCase}', {'substring': '${o.createdAt.toString().substring(0, 10)}', 'toUpperCase': '${o.orderStatus.name.toUpperCase()}'}),
                           style: AppTypography.caption,
                         ),
                         trailing: Text(
@@ -151,7 +152,7 @@ class _OrdersHistoryPageState extends ConsumerState<OrdersHistoryPage> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading orders: $err')),
+                  Center(child: Text(context.tr('Error loading orders: {err}', {'err': '$err'}))),
             ),
           ),
         ],

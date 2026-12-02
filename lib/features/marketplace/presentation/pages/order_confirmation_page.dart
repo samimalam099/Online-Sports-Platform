@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OrderConfirmationPage extends ConsumerWidget {
   final String orderId;
 
@@ -18,13 +19,13 @@ class OrderConfirmationPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Order Confirmed'),
+        title: Text(context.tr('Order Confirmed')),
         automaticallyImplyLeading: false,
       ),
       body: orderAsync.when(
         data: (order) {
           if (order == null) {
-            return const Center(child: Text('Order record not found.'));
+            return Center(child: Text(context.tr('Order record not found.')));
           }
 
           return Padding(
@@ -39,13 +40,13 @@ class OrderConfirmationPage extends ConsumerWidget {
                       Icon(Icons.check_rounded, size: 50, color: Colors.white),
                 ),
                 AppSpacing.gapLg,
-                Text('Order Placed Successfully!', style: AppTypography.h1),
+                Text(context.tr('Order Placed Successfully!'), style: AppTypography.h1),
                 AppSpacing.gapXs,
-                Text('Order Number: ${order.orderNumber}',
+                Text(context.tr('Order Number: {orderNumber}', {'orderNumber': '${order.orderNumber}'}),
                     style: AppTypography.h3),
                 AppSpacing.gapSm,
                 Text(
-                  'Payment Status: ${order.paymentStatus.name.toUpperCase()}',
+                  context.tr('Payment Status: {toUpperCase}', {'toUpperCase': '${order.paymentStatus.name.toUpperCase()}'}),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Colors.green,
@@ -62,15 +63,15 @@ class OrderConfirmationPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Items Count:', style: AppTypography.caption),
-                            Text('${order.items.length} items'),
+                            Text(context.tr('Items Count:'), style: AppTypography.caption),
+                            Text(context.tr('{length} items', {'length': '${order.items.length}'})),
                           ],
                         ),
                         const Divider(),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Total Amount Paid:',
+                            Text(context.tr('Total Amount Paid:'),
                                 style: AppTypography.caption),
                             Text(
                               '₹${order.totalInRupees.toStringAsFixed(0)}',
@@ -85,7 +86,7 @@ class OrderConfirmationPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Delivery Address:',
+                            Text(context.tr('Delivery Address:'),
                                 style: AppTypography.caption),
                             Expanded(
                               child: Text(
@@ -107,7 +108,7 @@ class OrderConfirmationPage extends ConsumerWidget {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => context.go(AppRoutes.marketplace),
-                        child: const Text('Back to Home'),
+                        child: Text(context.tr('Back to Home')),
                       ),
                     ),
                     AppSpacing.gapMd,
@@ -118,7 +119,7 @@ class OrderConfirmationPage extends ConsumerWidget {
                             AppRoutes.orderDetail.replaceAll(':id', order.id),
                           );
                         },
-                        child: const Text('View Order Details'),
+                        child: Text(context.tr('View Order Details')),
                       ),
                     ),
                   ],
@@ -128,7 +129,7 @@ class OrderConfirmationPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading order: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading order: {err}', {'err': '$err'}))),
       ),
     );
   }

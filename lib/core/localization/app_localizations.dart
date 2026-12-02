@@ -1,6 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'translations/bn.dart';
+import 'translations/gu.dart';
+import 'translations/hi.dart';
+import 'translations/mr.dart';
+import 'translations/pa.dart';
+import 'translations/ta.dart';
+import 'translations/te.dart';
+
 class AppLocalizations {
   final Locale locale;
 
@@ -163,6 +171,20 @@ class AppLocalizations {
       'search_identify_ground_hint': 'Search & identify ground by name, sport, or city...',
       'no_nearby_found': 'No nearby academies or grounds found.',
       'explore_map': 'Explore Map',
+      'events': 'My Events',
+      'registrations': 'Team Approvals',
+      'grounds_academies': 'Ground & Academies',
+      'policy_summary_terms': 'Platform terms of service, eligibility, bookings, and user responsibilities.',
+      'policy_summary_privacy': 'How we collect, process, store, and safeguard your personal data.',
+      'policy_summary_refund': 'Time-tiered refund slabs for ground, academy, coach, and tournament cancellations.',
+      'policy_summary_booking': 'Slot reservation rules, rescheduling windows, check-in codes, and no-show terms.',
+      'policy_summary_ground_academy': 'Ground slot bookings, floodlight charges, academy batch fees, and facility safety rules.',
+      'policy_summary_organizer': 'Rules for tournament creation, fixture management, entry fees, and prize payouts.',
+      'policy_summary_coach': 'Session scheduling, trainer verification, athlete safety, and coaching payout terms.',
+      'policy_summary_payment': 'Wallet balance, escrow settlements, UPI/card charges, and withdrawal timelines.',
+      'policy_summary_community': 'Fair play code, respectful conduct, and zero tolerance for abuse or harassment.',
+      'policy_summary_marketplace': 'Product authenticity, seller warranty, shipping timelines, and return conditions.',
+      'policy_summary_player': 'Profile verification, stats integrity, age-group eligibility, and account security.',
       'clear': 'Clear',
     },
 
@@ -1015,13 +1037,108 @@ class AppLocalizations {
     },
   };
 
-  String translate(String key) {
+  static const Map<String, Map<String, String>> _extraLocalizedValues = {
+    'hi': hiTranslations,
+    'mr': mrTranslations,
+    'bn': bnTranslations,
+    'gu': guTranslations,
+    'ta': taTranslations,
+    'te': teTranslations,
+    'pa': paTranslations,
+  };
+
+  static final Map<String, String> _englishTextToKey = {
+    for (final entry in (_localizedValues['en'] ?? const <String, String>{}).entries)
+      entry.value: entry.key,
+  };
+
+  static final Map<String, Map<String, String>> _normalizedLookupCache = {};
+
+  static const Set<String> _translatableArgKeys = {
+    'sport',
+    'sportName',
+    'selectedSport',
+    'category',
+  };
+
+  static String _normalizeKey(String input) {
+    return input
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[-_]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ');
+  }
+
+  static Map<String, String> _normalizedMapFor(String langKey) {
+    return _normalizedLookupCache.putIfAbsent(langKey, () {
+      final result = <String, String>{};
+      final extra = _extraLocalizedValues[langKey];
+      if (extra != null) {
+        extra.forEach((k, v) {
+          final lower = k.trim().toLowerCase();
+          result.putIfAbsent(lower, () => v);
+          result.putIfAbsent(_normalizeKey(k), () => v);
+        });
+      }
+      final core = _localizedValues[langKey];
+      final enCore = _localizedValues['en'];
+      if (core != null && enCore != null) {
+        enCore.forEach((k, enVal) {
+          final localized = core[k];
+          if (localized != null) {
+            result.putIfAbsent(enVal.trim().toLowerCase(), () => localized);
+            result.putIfAbsent(_normalizeKey(enVal), () => localized);
+          }
+        });
+      }
+      return result;
+    });
+  }
+
+  @visibleForTesting
+  static Map<String, Map<String, String>> get coreTranslations => _localizedValues;
+
+  @visibleForTesting
+  static Map<String, Map<String, String>> get extraTranslations => _extraLocalizedValues;
+
+  String? _lookupDirectOrNormalized(String langKey, String key) {
+    String? resolved =
+        _localizedValues[langKey]?[key] ?? _extraLocalizedValues[langKey]?[key];
+
+    if (resolved == null && langKey != 'en') {
+      final mappedKey = _englishTextToKey[key];
+      if (mappedKey != null) {
+        resolved = _localizedValues[langKey]?[mappedKey] ??
+            _extraLocalizedValues[langKey]?[mappedKey];
+      }
+    }
+
+    if (resolved == null && langKey != 'en') {
+      final normMap = _normalizedMapFor(langKey);
+      resolved = normMap[key.trim().toLowerCase()] ?? normMap[_normalizeKey(key)];
+    }
+
+    return resolved;
+  }
+
+  String translate(String key, [Map<String, String>? args]) {
     final langKey = locale.languageCode;
 
-    // Check selected language dictionary, fallback to English, fallback to key itself
-    return _localizedValues[langKey]?[key] ??
-        _localizedValues['en']?[key] ??
-        key;
+    // 1. Direct, reverse-mapped, or normalized lookup for active language
+    String? resolved = _lookupDirectOrNormalized(langKey, key);
+
+    // 2. Fallback to English core dictionary, then the key itself
+    resolved ??= _localizedValues['en']?[key] ?? key;
+
+    if (args != null && args.isNotEmpty) {
+      args.forEach((argKey, argVal) {
+        final effectiveVal = (langKey != 'en' && _translatableArgKeys.contains(argKey))
+            ? (_lookupDirectOrNormalized(langKey, argVal) ?? argVal)
+            : argVal;
+        resolved = resolved!.replaceAll('{$argKey}', effectiveVal);
+      });
+    }
+    return resolved!;
   }
 }
 
@@ -1045,7 +1162,7 @@ class _AppLocalizationsDelegate
 }
 
 extension LocalizationExtension on BuildContext {
-  String tr(String key) {
-    return AppLocalizations.of(this).translate(key);
+  String tr(String key, [Map<String, String>? args]) {
+    return AppLocalizations.of(this).translate(key, args);
   }
 }

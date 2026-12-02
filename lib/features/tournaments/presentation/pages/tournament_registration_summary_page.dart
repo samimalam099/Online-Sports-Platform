@@ -14,6 +14,7 @@ import '../providers/tournament_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../organizer/presentation/providers/organizer_dashboard_provider.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentRegistrationSummaryPage extends ConsumerStatefulWidget {
   final String tournamentId;
   final String? teamId;
@@ -42,12 +43,12 @@ class _TournamentRegistrationSummaryPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Checkout Summary'),
+        title: Text(context.tr('Checkout Summary')),
       ),
       body: tournAsync.when(
         data: (tourn) {
           if (tourn == null) {
-            return const Center(child: Text('Tournament not found.'));
+            return Center(child: Text(context.tr('Tournament not found.')));
           }
 
           final priceBreakdown =
@@ -82,9 +83,9 @@ class _TournamentRegistrationSummaryPageState
                           ],
                         ),
                         AppSpacing.gapSm,
-                        Text('Venue: ${tourn.venueName}'),
-                        Text('Dates: ${tourn.startDate} – ${tourn.endDate}'),
-                        Text('Registration Mode: ${regType.label}'),
+                        Text(context.tr('Venue: {venueName}', {'venueName': '${tourn.venueName}'})),
+                        Text(context.tr('Dates: {startDate} – {endDate}', {'startDate': '${tourn.startDate}', 'endDate': '${tourn.endDate}'})),
+                        Text(context.tr('Registration Mode: {label}', {'label': '${regType.label}'})),
                       ],
                     ),
                   ),
@@ -95,7 +96,7 @@ class _TournamentRegistrationSummaryPageState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Payment Method', style: AppTypography.h2),
+                    Text(context.tr('Payment Method'), style: AppTypography.h2),
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
@@ -103,14 +104,14 @@ class _TournamentRegistrationSummaryPageState
                         color: AppColors.primary.withAlpha(20),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.bolt_rounded,
                               size: 14, color: AppColors.primary),
                           SizedBox(width: 4),
                           Text(
-                            '1-Tap Fast Pay',
+                            context.tr('1-Tap Fast Pay'),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -154,8 +155,8 @@ class _TournamentRegistrationSummaryPageState
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Playxera Wallet',
+                                Text(
+                                  context.tr('Playxera Wallet'),
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold, fontSize: 14),
                                 ),
@@ -165,8 +166,8 @@ class _TournamentRegistrationSummaryPageState
                                     final hasEnough = w.balance >= totalRupees;
                                     return Text(
                                       hasEnough
-                                          ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
-                                          : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(totalRupees - w.balance).toStringAsFixed(2)} more)',
+                                          ? context.tr('Available: ₹{toStringAsFixed} (Sufficient)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}'})
+                                          : context.tr('Available: ₹{toStringAsFixed} (Need ₹{toStringAsFixed2} more)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}', 'toStringAsFixed2': '${(totalRupees - w.balance).toStringAsFixed(2)}'}),
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -176,12 +177,12 @@ class _TournamentRegistrationSummaryPageState
                                       ),
                                     );
                                   },
-                                  loading: () => const Text(
-                                    'Loading balance...',
+                                  loading: () => Text(
+                                    context.tr('Loading balance...'),
                                     style: TextStyle(fontSize: 12),
                                   ),
-                                  error: (_, __) => const Text(
-                                    'Wallet available',
+                                  error: (_, __) => Text(
+                                    context.tr('Wallet available'),
                                     style: TextStyle(fontSize: 12),
                                   ),
                                 ),
@@ -203,7 +204,7 @@ class _TournamentRegistrationSummaryPageState
                                 ),
                               ),
                               icon: const Icon(Icons.add_rounded, size: 14),
-                              label: const Text('Add Money',
+                              label: Text(context.tr('Add Money'),
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11)),
@@ -226,7 +227,7 @@ class _TournamentRegistrationSummaryPageState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Total Amount Payable', style: AppTypography.h3),
+                      Text(context.tr('Total Amount Payable'), style: AppTypography.h3),
                       Text(
                         priceBreakdown.totalRupees,
                         style: AppTypography.h1.copyWith(
@@ -293,7 +294,7 @@ class _TournamentRegistrationSummaryPageState
                                         if (context.mounted) {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
-                                              content: Text('Payment failed: $e'),
+                                              content: Text(context.tr('Payment failed: {e}', {'e': '$e'})),
                                               backgroundColor: AppColors.error,
                                             ),
                                           );
@@ -334,7 +335,7 @@ class _TournamentRegistrationSummaryPageState
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text('Payment failed: $e'),
+                                        content: Text(context.tr('Payment failed: {e}', {'e': '$e'})),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
@@ -366,8 +367,8 @@ class _TournamentRegistrationSummaryPageState
                                   const SizedBox(width: 8),
                                   Text(
                                     hasEnough
-                                        ? 'Pay ${priceBreakdown.totalRupees} via Wallet & Register'
-                                        : 'Add ₹${shortfall.toStringAsFixed(2)} to Wallet to Register',
+                                        ? context.tr('Pay {totalRupees} via Wallet & Register', {'totalRupees': '${priceBreakdown.totalRupees}'})
+                                        : context.tr('Add ₹{toStringAsFixed} to Wallet to Register', {'toStringAsFixed': '${shortfall.toStringAsFixed(2)}'}),
                                     style: const TextStyle(
                                       color: AppColors.darkBackground,
                                       fontWeight: FontWeight.bold,
@@ -385,7 +386,7 @@ class _TournamentRegistrationSummaryPageState
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

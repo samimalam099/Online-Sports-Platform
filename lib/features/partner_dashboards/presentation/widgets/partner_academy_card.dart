@@ -7,6 +7,7 @@ import 'academy_bookings_modal.dart';
 import 'academy_form_dialog.dart';
 import 'ground_and_academy_booking_policy_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PartnerAcademyCard extends ConsumerWidget {
   final AcademyModel academy;
 
@@ -121,7 +122,7 @@ class PartnerAcademyCard extends ConsumerWidget {
                           Text(
                             academy.contactPhone.isNotEmpty
                                 ? academy.contactPhone
-                                : 'Contact N/A',
+                                : context.tr('Contact N/A'),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey.shade700,
@@ -215,13 +216,13 @@ class PartnerAcademyCard extends ConsumerWidget {
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Icon(Icons.school_outlined,
                                 size: 14, color: Colors.purple),
                             SizedBox(width: 6),
                             Text(
-                              'Academy Slots Status:',
+                              context.tr('Academy Slots Status:'),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -245,7 +246,7 @@ class PartnerAcademyCard extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                '🎓 $enrolledCount Enrolled',
+                                context.tr('🎓 {enrolledCount} Enrolled', {'enrolledCount': '$enrolledCount'}),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -264,8 +265,8 @@ class PartnerAcademyCard extends ConsumerWidget {
                                 color: Colors.green.shade100,
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
-                                '🟢 Batches Open',
+                              child: Text(
+                                context.tr('🟢 Batches Open'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -295,21 +296,21 @@ class PartnerAcademyCard extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: Colors.purple.withAlpha(25)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.verified_outlined,
                         size: 14, color: Colors.purple),
                     SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Admission Policy: 100% Refund (>=24h prior to batch)',
+                        context.tr('Admission Policy: 100% Refund (>=24h prior to batch)'),
                         style: TextStyle(fontSize: 10.5, color: Colors.purple),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     SizedBox(width: 4),
                     Text(
-                      'View Policy',
+                      context.tr('View Policy'),
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
@@ -334,7 +335,7 @@ class PartnerAcademyCard extends ConsumerWidget {
                       academy: academy,
                     ),
                     icon: const Icon(Icons.edit_rounded, size: 12),
-                    label: const Text('Edit', style: TextStyle(fontSize: 11)),
+                    label: Text(context.tr('Edit'), style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.purple,
                       side: const BorderSide(color: Colors.purple),
@@ -377,7 +378,7 @@ class PartnerAcademyCard extends ConsumerWidget {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          '${academy.name} - Practice Slots',
+                                          ctx.tr('{name} - Practice Slots', {'name': '${academy.name}'}),
                                           style: const TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.bold,
@@ -405,7 +406,7 @@ class PartnerAcademyCard extends ConsumerWidget {
                       );
                     },
                     icon: const Icon(Icons.calendar_month_rounded, size: 12),
-                    label: const Text('Slots', style: TextStyle(fontSize: 11)),
+                    label: Text(context.tr('Slots'), style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.purple,
                       side: const BorderSide(color: Colors.purple),
@@ -422,8 +423,8 @@ class PartnerAcademyCard extends ConsumerWidget {
                     onPressed: () =>
                         AcademyBookingsModal.show(context, ref, academy),
                     icon: const Icon(Icons.school_rounded, size: 12),
-                    label: const Text(
-                      'Admissions',
+                    label: Text(
+                      context.tr('Admissions'),
                       style: TextStyle(fontSize: 11),
                     ),
                     style: ElevatedButton.styleFrom(

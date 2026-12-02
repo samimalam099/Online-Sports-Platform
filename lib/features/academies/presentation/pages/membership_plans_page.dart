@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/academy_system_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MembershipPlansPage extends ConsumerWidget {
   final String academyId;
 
@@ -14,12 +15,12 @@ class MembershipPlansPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Membership Plans'),
+        title: Text(context.tr('Membership Plans')),
       ),
       body: plansAsync.when(
         data: (plans) {
           if (plans.isEmpty) {
-            return const Center(child: Text('No membership plans available.'));
+            return Center(child: Text(context.tr('No membership plans available.')));
           }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -49,14 +50,14 @@ class MembershipPlansPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                          'Duration: ${plan.duration} (${plan.durationDays} days)',
+                          context.tr('Duration: {duration} ({durationDays} days)', {'duration': '${plan.duration}', 'durationDays': '${plan.durationDays}'}),
                           style: const TextStyle(
                               color: Colors.grey, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
                       Text(plan.description),
                       if (plan.benefits.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        const Text('Plan Benefits:',
+                        Text(context.tr('Plan Benefits:'),
                             style: TextStyle(fontWeight: FontWeight.bold)),
                         ...plan.benefits.map((b) => Padding(
                               padding: const EdgeInsets.only(top: 4),
@@ -79,7 +80,7 @@ class MembershipPlansPage extends ConsumerWidget {
                             context.push(
                                 '/academies/$academyId/join?planId=${plan.id}');
                           },
-                          child: const Text('Select Plan & Join'),
+                          child: Text(context.tr('Select Plan & Join')),
                         ),
                       ),
                     ],
@@ -90,7 +91,7 @@ class MembershipPlansPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/smart_search_bar.dart';
 import '../../../sports/domain/entities/sport_category.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
@@ -56,16 +57,16 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Discover Sports'),
+        title: Text(context.tr('Discover Sports')),
         actions: [
           IconButton(
             icon: const Icon(Icons.map_rounded),
-            tooltip: 'Sports Map',
+            tooltip: context.tr('Sports Map'),
             onPressed: () => context.push(AppRoutes.venueMap),
           ),
           IconButton(
             icon: const Icon(Icons.shopping_bag_outlined),
-            tooltip: 'Buy Product',
+            tooltip: context.tr('buy_product'),
             onPressed: () => context.push(AppRoutes.marketplace),
           ),
         ],
@@ -77,7 +78,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
           children: [
             // Smart Search Bar with Real-time Filtering
             SmartSearchBar(
-              hintText: 'Discover sports, academies, coaches...',
+              hintText: context.tr('Discover sports, academies, coaches...'),
               onChanged: (val) {
                 ref.read(sportSearchQueryProvider.notifier).state = val;
               },
@@ -106,7 +107,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                       size: 16,
                       color: isSelected ? Colors.white : AppColors.primary,
                     ),
-                    label: Text(cat['name'] as String),
+                    label: Text(context.tr(cat['name'] as String)),
                     selected: isSelected,
                     selectedColor: AppColors.primary,
                     backgroundColor: isDark
@@ -198,7 +199,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                         ),
                       ),
                       child: Text(
-                        filter['label']!,
+                        context.tr(filter['label']!),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight:
@@ -234,7 +235,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                             children: [
                               Flexible(
                                 child: Text(
-                                  'Browse All Sports',
+                                  context.tr('Browse All Sports'),
                                   style: AppTypography.h2,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -249,7 +250,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  '${displayedSports.length} Available',
+                                  context.tr('{count} Available', {'count': '${displayedSports.length}'}),
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
@@ -280,7 +281,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                                       ? AppColors.primary
                                       : (isDark ? Colors.white38 : Colors.black38),
                                 ),
-                                tooltip: 'List View',
+                                tooltip: context.tr('List View'),
                                 onPressed: () {
                                   setState(() => _isGridView = false);
                                 },
@@ -294,7 +295,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                                       ? AppColors.primary
                                       : (isDark ? Colors.white38 : Colors.black38),
                                 ),
-                                tooltip: 'Grid View',
+                                tooltip: context.tr('Grid View'),
                                 onPressed: () {
                                   setState(() => _isGridView = true);
                                 },
@@ -316,9 +317,9 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                               const Icon(Icons.search_off_rounded,
                                   size: 48, color: Colors.grey),
                               const SizedBox(height: 8),
-                              const Text(
-                                'No sports found matching your criteria',
-                                style: TextStyle(fontWeight: FontWeight.w600),
+                              Text(
+                                context.tr('No sports found matching your criteria'),
+                                style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: 8),
                               TextButton(
@@ -334,7 +335,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                                           selectedCategoryFilterProvider.notifier)
                                       .state = SportCategory.all;
                                 },
-                                child: const Text('Reset All Filters'),
+                                child: Text(context.tr('Reset All Filters')),
                               ),
                             ],
                           ),
@@ -388,7 +389,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: () => ref.refresh(allSportsProvider),
-                        child: const Text('Tap to refresh sports directory'),
+                        child: Text(context.tr('Tap to refresh sports directory')),
                       ),
                     ],
                   ),

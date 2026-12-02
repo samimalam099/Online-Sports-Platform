@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_calendar_strip.dart';
 import '../../domain/entities/ground_enums.dart';
 import '../../domain/entities/time_slot.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SlotSelectionWidget extends StatefulWidget {
   final List<TimeSlot> slots;
   final List<TimeSlot> selectedSlots;
@@ -390,7 +391,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
           children: [
             Expanded(
               child: Text(
-                'Select Date (1 Month Extended Booking)',
+                context.tr('Select Date (1 Month Extended Booking)'),
                 style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
@@ -404,7 +405,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                   border: Border.all(color: selectedBlue.withAlpha(100)),
                 ),
                 child: Text(
-                  '${widget.selectedDates.length} Dates Selected',
+                  context.tr('{length} Dates Selected', {'length': '${widget.selectedDates.length}'}),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -416,7 +417,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
             if (widget.onRefreshAvailability != null)
               IconButton(
                 icon: const Icon(Icons.refresh_rounded, size: 20),
-                tooltip: 'Refresh Availability',
+                tooltip: context.tr('Refresh Availability'),
                 onPressed: widget.onRefreshAvailability,
               ),
           ],
@@ -437,7 +438,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
 
         // 2. Flexible Booking Duration Selector
         Text(
-          'Select Booking Duration',
+          context.tr('Select Booking Duration'),
           style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -445,18 +446,18 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _buildDurationChip(label: '1 Hour', durationVal: 1, isSelected: _selectedDuration == 1),
+              _buildDurationChip(label: context.tr('1 Hour'), durationVal: 1, isSelected: _selectedDuration == 1),
               const SizedBox(width: 8),
-              _buildDurationChip(label: '2 Hours', durationVal: 2, isSelected: _selectedDuration == 2),
+              _buildDurationChip(label: context.tr('2 Hours'), durationVal: 2, isSelected: _selectedDuration == 2),
               const SizedBox(width: 8),
-              _buildDurationChip(label: '3 Hours', durationVal: 3, isSelected: _selectedDuration == 3),
+              _buildDurationChip(label: context.tr('3 Hours'), durationVal: 3, isSelected: _selectedDuration == 3),
               const SizedBox(width: 8),
-              _buildDurationChip(label: '4 Hours', durationVal: 4, isSelected: _selectedDuration == 4),
+              _buildDurationChip(label: context.tr('4 Hours'), durationVal: 4, isSelected: _selectedDuration == 4),
               const SizedBox(width: 8),
               _buildDurationChip(
                 label: _selectedDuration == -1 && widget.selectedSlots.length > 4
-                    ? 'Custom (${widget.selectedSlots.length}h)'
-                    : 'Custom',
+                    ? context.tr('Custom ({length}h)', {'length': '${widget.selectedSlots.length}'})
+                    : context.tr('Custom'),
                 durationVal: -1,
                 isSelected: _selectedDuration == -1,
               ),
@@ -486,7 +487,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'Slide to check availability',
+                            context.tr('Slide to check availability'),
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.bodySmall.copyWith(
                               fontWeight: FontWeight.bold,
@@ -555,7 +556,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                       style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
                     ),
                     Text(
-                      'Drag handles to check time slot availability',
+                      context.tr('Drag handles to check time slot availability'),
                       style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
                     ),
                     Text(
@@ -602,12 +603,12 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Available Slots',
+                    context.tr('Available Slots'),
                     style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
                   ),
                   if (widget.selectedSlots.isNotEmpty)
                     Text(
-                      '${widget.selectedSlots.length} slot(s) x ${widget.selectedDates.isNotEmpty ? widget.selectedDates.length : 1} date(s)',
+                      context.tr('{length} slot(s) x {length2} date(s)', {'length': '${widget.selectedSlots.length}', 'length2': '${widget.selectedDates.isNotEmpty ? widget.selectedDates.length : 1}'}),
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -633,10 +634,10 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
 
         // 5. Individual Time Slot Grid
         if (widget.slots.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 24.0),
             child: Center(
-              child: Text('No slots available for selected date.'),
+              child: Text(context.tr('No slots available for selected date.')),
             ),
           )
         else

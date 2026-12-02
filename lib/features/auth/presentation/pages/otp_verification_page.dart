@@ -11,6 +11,7 @@ import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
 import '../widgets/otp_input_field.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OtpVerificationPage extends ConsumerStatefulWidget {
   final String? phone;
 
@@ -64,8 +65,8 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
   Future<void> _handleVerify() async {
     if (_enteredOtp.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a 6-digit OTP code.'),
+        SnackBar(
+          content: Text(context.tr('Please enter a 6-digit OTP code.')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -103,7 +104,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Verify OTP'),
+        title: Text(context.tr('Verify OTP')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -112,7 +113,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Enter Verification Code',
+                context.tr('Enter Verification Code'),
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -120,8 +121,8 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
               AppSpacing.gapXs,
               Text(
                 kDebugMode
-                    ? 'A 6-digit OTP has been sent to $displayPhone\n(Development Master OTP: 123456)'
-                    : 'A 6-digit OTP has been sent to $displayPhone',
+                    ? context.tr('A 6-digit OTP has been sent to {displayPhone}\n(Development Master OTP: 123456)', {'displayPhone': '$displayPhone'})
+                    : context.tr('A 6-digit OTP has been sent to {displayPhone}', {'displayPhone': '$displayPhone'}),
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.gapLg,
@@ -155,7 +156,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
               AppSpacing.gapXl,
               AppButton(
                 width: double.infinity,
-                text: 'Verify & Continue',
+                text: context.tr('Verify & Continue'),
                 isLoading: isLoading,
                 isDisabled: _enteredOtp.length != 6,
                 onPressed: _handleVerify,
@@ -179,12 +180,12 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                               .read(authNotifierProvider.notifier)
                               .sendOtp(widget.phone ?? '');
                         },
-                        child: const Text('Resend OTP Code'),
+                        child: Text(context.tr('Resend OTP Code')),
                       ),
                     AppSpacing.gapSm,
                     TextButton(
                       onPressed: () => context.go(AppRoutes.login),
-                      child: const Text('Change Mobile Number'),
+                      child: Text(context.tr('Change Mobile Number')),
                     ),
                   ],
                 ),

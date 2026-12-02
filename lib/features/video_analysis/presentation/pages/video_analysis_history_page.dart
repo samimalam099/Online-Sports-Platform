@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoAnalysisHistoryPage extends ConsumerStatefulWidget {
   const VideoAnalysisHistoryPage({super.key});
 
@@ -28,7 +29,7 @@ class _VideoAnalysisHistoryPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Analysis History'),
+        title: Text(context.tr('My Analysis History')),
         actions: [
           IconButton(
             icon: const Icon(Icons.trending_up_rounded),
@@ -45,19 +46,19 @@ class _VideoAnalysisHistoryPageState
               children: [
                 const Icon(Icons.filter_list_rounded, color: AppColors.primary),
                 AppSpacing.gapSm,
-                Text('Sport Filter:', style: AppTypography.bodyMedium),
+                Text(context.tr('Sport Filter:'), style: AppTypography.bodyMedium),
                 AppSpacing.gapSm,
                 DropdownButton<String?>(
                   value: _filterSportId,
-                  hint: const Text('All Sports'),
-                  items: const [
-                    DropdownMenuItem(value: null, child: Text('All Sports')),
-                    DropdownMenuItem(value: 'tennis', child: Text('Tennis')),
-                    DropdownMenuItem(value: 'cricket', child: Text('Cricket')),
+                  hint: Text(context.tr('All Sports')),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(context.tr('All Sports'))),
+                    DropdownMenuItem(value: 'tennis', child: Text(context.tr('Tennis'))),
+                    DropdownMenuItem(value: 'cricket', child: Text(context.tr('Cricket'))),
                     DropdownMenuItem(
-                        value: 'football', child: Text('Football')),
+                        value: 'football', child: Text(context.tr('Football'))),
                     DropdownMenuItem(
-                        value: 'badminton', child: Text('Badminton')),
+                        value: 'badminton', child: Text(context.tr('Badminton'))),
                   ],
                   onChanged: (val) {
                     setState(() {
@@ -82,17 +83,17 @@ class _VideoAnalysisHistoryPageState
                         const Icon(Icons.video_library_outlined,
                             size: 64, color: Colors.grey),
                         AppSpacing.gapMd,
-                        Text('No Video Analyses Found',
+                        Text(context.tr('No Video Analyses Found'),
                             style: AppTypography.h2),
                         AppSpacing.gapXs,
                         Text(
-                          'Upload a sports video to get your first AI performance report.',
+                          context.tr('Upload a sports video to get your first AI performance report.'),
                           style: AppTypography.caption,
                         ),
                         AppSpacing.gapLg,
                         ElevatedButton.icon(
                           icon: const Icon(Icons.upload_file_rounded),
-                          label: const Text('Upload Video'),
+                          label: Text(context.tr('Upload Video')),
                           onPressed: () =>
                               context.push(AppRoutes.videoAnalysisUpload),
                         ),
@@ -121,7 +122,7 @@ class _VideoAnalysisHistoryPageState
                           style: AppTypography.h3,
                         ),
                         subtitle: Text(
-                          'Date: ${s.createdAt.toString().substring(0, 10)} • Status: ${s.status.name}',
+                          context.tr('Date: {substring} • Status: {name}', {'substring': '${s.createdAt.toString().substring(0, 10)}', 'name': '${s.status.name}'}),
                           style: AppTypography.caption,
                         ),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -137,7 +138,7 @@ class _VideoAnalysisHistoryPageState
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
             ),
           ),
         ],

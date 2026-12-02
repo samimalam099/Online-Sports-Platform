@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../academies/presentation/providers/academy_system_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachProfilePage extends ConsumerWidget {
   final String coachId;
 
@@ -14,7 +15,7 @@ class CoachProfilePage extends ConsumerWidget {
     final reviewsAsync = ref.watch(coachReviewsListProvider(coachId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Coach Profile')),
+      appBar: AppBar(title: Text(context.tr('Coach Profile'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -29,20 +30,20 @@ class CoachProfilePage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Text('Coach Suresh Kumar',
+                      children: [
+                        Text(context.tr('Coach Suresh Kumar'),
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 18)),
                         SizedBox(width: 6),
                         Icon(Icons.verified, color: Colors.blue, size: 18),
                       ],
                     ),
-                    const Text('BWF Level 2 Certified Coach • 8 Yrs Exp'),
+                    Text(context.tr('BWF Level 2 Certified Coach • 8 Yrs Exp')),
                     Row(
-                      children: const [
+                      children: [
                         Icon(Icons.star, color: Colors.amber, size: 16),
                         SizedBox(width: 4),
-                        Text('4.9 (42 reviews)',
+                        Text(context.tr('4.9 (42 reviews)'),
                             style: TextStyle(fontWeight: FontWeight.bold)),
                       ],
                     ),
@@ -51,20 +52,20 @@ class CoachProfilePage extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 20),
-            const Text('Coaching Specializations',
+            Text(context.tr('Coaching Specializations'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
-              children: const [
-                Chip(label: Text('Badminton')),
-                Chip(label: Text('Footwork Technique')),
-                Chip(label: Text('Smash Power')),
-                Chip(label: Text('Match Strategy')),
+              children: [
+                Chip(label: Text(context.tr('Badminton'))),
+                Chip(label: Text(context.tr('Footwork Technique'))),
+                Chip(label: Text(context.tr('Smash Power'))),
+                Chip(label: Text(context.tr('Match Strategy'))),
               ],
             ),
             const SizedBox(height: 20),
-            const Text('Weekly Availability Slots',
+            Text(context.tr('Weekly Availability Slots'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             availabilityAsync.when(
               data: (list) => Column(
@@ -79,14 +80,14 @@ class CoachProfilePage extends ConsumerWidget {
                     .toList(),
               ),
               loading: () => const CircularProgressIndicator(),
-              error: (err, s) => Text('Error: $err'),
+              error: (err, s) => Text(context.tr('Error: {err}', {'err': '$err'})),
             ),
             const SizedBox(height: 20),
-            const Text('Verified Player Reviews',
+            Text(context.tr('Verified Player Reviews'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             reviewsAsync.when(
               data: (reviews) {
-                if (reviews.isEmpty) return const Text('No reviews yet.');
+                if (reviews.isEmpty) return Text(context.tr('No reviews yet.'));
                 return Column(
                   children: reviews
                       .map((r) => ListTile(
@@ -98,7 +99,7 @@ class CoachProfilePage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, s) => Text('Error: $err'),
+              error: (err, s) => Text(context.tr('Error: {err}', {'err': '$err'})),
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -108,7 +109,7 @@ class CoachProfilePage extends ConsumerWidget {
                 onPressed: () {
                   context.push('/coaches/$coachId/book');
                 },
-                child: const Text('Book 1-on-1 Coaching Session'),
+                child: Text(context.tr('Book 1-on-1 Coaching Session')),
               ),
             ),
           ],

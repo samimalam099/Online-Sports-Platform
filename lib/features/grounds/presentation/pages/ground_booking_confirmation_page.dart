@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../domain/entities/ground_booking.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundBookingConfirmationPage extends StatelessWidget {
   final GroundBooking booking;
 
@@ -21,7 +22,7 @@ class GroundBookingConfirmationPage extends StatelessWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -30,11 +31,11 @@ class GroundBookingConfirmationPage extends StatelessWidget {
             }
           },
         ),
-        title: const Text('Booking Confirmation'),
+        title: Text(context.tr('Booking Confirmation')),
         actions: [
           IconButton(
             icon: const Icon(Icons.home_rounded),
-            tooltip: 'Home',
+            tooltip: context.tr('Home'),
             onPressed: () => context.go('/home'),
           ),
         ],
@@ -57,12 +58,12 @@ class GroundBookingConfirmationPage extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              Text('BOOKING CONFIRMED',
+              Text(context.tr('BOOKING CONFIRMED'),
                   style:
                       AppTypography.h1.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Your ground slot has been reserved successfully!',
+                context.tr('Your ground slot has been reserved successfully!'),
                 style: AppTypography.bodySmall
                     .copyWith(color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
@@ -86,7 +87,7 @@ class GroundBookingConfirmationPage extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    Text('Booking ID',
+                    Text(context.tr('Booking ID'),
                         style: AppTypography.caption
                             .copyWith(color: AppColors.textSecondary)),
                     Text(
@@ -113,7 +114,7 @@ class GroundBookingConfirmationPage extends StatelessWidget {
                         children: [
                           const Icon(Icons.qr_code_2,
                               size: 90, color: Colors.black),
-                          Text('Scan at Venue',
+                          Text(context.tr('Scan at Venue'),
                               style:
                                   AppTypography.caption.copyWith(fontSize: 10)),
                         ],
@@ -149,7 +150,7 @@ class GroundBookingConfirmationPage extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Text('View My Ground Bookings'),
+                  child: Text(context.tr('View My Ground Bookings')),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -157,7 +158,7 @@ class GroundBookingConfirmationPage extends StatelessWidget {
                 onPressed: () {
                   context.go(AppRoutes.home);
                 },
-                child: const Text('Back to Home'),
+                child: Text(context.tr('Back to Home')),
               ),
             ],
           ),

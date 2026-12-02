@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/organizer_auth_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OrganizerForgotPasswordPage extends ConsumerStatefulWidget {
   const OrganizerForgotPasswordPage({super.key});
 
@@ -48,7 +49,7 @@ class _OrganizerForgotPasswordPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reset Password'),
+        title: Text(context.tr('Reset Password')),
       ),
       body: SafeArea(
         child: Center(
@@ -75,13 +76,13 @@ class _OrganizerForgotPasswordPageState
                         ),
                         const SizedBox(height: 20),
                         Text(
-                          'Recovery Instructions Sent!',
+                          context.tr('Recovery Instructions Sent!'),
                           style: AppTypography.h2,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'We have dispatched password reset instructions to ${_emailMobileController.text}. Please check your inbox or mobile messages.',
+                          context.tr('We have dispatched password reset instructions to {text}. Please check your inbox or mobile messages.', {'text': '${_emailMobileController.text}'}),
                           style: AppTypography.bodyMedium.copyWith(
                             color: isDark
                                 ? AppColors.darkTextMuted
@@ -97,7 +98,7 @@ class _OrganizerForgotPasswordPageState
                           ),
                           onPressed: () => context.go(AppRoutes.login),
                           icon: const Icon(Icons.login_rounded),
-                          label: const Text('Return to Organizer Login'),
+                          label: Text(context.tr('Return to Organizer Login')),
                         ),
                       ],
                     )
@@ -122,13 +123,13 @@ class _OrganizerForgotPasswordPageState
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Forgot Organizer Password?',
+                            context.tr('Forgot Organizer Password?'),
                             style: AppTypography.h2,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Enter your registered Organizer Email or Mobile Number to receive recovery credentials.',
+                            context.tr('Enter your registered Organizer Email or Mobile Number to receive recovery credentials.'),
                             style: AppTypography.bodySmall.copyWith(
                               color: isDark
                                   ? AppColors.darkTextMuted
@@ -156,9 +157,9 @@ class _OrganizerForgotPasswordPageState
 
                           TextFormField(
                             controller: _emailMobileController,
-                            decoration: const InputDecoration(
-                              labelText: 'Registered Email or Mobile *',
-                              hintText: 'organizer@playxera.com',
+                            decoration: InputDecoration(
+                              labelText: context.tr('Registered Email or Mobile *'),
+                              hintText: context.tr('organizer@playxera.com'),
                               prefixIcon: Icon(Icons.email_outlined),
                             ),
                             validator: (val) {
@@ -186,8 +187,8 @@ class _OrganizerForgotPasswordPageState
                                       color: Colors.white,
                                     ),
                                   )
-                                : const Text(
-                                    'Send Reset Link',
+                                : Text(
+                                    context.tr('Send Reset Link'),
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
@@ -199,7 +200,7 @@ class _OrganizerForgotPasswordPageState
                           TextButton.icon(
                             onPressed: () => context.go(AppRoutes.login),
                             icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                            label: const Text('Back to Organizer Login'),
+                            label: Text(context.tr('Back to Organizer Login')),
                           ),
                         ],
                       ),

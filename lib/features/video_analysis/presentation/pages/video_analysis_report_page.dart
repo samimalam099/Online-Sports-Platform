@@ -13,6 +13,7 @@ import '../widgets/quality_warning_widget.dart';
 import '../widgets/recommendation_card_widget.dart';
 import '../widgets/share_modal_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoAnalysisReportPage extends ConsumerWidget {
   final String sessionId;
 
@@ -24,11 +25,11 @@ class VideoAnalysisReportPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Performance Report'),
+        title: Text(context.tr('AI Performance Report')),
         actions: [
           IconButton(
             icon: const Icon(Icons.share_rounded),
-            tooltip: 'Share & Privacy',
+            tooltip: context.tr('Share & Privacy'),
             onPressed: () {
               showModalBottomSheet(
                 context: context,
@@ -40,7 +41,7 @@ class VideoAnalysisReportPage extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.delete_outline_rounded,
                 color: AppColors.error),
-            tooltip: 'Delete Analysis',
+            tooltip: context.tr('Delete Analysis'),
             onPressed: () {
               showDialog(
                 context: context,
@@ -62,7 +63,7 @@ class VideoAnalysisReportPage extends ConsumerWidget {
       body: reportAsync.when(
         data: (report) {
           if (report == null) {
-            return const Center(child: Text('No report available.'));
+            return Center(child: Text(context.tr('No report available.')));
           }
 
           return SingleChildScrollView(
@@ -86,7 +87,7 @@ class VideoAnalysisReportPage extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Sport: ${report.sportName}',
+                            context.tr('Sport: {sportName}', {'sportName': '${report.sportName}'}),
                             style: AppTypography.h3
                                 .copyWith(color: AppColors.primary),
                           ),
@@ -105,7 +106,7 @@ class VideoAnalysisReportPage extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            'Score: ${report.overallScore!.formatted}',
+                            context.tr('Score: {formatted}', {'formatted': '${report.overallScore!.formatted}'}),
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -122,38 +123,38 @@ class VideoAnalysisReportPage extends ConsumerWidget {
                 QualityWarningWidget(message: report.videoQualityMessage),
 
                 // Overall Summary
-                Text('Overall Summary', style: AppTypography.h2),
+                Text(context.tr('Overall Summary'), style: AppTypography.h2),
                 AppSpacing.gapSm,
                 Text(report.summary, style: AppTypography.bodyMedium),
                 AppSpacing.gapLg,
 
                 // Key Observations
                 RecommendationCardWidget(
-                  title: 'Key Technical Observations',
+                  title: context.tr('Key Technical Observations'),
                   items: report.keyObservations,
                   icon: Icons.search_rounded,
                 ),
                 AppSpacing.gapMd,
 
                 // Biomechanical Metrics Section
-                Text('Computer Vision Metrics', style: AppTypography.h2),
+                Text(context.tr('Computer Vision Metrics'), style: AppTypography.h2),
                 AppSpacing.gapSm,
                 ...report.metrics.map((m) => MetricsCardWidget(metric: m)),
                 AppSpacing.gapMd,
 
                 // Strengths & Areas to Improve
                 RecommendationCardWidget(
-                  title: 'Strengths',
+                  title: context.tr('Strengths'),
                   items: report.strengths,
                   icon: Icons.thumb_up_alt_rounded,
                 ),
                 RecommendationCardWidget(
-                  title: 'Areas to Improve',
+                  title: context.tr('Areas to Improve'),
                   items: report.areasToImprove,
                   icon: Icons.build_rounded,
                 ),
                 RecommendationCardWidget(
-                  title: 'Recommended Practice Drills',
+                  title: context.tr('Recommended Practice Drills'),
                   items: report.recommendedDrills,
                   icon: Icons.fitness_center_rounded,
                 ),
@@ -176,13 +177,13 @@ class VideoAnalysisReportPage extends ConsumerWidget {
                           const Icon(Icons.sports_rounded,
                               color: Colors.orange),
                           AppSpacing.gapSm,
-                          Text('Want Expert Human Feedback?',
+                          Text(context.tr('Want Expert Human Feedback?'),
                               style: AppTypography.h3),
                         ],
                       ),
                       AppSpacing.gapSm,
                       Text(
-                        'Share this AI analysis with a verified sports coach to get personalized training advice.',
+                        context.tr('Share this AI analysis with a verified sports coach to get personalized training advice.'),
                         style: AppTypography.caption,
                       ),
                       AppSpacing.gapMd,
@@ -191,7 +192,7 @@ class VideoAnalysisReportPage extends ConsumerWidget {
                           backgroundColor: Colors.orange.shade800,
                         ),
                         icon: const Icon(Icons.send_rounded),
-                        label: const Text('Request Coach Review'),
+                        label: Text(context.tr('Request Coach Review')),
                         onPressed: () {
                           showModalBottomSheet(
                             context: context,
@@ -209,7 +210,7 @@ class VideoAnalysisReportPage extends ConsumerWidget {
                 // Legal / Product positioning disclaimer
                 Center(
                   child: Text(
-                    'Informational Training Aid: AI analysis provides technical performance observations. It is not medical advice, injury diagnosis, or a guarantee of professional performance.',
+                    context.tr('Informational Training Aid: AI analysis provides technical performance observations. It is not medical advice, injury diagnosis, or a guarantee of professional performance.'),
                     style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                     textAlign: TextAlign.center,
                   ),
@@ -220,7 +221,7 @@ class VideoAnalysisReportPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading report: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading report: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../marketplace/presentation/providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AdminMarketplacePage extends ConsumerStatefulWidget {
   const AdminMarketplacePage({super.key});
 
@@ -149,7 +150,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Seller status updated to $newStatus'),
+            content: Text(context.tr('Seller status updated to {newStatus}', {'newStatus': '$newStatus'})),
             backgroundColor: Colors.green,
           ),
         );
@@ -159,7 +160,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update seller: $e'),
+            content: Text(context.tr('Failed to update seller: {e}', {'e': '$e'})),
             backgroundColor: Colors.red,
           ),
         );
@@ -196,7 +197,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Onboard New Sports Seller',
+                  Text(ctx.tr('Onboard New Sports Seller'),
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -207,18 +208,18 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
               const SizedBox(height: 12),
               TextField(
                 controller: businessNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Business / Brand Store Name *',
-                  hintText: 'e.g. Cosco Sports Flagship',
+                decoration: InputDecoration(
+                  labelText: ctx.tr('Business / Brand Store Name *'),
+                  hintText: ctx.tr('e.g. Cosco Sports Flagship'),
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: ownerNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Owner / Contact Person *',
-                  hintText: 'e.g. Amit Sharma',
+                decoration: InputDecoration(
+                  labelText: ctx.tr('Owner / Contact Person *'),
+                  hintText: ctx.tr('e.g. Amit Sharma'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -228,8 +229,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                   Expanded(
                     child: TextField(
                       controller: phoneController,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone *',
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Phone *'),
                         hintText: '+91 98765 00000',
                         border: OutlineInputBorder(),
                       ),
@@ -239,9 +240,9 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                   Expanded(
                     child: TextField(
                       controller: emailController,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        hintText: 'seller@brand.com',
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Email'),
+                        hintText: ctx.tr('seller@brand.com'),
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -254,8 +255,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                   Expanded(
                     child: TextField(
                       controller: cityController,
-                      decoration: const InputDecoration(
-                        labelText: 'Operating City',
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Operating City'),
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -265,8 +266,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                     child: TextField(
                       controller: commissionController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Platform Fee (%)',
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Platform Fee (%)'),
                         suffixText: '%',
                         border: OutlineInputBorder(),
                       ),
@@ -305,7 +306,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Seller "$bName" registered successfully.'),
+                            content: Text(ctx.tr('Seller "{bName}" registered successfully.', {'bName': '$bName'})),
                             backgroundColor: Colors.green,
                           ),
                         );
@@ -314,14 +315,14 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Failed to onboard seller: $e'),
+                            content: Text(ctx.tr('Failed to onboard seller: {e}', {'e': '$e'})),
                             backgroundColor: Colors.red,
                           ),
                         );
                       }
                     }
                   },
-                  child: const Text('Approve & Onboard Seller',
+                  child: Text(ctx.tr('Approve & Onboard Seller'),
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
@@ -436,7 +437,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Order status updated to $newStatus'),
+            content: Text(context.tr('Order status updated to {newStatus}', {'newStatus': '$newStatus'})),
             backgroundColor: Colors.green,
           ),
         );
@@ -446,7 +447,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update status: $e'),
+            content: Text(context.tr('Failed to update status: {e}', {'e': '$e'})),
             backgroundColor: AppColors.error,
           ),
         );
@@ -462,7 +463,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open Google Maps')),
+          SnackBar(content: Text(context.tr('Could not open Google Maps'))),
         );
       }
     }
@@ -479,8 +480,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
   Future<void> _deleteProduct(String productId, String productName) async {
     if (productId.isEmpty || productId == 'undefined' || productId == 'null') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cannot delete: Missing or invalid product ID.'),
+        SnackBar(
+          content: Text(context.tr('Cannot delete: Missing or invalid product ID.')),
           backgroundColor: Colors.red,
         ),
       );
@@ -490,12 +491,12 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Product'),
-        content: Text('Are you sure you want to permanently delete "$productName"? This will remove it from the online store.'),
+        title: Text(ctx.tr('Delete Product')),
+        content: Text(ctx.tr('Are you sure you want to permanently delete "{productName}"? This will remove it from the online store.', {'productName': '$productName'})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -503,7 +504,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(ctx.tr('Delete')),
           ),
         ],
       ),
@@ -518,7 +519,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Product "$productName" removed successfully!'),
+            content: Text(context.tr('Product "{productName}" removed successfully!', {'productName': '$productName'})),
             backgroundColor: Colors.green,
           ),
         );
@@ -530,7 +531,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to delete product: $e'),
+            content: Text(context.tr('Failed to delete product: {e}', {'e': '$e'})),
             backgroundColor: AppColors.error,
           ),
         );
@@ -585,8 +586,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Add Marketplace Product',
+                          Text(
+                            ctx.tr('Add Marketplace Product'),
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           IconButton(
@@ -602,9 +603,9 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                       TextFormField(
                         controller: nameCtrl,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Product Name *',
-                          hintText: 'e.g. SG Savage Edition English Willow Cricket Bat',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Product Name *'),
+                          hintText: ctx.tr('e.g. SG Savage Edition English Willow Cricket Bat'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -618,8 +619,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               value: category,
-                              decoration: const InputDecoration(
-                                labelText: 'Category *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Category *'),
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -637,9 +638,9 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                             child: TextFormField(
                               controller: brandCtrl,
                               textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                labelText: 'Brand *',
-                                hintText: 'e.g. SG, Nike, Yonex',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Brand *'),
+                                hintText: ctx.tr('e.g. SG, Nike, Yonex'),
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -658,8 +659,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                               controller: priceCtrl,
                               keyboardType: TextInputType.number,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: 'Price (₹) *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Price (₹) *'),
                                 hintText: '1999',
                                 prefixText: '₹',
                                 border: OutlineInputBorder(),
@@ -674,8 +675,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                               controller: origPriceCtrl,
                               keyboardType: TextInputType.number,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: 'MRP / Original (₹)',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('MRP / Original (₹)'),
                                 hintText: '2999',
                                 prefixText: '₹',
                                 border: OutlineInputBorder(),
@@ -689,8 +690,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                               controller: stockCtrl,
                               keyboardType: TextInputType.number,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: 'Stock *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Stock *'),
                                 hintText: '25',
                                 border: OutlineInputBorder(),
                                 isDense: true,
@@ -705,8 +706,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                       // Image URL Field & Presets
                       TextFormField(
                         controller: imageCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Product Image URL *',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Product Image URL *'),
                           hintText: 'https://...',
                           prefixIcon: Icon(Icons.image_outlined),
                           border: OutlineInputBorder(),
@@ -741,8 +742,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                             child: Image.network(
                               imageCtrl.text,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Center(
-                                child: Text('Invalid image link', style: TextStyle(color: Colors.red, fontSize: 12)),
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Text(ctx.tr('Invalid image link'), style: TextStyle(color: Colors.red, fontSize: 12)),
                               ),
                             ),
                           ),
@@ -754,9 +755,9 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                       TextFormField(
                         controller: descCtrl,
                         maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'Product Description *',
-                          hintText: 'Key features, materials, grade and warranty details...',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Product Description *'),
+                          hintText: ctx.tr('Key features, materials, grade and warranty details...'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -808,8 +809,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
 
                                     navigator.pop();
                                     messenger.showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Product published to marketplace successfully!'),
+                                      SnackBar(
+                                        content: Text(ctx.tr('Product published to marketplace successfully!')),
                                         backgroundColor: Colors.green,
                                       ),
                                     );
@@ -820,7 +821,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                     setModalState(() => isSaving = false);
                                     messenger.showSnackBar(
                                       SnackBar(
-                                        content: Text('Failed to publish product: $e'),
+                                        content: Text(ctx.tr('Failed to publish product: {e}', {'e': '$e'})),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
@@ -832,8 +833,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                   height: 20,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Text(
-                                  'PUBLISH PRODUCT',
+                              : Text(
+                                  ctx.tr('PUBLISH PRODUCT'),
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                 ),
                         ),
@@ -855,7 +856,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Marketplace Admin & Deliveries'),
+        title: Text(context.tr('Marketplace Admin & Deliveries')),
         bottom: TabBar(
           controller: _tabController,
           labelColor: Colors.white,
@@ -863,22 +864,22 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
           tabs: [
             Tab(
               icon: const Icon(Icons.inventory_2_outlined),
-              text: 'Products (${_products.length})',
+              text: context.tr('Products ({length})', {'length': '${_products.length}'}),
             ),
             Tab(
               icon: const Icon(Icons.local_shipping_outlined),
-              text: 'Orders & Deliveries (${_orders.length})',
+              text: context.tr('Orders & Deliveries ({length})', {'length': '${_orders.length}'}),
             ),
             Tab(
               icon: const Icon(Icons.verified_user_outlined),
-              text: 'Sellers (${_sellers.length})',
+              text: context.tr('Sellers ({length})', {'length': '${_sellers.length}'}),
             ),
           ],
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: () {
               if (_tabController.index == 0) {
                 _fetchProductsAndStats();
@@ -896,7 +897,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_shopping_cart_rounded),
-              label: const Text('Add Product', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: Text(context.tr('Add Product'), style: TextStyle(fontWeight: FontWeight.bold)),
               onPressed: () => _showAddProductModal(context),
             )
           : _tabController.index == 2
@@ -904,7 +905,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                   backgroundColor: Colors.teal.shade700,
                   foregroundColor: Colors.white,
                   icon: const Icon(Icons.person_add_alt_1_rounded),
-                  label: const Text('Onboard Seller', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(context.tr('Onboard Seller'), style: TextStyle(fontWeight: FontWeight.bold)),
                   onPressed: () => _showAddSellerModal(context),
                 )
               : null,
@@ -923,21 +924,21 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                 child: Row(
                   children: [
                     _buildStatCard(
-                      title: 'Total Products',
+                      title: context.tr('Total Products'),
                       value: '${_stats['totalProducts'] ?? _products.length}',
                       icon: Icons.inventory_2_outlined,
                       color: AppColors.primary,
                     ),
                     const SizedBox(width: 8),
                     _buildStatCard(
-                      title: 'Active Listed',
+                      title: context.tr('Active Listed'),
                       value: '${_stats['activeProducts'] ?? _products.where((p) => p['status'] == 'ACTIVE').length}',
                       icon: Icons.check_circle_outline,
                       color: Colors.green,
                     ),
                     const SizedBox(width: 8),
                     _buildStatCard(
-                      title: 'Out of Stock',
+                      title: context.tr('Out of Stock'),
                       value: '${_stats['outOfStock'] ?? _products.where((p) => (p['stock'] ?? 0) <= 0).length}',
                       icon: Icons.warning_amber_rounded,
                       color: Colors.red,
@@ -956,7 +957,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                     TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
-                        hintText: 'Search products by name, brand or SKU...',
+                        hintText: context.tr('Search products by name, brand or SKU...'),
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
@@ -1019,7 +1020,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                 const SizedBox(height: 12),
                                 ElevatedButton(
                                   onPressed: _fetchProductsAndStats,
-                                  child: const Text('Retry'),
+                                  child: Text(context.tr('Retry')),
                                 ),
                               ],
                             ),
@@ -1031,11 +1032,11 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                   children: [
                                     Icon(Icons.inventory_outlined, size: 64, color: Colors.grey.shade400),
                                     const SizedBox(height: 12),
-                                    const Text('No products found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                    Text(context.tr('No products found'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                                     const SizedBox(height: 8),
                                     ElevatedButton.icon(
                                       icon: const Icon(Icons.add),
-                                      label: const Text('Add First Product'),
+                                      label: Text(context.tr('Add First Product')),
                                       onPressed: () => _showAddProductModal(context),
                                     ),
                                   ],
@@ -1129,7 +1130,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                         borderRadius: BorderRadius.circular(4),
                                                       ),
                                                       child: Text(
-                                                        stock > 0 ? 'Stock: $stock' : 'Out of Stock',
+                                                        stock > 0 ? ctx.tr('Stock: {stock}', {'stock': '$stock'}) : ctx.tr('Out of Stock'),
                                                         style: TextStyle(
                                                           fontSize: 10,
                                                           fontWeight: FontWeight.bold,
@@ -1171,7 +1172,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                     const Spacer(),
                                                     IconButton(
                                                       icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 22),
-                                                      tooltip: 'Delete Product',
+                                                      tooltip: ctx.tr('Delete Product'),
                                                       onPressed: (pId.isEmpty || pId == 'undefined')
                                                           ? null
                                                           : () => _deleteProduct(pId, name),
@@ -1205,7 +1206,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                     TextField(
                       controller: _orderSearchController,
                       decoration: InputDecoration(
-                        hintText: 'Search orders by Order #, Customer, or City...',
+                        hintText: context.tr('Search orders by Order #, Customer, or City...'),
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: _orderSearchController.text.isNotEmpty
                             ? IconButton(
@@ -1264,11 +1265,11 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                               children: [
                                 Icon(Icons.local_shipping_outlined, size: 64, color: Colors.grey.shade400),
                                 const SizedBox(height: 12),
-                                const Text('No orders found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                Text(context.tr('No orders found'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 8),
                                 ElevatedButton(
                                   onPressed: _fetchOrders,
-                                  child: const Text('Refresh Orders'),
+                                  child: Text(context.tr('Refresh Orders')),
                                 ),
                               ],
                             ),
@@ -1387,8 +1388,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                               children: [
                                                 const Icon(Icons.delivery_dining_rounded, color: Colors.green, size: 20),
                                                 const SizedBox(width: 6),
-                                                const Text(
-                                                  'DELIVERY DESTINATION LOCATION',
+                                                Text(
+                                                  ctx.tr('DELIVERY DESTINATION LOCATION'),
                                                   style: TextStyle(
                                                     color: Colors.green,
                                                     fontWeight: FontWeight.bold,
@@ -1430,7 +1431,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                     const Icon(Icons.flag_rounded, size: 14, color: Colors.amber),
                                                     const SizedBox(width: 4),
                                                     Text(
-                                                      'Landmark: $landmark',
+                                                      ctx.tr('Landmark: {landmark}', {'landmark': '$landmark'}),
                                                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.brown.shade800),
                                                     ),
                                                   ],
@@ -1443,7 +1444,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                               width: double.infinity,
                                               child: ElevatedButton.icon(
                                                 icon: const Icon(Icons.directions_rounded, size: 18),
-                                                label: const Text('Open in Google Maps (Navigation)'),
+                                                label: Text(ctx.tr('Open in Google Maps (Navigation)')),
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor: Colors.green.shade700,
                                                   foregroundColor: Colors.white,
@@ -1476,8 +1477,8 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                             Expanded(
                                               child: Text(
                                                 paymentMethod == 'COD'
-                                                    ? 'CASH ON DELIVERY: Collect ₹${totalAmount.toStringAsFixed(0)} at doorstep'
-                                                    : 'ONLINE PAYMENT ($paymentStatus): ₹${totalAmount.toStringAsFixed(0)} (Already Paid)',
+                                                    ? ctx.tr('CASH ON DELIVERY: Collect ₹{toStringAsFixed} at doorstep', {'toStringAsFixed': '${totalAmount.toStringAsFixed(0)}'})
+                                                    : ctx.tr('ONLINE PAYMENT ({paymentStatus}): ₹{toStringAsFixed} (Already Paid)', {'paymentStatus': '$paymentStatus', 'toStringAsFixed': '${totalAmount.toStringAsFixed(0)}'}),
                                                 style: TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.bold,
@@ -1522,7 +1523,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                 ),
                                               ),
                                               Text(
-                                                'Qty: $qty • ₹$price',
+                                                ctx.tr('Qty: {qty} • ₹{price}', {'qty': '$qty', 'price': '$price'}),
                                                 style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
                                               ),
                                             ],
@@ -1534,19 +1535,19 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                       // 6. Action: Update Order Status
                                       Row(
                                         children: [
-                                          const Text(
-                                            'Update Delivery Status:',
+                                          Text(
+                                            ctx.tr('Update Delivery Status:'),
                                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
                                           ),
                                           const Spacer(),
                                           PopupMenuButton<String>(
                                             onSelected: (newSt) => _updateOrderStatus(oId, newSt),
                                             itemBuilder: (c) => [
-                                              const PopupMenuItem(value: 'CONFIRMED', child: Text('Confirm Order')),
-                                              const PopupMenuItem(value: 'PACKED', child: Text('Mark Packed')),
-                                              const PopupMenuItem(value: 'SHIPPED', child: Text('Out for Delivery')),
-                                              const PopupMenuItem(value: 'DELIVERED', child: Text('Mark Delivered (Delivered)')),
-                                              const PopupMenuItem(value: 'CANCELLED', child: Text('Cancel Order')),
+                                              PopupMenuItem(value: 'CONFIRMED', child: Text(c.tr('Confirm Order'))),
+                                              PopupMenuItem(value: 'PACKED', child: Text(c.tr('Mark Packed'))),
+                                              PopupMenuItem(value: 'SHIPPED', child: Text(c.tr('Out for Delivery'))),
+                                              PopupMenuItem(value: 'DELIVERED', child: Text(c.tr('Mark Delivered (Delivered)'))),
+                                              PopupMenuItem(value: 'CANCELLED', child: Text(c.tr('Cancel Order'))),
                                             ],
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1554,9 +1555,9 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                 color: AppColors.primary,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Row(
+                                              child: Row(
                                                 children: [
-                                                  Text('Change Status', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                                  Text(ctx.tr('Change Status'), style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                                                   SizedBox(width: 4),
                                                   Icon(Icons.arrow_drop_down, color: Colors.white, size: 16),
                                                 ],
@@ -1589,7 +1590,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                     TextField(
                       controller: _sellerSearchController,
                       decoration: InputDecoration(
-                        hintText: 'Search sellers by name, owner, city...',
+                        hintText: context.tr('Search sellers by name, owner, city...'),
                         prefixIcon: const Icon(Icons.search, size: 20),
                         suffixIcon: _sellerSearchController.text.isNotEmpty
                             ? IconButton(
@@ -1645,9 +1646,9 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                               children: [
                                 Icon(Icons.storefront_outlined, size: 64, color: Colors.grey.shade400),
                                 const SizedBox(height: 12),
-                                const Text('No sellers found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey)),
+                                Text(context.tr('No sellers found'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey)),
                                 const SizedBox(height: 4),
-                                const Text('Use "+ Onboard Seller" below to register a verified sports partner.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                Text(context.tr('Use "+ Onboard Seller" below to register a verified sports partner.'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                               ],
                             ),
                           )
@@ -1706,7 +1707,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                                 ),
                                                 Text(
-                                                  'Owner: $sOwner • $sCity',
+                                                  context.tr('Owner: {sOwner} • {sCity}', {'sOwner': '$sOwner', 'sCity': '$sCity'}),
                                                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                                                 ),
                                               ],
@@ -1741,13 +1742,13 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                           children: [
                                             Column(
                                               children: [
-                                                const Text('Products', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                                Text(context.tr('Products'), style: TextStyle(fontSize: 10, color: Colors.grey)),
                                                 Text('$aCount / $pCount', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                                               ],
                                             ),
                                             Column(
                                               children: [
-                                                const Text('Rating', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                                Text(context.tr('Rating'), style: TextStyle(fontSize: 10, color: Colors.grey)),
                                                 Row(
                                                   children: [
                                                     const Icon(Icons.star, size: 12, color: Colors.amber),
@@ -1759,7 +1760,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                             ),
                                             Column(
                                               children: [
-                                                const Text('Platform Fee', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                                Text(context.tr('Platform Fee'), style: TextStyle(fontSize: 10, color: Colors.grey)),
                                                 Text('$commission%', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primary)),
                                               ],
                                             ),
@@ -1801,7 +1802,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                               ),
                                               icon: const Icon(Icons.close, size: 14),
-                                              label: const Text('Reject', style: TextStyle(fontSize: 11)),
+                                              label: Text(context.tr('Reject'), style: TextStyle(fontSize: 11)),
                                               onPressed: () => _updateSellerStatus(sId, 'REJECTED'),
                                             ),
                                             const SizedBox(width: 8),
@@ -1812,7 +1813,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                               ),
                                               icon: const Icon(Icons.check, size: 14),
-                                              label: const Text('Approve Seller', style: TextStyle(fontSize: 11)),
+                                              label: Text(context.tr('Approve Seller'), style: TextStyle(fontSize: 11)),
                                               onPressed: () => _updateSellerStatus(sId, 'VERIFIED'),
                                             ),
                                           ],
@@ -1824,7 +1825,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                               ),
                                               icon: const Icon(Icons.pause_circle_outline, size: 14),
-                                              label: const Text('Suspend Partner', style: TextStyle(fontSize: 11)),
+                                              label: Text(context.tr('Suspend Partner'), style: TextStyle(fontSize: 11)),
                                               onPressed: () => _updateSellerStatus(sId, 'SUSPENDED'),
                                             ),
                                           ],
@@ -1836,7 +1837,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                               ),
                                               icon: const Icon(Icons.replay_rounded, size: 14),
-                                              label: const Text('Reactivate Seller', style: TextStyle(fontSize: 11)),
+                                              label: Text(context.tr('Reactivate Seller'), style: TextStyle(fontSize: 11)),
                                               onPressed: () => _updateSellerStatus(sId, 'VERIFIED'),
                                             ),
                                           ],

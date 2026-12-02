@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../domain/entities/sport_role_info.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 List<Map<String, dynamic>> _extractPlayerList(dynamic res) {
   if (res == null) return [];
   if (res is List) {
@@ -138,19 +139,19 @@ class _PlayerSearchBottomSheetState
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Search Registered Player',
+                        context.tr('Search Registered Player'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        'Search by Name, Player ID (PX-IND-xxxxxx), or Mobile',
+                        context.tr('Search by Name, Player ID (PX-IND-xxxxxx), or Mobile'),
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
@@ -172,7 +173,7 @@ class _PlayerSearchBottomSheetState
               controller: _searchQueryController,
               autofocus: true,
               decoration: InputDecoration(
-                hintText: 'Type Name, PX-IND ID, or Mobile...',
+                hintText: context.tr('Type Name, PX-IND ID, or Mobile...'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _currentQuery.isNotEmpty
                     ? IconButton(
@@ -222,8 +223,8 @@ class _PlayerSearchBottomSheetState
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              const Text(
-                                'Type to Search Registered Players',
+                              Text(
+                                context.tr('Type to Search Registered Players'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
@@ -231,8 +232,8 @@ class _PlayerSearchBottomSheetState
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              const Text(
-                                'Enter Name, PX-IND Player ID (e.g. PX-IND-787831), or Mobile number to search registered Playxera user accounts.',
+                              Text(
+                                context.tr('Enter Name, PX-IND Player ID (e.g. PX-IND-787831), or Mobile number to search registered Playxera user accounts.'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 12,
@@ -260,8 +261,8 @@ class _PlayerSearchBottomSheetState
                                       color: Colors.grey,
                                     ),
                                     const SizedBox(height: 12),
-                                    const Text(
-                                      'Player Not Found',
+                                    Text(
+                                      context.tr('Player Not Found'),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
@@ -270,7 +271,7 @@ class _PlayerSearchBottomSheetState
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
-                                      'No registered Playxera account matches "$_currentQuery". Manual guest additions are strictly blocked.',
+                                      context.tr('No registered Playxera account matches "{currentQuery}". Manual guest additions are strictly blocked.', {'currentQuery': '$_currentQuery'}),
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Colors.grey,
@@ -291,21 +292,21 @@ class _PlayerSearchBottomSheetState
                                         Icons.share_rounded,
                                         size: 16,
                                       ),
-                                      label: const Text(
-                                        'Invite Player to Playxera',
+                                      label: Text(
+                                        context.tr('Invite Player to Playxera'),
                                       ),
                                       onPressed: () {
                                         Clipboard.setData(
-                                          const ClipboardData(
+                                          ClipboardData(
                                             text:
-                                                'Join me on Playxera! Register your account to participate in sports tournaments: https://playxera.com/app',
+                                                context.tr('Join me on Playxera! Register your account to participate in sports tournaments: https://playxera.com/app'),
                                           ),
                                         );
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
-                                          const SnackBar(
+                                          SnackBar(
                                             content: Text(
-                                              'Invite link copied to clipboard! Share it with your teammate.',
+                                              context.tr('Invite link copied to clipboard! Share it with your teammate.'),
                                             ),
                                             backgroundColor: Colors.green,
                                           ),
@@ -326,8 +327,8 @@ class _PlayerSearchBottomSheetState
                               padding: const EdgeInsets.only(bottom: 8.0),
                               child: Text(
                                 _currentQuery.isEmpty
-                                    ? 'Registered Playxera Players (${players.length}):'
-                                    : 'Search Results for "$_currentQuery" (${players.length}):',
+                                    ? context.tr('Registered Playxera Players ({length}):', {'length': '${players.length}'})
+                                    : context.tr('Search Results for "{currentQuery}" ({length}):', {'currentQuery': '$_currentQuery', 'length': '${players.length}'}),
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
@@ -451,7 +452,7 @@ class _PlayerSearchBottomSheetState
                                                               ),
                                                             ),
                                                           ),
-                                                          child: const Row(
+                                                          child: Row(
                                                             mainAxisSize:
                                                                 MainAxisSize
                                                                     .min,
@@ -467,7 +468,7 @@ class _PlayerSearchBottomSheetState
                                                                 width: 4,
                                                               ),
                                                               Text(
-                                                                'Registered Player',
+                                                                context.tr('Registered Player'),
                                                                 style:
                                                                     TextStyle(
                                                                   fontSize: 10,
@@ -546,8 +547,8 @@ class _PlayerSearchBottomSheetState
                                                   isExpanded: true,
                                                   isDense: true,
                                                   decoration:
-                                                      const InputDecoration(
-                                                    labelText: 'Assign Role',
+                                                      InputDecoration(
+                                                    labelText: context.tr('Assign Role'),
                                                     border:
                                                         OutlineInputBorder(),
                                                     contentPadding:
@@ -604,8 +605,8 @@ class _PlayerSearchBottomSheetState
                                                 ),
                                                 label: Text(
                                                   isAlreadyAdded
-                                                      ? 'Added'
-                                                      : 'Add',
+                                                      ? context.tr('Added')
+                                                      : context.tr('Add'),
                                                 ),
                                                 onPressed: isAlreadyAdded
                                                     ? null
@@ -643,7 +644,7 @@ class _PlayerSearchBottomSheetState
                                                                 ),
                                                                 Expanded(
                                                                   child: Text(
-                                                                    'Added $name ($playerCode) as ${selectedRole.role}',
+                                                                    context.tr('Added {name} ({playerCode}) as {role}', {'name': '$name', 'playerCode': '$playerCode', 'role': '${selectedRole.role}'}),
                                                                     style:
                                                                         const TextStyle(
                                                                       fontWeight:
@@ -682,7 +683,7 @@ class _PlayerSearchBottomSheetState
                       },
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (err, _) => Center(child: Text('Error: $err')),
+                      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
                     ),
             ),
           ],

@@ -8,6 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CreateProfilePage extends StatefulWidget {
   const CreateProfilePage({super.key});
 
@@ -79,8 +80,8 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Add Profile Photo',
+                  Text(
+                    ctx.tr('Add Profile Photo'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   IconButton(
@@ -99,7 +100,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                   ),
                   child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
                 ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(ctx.tr('Take Photo with Camera'), style: TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () async {
                   Navigator.of(ctx).pop();
                   try {
@@ -117,8 +118,8 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                       });
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Camera photo captured and set as profile picture!'),
+                          SnackBar(
+                            content: Text(ctx.tr('Camera photo captured and set as profile picture!')),
                             backgroundColor: AppColors.primaryGreen,
                           ),
                         );
@@ -128,7 +129,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Failed to take photo: $e'),
+                          content: Text(ctx.tr('Failed to take photo: {e}', {'e': '$e'})),
                           backgroundColor: AppColors.error,
                         ),
                       );
@@ -145,7 +146,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                   ),
                   child: const Icon(Icons.photo_library_rounded, color: Colors.purple),
                 ),
-                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(ctx.tr('Choose from Gallery'), style: TextStyle(fontWeight: FontWeight.bold)),
                 onTap: () async {
                   Navigator.of(ctx).pop();
                   try {
@@ -163,8 +164,8 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                       });
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Gallery photo selected and updated!'),
+                          SnackBar(
+                            content: Text(ctx.tr('Gallery photo selected and updated!')),
                             backgroundColor: AppColors.primaryGreen,
                           ),
                         );
@@ -174,7 +175,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Failed to pick photo from gallery: $e'),
+                          content: Text(ctx.tr('Failed to pick photo from gallery: {e}', {'e': '$e'})),
                           backgroundColor: AppColors.error,
                         ),
                       );
@@ -183,7 +184,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                 },
               ),
               const Divider(height: 24),
-              const Text('Or Pick a Sports Avatar:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(ctx.tr('Or Pick a Sports Avatar:'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
               SizedBox(
                 height: 72,
@@ -216,7 +217,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Sports avatar "$label $emoji" set as your profile photo!'),
+            content: Text(context.tr('Sports avatar "{label} {emoji}" set as your profile photo!', {'label': '$label', 'emoji': '$emoji'})),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -247,7 +248,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create Profile'),
+        title: Text(context.tr('Create Profile')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -258,14 +259,14 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Set Up Your Sports Profile',
+                  context.tr('Set Up Your Sports Profile'),
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 AppSpacing.gapXs,
                 Text(
-                  'Tell us about yourself to personalize your sports platform experience.',
+                  context.tr('Tell us about yourself to personalize your sports platform experience.'),
                   style: theme.textTheme.bodyMedium,
                 ),
                 AppSpacing.gapLg,
@@ -324,8 +325,8 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                 AppSpacing.gapLg,
 
                 AppTextField(
-                  label: 'Full Name',
-                  hint: 'e.g. Rahul Sharma',
+                  label: context.tr('Full Name'),
+                  hint: context.tr('e.g. Rahul Sharma'),
                   controller: _nameController,
                   prefixIcon: const Icon(Icons.person_outline),
                 ),
@@ -335,7 +336,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                   children: [
                     Expanded(
                       child: AppTextField(
-                        label: 'City',
+                        label: context.tr('City'),
                         controller: _cityController,
                         prefixIcon: const Icon(Icons.location_city_outlined),
                       ),
@@ -343,7 +344,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                     AppSpacing.gapMd,
                     Expanded(
                       child: AppTextField(
-                        label: 'State',
+                        label: context.tr('State'),
                         controller: _stateController,
                         prefixIcon: const Icon(Icons.map_outlined),
                       ),
@@ -353,7 +354,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                 AppSpacing.gapLg,
 
                 Text(
-                  'Preferred Sports',
+                  context.tr('Preferred Sports'),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -366,7 +367,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                   children: _availableSports.map((sport) {
                     final isSelected = _selectedSports.contains(sport);
                     return FilterChip(
-                      label: Text(sport),
+                      label: Text(context.tr(sport)),
                       selected: isSelected,
                       selectedColor: AppColors.primary.withAlpha(40),
                       checkmarkColor: AppColors.primary,
@@ -389,7 +390,7 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
 
                 AppButton(
                   width: double.infinity,
-                  text: 'Continue to Role Selection',
+                  text: context.tr('Continue to Role Selection'),
                   onPressed: _handleContinue,
                 ),
               ],

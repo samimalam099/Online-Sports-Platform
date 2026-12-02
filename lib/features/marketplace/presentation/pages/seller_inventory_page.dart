@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SellerInventoryPage extends ConsumerWidget {
   final String sellerId;
 
@@ -16,12 +17,12 @@ class SellerInventoryPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Inventory & Stock'),
+        title: Text(context.tr('Inventory & Stock')),
       ),
       body: inventoryAsync.when(
         data: (items) {
           if (items.isEmpty) {
-            return const Center(child: Text('No inventory items found.'));
+            return Center(child: Text(context.tr('No inventory items found.')));
           }
 
           return ListView.builder(
@@ -31,10 +32,10 @@ class SellerInventoryPage extends ConsumerWidget {
               final item = items[index];
               return Card(
                 child: ListTile(
-                  title: Text('Variant SKU: ${item.variantId}',
+                  title: Text(context.tr('Variant SKU: {variantId}', {'variantId': '${item.variantId}'}),
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
-                      'Total Stock: ${item.quantity} | Available: ${item.availableQuantity} | Reserved: ${item.reservedQuantity}'),
+                      context.tr('Total Stock: {quantity} | Available: {availableQuantity} | Reserved: {reservedQuantity}', {'quantity': '${item.quantity}', 'availableQuantity': '${item.availableQuantity}', 'reservedQuantity': '${item.reservedQuantity}'})),
                   trailing: Icon(
                     item.isOutOfStock
                         ? Icons.error
@@ -54,7 +55,7 @@ class SellerInventoryPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) =>
-            Center(child: Text('Error loading inventory: $err')),
+            Center(child: Text(context.tr('Error loading inventory: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoPrivacyPage extends ConsumerWidget {
   final String videoId;
 
@@ -17,12 +18,12 @@ class VideoPrivacyPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Video Privacy Controls'),
+        title: Text(context.tr('Video Privacy Controls')),
       ),
       body: videoAsync.when(
         data: (video) {
           if (video == null) {
-            return const Center(child: Text('Video not found.'));
+            return Center(child: Text(context.tr('Video not found.')));
           }
 
           return Padding(
@@ -35,19 +36,19 @@ class VideoPrivacyPage extends ConsumerWidget {
                     title: Text(video.title,
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(
-                        'Current Privacy: ${video.visibility.name.toUpperCase()}'),
+                        context.tr('Current Privacy: {toUpperCase}', {'toUpperCase': '${video.visibility.name.toUpperCase()}'})),
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Change Video Visibility',
+                Text(
+                  context.tr('Change Video Visibility'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 const SizedBox(height: 12),
                 RadioListTile<VideoVisibility>(
-                  title: const Text('Private (Only Me)'),
-                  subtitle: const Text(
-                      'Strictly private. No coach or team member can view.'),
+                  title: Text(context.tr('Private (Only Me)')),
+                  subtitle: Text(
+                      context.tr('Strictly private. No coach or team member can view.')),
                   value: VideoVisibility.private,
                   groupValue: video.visibility,
                   onChanged: (val) async {
@@ -58,9 +59,9 @@ class VideoPrivacyPage extends ConsumerWidget {
                   },
                 ),
                 RadioListTile<VideoVisibility>(
-                  title: const Text('Coach Shared'),
+                  title: Text(context.tr('Coach Shared')),
                   subtitle:
-                      const Text('Visible to assigned coaches for review.'),
+                      Text(context.tr('Visible to assigned coaches for review.')),
                   value: VideoVisibility.coachShared,
                   groupValue: video.visibility,
                   onChanged: (val) async {
@@ -71,16 +72,16 @@ class VideoPrivacyPage extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Revoke Active Access',
+                Text(
+                  context.tr('Revoke Active Access'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 const SizedBox(height: 8),
                 ListTile(
                   leading: const Icon(Icons.person_off, color: Colors.red),
-                  title: const Text('Revoke Coach Access'),
-                  subtitle: const Text(
-                      'Instantly removes playback & review rights for coaches'),
+                  title: Text(context.tr('Revoke Coach Access')),
+                  subtitle: Text(
+                      context.tr('Instantly removes playback & review rights for coaches')),
                   onTap: () async {
                     final repo = ref.read(playerVideoRepositoryProvider);
                     await repo.revokeAccess(videoId, '');
@@ -90,9 +91,9 @@ class VideoPrivacyPage extends ConsumerWidget {
 
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                             content: Text(
-                                'Coach access revoked. Video reset to Private.')),
+                                context.tr('Coach access revoked. Video reset to Private.'))),
                       );
                     }
                   },
@@ -102,7 +103,7 @@ class VideoPrivacyPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('Error: $e')),
+        error: (e, s) => Center(child: Text(context.tr('Error: {e}', {'e': '$e'}))),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/sport_role_info.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentTeamRosterCard extends StatelessWidget {
   final List<Map<String, dynamic>> rosterPlayers;
   final List<SportRoleInfo> availableRoles;
@@ -51,8 +52,8 @@ class TournamentTeamRosterCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Tap Here to Search & Add Players',
+                Text(
+                  context.tr('Tap Here to Search & Add Players'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
@@ -60,8 +61,8 @@ class TournamentTeamRosterCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  '1-Tap to search registered Playxera accounts by Name or PX-IND Player ID.',
+                Text(
+                  context.tr('1-Tap to search registered Playxera accounts by Name or PX-IND Player ID.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
@@ -85,7 +86,7 @@ class TournamentTeamRosterCard extends StatelessWidget {
           orElse: () => SportRoleInfo(
             role: roleName,
             icon: '🏃',
-            description: 'Team Player',
+            description: context.tr('Team Player'),
           ),
         );
 
@@ -116,7 +117,7 @@ class TournamentTeamRosterCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              p['name'] ?? 'Player Name',
+                              p['name'] ?? context.tr('Player Name'),
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -157,7 +158,7 @@ class TournamentTeamRosterCard extends StatelessWidget {
                             ),
                           ),
                           PopupMenuButton<SportRoleInfo>(
-                            tooltip: 'Change Player Category/Role',
+                            tooltip: context.tr('Change Player Category/Role'),
                             initialValue: matchedRole,
                             onSelected: (newRole) =>
                                 onRoleChanged(index, newRole),

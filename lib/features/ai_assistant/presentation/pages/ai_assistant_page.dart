@@ -8,6 +8,7 @@ import '../providers/ai_providers.dart';
 import '../widgets/ai_chat_message_bubble.dart';
 import '../widgets/ai_voice_modal_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AiAssistantPage extends ConsumerStatefulWidget {
   const AiAssistantPage({super.key});
 
@@ -90,9 +91,9 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                   Icon(Icons.smart_toy_rounded, size: 18, color: Colors.white),
             ),
             AppSpacing.gapSm,
-            const Flexible(
+            Flexible(
               child: Text(
-                'Sports AI Assistant',
+                context.tr('Sports AI Assistant'),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -101,12 +102,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.history_rounded),
-            tooltip: 'Chat History',
+            tooltip: context.tr('Chat History'),
             onPressed: () => context.push('/ai-history'),
           ),
           IconButton(
             icon: const Icon(Icons.cleaning_services_rounded),
-            tooltip: 'Clear Chat',
+            tooltip: context.tr('Clear Chat'),
             onPressed: () {
               ref.read(aiChatNotifierProvider(activeId).notifier).clearChat();
             },
@@ -133,10 +134,10 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                               size: 40, color: Colors.white),
                         ),
                         AppSpacing.gapMd,
-                        Text('🤖 Sports AI', style: AppTypography.h1),
+                        Text(context.tr('🤖 Sports AI'), style: AppTypography.h1),
                         AppSpacing.gapXs,
                         Text(
-                          'Ask me anything about sports, grounds, coaches, academies, live matches, or tournaments.',
+                          context.tr('Ask me anything about sports, grounds, coaches, academies, live matches, or tournaments.'),
                           style: AppTypography.caption,
                           textAlign: TextAlign.center,
                         ),
@@ -150,7 +151,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                             shape: const StadiumBorder(),
                           ),
                           icon: const Icon(Icons.mic_rounded),
-                          label: const Text('🎤 Speak Your Question'),
+                          label: Text(context.tr('🎤 Speak Your Question')),
                           onPressed: _openVoiceSheet,
                         ),
                         AppSpacing.gapXl,
@@ -158,7 +159,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                         // Suggested Queries Chips
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: Text('Sample Questions to Try:',
+                          child: Text(context.tr('Sample Questions to Try:'),
                               style: AppTypography.h3),
                         ),
                         AppSpacing.gapSm,
@@ -191,7 +192,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading chat: $err')),
+                  Center(child: Text(context.tr('Error loading chat: {err}', {'err': '$err'}))),
             ),
           ),
 
@@ -217,8 +218,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                       controller: _textController,
                       textInputAction: TextInputAction.send,
                       onSubmitted: _submitText,
-                      decoration: const InputDecoration(
-                        hintText: 'Type your question...',
+                      decoration: InputDecoration(
+                        hintText: context.tr('Type your question...'),
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(horizontal: 12),
                       ),

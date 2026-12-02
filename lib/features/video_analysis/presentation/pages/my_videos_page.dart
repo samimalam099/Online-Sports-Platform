@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyVideosPage extends ConsumerWidget {
   final String userId;
 
@@ -16,7 +17,7 @@ class MyVideosPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Analysis Videos'),
+        title: Text(context.tr('My Analysis Videos')),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_a_photo),
@@ -34,13 +35,13 @@ class MyVideosPage extends ConsumerWidget {
                   const Icon(Icons.video_library_outlined,
                       size: 64, color: Colors.grey),
                   const SizedBox(height: 16),
-                  const Text('No sports performance videos found.',
+                  Text(context.tr('No sports performance videos found.'),
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: () =>
                         Navigator.pushNamed(context, '/videos/upload'),
-                    child: const Text('Upload Your First Video'),
+                    child: Text(context.tr('Upload Your First Video')),
                   ),
                 ],
               ),
@@ -71,7 +72,7 @@ class MyVideosPage extends ConsumerWidget {
                   title: Text(video.title,
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
-                      '${video.sportId.toUpperCase()} • ${video.fileSizeInMB.toStringAsFixed(1)} MB'),
+                      context.tr('{toUpperCase} • {toStringAsFixed} MB', {'toUpperCase': '${video.sportId.toUpperCase()}', 'toStringAsFixed': '${video.fileSizeInMB.toStringAsFixed(1)}'})),
                   trailing: PopupMenuButton<String>(
                     onSelected: (val) async {
                       if (val == 'privacy') {
@@ -87,13 +88,13 @@ class MyVideosPage extends ConsumerWidget {
                       }
                     },
                     itemBuilder: (context) => [
-                      const PopupMenuItem(
-                          value: 'privacy', child: Text('Privacy Controls')),
-                      const PopupMenuItem(
-                          value: 'share', child: Text('Share with Coach')),
-                      const PopupMenuItem(
+                      PopupMenuItem(
+                          value: 'privacy', child: Text(context.tr('Privacy Controls'))),
+                      PopupMenuItem(
+                          value: 'share', child: Text(context.tr('Share with Coach'))),
+                      PopupMenuItem(
                           value: 'delete',
-                          child: Text('Delete Video',
+                          child: Text(context.tr('Delete Video'),
                               style: TextStyle(color: Colors.red))),
                     ],
                   ),
@@ -105,7 +106,7 @@ class MyVideosPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, s) => Center(child: Text('Error: $err')),
+        error: (err, s) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

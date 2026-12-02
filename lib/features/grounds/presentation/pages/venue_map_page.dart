@@ -14,6 +14,7 @@ import '../../../sports/presentation/providers/location_provider.dart';
 import '../../domain/entities/sports_venue.dart';
 import '../providers/ground_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VenueMapPage extends ConsumerStatefulWidget {
   const VenueMapPage({super.key});
 
@@ -49,16 +50,16 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Grounds on Map'),
+        title: Text(context.tr('Grounds on Map')),
         actions: [
           IconButton(
             icon: const Icon(Icons.travel_explore_rounded),
-            tooltip: 'Google Places Discovery',
+            tooltip: context.tr('Google Places Discovery'),
             onPressed: () => context.push('/google-nearby-sports'),
           ),
           IconButton(
             icon: const Icon(Icons.list_rounded),
-            tooltip: 'List View',
+            tooltip: context.tr('List View'),
             onPressed: () => context.go('/grounds'),
           ),
         ],
@@ -116,7 +117,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
             error: (err, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
-                child: Text('Unable to load grounds: $err', textAlign: TextAlign.center),
+                child: Text(context.tr('Unable to load grounds: {err}', {'err': '$err'}), textAlign: TextAlign.center),
               ),
             ),
           ),
@@ -139,7 +140,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                       child: TextField(
                         controller: _searchController,
                         decoration: InputDecoration(
-                          hintText: 'Search grounds (e.g. Cricket, Jaipur)...',
+                          hintText: context.tr('Search grounds (e.g. Cricket, Jaipur)...'),
                           border: InputBorder.none,
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
@@ -167,7 +168,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
             data: (venues) {
               final validVenues = venues.where((v) => v.latitude != 0.0 && v.longitude != 0.0).toList();
               if (validVenues.isEmpty) {
-                return const Positioned(
+                return Positioned(
                   bottom: 24,
                   left: 16,
                   right: 16,
@@ -181,7 +182,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                           Icon(Icons.location_off_rounded, color: Colors.grey),
                           SizedBox(width: 12),
                           Expanded(
-                            child: Text('No grounds found with valid coordinates in this area.'),
+                            child: Text(context.tr('No grounds found with valid coordinates in this area.')),
                           ),
                         ],
                       ),
@@ -290,7 +291,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                                   ),
                                 ),
                                 icon: const Icon(Icons.directions_rounded, size: 18),
-                                label: const Text('Directions', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                                label: Text(context.tr('Directions'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                                 onPressed: () {
                                   DirectionsLauncher.openRideHailingDirections(
                                     context,
@@ -314,8 +315,8 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                                   ),
                                 ),
                                 icon: const Icon(Icons.calendar_month_outlined, size: 16),
-                                label: const Text(
-                                  'Book Ground',
+                                label: Text(
+                                  context.tr('Book Ground'),
                                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                                 ),
                                 onPressed: () => context.push('/ground/${activeVenue.id}'),

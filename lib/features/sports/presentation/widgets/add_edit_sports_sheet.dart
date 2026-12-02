@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/sports_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AddEditSportsSheet extends ConsumerStatefulWidget {
   const AddEditSportsSheet({super.key});
 
@@ -88,10 +89,10 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Your Sports Preferences', style: AppTypography.h3),
+                    Text(context.tr('Your Sports Preferences'), style: AppTypography.h3),
                     const SizedBox(height: 2),
                     Text(
-                      'Select the sports you play or want to book',
+                      context.tr('Select the sports you play or want to book'),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark
@@ -115,7 +116,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val),
               decoration: InputDecoration(
-                hintText: 'Search sport (e.g. Cricket, Tennis...)',
+                hintText: context.tr('Search sport (e.g. Cricket, Tennis...)'),
                 prefixIcon:
                     const Icon(Icons.search_rounded, color: AppColors.primary),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -145,7 +146,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${selectedSports.length} Selected',
+                  context.tr('{length} Selected', {'length': '${selectedSports.length}'}),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -164,7 +165,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                     color: AppColors.primaryGreen,
                   ),
                   label: Text(
-                    _showCustomInput ? 'Cancel Custom' : '+ Add Custom Sport',
+                    _showCustomInput ? context.tr('Cancel Custom') : context.tr('+ Add Custom Sport'),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -184,7 +185,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                     child: TextField(
                       controller: _customSportController,
                       decoration: InputDecoration(
-                        hintText: 'Enter sport name (e.g. Skating)',
+                        hintText: context.tr('Enter sport name (e.g. Skating)'),
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                         filled: true,
@@ -222,13 +223,13 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                                'Added "$customName" to your sports!'),
+                                context.tr('Added "{customName}" to your sports!', {'customName': '$customName'})),
                             duration: const Duration(seconds: 2),
                           ),
                         );
                       }
                     },
-                    child: const Text('Add'),
+                    child: Text(context.tr('Add')),
                   ),
                 ],
               ),
@@ -280,7 +281,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            name,
+                            context.tr(name),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: isSelected
@@ -324,7 +325,7 @@ class _AddEditSportsSheetState extends ConsumerState<AddEditSportsSheet> {
                   ),
                   onPressed: () => Navigator.pop(context),
                   child: Text(
-                    'Save Preferences (${selectedSports.length} Selected)',
+                    context.tr('Save Preferences ({length} Selected)', {'length': '${selectedSports.length}'}),
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,

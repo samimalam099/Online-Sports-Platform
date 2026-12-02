@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sports_platform/features/notifications/domain/entities/notification_enums.dart';
 import 'package:sports_platform/features/notifications/presentation/providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
 
@@ -18,9 +19,9 @@ class NotificationsPage extends ConsumerWidget {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Flexible(
+            Flexible(
               child: Text(
-                'Notification Center',
+                context.tr('Notification Center'),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -40,7 +41,7 @@ class NotificationsPage extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.done_all),
-            tooltip: 'Mark All as Read',
+            tooltip: context.tr('Mark All as Read'),
             onPressed: () async {
               final repo = ref.read(notificationRepositoryProvider);
               await repo.markAllRead(userId: 'current_user');
@@ -48,15 +49,15 @@ class NotificationsPage extends ConsumerWidget {
               ref.invalidate(unreadNotificationCountProvider);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('All notifications marked as read.')),
+                  SnackBar(
+                      content: Text(context.tr('All notifications marked as read.'))),
                 );
               }
             },
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Notification Settings',
+            tooltip: context.tr('Notification Settings'),
             onPressed: () => context.push('/notification-settings'),
           ),
         ],
@@ -70,7 +71,7 @@ class NotificationsPage extends ConsumerWidget {
             child: Row(
               children: [
                 FilterChip(
-                  label: const Text('All'),
+                  label: Text(context.tr('All')),
                   selected: selectedCategory == null,
                   onSelected: (_) {
                     ref
@@ -101,8 +102,8 @@ class NotificationsPage extends ConsumerWidget {
             child: notificationsAsync.when(
               data: (notifications) {
                 if (notifications.isEmpty) {
-                  return const Center(
-                    child: Text('No notifications in this category.'),
+                  return Center(
+                    child: Text(context.tr('No notifications in this category.')),
                   );
                 }
 
@@ -174,7 +175,7 @@ class NotificationsPage extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error: $err')),
+              error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
             ),
           ),
         ],

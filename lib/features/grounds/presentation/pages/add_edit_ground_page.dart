@@ -22,6 +22,7 @@ import '../../domain/entities/sports_venue.dart';
 import '../providers/ground_providers.dart';
 import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AddEditGroundPage extends ConsumerStatefulWidget {
   final SportsVenue? initialVenue;
 
@@ -261,7 +262,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('📍 GPS Location detected: ${loc.displayName}'),
+            content: Text(context.tr('📍 GPS Location detected: {displayName}', {'displayName': '${loc.displayName}'})),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -270,7 +271,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not fetch GPS: ${e.toString()}'),
+            content: Text(context.tr('Could not fetch GPS: {toString}', {'toString': '${e.toString()}'})),
             backgroundColor: AppColors.error,
           ),
         );
@@ -295,8 +296,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           _images.add(file.path);
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('📸 Photo added to ground gallery!'),
+          SnackBar(
+            content: Text(context.tr('📸 Photo added to ground gallery!')),
             backgroundColor: AppColors.primaryGreen,
             duration: Duration(seconds: 2),
           ),
@@ -306,7 +307,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to pick photo: ${e.toString()}'),
+            content: Text(context.tr('Failed to pick photo: {toString}', {'toString': '${e.toString()}'})),
             backgroundColor: AppColors.error,
           ),
         );
@@ -327,7 +328,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('📸 Added ${files.length} photo(s) to ground gallery!'),
+            content: Text(context.tr('📸 Added {length} photo(s) to ground gallery!', {'length': '${files.length}'})),
             backgroundColor: AppColors.primaryGreen,
             duration: const Duration(seconds: 2),
           ),
@@ -337,7 +338,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to pick photos: ${e.toString()}'),
+            content: Text(context.tr('Failed to pick photos: {toString}', {'toString': '${e.toString()}'})),
             backgroundColor: AppColors.error,
           ),
         );
@@ -379,7 +380,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
       });
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid HTTP/HTTPS image URL')),
+        SnackBar(content: Text(context.tr('Please enter a valid HTTP/HTTPS image URL'))),
       );
     }
   }
@@ -472,8 +473,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         ref.read(myGroundsNotifierProvider.notifier).refresh();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('✅ Ground details updated successfully!'),
+            SnackBar(
+              content: Text(context.tr('✅ Ground details updated successfully!')),
               backgroundColor: AppColors.primaryGreen,
             ),
           );
@@ -483,8 +484,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         ref.invalidate(venuesListProvider);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('🎉 Ground submitted for Admin Verification! (PENDING_VERIFICATION 🟡)'),
+            SnackBar(
+              content: Text(context.tr('🎉 Ground submitted for Admin Verification! (PENDING_VERIFICATION 🟡)')),
               backgroundColor: AppColors.primary,
               duration: Duration(seconds: 4),
             ),
@@ -503,14 +504,14 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           SnackBar(
             content: Text(
               isAuthErr
-                  ? 'Session expired. Please log in again to save your ground.'
-                  : 'Error saving ground: $errStr',
+                  ? context.tr('Session expired. Please log in again to save your ground.')
+                  : context.tr('Error saving ground: {errStr}', {'errStr': '$errStr'}),
             ),
             backgroundColor: AppColors.error,
             duration: const Duration(seconds: 5),
             action: isAuthErr
                 ? SnackBarAction(
-                    label: 'LOG IN',
+                    label: context.tr('LOG IN'),
                     textColor: Colors.yellowAccent,
                     onPressed: () => context.push(AppRoutes.login),
                   )
@@ -534,7 +535,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
     if (!isAuthenticated) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Register Ground / Venue'),
+          title: Text(context.tr('Register Ground / Venue')),
           backgroundColor: AppColors.lightSurface,
         ),
         body: Center(
@@ -550,13 +551,13 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                     const Icon(Icons.login_rounded, size: 56, color: AppColors.primary),
                     const SizedBox(height: 16),
                     Text(
-                      'Login Required',
+                      context.tr('Login Required'),
                       style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Please log in to your PlayXera account to register and list your sports ground or turf.',
+                      context.tr('Please log in to your PlayXera account to register and list your sports ground or turf.'),
                       style: AppTypography.bodyMedium.copyWith(color: Colors.grey.shade700),
                       textAlign: TextAlign.center,
                     ),
@@ -568,7 +569,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                       ),
                       onPressed: () => context.push(AppRoutes.login),
                       icon: const Icon(Icons.login),
-                      label: const Text('Log In to Continue'),
+                      label: Text(context.tr('Log In to Continue')),
                     ),
                   ],
                 ),
@@ -582,7 +583,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Ground Details' : 'Register Ground / Turf'),
+        title: Text(isEditing ? context.tr('Edit Ground Details') : context.tr('Register Ground / Turf')),
         backgroundColor: AppColors.lightSurface,
         elevation: 0,
       ),
@@ -702,16 +703,16 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         children: [
           _buildStepHeader(
             icon: Icons.stadium_rounded,
-            title: 'Step 1: Ground Type & Info',
-            subtitle: 'Select your game-specific ground type and enter venue details.',
+            title: context.tr('Step 1: Ground Type & Info'),
+            subtitle: context.tr('Select your game-specific ground type and enter venue details.'),
           ),
           const SizedBox(height: 16),
 
           TextFormField(
             controller: _nameController,
-            decoration: const InputDecoration(
-              labelText: 'Ground / Arena Name *',
-              hintText: 'e.g., Lords Turf & Box Cricket Arena',
+            decoration: InputDecoration(
+              labelText: context.tr('Ground / Arena Name *'),
+              hintText: context.tr('e.g., Lords Turf & Box Cricket Arena'),
               prefixIcon: Icon(Icons.badge_outlined),
               border: OutlineInputBorder(),
             ),
@@ -720,7 +721,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           const SizedBox(height: 16),
 
           // Ground Type Dropdown matching all games
-          const Text('Select Game / Ground Type *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(context.tr('Select Game / Ground Type *'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             value: _groundType,
@@ -764,7 +765,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           const SizedBox(height: 16),
 
           // Ground Environment (Indoor / Outdoor)
-          const Text('Ground Environment (Indoor / Outdoor) *',
+          Text(context.tr('Ground Environment (Indoor / Outdoor) *'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
           Row(
@@ -772,7 +773,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
               Expanded(
                 child: ChoiceChip(
                   avatar: const Icon(Icons.wb_sunny_outlined, size: 16),
-                  label: const Text('Outdoor'),
+                  label: Text(context.tr('Outdoor')),
                   selected: _selectedEnvironment == 'OUTDOOR',
                   onSelected: (val) {
                     if (val) setState(() => _selectedEnvironment = 'OUTDOOR');
@@ -783,7 +784,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
               Expanded(
                 child: ChoiceChip(
                   avatar: const Icon(Icons.roofing_rounded, size: 16),
-                  label: const Text('Indoor'),
+                  label: Text(context.tr('Indoor')),
                   selected: _selectedEnvironment == 'INDOOR',
                   onSelected: (val) {
                     if (val) setState(() => _selectedEnvironment = 'INDOOR');
@@ -794,7 +795,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
               Expanded(
                 child: ChoiceChip(
                   avatar: const Icon(Icons.domain_rounded, size: 16),
-                  label: const Text('Both'),
+                  label: Text(context.tr('Both')),
                   selected: _selectedEnvironment == 'BOTH',
                   onSelected: (val) {
                     if (val) setState(() => _selectedEnvironment = 'BOTH');
@@ -808,9 +809,9 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           TextFormField(
             controller: _descriptionController,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Description & Features',
-              hintText: 'Describe pitch quality, turf height, dimensions, net enclosure, lighting...',
+            decoration: InputDecoration(
+              labelText: context.tr('Description & Features'),
+              hintText: context.tr('Describe pitch quality, turf height, dimensions, net enclosure, lighting...'),
               prefixIcon: Icon(Icons.notes_rounded),
               border: OutlineInputBorder(),
             ),
@@ -823,8 +824,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                 child: TextFormField(
                   controller: _contactPhoneController,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Contact Phone *',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Contact Phone *'),
                     hintText: '+91 98765 43210',
                     prefixIcon: Icon(Icons.phone),
                     border: OutlineInputBorder(),
@@ -837,9 +838,9 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                 child: TextFormField(
                   controller: _contactEmailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email (Optional)',
-                    hintText: 'arena@sports.com',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Email (Optional)'),
+                    hintText: context.tr('arena@sports.com'),
                     prefixIcon: Icon(Icons.email_outlined),
                     border: OutlineInputBorder(),
                   ),
@@ -861,8 +862,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         children: [
           _buildStepHeader(
             icon: Icons.map_rounded,
-            title: 'Step 2: Location & Interactive Map',
-            subtitle: 'Choose State & City automatically, or use GPS to set exact turf pin.',
+            title: context.tr('Step 2: Location & Interactive Map'),
+            subtitle: context.tr('Choose State & City automatically, or use GPS to set exact turf pin.'),
           ),
           const SizedBox(height: 14),
 
@@ -884,7 +885,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                     )
                   : const Icon(Icons.my_location_rounded, color: AppColors.primary),
               label: Text(
-                _isFetchingLocation ? 'Detecting GPS Location...' : 'Detect Exact Current Location (GPS)',
+                _isFetchingLocation ? context.tr('Detecting GPS Location...') : context.tr('Detect Exact Current Location (GPS)'),
                 style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
               ),
             ),
@@ -899,7 +900,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('State *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    Text(context.tr('State *'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       key: ValueKey('state_$_selectedState'),
@@ -927,7 +928,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('City / District *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    Text(context.tr('City / District *'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       key: ValueKey('city_${_selectedState}_$_selectedCity'),
@@ -955,8 +956,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           // Street Address / Landmark Autocomplete
           LocationAutocompleteField(
             controller: _addressController,
-            labelText: 'Street Address / Landmark *',
-            hintText: 'e.g., Near City Stadium, Ring Road, SKIT',
+            labelText: context.tr('Street Address / Landmark *'),
+            hintText: context.tr('e.g., Near City Stadium, Ring Road, SKIT'),
             prefixIcon: const Icon(Icons.home_work_outlined),
             userLat: _latitude,
             userLng: _longitude,
@@ -995,7 +996,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Tap or drag on map to position venue pin',
+                          context.tr('Tap or drag on map to position venue pin'),
                           style: AppTypography.caption.copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -1055,8 +1056,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         children: [
           _buildStepHeader(
             icon: Icons.currency_rupee_rounded,
-            title: 'Step 3: Hourly Pricing & Timings',
-            subtitle: 'Configure hourly rental rates and weekly opening/closing hours.',
+            title: context.tr('Step 3: Hourly Pricing & Timings'),
+            subtitle: context.tr('Configure hourly rental rates and weekly opening/closing hours.'),
           ),
           const SizedBox(height: 16),
 
@@ -1066,11 +1067,11 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
             keyboardType: TextInputType.number,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             decoration: InputDecoration(
-              labelText: 'Regular Price / Hour (₹) *',
+              labelText: context.tr('Regular Price / Hour (₹) *'),
               hintText: '800',
               prefixIcon: const Icon(Icons.currency_rupee_rounded, color: AppColors.primary),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              helperText: 'Standard hourly rental rate for weekdays & regular hours',
+              helperText: context.tr('Standard hourly rental rate for weekdays & regular hours'),
             ),
             validator: (val) => val == null || val.trim().isEmpty ? 'Enter hourly price' : null,
             onChanged: (val) {
@@ -1093,14 +1094,14 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
               children: [
                 SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                  title: const Text(
-                    'Custom Weekend & Peak Pricing',
+                  title: Text(
+                    context.tr('Custom Weekend & Peak Pricing'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                   subtitle: Text(
                     _customPricingEnabled
-                        ? 'Separate rates for weekends and floodlit night hours'
-                        : 'Same regular rate applied for all times',
+                        ? context.tr('Separate rates for weekends and floodlit night hours')
+                        : context.tr('Same regular rate applied for all times'),
                     style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                   value: _customPricingEnabled,
@@ -1126,7 +1127,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                             controller: _weekendPriceController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'Weekend Price / Hr',
+                              labelText: context.tr('Weekend Price / Hr'),
                               hintText: '1000',
                               prefixText: '₹ ',
                               prefixIcon: const Icon(Icons.weekend_rounded, size: 18),
@@ -1141,7 +1142,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                             controller: _peakHourPriceController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'Peak / Night Lights',
+                              labelText: context.tr('Peak / Night Lights'),
                               hintText: '1200',
                               prefixText: '₹ ',
                               prefixIcon: const Icon(Icons.nightlight_round, size: 18),
@@ -1160,7 +1161,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           const SizedBox(height: 18),
 
           // Operating Hours
-          const Text('Operating Hours', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          Text(context.tr('Operating Hours'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
 
           // Quick timing presets
@@ -1170,7 +1171,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
             children: [
               ActionChip(
                 avatar: const Icon(Icons.bolt_rounded, size: 14, color: AppColors.primary),
-                label: const Text('Standard (6 AM – 11 PM)', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('Standard (6 AM – 11 PM)'), style: TextStyle(fontSize: 11)),
                 onPressed: () {
                   setState(() {
                     _openingTimeController.text = '06:00';
@@ -1180,7 +1181,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
               ),
               ActionChip(
                 avatar: const Icon(Icons.all_inclusive_rounded, size: 14, color: AppColors.primary),
-                label: const Text('24 Hours Open', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('24 Hours Open'), style: TextStyle(fontSize: 11)),
                 onPressed: () {
                   setState(() {
                     _openingTimeController.text = '00:00';
@@ -1190,7 +1191,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
               ),
               ActionChip(
                 avatar: const Icon(Icons.wb_sunny_outlined, size: 14, color: AppColors.primary),
-                label: const Text('Daytime (6 AM – 7 PM)', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('Daytime (6 AM – 7 PM)'), style: TextStyle(fontSize: 11)),
                 onPressed: () {
                   setState(() {
                     _openingTimeController.text = '06:00';
@@ -1211,7 +1212,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                     child: TextFormField(
                       controller: _openingTimeController,
                       decoration: InputDecoration(
-                        labelText: 'Opening Time',
+                        labelText: context.tr('Opening Time'),
                         prefixIcon: const Icon(Icons.access_time_rounded),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -1227,7 +1228,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                     child: TextFormField(
                       controller: _closingTimeController,
                       decoration: InputDecoration(
-                        labelText: 'Closing Time',
+                        labelText: context.tr('Closing Time'),
                         prefixIcon: const Icon(Icons.nightlight_round),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -1243,7 +1244,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Operating Days', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(context.tr('Operating Days'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               Row(
                 children: [
                   GestureDetector(
@@ -1253,9 +1254,9 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                         _selectedDays.addAll(_allDays);
                       });
                     },
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Text('All Days', style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                      child: Text(context.tr('All Days'), style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
                     ),
                   ),
                   const Text(' • ', style: TextStyle(color: Colors.grey)),
@@ -1266,9 +1267,9 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                         _selectedDays.addAll(['MON', 'TUE', 'WED', 'THU', 'FRI']);
                       });
                     },
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Text('Mon-Fri', style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                      child: Text(context.tr('Mon-Fri'), style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
                     ),
                   ),
                   const Text(' • ', style: TextStyle(color: Colors.grey)),
@@ -1279,9 +1280,9 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                         _selectedDays.addAll(['SAT', 'SUN']);
                       });
                     },
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Text('Sat-Sun', style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                      child: Text(context.tr('Sat-Sun'), style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
@@ -1328,8 +1329,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
       children: [
         _buildStepHeader(
           icon: Icons.photo_library_rounded,
-          title: 'Step 4: Amenities & Photo Upload',
-          subtitle: 'Upload the best photos of your ground and tick available amenities.',
+          title: context.tr('Step 4: Amenities & Photo Upload'),
+          subtitle: context.tr('Upload the best photos of your ground and tick available amenities.'),
         ),
         const SizedBox(height: 16),
 
@@ -1343,13 +1344,13 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Upload Ground Photos',
+                Text(
+                  context.tr('Upload Ground Photos'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Take photos with camera or select from your gallery.',
+                  context.tr('Take photos with camera or select from your gallery.'),
                   style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
@@ -1367,7 +1368,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                         ),
                         onPressed: () => _pickImage(ImageSource.camera),
                         icon: const Icon(Icons.camera_alt_rounded, size: 18),
-                        label: const Text('Camera', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: Text(context.tr('Camera'), style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1382,7 +1383,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                         ),
                         onPressed: _pickMultipleImages,
                         icon: const Icon(Icons.photo_library_rounded, size: 18),
-                        label: const Text('Gallery', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: Text(context.tr('Gallery'), style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],
@@ -1396,7 +1397,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                       child: TextField(
                         controller: _imageUrlController,
                         decoration: InputDecoration(
-                          hintText: 'Paste image link (https://...)',
+                          hintText: context.tr('Paste image link (https://...)'),
                           hintStyle: const TextStyle(fontSize: 12),
                           prefixIcon: const Icon(Icons.link, size: 18),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -1414,7 +1415,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                         elevation: 0,
                       ),
                       onPressed: _addManualImageUrl,
-                      child: const Text('Add Link'),
+                      child: Text(context.tr('Add Link')),
                     ),
                   ],
                 ),
@@ -1430,11 +1431,11 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Selected Photos (${_images.length})',
+                context.tr('Selected Photos ({length})', {'length': '${_images.length}'}),
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
-              const Text(
-                'First photo is Cover',
+              Text(
+                context.tr('First photo is Cover'),
                 style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.bold),
               ),
             ],
@@ -1459,12 +1460,12 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                         borderRadius: BorderRadius.circular(12),
                         color: Colors.grey.shade100,
                       ),
-                      child: const Column(
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.add_photo_alternate_outlined, color: AppColors.primary, size: 28),
                           SizedBox(height: 4),
-                          Text('Add More', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                          Text(ctx.tr('Add More'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
                         ],
                       ),
                     ),
@@ -1505,8 +1506,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                             color: Colors.black.withAlpha(180),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text(
-                            'COVER',
+                          child: Text(
+                            ctx.tr('COVER'),
                             style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -1523,8 +1524,8 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                               _images.insert(0, selected);
                             });
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('🌟 Photo set as Cover photo!'),
+                              SnackBar(
+                                content: Text(ctx.tr('🌟 Photo set as Cover photo!')),
                                 duration: Duration(seconds: 1),
                               ),
                             );
@@ -1535,9 +1536,9 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                               color: Colors.black.withOpacity(0.7),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
-                                'Set Cover',
+                                ctx.tr('Set Cover'),
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 9,
@@ -1574,7 +1575,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
         ],
 
         // Facilities & Amenities Chips
-        const Text('Facilities & Amenities', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        Text(context.tr('Facilities & Amenities'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -1674,7 +1675,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text('Back'),
+                child: Text(context.tr('Back')),
               ),
             ),
           if (_currentStep > 0) const SizedBox(width: 12),
@@ -1707,7 +1708,7 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                   : Text(
                       isLastStep
                           ? (widget.initialVenue != null ? 'Update Ground' : 'Register & Submit for Verification')
-                          : 'Continue to Step ${_currentStep + 2}',
+                          : context.tr('Continue to Step {currentStep}', {'currentStep': '${_currentStep + 2}'}),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
             ),

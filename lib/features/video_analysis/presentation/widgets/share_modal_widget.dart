@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ShareModalWidget extends ConsumerStatefulWidget {
   final String sessionId;
 
@@ -31,7 +32,7 @@ class _ShareModalWidgetState extends ConsumerState<ShareModalWidget> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Analysis Privacy & Share Controls',
+              Text(context.tr('Analysis Privacy & Share Controls'),
                   style: AppTypography.h2),
               IconButton(
                 icon: const Icon(Icons.close_rounded),
@@ -41,30 +42,30 @@ class _ShareModalWidgetState extends ConsumerState<ShareModalWidget> {
           ),
           AppSpacing.gapMd,
           Text(
-            'Videos and AI performance observations are private by default.',
+            context.tr('Videos and AI performance observations are private by default.'),
             style: AppTypography.caption,
           ),
           AppSpacing.gapMd,
           RadioListTile<PrivacyLevel>(
-            title: const Text('Private (Only You)'),
+            title: Text(context.tr('Private (Only You)')),
             subtitle:
-                const Text('No one else can view this video or analysis.'),
+                Text(context.tr('No one else can view this video or analysis.')),
             value: PrivacyLevel.private,
             groupValue: _selectedLevel,
             onChanged: (val) => setState(() => _selectedLevel = val!),
           ),
           RadioListTile<PrivacyLevel>(
-            title: const Text('Shared with Coach'),
+            title: Text(context.tr('Shared with Coach')),
             subtitle:
-                const Text('Only coaches you invite can review your analysis.'),
+                Text(context.tr('Only coaches you invite can review your analysis.')),
             value: PrivacyLevel.sharedWithCoach,
             groupValue: _selectedLevel,
             onChanged: (val) => setState(() => _selectedLevel = val!),
           ),
           RadioListTile<PrivacyLevel>(
-            title: const Text('Shareable Link'),
-            subtitle: const Text(
-                'Anyone with the secure authenticated link can view.'),
+            title: Text(context.tr('Shareable Link')),
+            subtitle: Text(
+                context.tr('Anyone with the secure authenticated link can view.')),
             value: PrivacyLevel.shareableLink,
             groupValue: _selectedLevel,
             onChanged: (val) => setState(() => _selectedLevel = val!),
@@ -91,12 +92,12 @@ class _ShareModalWidgetState extends ConsumerState<ShareModalWidget> {
                   TextButton(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                             content:
-                                Text('Shareable link copied to clipboard!')),
+                                Text(context.tr('Shareable link copied to clipboard!'))),
                       );
                     },
-                    child: const Text('Copy'),
+                    child: Text(context.tr('Copy')),
                   ),
                 ],
               ),
@@ -127,7 +128,7 @@ class _ShareModalWidgetState extends ConsumerState<ShareModalWidget> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Update Settings'),
+                  : Text(context.tr('Update Settings')),
             ),
           ),
         ],

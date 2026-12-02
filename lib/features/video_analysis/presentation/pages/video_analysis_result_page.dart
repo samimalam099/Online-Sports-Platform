@@ -4,6 +4,7 @@ import '../../domain/entities/player_video.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoAnalysisResultPage extends ConsumerStatefulWidget {
   final String videoId;
 
@@ -27,7 +28,7 @@ class _VideoAnalysisResultPageState
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Video playback jumped to ${timestamp.inSeconds}s'),
+        content: Text(context.tr('Video playback jumped to {inSeconds}s', {'inSeconds': '${timestamp.inSeconds}'})),
         duration: const Duration(seconds: 1),
       ),
     );
@@ -42,17 +43,17 @@ class _VideoAnalysisResultPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Analysis & Breakdown'),
+        title: Text(context.tr('Analysis & Breakdown')),
         actions: [
           IconButton(
             icon: const Icon(Icons.share),
-            tooltip: 'Share with Coach',
+            tooltip: context.tr('Share with Coach'),
             onPressed: () =>
                 Navigator.pushNamed(context, '/videos/${widget.videoId}/share'),
           ),
           IconButton(
             icon: const Icon(Icons.lock_outline),
-            tooltip: 'Privacy Controls',
+            tooltip: context.tr('Privacy Controls'),
             onPressed: () => Navigator.pushNamed(
                 context, '/videos/${widget.videoId}/privacy'),
           ),
@@ -65,8 +66,8 @@ class _VideoAnalysisResultPageState
                 id: widget.videoId,
                 ownerId: 'player_1',
                 sportId: 'cricket',
-                title: 'Cover Drive Practice',
-                description: 'Side view stroke analysis',
+                title: context.tr('Cover Drive Practice'),
+                description: context.tr('Side view stroke analysis'),
                 storageReference: 'videos/vid_101.mp4',
                 thumbnailReference: 'thumbnails/vid_101.jpg',
                 duration: const Duration(seconds: 15),
@@ -95,7 +96,7 @@ class _VideoAnalysisResultPageState
                         bottom: 12,
                         left: 16,
                         child: Text(
-                          'Playback: ${_currentPlaybackPosition.inSeconds}s / ${vid.duration.inSeconds}s',
+                          context.tr('Playback: {inSeconds}s / {inSeconds2}s', {'inSeconds': '${_currentPlaybackPosition.inSeconds}', 'inSeconds2': '${vid.duration.inSeconds}'}),
                           style: const TextStyle(
                               color: Colors.white, fontWeight: FontWeight.bold),
                         ),
@@ -115,14 +116,14 @@ class _VideoAnalysisResultPageState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Sport: ${vid.sportId.toUpperCase()} • Visibility: ${vid.visibility.name}',
+                        context.tr('Sport: {toUpperCase} • Visibility: {name}', {'toUpperCase': '${vid.sportId.toUpperCase()}', 'name': '${vid.visibility.name}'}),
                         style: const TextStyle(color: Colors.grey),
                       ),
                       const SizedBox(height: 16),
 
                       // Timeline Events Section
-                      const Text(
-                        'Detected Timeline Events',
+                      Text(
+                        context.tr('Detected Timeline Events'),
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
                       ),
@@ -130,7 +131,7 @@ class _VideoAnalysisResultPageState
                       eventsAsync.when(
                         data: (events) {
                           if (events.isEmpty) {
-                            return const Text('No timeline events detected.');
+                            return Text(context.tr('No timeline events detected.'));
                           }
                           return SizedBox(
                             height: 44,
@@ -155,13 +156,13 @@ class _VideoAnalysisResultPageState
                           );
                         },
                         loading: () => const CircularProgressIndicator(),
-                        error: (e, s) => Text('Error loading events: $e'),
+                        error: (e, s) => Text(context.tr('Error loading events: {e}', {'e': '$e'})),
                       ),
                       const SizedBox(height: 20),
 
                       // Highlights Section
-                      const Text(
-                        'Key Highlights & Recommended Clips',
+                      Text(
+                        context.tr('Key Highlights & Recommended Clips'),
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
                       ),
@@ -169,8 +170,8 @@ class _VideoAnalysisResultPageState
                       highlightsAsync.when(
                         data: (highlights) {
                           if (highlights.isEmpty) {
-                            return const Text(
-                                'No highlight suggestions generated.');
+                            return Text(
+                                context.tr('No highlight suggestions generated.'));
                           }
                           return Column(
                             children: highlights.map((hl) {
@@ -181,7 +182,7 @@ class _VideoAnalysisResultPageState
                                     style: const TextStyle(
                                         fontWeight: FontWeight.bold)),
                                 subtitle:
-                                    Text('Clip range: ${hl.formattedRange}'),
+                                    Text(context.tr('Clip range: {formattedRange}', {'formattedRange': '${hl.formattedRange}'})),
                                 trailing: IconButton(
                                   icon: const Icon(Icons.play_arrow,
                                       color: Colors.green),
@@ -193,7 +194,7 @@ class _VideoAnalysisResultPageState
                           );
                         },
                         loading: () => const CircularProgressIndicator(),
-                        error: (e, s) => Text('Error loading highlights: $e'),
+                        error: (e, s) => Text(context.tr('Error loading highlights: {e}', {'e': '$e'})),
                       ),
                       const SizedBox(height: 20),
 
@@ -203,7 +204,7 @@ class _VideoAnalysisResultPageState
                         color: Colors.blue.shade50,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.all(16.0),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,7 +214,7 @@ class _VideoAnalysisResultPageState
                                   Icon(Icons.auto_awesome, color: Colors.blue),
                                   SizedBox(width: 8),
                                   Text(
-                                    'AI Analysis Explanation',
+                                    context.tr('AI Analysis Explanation'),
                                     style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
@@ -223,12 +224,12 @@ class _VideoAnalysisResultPageState
                               ),
                               SizedBox(height: 8),
                               Text(
-                                'Estimated from video: High backswing initiation with clean follow-through. Head stability was maintained throughout the stroke phase.',
+                                context.tr('Estimated from video: High backswing initiation with clean follow-through. Head stability was maintained throughout the stroke phase.'),
                                 style: TextStyle(color: Colors.black87),
                               ),
                               SizedBox(height: 8),
                               Text(
-                                'Note: Performance metrics are video-estimated model suggestions for skill development and do not constitute medical advice.',
+                                context.tr('Note: Performance metrics are video-estimated model suggestions for skill development and do not constitute medical advice.'),
                                 style: TextStyle(
                                     fontSize: 11,
                                     fontStyle: FontStyle.italic,
@@ -241,8 +242,8 @@ class _VideoAnalysisResultPageState
                       const SizedBox(height: 20),
 
                       // Coach Feedback Section
-                      const Text(
-                        'Coach Feedback & Review',
+                      Text(
+                        context.tr('Coach Feedback & Review'),
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
                       ),
@@ -254,7 +255,7 @@ class _VideoAnalysisResultPageState
                               onPressed: () => Navigator.pushNamed(
                                   context, '/videos/${widget.videoId}/share'),
                               icon: const Icon(Icons.person_add),
-                              label: const Text('Share with Coach for Review'),
+                              label: Text(context.tr('Share with Coach for Review')),
                             );
                           }
                           return Column(
@@ -274,7 +275,7 @@ class _VideoAnalysisResultPageState
                         },
                         loading: () => const CircularProgressIndicator(),
                         error: (e, s) =>
-                            Text('Error loading coach reviews: $e'),
+                            Text(context.tr('Error loading coach reviews: {e}', {'e': '$e'})),
                       ),
                     ],
                   ),
@@ -284,7 +285,7 @@ class _VideoAnalysisResultPageState
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, s) => Center(child: Text('Error loading video details: $e')),
+        error: (e, s) => Center(child: Text(context.tr('Error loading video details: {e}', {'e': '$e'}))),
       ),
     );
   }

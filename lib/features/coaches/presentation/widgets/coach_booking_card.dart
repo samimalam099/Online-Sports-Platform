@@ -7,6 +7,7 @@ import '../../../../core/utils/coach_booking_price_calculator.dart';
 import '../../domain/entities/coach_booking.dart';
 import '../../domain/entities/coach_enums.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachBookingCard extends StatelessWidget {
   final CoachBooking booking;
   final VoidCallback? onCancel;
@@ -115,12 +116,12 @@ class CoachBookingCard extends StatelessWidget {
                           onCancel != null)
                         TextButton(
                           onPressed: onCancel,
-                          child: const Text('Cancel',
+                          child: Text(context.tr('Cancel'),
                               style: TextStyle(color: AppColors.error)),
                         ),
                       ElevatedButton.icon(
                         icon: const Icon(Icons.qr_code, size: 16),
-                        label: const Text('View Pass',
+                        label: Text(context.tr('View Pass'),
                             style: TextStyle(fontSize: 12)),
                         onPressed: () =>
                             context.push('/coach-booking/${booking.id}'),

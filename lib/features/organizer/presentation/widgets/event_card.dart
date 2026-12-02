@@ -4,6 +4,7 @@ import '../../domain/entities/organizer_dashboard_data.dart';
 import 'event_details_modal.dart';
 import '../../../sports/presentation/utils/sport_image_resolver.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class EventCard extends StatelessWidget {
   final OrganizerEventItem event;
   final VoidCallback onView;
@@ -110,7 +111,7 @@ class EventCard extends StatelessWidget {
                   const Icon(Icons.groups_rounded, size: 14, color: Colors.purple),
                   const SizedBox(width: 4),
                   Text(
-                    '${event.teamsCount} Teams',
+                    context.tr('{teamsCount} Teams', {'teamsCount': '${event.teamsCount}'}),
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
@@ -149,7 +150,7 @@ class EventCard extends StatelessWidget {
                         EventDetailsModal.show(context, event);
                       },
                       icon: const Icon(Icons.visibility_outlined, size: 14),
-                      label: const Text('View Details', style: TextStyle(fontSize: 12)),
+                      label: Text(context.tr('View Details'), style: TextStyle(fontSize: 12)),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -165,7 +166,7 @@ class EventCard extends StatelessWidget {
                         EventDetailsModal.show(context, event);
                       },
                       icon: const Icon(Icons.settings_suggest_rounded, size: 14),
-                      label: const Text('Manage Event', style: TextStyle(fontSize: 12)),
+                      label: Text(context.tr('Manage Event'), style: TextStyle(fontSize: 12)),
                     ),
                   ),
                   if (onDelete != null) ...[
@@ -178,7 +179,7 @@ class EventCard extends StatelessWidget {
                       ),
                       onPressed: onDelete,
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      tooltip: 'Delete Event',
+                      tooltip: context.tr('Delete Event'),
                     ),
                   ],
                 ],

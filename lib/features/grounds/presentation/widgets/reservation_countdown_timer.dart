@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ReservationCountdownTimer extends StatefulWidget {
   final DateTime expiresAt;
   final VoidCallback? onExpired;
@@ -70,7 +71,7 @@ class _ReservationCountdownTimerState extends State<ReservationCountdownTimer> {
           const Icon(Icons.timer_outlined, color: AppColors.primary, size: 20),
           const SizedBox(width: 8),
           Text(
-            'Slot reserved for $minutes:$seconds',
+            context.tr('Slot reserved for {minutes}:{seconds}', {'minutes': '$minutes', 'seconds': '$seconds'}),
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.primary,
               fontWeight: FontWeight.bold,

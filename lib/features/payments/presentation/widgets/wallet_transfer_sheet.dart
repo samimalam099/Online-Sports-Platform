@@ -6,6 +6,7 @@ import '../../domain/entities/user_wallet.dart';
 import '../providers/payment_providers.dart';
 import 'wallet_pin_dialog.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletTransferSheet {
   static void show(
     BuildContext context,
@@ -66,9 +67,9 @@ class WalletTransferSheet {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Send Money', style: AppTypography.heading2),
+                          Text(ctx.tr('Send Money'), style: AppTypography.heading2),
                           Text(
-                            'Instant wallet-to-wallet transfer to friends & teammates',
+                            ctx.tr('Instant wallet-to-wallet transfer to friends & teammates'),
                             style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                           ),
                         ],
@@ -88,8 +89,8 @@ class WalletTransferSheet {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Available Balance',
+                        Text(
+                          ctx.tr('Available Balance'),
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                         Text(
@@ -106,8 +107,8 @@ class WalletTransferSheet {
                   const SizedBox(height: 16),
 
                   // Recipient Field
-                  const Text(
-                    'Recipient Phone or Email',
+                  Text(
+                    ctx.tr('Recipient Phone or Email'),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -116,7 +117,7 @@ class WalletTransferSheet {
                     keyboardType: TextInputType.text,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.person_search_rounded, size: 22),
-                      hintText: '+91 98765 43210 or player@gmail.com',
+                      hintText: ctx.tr('+91 98765 43210 or player@gmail.com'),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -126,8 +127,8 @@ class WalletTransferSheet {
                   const SizedBox(height: 16),
 
                   // Amount Field
-                  const Text(
-                    'Transfer Amount',
+                  Text(
+                    ctx.tr('Transfer Amount'),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -175,8 +176,8 @@ class WalletTransferSheet {
                   const SizedBox(height: 16),
 
                   // Optional Note
-                  const Text(
-                    'Note / Message (Optional)',
+                  Text(
+                    ctx.tr('Note / Message (Optional)'),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -185,7 +186,7 @@ class WalletTransferSheet {
                     maxLength: 60,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.notes_rounded, size: 20),
-                      hintText: 'e.g. Turf split for Sunday game',
+                      hintText: ctx.tr('e.g. Turf split for Sunday game'),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -216,8 +217,8 @@ class WalletTransferSheet {
 
                               if (recipient.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Please enter recipient phone number, email, or user ID'),
+                                  SnackBar(
+                                    content: Text(ctx.tr('Please enter recipient phone number, email, or user ID')),
                                     backgroundColor: AppColors.error,
                                   ),
                                 );
@@ -226,8 +227,8 @@ class WalletTransferSheet {
 
                               if (entered <= 0) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Please enter a valid transfer amount (min ₹1)'),
+                                  SnackBar(
+                                    content: Text(ctx.tr('Please enter a valid transfer amount (min ₹1)')),
                                     backgroundColor: AppColors.error,
                                   ),
                                 );
@@ -238,7 +239,7 @@ class WalletTransferSheet {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'Insufficient balance. Available: ₹${wallet.balance.toStringAsFixed(2)}',
+                                      ctx.tr('Insufficient balance. Available: ₹{toStringAsFixed}', {'toStringAsFixed': '${wallet.balance.toStringAsFixed(2)}'}),
                                     ),
                                     backgroundColor: AppColors.error,
                                   ),
@@ -280,7 +281,7 @@ class WalletTransferSheet {
                                           Expanded(
                                             child: Text(
                                               res['message']?.toString() ??
-                                                  'Successfully transferred ₹${entered.toStringAsFixed(2)}!',
+                                                  ctx.tr('Successfully transferred ₹{toStringAsFixed}!', {'toStringAsFixed': '${entered.toStringAsFixed(2)}'}),
                                             ),
                                           ),
                                         ],
@@ -296,7 +297,7 @@ class WalletTransferSheet {
                                   setModalState(() => isSubmitting = false);
                                   ScaffoldMessenger.of(modalContext).showSnackBar(
                                     SnackBar(
-                                      content: Text('Transfer failed: $e'),
+                                      content: Text(ctx.tr('Transfer failed: {e}', {'e': '$e'})),
                                       backgroundColor: AppColors.error,
                                     ),
                                   );
@@ -305,8 +306,8 @@ class WalletTransferSheet {
                             },
                       child: isSubmitting
                           ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text(
-                              'Confirm & Send',
+                          : Text(
+                              ctx.tr('Confirm & Send'),
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                     ),

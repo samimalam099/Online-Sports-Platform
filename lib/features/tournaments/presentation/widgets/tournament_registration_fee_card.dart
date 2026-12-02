@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/tournament.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentRegistrationFeeCard extends ConsumerWidget {
   final Tournament tournament;
 
@@ -29,15 +30,15 @@ class TournamentRegistrationFeeCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Tournament Team Entry Fee',
+                Text(
+                  context.tr('Tournament Team Entry Fee'),
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
                 ),
                 Text(
-                  tournament.entryFee > 0 ? '₹${tournament.entryFee}' : 'FREE',
+                  tournament.entryFee > 0 ? '₹${tournament.entryFee}' : context.tr('FREE'),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -46,18 +47,18 @@ class TournamentRegistrationFeeCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 8),
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Organizer Platform & Processing',
+                  context.tr('Organizer Platform & Processing'),
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
                 ),
                 Text(
-                  'Included',
+                  context.tr('Included'),
                   style: TextStyle(
                     fontSize: 12,
                     color: Color(0xFF16A34A),
@@ -70,8 +71,8 @@ class TournamentRegistrationFeeCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Total Payable Amount',
+                Text(
+                  context.tr('Total Payable Amount'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -80,7 +81,7 @@ class TournamentRegistrationFeeCard extends ConsumerWidget {
                 Text(
                   tournament.entryFee > 0
                       ? '₹${tournament.entryFee}'
-                      : '₹0 (Free)',
+                      : context.tr('₹0 (Free)'),
                   style: AppTypography.h3.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
@@ -128,7 +129,7 @@ class TournamentRegistrationFeeCard extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Playxera Wallet Balance: ₹${balance.toStringAsFixed(2)}',
+                                context.tr('Playxera Wallet Balance: ₹{toStringAsFixed}', {'toStringAsFixed': '${balance.toStringAsFixed(2)}'}),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
@@ -139,8 +140,8 @@ class TournamentRegistrationFeeCard extends ConsumerWidget {
                               ),
                               Text(
                                 hasEnough
-                                    ? 'Sufficient balance. Fast 1-tap checkout enabled.'
-                                    : 'Shortfall of ₹${shortfall.toStringAsFixed(2)}. Tap button to Top-Up & Pay.',
+                                    ? context.tr('Sufficient balance. Fast 1-tap checkout enabled.')
+                                    : context.tr('Shortfall of ₹{toStringAsFixed}. Tap button to Top-Up & Pay.', {'toStringAsFixed': '${shortfall.toStringAsFixed(2)}'}),
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: hasEnough

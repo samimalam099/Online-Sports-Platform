@@ -7,6 +7,7 @@ import '../../../../../app/theme/app_typography.dart';
 import '../../../../../core/utils/navigation_utils.dart';
 import '../../../presentation/providers/partner_providers.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class AcademyDashboardPage extends ConsumerWidget {
   const AcademyDashboardPage({super.key});
 
@@ -20,11 +21,11 @@ class AcademyDashboardPage extends ConsumerWidget {
       appBar: AppBar(
         leading:
             const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
-        title: const Text('Academy Operating Dashboard'),
+        title: Text(context.tr('Academy Operating Dashboard')),
         actions: [
           IconButton(
             icon: const Icon(Icons.swap_horiz_rounded),
-            tooltip: 'Switch Workspace',
+            tooltip: context.tr('Switch Workspace'),
             onPressed: () => context.push(AppRoutes.workspaceSelection),
           ),
         ],
@@ -53,8 +54,8 @@ class AcademyDashboardPage extends ConsumerWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Apex Sports Academy', style: AppTypography.h2),
-                      Text('Academy Owner & Manager Workspace',
+                      Text(context.tr('Apex Sports Academy'), style: AppTypography.h2),
+                      Text(context.tr('Academy Owner & Manager Workspace'),
                           style: AppTypography.caption),
                     ],
                   ),
@@ -63,7 +64,7 @@ class AcademyDashboardPage extends ConsumerWidget {
             ),
             AppSpacing.gapLg,
 
-            Text('Academy Performance Summary', style: AppTypography.h2),
+            Text(context.tr('Academy Performance Summary'), style: AppTypography.h2),
             AppSpacing.gapSm,
 
             GridView.count(
@@ -98,7 +99,7 @@ class AcademyDashboardPage extends ConsumerWidget {
             ),
             AppSpacing.gapLg,
 
-            Text('Academy Operations', style: AppTypography.h2),
+            Text(context.tr('Academy Operations'), style: AppTypography.h2),
             AppSpacing.gapSm,
 
             Wrap(
@@ -108,17 +109,17 @@ class AcademyDashboardPage extends ConsumerWidget {
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.academyPlayers),
                   icon: const Icon(Icons.people_rounded),
-                  label: const Text('Players Roster'),
+                  label: Text(context.tr('Players Roster')),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.academyBatches),
                   icon: const Icon(Icons.class_rounded),
-                  label: const Text('Training Batches'),
+                  label: Text(context.tr('Training Batches')),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.academyAttendance),
                   icon: const Icon(Icons.fact_check_rounded),
-                  label: const Text('Mark Attendance'),
+                  label: Text(context.tr('Mark Attendance')),
                 ),
               ],
             ),

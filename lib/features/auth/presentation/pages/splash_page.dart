@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../providers/auth_notifier.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
@@ -150,7 +151,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                   ),
                   AppSpacing.gapXs,
                   Text(
-                    'India\'s Sports Super Ecosystem',
+                    context.tr('India\'s Sports Super Ecosystem'),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: Colors.white.withAlpha(200),
                           letterSpacing: 1.2,

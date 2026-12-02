@@ -9,6 +9,7 @@ import '../../domain/entities/booking_enums.dart';
 import '../providers/booking_providers.dart';
 import '../widgets/booking_card_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyBookingsPage extends ConsumerWidget {
   const MyBookingsPage({super.key});
 
@@ -20,12 +21,12 @@ class MyBookingsPage extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('My Bookings'),
-          bottom: const TabBar(
+          title: Text(context.tr('My Bookings')),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Upcoming'),
-              Tab(text: 'Completed'),
-              Tab(text: 'Cancelled'),
+              Tab(text: context.tr('Upcoming')),
+              Tab(text: context.tr('Completed')),
+              Tab(text: context.tr('Cancelled')),
             ],
           ),
         ),
@@ -54,7 +55,7 @@ class MyBookingsPage extends ConsumerWidget {
               );
             },
             loading: () =>
-                const AppLoading(message: 'Loading your bookings...'),
+                AppLoading(message: context.tr('Loading your bookings...')),
             error: (err, _) => AppErrorView(message: err.toString()),
           ),
         ),
@@ -66,7 +67,7 @@ class MyBookingsPage extends ConsumerWidget {
       BuildContext context, List<dynamic> list, String emptyMessage) {
     if (list.isEmpty) {
       return AppEmptyView(
-        title: 'No Bookings Found',
+        title: context.tr('No Bookings Found'),
         subtitle: emptyMessage,
         icon: Icons.bookmark_border_rounded,
       );

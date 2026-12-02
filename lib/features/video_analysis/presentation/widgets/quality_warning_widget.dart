@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class QualityWarningWidget extends StatelessWidget {
   final String message;
 
@@ -27,7 +28,7 @@ class QualityWarningWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Video Quality Check',
+                  context.tr('Video Quality Check'),
                   style:
                       AppTypography.h3.copyWith(color: Colors.amber.shade900),
                 ),

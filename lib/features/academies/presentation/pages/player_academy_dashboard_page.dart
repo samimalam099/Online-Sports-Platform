@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/booking_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerAcademyDashboardPage extends ConsumerWidget {
   const PlayerAcademyDashboardPage({super.key});
 
@@ -11,7 +12,7 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
     final membershipsAsync = ref.watch(myMembershipsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Player Academy Dashboard')),
+      appBar: AppBar(title: Text(context.tr('Player Academy Dashboard'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -21,15 +22,15 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
                 return Card(
                   elevation: 0,
                   color: Colors.grey.shade100,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(16.0),
                     child: Column(
                       children: [
                         Icon(Icons.school_outlined, size: 36, color: Colors.grey),
                         SizedBox(height: 8),
-                        Text('No Active Academy Membership', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(context.tr('No Active Academy Membership'), style: TextStyle(fontWeight: FontWeight.bold)),
                         SizedBox(height: 4),
-                        Text('Enroll in an academy to view your active memberships and attendance.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        Text(context.tr('Enroll in an academy to view your active memberships and attendance.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
                       ],
                     ),
                   ),
@@ -43,7 +44,7 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
                   leading: const Icon(Icons.star, color: Colors.amber, size: 36),
                   title: Text(mem.academyName,
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                  subtitle: Text('Active Member • ${mem.sportName} (${mem.batchName})'),
+                  subtitle: Text(context.tr('Active Member • {sportName} ({batchName})', {'sportName': '${mem.sportName}', 'batchName': '${mem.batchName}'})),
                 ),
               );
             },
@@ -51,7 +52,7 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
             error: (err, _) => Card(
               color: Colors.red.shade50,
               child: ListTile(
-                title: const Text('No Academy Membership Found'),
+                title: Text(context.tr('No Academy Membership Found')),
                 subtitle: Text('$err'),
               ),
             ),
@@ -59,16 +60,16 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
           const SizedBox(height: 16),
           ListTile(
             leading: const Icon(Icons.fact_check, color: Colors.green),
-            title: const Text('My Attendance'),
-            subtitle: const Text('Track session attendance percentage'),
+            title: Text(context.tr('My Attendance')),
+            subtitle: Text(context.tr('Track session attendance percentage')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/my-attendance'),
           ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.sports_tennis, color: Colors.purple),
-            title: const Text('Book Academy Facilities'),
-            subtitle: const Text('Courts, nets, & practice areas'),
+            title: Text(context.tr('Book Academy Facilities')),
+            subtitle: Text(context.tr('Courts, nets, & practice areas')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               final activeAcademyId =
@@ -77,7 +78,7 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
                 context.push('/academies/$activeAcademyId/facilities');
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please join an academy first')),
+                  SnackBar(content: Text(context.tr('Please join an academy first'))),
                 );
               }
             },
@@ -85,8 +86,8 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.fitness_center, color: Colors.orange),
-            title: const Text('Training Sessions'),
-            subtitle: const Text('View schedule & reserve seats'),
+            title: Text(context.tr('Training Sessions')),
+            subtitle: Text(context.tr('View schedule & reserve seats')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               final activeAcademyId =
@@ -95,7 +96,7 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
                 context.push('/academies/$activeAcademyId/training-sessions');
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please join an academy first')),
+                  SnackBar(content: Text(context.tr('Please join an academy first'))),
                 );
               }
             },
@@ -103,8 +104,8 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.campaign, color: Colors.amber),
-            title: const Text('Academy Announcements'),
-            subtitle: const Text('Stay updated on notices & trials'),
+            title: Text(context.tr('Academy Announcements')),
+            subtitle: Text(context.tr('Stay updated on notices & trials')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               final activeAcademyId =
@@ -113,7 +114,7 @@ class PlayerAcademyDashboardPage extends ConsumerWidget {
                 context.push('/academies/$activeAcademyId/announcements');
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please join an academy first')),
+                  SnackBar(content: Text(context.tr('Please join an academy first'))),
                 );
               }
             },

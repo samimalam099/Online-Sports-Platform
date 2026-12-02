@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/sport_interest.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class InterestVisualizerWidget extends StatelessWidget {
   final List<SportInterest> interests;
 
@@ -32,7 +33,7 @@ class InterestVisualizerWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Your Sports Interests',
+                context.tr('Your Sports Interests'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -42,14 +43,14 @@ class InterestVisualizerWidget extends StatelessWidget {
           ),
           AppSpacing.gapSm,
           Text(
-            'Personalization signals based on your activity & explicit choices.',
+            context.tr('Personalization signals based on your activity & explicit choices.'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: AppColors.darkTextMuted,
             ),
           ),
           AppSpacing.gapMd,
           if (sorted.isEmpty)
-            const Text('No sports interests recorded yet.')
+            Text(context.tr('No sports interests recorded yet.'))
           else
             ListView.separated(
               shrinkWrap: true,

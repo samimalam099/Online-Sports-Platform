@@ -5,6 +5,7 @@ import '../../../../core/widgets/app_date_picker_field.dart';
 import '../providers/academy_system_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyFacilityBookingPage extends ConsumerStatefulWidget {
   final String facilityId;
 
@@ -42,9 +43,9 @@ class _AcademyFacilityBookingPageState
         context.pop();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-                'Access Denied: This facility requires an active Academy Membership.'),
+                context.tr('Access Denied: This facility requires an active Academy Membership.')),
             backgroundColor: Colors.red,
           ),
         );
@@ -53,7 +54,7 @@ class _AcademyFacilityBookingPageState
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${e.toString()}')),
+        SnackBar(content: Text(context.tr('Error: {toString}', {'toString': '${e.toString()}'}))),
       );
     }
   }
@@ -61,33 +62,33 @@ class _AcademyFacilityBookingPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Book Academy Facility')),
+      appBar: AppBar(title: Text(context.tr('Book Academy Facility'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AppDatePickerField(
-              label: 'Select Booking Date',
+              label: context.tr('Select Booking Date'),
               selectedDate: _selectedDate,
               onDateChanged: (d) => setState(() => _selectedDate = d),
             ),
             const SizedBox(height: 16),
-            const Text('Select Time Slot',
+            Text(context.tr('Select Time Slot'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             DropdownButton<String>(
               value: _selectedSlot,
               isExpanded: true,
-              items: const [
+              items: [
                 DropdownMenuItem(
                     value: '06:00 AM - 07:00 AM',
-                    child: Text('06:00 AM - 07:00 AM (Available)')),
+                    child: Text(context.tr('06:00 AM - 07:00 AM (Available)'))),
                 DropdownMenuItem(
                     value: '06:00 PM - 07:00 PM',
-                    child: Text('06:00 PM - 07:00 PM (Available)')),
+                    child: Text(context.tr('06:00 PM - 07:00 PM (Available)'))),
                 DropdownMenuItem(
                     value: '07:00 PM - 08:00 PM',
-                    child: Text('07:00 PM - 08:00 PM (Available)')),
+                    child: Text(context.tr('07:00 PM - 08:00 PM (Available)'))),
               ],
               onChanged: (val) {
                 if (val != null) setState(() => _selectedSlot = val);
@@ -101,7 +102,7 @@ class _AcademyFacilityBookingPageState
                 onPressed: _isLoading ? null : _handleFacilityBooking,
                 child: _isLoading
                     ? const CircularProgressIndicator()
-                    : const Text('Confirm Facility Booking'),
+                    : Text(context.tr('Confirm Facility Booking')),
               ),
             ),
           ],

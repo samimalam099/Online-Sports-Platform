@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/services/voice_assistant_service.dart';
 import '../providers/ai_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AiVoicePage extends ConsumerStatefulWidget {
   const AiVoicePage({super.key});
 
@@ -27,7 +28,7 @@ class _AiVoicePageState extends ConsumerState<AiVoicePage> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Voice AI Assistant',
+        title: Text(context.tr('Voice AI Assistant'),
             style: TextStyle(color: Colors.white)),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
@@ -139,7 +140,7 @@ class _AiVoicePageState extends ConsumerState<AiVoicePage> {
               spacing: 8,
               children: [
                 ActionChip(
-                  label: const Text('Find badminton courts'),
+                  label: Text(context.tr('Find badminton courts')),
                   onPressed: () {
                     setState(() {
                       _transcript = 'Find badminton courts near me under ₹500';
@@ -149,7 +150,7 @@ class _AiVoicePageState extends ConsumerState<AiVoicePage> {
                   },
                 ),
                 ActionChip(
-                  label: const Text('My training progress'),
+                  label: Text(context.tr('My training progress')),
                   onPressed: () {
                     setState(() {
                       _transcript = 'Show my tennis training progress';

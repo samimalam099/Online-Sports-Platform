@@ -8,6 +8,7 @@ import '../providers/coach_providers.dart';
 import '../widgets/coach_booking_card.dart';
 import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyCoachBookingsPage extends ConsumerWidget {
   const MyCoachBookingsPage({super.key});
 
@@ -19,12 +20,12 @@ class MyCoachBookingsPage extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('My Coach Bookings'),
-          bottom: const TabBar(
+          title: Text(context.tr('My Coach Bookings')),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Upcoming'),
-              Tab(text: 'Completed'),
-              Tab(text: 'Cancelled'),
+              Tab(text: context.tr('Upcoming')),
+              Tab(text: context.tr('Completed')),
+              Tab(text: context.tr('Cancelled')),
             ],
           ),
         ),
@@ -52,7 +53,7 @@ class MyCoachBookingsPage extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, __) => Center(child: Text('Error: $err')),
+          error: (err, __) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
         ),
       ),
     );

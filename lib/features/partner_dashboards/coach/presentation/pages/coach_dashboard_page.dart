@@ -10,6 +10,7 @@ import '../../../../coaches/domain/entities/coach_dashboard_models.dart';
 import '../../../../coaches/presentation/providers/coach_dashboard_providers.dart';
 import '../../../../coaches/presentation/providers/coach_providers.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CoachDashboardPage extends ConsumerStatefulWidget {
   const CoachDashboardPage({super.key});
 
@@ -49,27 +50,27 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
-        title: const Text('Coach Dashboard'),
+        title: Text(context.tr('Coach Dashboard')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh Data',
+            tooltip: context.tr('Refresh Data'),
             onPressed: _refreshAll,
           ),
           IconButton(
             icon: const Icon(Icons.swap_horiz_rounded),
-            tooltip: 'Switch Workspace',
+            tooltip: context.tr('Switch Workspace'),
             onPressed: () => context.push(AppRoutes.workspaceSelection),
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          tabs: const [
-            Tab(icon: Icon(Icons.dashboard_rounded), text: 'Overview'),
-            Tab(icon: Icon(Icons.people_rounded), text: 'My Players'),
-            Tab(icon: Icon(Icons.event_note_rounded), text: 'Sessions'),
-            Tab(icon: Icon(Icons.assignment_rounded), text: 'Plans & Requests'),
+          tabs: [
+            Tab(icon: Icon(Icons.dashboard_rounded), text: context.tr('Overview')),
+            Tab(icon: Icon(Icons.people_rounded), text: context.tr('My Players')),
+            Tab(icon: Icon(Icons.event_note_rounded), text: context.tr('Sessions')),
+            Tab(icon: Icon(Icons.assignment_rounded), text: context.tr('Plans & Requests')),
           ],
         ),
       ),
@@ -85,7 +86,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateSessionModal(context),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('New Session'),
+        label: Text(context.tr('New Session')),
         backgroundColor: Colors.orange,
       ),
     );
@@ -140,12 +141,12 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        currentUser?.name ?? 'Head Coach',
+                        currentUser?.name ?? context.tr('Head Coach'),
                         style: AppTypography.h2.copyWith(color: Colors.white),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Sports Platform Certified Coach',
+                        context.tr('Sports Platform Certified Coach'),
                         style: AppTypography.caption.copyWith(color: Colors.white70),
                       ),
                     ],
@@ -161,7 +162,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
           AppSpacing.gapLg,
 
           // Stats Grid
-          Text('Key Metrics', style: AppTypography.h2),
+          Text(context.tr('Key Metrics'), style: AppTypography.h2),
           AppSpacing.gapSm,
 
           statsAsync.when(
@@ -199,14 +200,14 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
             error: (err, _) => Container(
               padding: const EdgeInsets.all(16),
               color: Colors.red.shade50,
-              child: Text('Failed to load metrics: $err',
+              child: Text(context.tr('Failed to load metrics: {err}', {'err': '$err'}),
                   style: const TextStyle(color: Colors.red)),
             ),
           ),
           AppSpacing.gapLg,
 
           // Quick Actions
-          Text('Quick Operations', style: AppTypography.h2),
+          Text(context.tr('Quick Operations'), style: AppTypography.h2),
           AppSpacing.gapSm,
           Wrap(
             spacing: 10,
@@ -214,27 +215,27 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
             children: [
               ActionChip(
                 avatar: const Icon(Icons.person_add_outlined, size: 18),
-                label: const Text('Requests'),
+                label: Text(context.tr('Requests')),
                 onPressed: () => _tabController.animateTo(3),
               ),
               ActionChip(
                 avatar: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                label: const Text('Add Session'),
+                label: Text(context.tr('Add Session')),
                 onPressed: () => _showCreateSessionModal(context),
               ),
               ActionChip(
                 avatar: const Icon(Icons.note_add_outlined, size: 18),
-                label: const Text('Add Plan'),
+                label: Text(context.tr('Add Plan')),
                 onPressed: () => _showCreatePlanModal(context),
               ),
               ActionChip(
                 avatar: const Icon(Icons.schedule_rounded, size: 18),
-                label: const Text('Manage Availability'),
+                label: Text(context.tr('Manage Availability')),
                 onPressed: () => context.push(AppRoutes.coachAvailability),
               ),
               ActionChip(
                 avatar: const Icon(Icons.payments_outlined, size: 18),
-                label: const Text('Earnings'),
+                label: Text(context.tr('Earnings')),
                 onPressed: () => context.push(AppRoutes.coachEarnings),
               ),
             ],
@@ -242,7 +243,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
           AppSpacing.gapLg,
 
           // Recent Activity Preview
-          Text('Upcoming Today', style: AppTypography.h2),
+          Text(context.tr('Upcoming Today'), style: AppTypography.h2),
           AppSpacing.gapSm,
           ref.watch(coachSessionsProvider).when(
                 data: (sessions) {
@@ -253,7 +254,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                         padding: const EdgeInsets.all(16),
                         child: Center(
                           child: Text(
-                            'No sessions scheduled for today.',
+                            context.tr('No sessions scheduled for today.'),
                             style: AppTypography.caption,
                           ),
                         ),
@@ -287,10 +288,10 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               children: [
                 const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
                 AppSpacing.gapMd,
-                Text('No Connected Players Yet', style: AppTypography.h2),
+                Text(context.tr('No Connected Players Yet'), style: AppTypography.h2),
                 const SizedBox(height: 8),
                 Text(
-                  'Accept player requests or share your coach profile to connect players.',
+                  context.tr('Accept player requests or share your coach profile to connect players.'),
                   style: AppTypography.caption,
                   textAlign: TextAlign.center,
                 ),
@@ -320,15 +321,15 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                       : null,
                 ),
                 title: Text(player.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('${player.sport} • ${player.sessionCount} Sessions Completed'),
+                subtitle: Text(context.tr('{sport} • {sessionCount} Sessions Completed', {'sport': '${player.sport}', 'sessionCount': '${player.sessionCount}'})),
                 trailing: PopupMenuButton<String>(
                   onSelected: (val) {
                     if (val == 'notes') _showUpdateNotesDialog(context, player);
                     if (val == 'performance') _showAddPerformanceDialog(context, player);
                   },
                   itemBuilder: (context) => [
-                    const PopupMenuItem(value: 'notes', child: Text('Edit Coach Notes')),
-                    const PopupMenuItem(value: 'performance', child: Text('Add Performance Score')),
+                    PopupMenuItem(value: 'notes', child: Text(context.tr('Edit Coach Notes'))),
+                    PopupMenuItem(value: 'performance', child: Text(context.tr('Add Performance Score'))),
                   ],
                 ),
                 onTap: () => _showPlayerDetailsSheet(context, player),
@@ -338,7 +339,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Error: $err')),
+      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
     );
   }
 
@@ -357,12 +358,12 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               children: [
                 const Icon(Icons.event_busy_rounded, size: 64, color: Colors.grey),
                 AppSpacing.gapMd,
-                Text('No Training Sessions Found', style: AppTypography.h2),
+                Text(context.tr('No Training Sessions Found'), style: AppTypography.h2),
                 const SizedBox(height: 8),
                 ElevatedButton.icon(
                   onPressed: () => _showCreateSessionModal(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('Create First Session'),
+                  label: Text(context.tr('Create First Session')),
                 ),
               ],
             ),
@@ -376,7 +377,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Error: $err')),
+      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
     );
   }
 
@@ -396,7 +397,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Pending Player Requests', style: AppTypography.h2),
+              Text(context.tr('Pending Player Requests'), style: AppTypography.h2),
               IconButton(
                 icon: const Icon(Icons.refresh),
                 onPressed: () => ref.invalidate(coachRequestsProvider),
@@ -410,7 +411,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text('No pending requests from players.',
+                    child: Text(context.tr('No pending requests from players.'),
                         style: AppTypography.caption),
                   ),
                 );
@@ -420,7 +421,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               );
             },
             loading: () => const LinearProgressIndicator(),
-            error: (err, _) => Text('Error loading requests: $err'),
+            error: (err, _) => Text(context.tr('Error loading requests: {err}', {'err': '$err'})),
           ),
 
           AppSpacing.gapLg,
@@ -429,11 +430,11 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Training Plans', style: AppTypography.h2),
+              Text(context.tr('Training Plans'), style: AppTypography.h2),
               ElevatedButton.icon(
                 onPressed: () => _showCreatePlanModal(context),
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add Plan'),
+                label: Text(context.tr('Add Plan')),
               ),
             ],
           ),
@@ -444,7 +445,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text('No custom training plans created yet.',
+                    child: Text(context.tr('No custom training plans created yet.'),
                         style: AppTypography.caption),
                   ),
                 );
@@ -454,7 +455,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               );
             },
             loading: () => const LinearProgressIndicator(),
-            error: (err, _) => Text('Error loading plans: $err'),
+            error: (err, _) => Text(context.tr('Error loading plans: {err}', {'err': '$err'})),
           ),
         ],
       ),
@@ -497,14 +498,13 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
       child: ListTile(
         title: Text(session.title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(
-          '${session.sportName} • ${session.date} (${session.startTime} - ${session.endTime})\n'
-          '${session.mode} • ${session.participants.length}/${session.maxParticipants} Registered',
+          '${session.sportName} • ${session.date} (${session.startTime} - ${session.endTime})\n${context.tr('{mode} • {length}/{maxParticipants} Registered', {'mode': '${session.mode}', 'length': '${session.participants.length}', 'maxParticipants': '${session.maxParticipants}'})}',
         ),
         isThreeLine: true,
         trailing: session.participants.isNotEmpty
             ? OutlinedButton(
                 onPressed: () => _showMarkAttendanceDialog(context, session),
-                child: const Text('Attendance'),
+                child: Text(context.tr('Attendance')),
               )
             : Chip(
                 label: Text(session.status),
@@ -529,21 +529,21 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
           children: [
             IconButton(
               icon: const Icon(Icons.check_circle, color: Colors.green),
-              tooltip: 'Accept',
+              tooltip: context.tr('Accept'),
               onPressed: () async {
                 final ds = ref.read(coachRemoteDataSourceProvider);
                 await ds.acceptCoachRequest(r.id);
                 _refreshAll();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Player request accepted!')),
+                    SnackBar(content: Text(context.tr('Player request accepted!'))),
                   );
                 }
               },
             ),
             IconButton(
               icon: const Icon(Icons.cancel, color: Colors.red),
-              tooltip: 'Reject',
+              tooltip: context.tr('Reject'),
               onPressed: () async {
                 final ds = ref.read(coachRemoteDataSourceProvider);
                 await ds.rejectCoachRequest(r.id);
@@ -608,11 +608,11 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Create Training Session', style: AppTypography.h2),
+                Text(ctx.tr('Create Training Session'), style: AppTypography.h2),
                 const SizedBox(height: 12),
                 TextField(
                   controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Session Title (e.g. Morning Drill)'),
+                  decoration: InputDecoration(labelText: ctx.tr('Session Title (e.g. Morning Drill)')),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -620,19 +620,19 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     Expanded(
                       child: TextField(
                         controller: sportCtrl,
-                        decoration: const InputDecoration(labelText: 'Sport'),
+                        decoration: InputDecoration(labelText: ctx.tr('Sport')),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         value: mode,
-                        items: const [
-                          DropdownMenuItem(value: 'OFFLINE', child: Text('Offline (On-Court)')),
-                          DropdownMenuItem(value: 'ONLINE', child: Text('Online Video Session')),
+                        items: [
+                          DropdownMenuItem(value: 'OFFLINE', child: Text(ctx.tr('Offline (On-Court)'))),
+                          DropdownMenuItem(value: 'ONLINE', child: Text(ctx.tr('Online Video Session'))),
                         ],
                         onChanged: (val) => setModalState(() => mode = val!),
-                        decoration: const InputDecoration(labelText: 'Mode'),
+                        decoration: InputDecoration(labelText: ctx.tr('Mode')),
                       ),
                     ),
                   ],
@@ -643,21 +643,21 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     Expanded(
                       child: TextField(
                         controller: dateCtrl,
-                        decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)'),
+                        decoration: InputDecoration(labelText: ctx.tr('Date (YYYY-MM-DD)')),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: startCtrl,
-                        decoration: const InputDecoration(labelText: 'Start Time'),
+                        decoration: InputDecoration(labelText: ctx.tr('Start Time')),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: endCtrl,
-                        decoration: const InputDecoration(labelText: 'End Time'),
+                        decoration: InputDecoration(labelText: ctx.tr('End Time')),
                       ),
                     ),
                   ],
@@ -666,7 +666,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                 TextField(
                   controller: locCtrl,
                   decoration: InputDecoration(
-                      labelText: mode == 'ONLINE' ? 'Meeting Link (Zoom/Google Meet)' : 'Venue / Location'),
+                      labelText: mode == 'ONLINE' ? ctx.tr('Meeting Link (Zoom/Google Meet)') : ctx.tr('Venue / Location')),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -675,7 +675,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                       child: TextField(
                         controller: maxCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Max Players'),
+                        decoration: InputDecoration(labelText: ctx.tr('Max Players')),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -683,7 +683,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                       child: TextField(
                         controller: feeCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Fee (₹)'),
+                        decoration: InputDecoration(labelText: ctx.tr('Fee (₹)')),
                       ),
                     ),
                   ],
@@ -709,7 +709,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                       if (ctx.mounted) Navigator.pop(ctx);
                       _refreshAll();
                     },
-                    child: const Text('Create Session'),
+                    child: Text(ctx.tr('Create Session')),
                   ),
                 ),
               ],
@@ -730,42 +730,42 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Create Training Plan'),
+          title: Text(ctx.tr('Create Training Plan')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Plan Title'),
+                  decoration: InputDecoration(labelText: ctx.tr('Plan Title')),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   value: type,
-                  items: const [
-                    DropdownMenuItem(value: 'DAILY', child: Text('Daily Routine')),
-                    DropdownMenuItem(value: 'WEEKLY', child: Text('Weekly Microcycle')),
-                    DropdownMenuItem(value: 'MONTHLY', child: Text('Monthly Plan')),
+                  items: [
+                    DropdownMenuItem(value: 'DAILY', child: Text(ctx.tr('Daily Routine'))),
+                    DropdownMenuItem(value: 'WEEKLY', child: Text(ctx.tr('Weekly Microcycle'))),
+                    DropdownMenuItem(value: 'MONTHLY', child: Text(ctx.tr('Monthly Plan'))),
                   ],
                   onChanged: (val) => setDialogState(() => type = val!),
-                  decoration: const InputDecoration(labelText: 'Plan Type'),
+                  decoration: InputDecoration(labelText: ctx.tr('Plan Type')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: sportCtrl,
-                  decoration: const InputDecoration(labelText: 'Sport'),
+                  decoration: InputDecoration(labelText: ctx.tr('Sport')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: descCtrl,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Drills & Description'),
+                  decoration: InputDecoration(labelText: ctx.tr('Drills & Description')),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('Cancel'))),
             ElevatedButton(
               onPressed: () async {
                 if (titleCtrl.text.isEmpty) return;
@@ -779,7 +779,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                 if (ctx.mounted) Navigator.pop(ctx);
                 _refreshAll();
               },
-              child: const Text('Save Plan'),
+              child: Text(ctx.tr('Save Plan')),
             ),
           ],
         ),
@@ -797,7 +797,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Mark Attendance (${session.title})'),
+          title: Text(ctx.tr('Mark Attendance ({title})', {'title': '${session.title}'})),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView.builder(
@@ -826,7 +826,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('Cancel'))),
             ElevatedButton(
               onPressed: () async {
                 final ds = ref.read(coachRemoteDataSourceProvider);
@@ -838,11 +838,11 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                 _refreshAll();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Attendance updated successfully!')),
+                    SnackBar(content: Text(ctx.tr('Attendance updated successfully!'))),
                   );
                 }
               },
-              child: const Text('Submit Attendance'),
+              child: Text(ctx.tr('Submit Attendance')),
             ),
           ],
         ),
@@ -855,16 +855,16 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Private Coach Notes for ${player.name}'),
+        title: Text(ctx.tr('Private Coach Notes for {name}', {'name': '${player.name}'})),
         content: TextField(
           controller: notesCtrl,
           maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: 'Enter internal notes about player fitness, strengths, areas of growth...',
+          decoration: InputDecoration(
+            hintText: ctx.tr('Enter internal notes about player fitness, strengths, areas of growth...'),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('Cancel'))),
           ElevatedButton(
             onPressed: () async {
               final ds = ref.read(coachRemoteDataSourceProvider);
@@ -872,7 +872,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               if (ctx.mounted) Navigator.pop(ctx);
               _refreshAll();
             },
-            child: const Text('Save Notes'),
+            child: Text(ctx.tr('Save Notes')),
           ),
         ],
       ),
@@ -891,33 +891,33 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Performance Rating: ${player.name}'),
+          title: Text(ctx.tr('Performance Rating: {name}', {'name': '${player.name}'})),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Skill Level: ${skill.toInt()}/10'),
+                Text(ctx.tr('Skill Level: {toInt}/10', {'toInt': '${skill.toInt()}'})),
                 Slider(
                     value: skill,
                     min: 1,
                     max: 10,
                     divisions: 9,
                     onChanged: (v) => setDialogState(() => skill = v)),
-                Text('Fitness & Stamina: ${fitness.toInt()}/10'),
+                Text(ctx.tr('Fitness & Stamina: {toInt}/10', {'toInt': '${fitness.toInt()}'})),
                 Slider(
                     value: fitness,
                     min: 1,
                     max: 10,
                     divisions: 9,
                     onChanged: (v) => setDialogState(() => fitness = v)),
-                Text('Tactical Sense: ${tactical.toInt()}/10'),
+                Text(ctx.tr('Tactical Sense: {toInt}/10', {'toInt': '${tactical.toInt()}'})),
                 Slider(
                     value: tactical,
                     min: 1,
                     max: 10,
                     divisions: 9,
                     onChanged: (v) => setDialogState(() => tactical = v)),
-                Text('Discipline & Focus: ${discipline.toInt()}/10'),
+                Text(ctx.tr('Discipline & Focus: {toInt}/10', {'toInt': '${discipline.toInt()}'})),
                 Slider(
                     value: discipline,
                     min: 1,
@@ -926,17 +926,17 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     onChanged: (v) => setDialogState(() => discipline = v)),
                 TextField(
                   controller: strengthsCtrl,
-                  decoration: const InputDecoration(labelText: 'Key Strengths'),
+                  decoration: InputDecoration(labelText: ctx.tr('Key Strengths')),
                 ),
                 TextField(
                   controller: improveCtrl,
-                  decoration: const InputDecoration(labelText: 'Improvement Areas'),
+                  decoration: InputDecoration(labelText: ctx.tr('Improvement Areas')),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('Cancel'))),
             ElevatedButton(
               onPressed: () async {
                 final ds = ref.read(coachRemoteDataSourceProvider);
@@ -952,7 +952,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                 if (ctx.mounted) Navigator.pop(ctx);
                 _refreshAll();
               },
-              child: const Text('Save Score'),
+              child: Text(ctx.tr('Save Score')),
             ),
           ],
         ),
@@ -981,18 +981,18 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(player.name, style: AppTypography.h2),
-                    Text('${player.sport} Trainee', style: AppTypography.caption),
+                    Text(ctx.tr('{sport} Trainee', {'sport': '${player.sport}'}), style: AppTypography.caption),
                   ],
                 ),
               ],
             ),
             const Divider(height: 24),
             Text('Contact: ${player.email.isNotEmpty ? player.email : 'N/A'}'),
-            Text('Attendance Rate: ${player.attendanceRate}%'),
-            Text('Total Sessions: ${player.sessionCount}'),
+            Text(ctx.tr('Attendance Rate: {attendanceRate}%', {'attendanceRate': '${player.attendanceRate}'})),
+            Text(ctx.tr('Total Sessions: {sessionCount}', {'sessionCount': '${player.sessionCount}'})),
             const SizedBox(height: 12),
-            Text('Coach Notes:', style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text(player.privateNotes.isNotEmpty ? player.privateNotes : 'No private notes yet.'),
+            Text(ctx.tr('Coach Notes:'), style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(player.privateNotes.isNotEmpty ? player.privateNotes : ctx.tr('No private notes yet.')),
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TeamDetailPage extends ConsumerWidget {
   final String teamId;
 
@@ -16,12 +17,12 @@ class TeamDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Team Roster'),
+        title: Text(context.tr('Team Roster')),
       ),
       body: teamAsync.when(
         data: (team) {
           if (team == null) {
-            return const Center(child: Text('Team not found.'));
+            return Center(child: Text(context.tr('Team not found.')));
           }
 
           return SingleChildScrollView(
@@ -57,7 +58,7 @@ class TeamDetailPage extends ConsumerWidget {
                                     .copyWith(color: AppColors.lightTextMuted),
                               ),
                               AppSpacing.gapXs,
-                              Text('Captain: ${team.captainName}',
+                              Text(context.tr('Captain: {captainName}', {'captainName': '${team.captainName}'}),
                                   style: AppTypography.bodyMedium),
                             ],
                           ),
@@ -69,7 +70,7 @@ class TeamDetailPage extends ConsumerWidget {
                 AppSpacing.gapLg,
 
                 // Squad Roster Section
-                Text('Squad Roster (${team.players.length} Players)',
+                Text(context.tr('Squad Roster ({length} Players)', {'length': '${team.players.length}'}),
                     style: AppTypography.h2),
                 AppSpacing.gapSm,
                 ListView.separated(
@@ -89,7 +90,7 @@ class TeamDetailPage extends ConsumerWidget {
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text(
-                            '${player.position} • ${player.skillLevel} (${player.experienceYears} yrs exp)'),
+                            context.tr('{position} • {skillLevel} ({experienceYears} yrs exp)', {'position': '${player.position}', 'skillLevel': '${player.skillLevel}', 'experienceYears': '${player.experienceYears}'})),
                       ),
                     );
                   },
@@ -99,7 +100,7 @@ class TeamDetailPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

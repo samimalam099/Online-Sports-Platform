@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MarketplaceAlertSettingsPage extends ConsumerWidget {
   const MarketplaceAlertSettingsPage({super.key});
 
@@ -10,16 +11,16 @@ class MarketplaceAlertSettingsPage extends ConsumerWidget {
     final prefsAsync = ref.watch(notificationPreferenceStateProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Store & Marketplace Alert Settings')),
+      appBar: AppBar(title: Text(context.tr('Store & Marketplace Alert Settings'))),
       body: prefsAsync.when(
         data: (prefs) {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
               SwitchListTile(
-                title: const Text('Enable Order & Delivery Alerts'),
-                subtitle: const Text(
-                    'Order confirmation, shipped, and out-for-delivery updates'),
+                title: Text(context.tr('Enable Order & Delivery Alerts')),
+                subtitle: Text(
+                    context.tr('Order confirmation, shipped, and out-for-delivery updates')),
                 value: prefs.marketplaceAlerts,
                 onChanged: (val) async {
                   final repo = ref.read(notificationRepositoryProvider);
@@ -32,7 +33,7 @@ class MarketplaceAlertSettingsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

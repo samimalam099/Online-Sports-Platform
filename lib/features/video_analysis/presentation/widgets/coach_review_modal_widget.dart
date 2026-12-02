@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../coaches/presentation/providers/coach_providers.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachReviewModalWidget extends ConsumerStatefulWidget {
   final String sessionId;
 
@@ -46,7 +47,7 @@ class _CoachReviewModalWidgetState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Request Coach Review', style: AppTypography.h2),
+              Text(context.tr('Request Coach Review'), style: AppTypography.h2),
               IconButton(
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => Navigator.pop(context),
@@ -55,18 +56,18 @@ class _CoachReviewModalWidgetState
           ),
           AppSpacing.gapSm,
           Text(
-            'Share this video analysis report with a verified coach to receive professional feedback.',
+            context.tr('Share this video analysis report with a verified coach to receive professional feedback.'),
             style: AppTypography.caption,
           ),
           AppSpacing.gapMd,
           coachesAsync.when(
             data: (coaches) {
               if (coaches.isEmpty) {
-                return const Text('No coaches available for selection.');
+                return Text(context.tr('No coaches available for selection.'));
               }
               return DropdownButtonFormField<String>(
-                decoration: const InputDecoration(
-                  labelText: 'Select Coach',
+                decoration: InputDecoration(
+                  labelText: context.tr('Select Coach'),
                   border: OutlineInputBorder(),
                 ),
                 value: _selectedCoachId,
@@ -86,15 +87,15 @@ class _CoachReviewModalWidgetState
               );
             },
             loading: () => const CircularProgressIndicator(),
-            error: (_, __) => const Text('Failed to load coaches.'),
+            error: (_, __) => Text(context.tr('Failed to load coaches.')),
           ),
           AppSpacing.gapMd,
           TextField(
             controller: _commentController,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Message for Coach',
-              hintText: 'Ask specific questions about your technique...',
+            decoration: InputDecoration(
+              labelText: context.tr('Message for Coach'),
+              hintText: context.tr('Ask specific questions about your technique...'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -119,9 +120,9 @@ class _CoachReviewModalWidgetState
                       final messenger = ScaffoldMessenger.of(context);
                       Navigator.pop(context);
                       messenger.showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
-                            'Coach review request sent! Coach will be notified.',
+                            context.tr('Coach review request sent! Coach will be notified.'),
                           ),
                         ),
                       );
@@ -132,7 +133,7 @@ class _CoachReviewModalWidgetState
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Send Review Request'),
+                  : Text(context.tr('Send Review Request')),
             ),
           ),
         ],

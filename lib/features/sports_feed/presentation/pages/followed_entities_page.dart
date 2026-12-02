@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/sports_feed_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class FollowedEntitiesPage extends ConsumerWidget {
   const FollowedEntitiesPage({super.key});
 
@@ -14,7 +15,7 @@ class FollowedEntitiesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Followed Entities'),
+        title: Text(context.tr('Followed Entities')),
       ),
       body: followsAsync.when(
         data: (follows) {
@@ -26,10 +27,10 @@ class FollowedEntitiesPage extends ConsumerWidget {
                   const Icon(Icons.bookmark_border_rounded,
                       size: 64, color: Colors.grey),
                   AppSpacing.gapMd,
-                  Text('No Followed Entities', style: AppTypography.h2),
+                  Text(context.tr('No Followed Entities'), style: AppTypography.h2),
                   AppSpacing.gapXs,
                   Text(
-                    'Follow sports, matches, teams, or coaches to get personalized alerts.',
+                    context.tr('Follow sports, matches, teams, or coaches to get personalized alerts.'),
                     style: AppTypography.caption,
                   ),
                 ],
@@ -55,7 +56,7 @@ class FollowedEntitiesPage extends ConsumerWidget {
                     style: AppTypography.h3,
                   ),
                   subtitle: Text(
-                    'Followed since ${item.createdAt.toString().substring(0, 10)}',
+                    context.tr('Followed since {substring}', {'substring': '${item.createdAt.toString().substring(0, 10)}'}),
                     style: AppTypography.caption,
                   ),
                   trailing: TextButton(
@@ -65,7 +66,7 @@ class FollowedEntitiesPage extends ConsumerWidget {
                             entityId: item.entityId,
                           );
                     },
-                    child: const Text('Unfollow',
+                    child: Text(context.tr('Unfollow'),
                         style: TextStyle(color: AppColors.error)),
                   ),
                 ),
@@ -74,7 +75,7 @@ class FollowedEntitiesPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading follows: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading follows: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../providers/organizer_dashboard_provider.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import 'event_details_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 enum StatType {
   totalEvents,
   activeEvents,
@@ -205,7 +206,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
               child: ListTile(
                 leading: const Icon(Icons.emoji_events_rounded, color: AppColors.primary),
                 title: Text(evt.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('${evt.sport} • ${evt.format} • ${evt.teamsCount} Teams'),
+                subtitle: Text(ctx.tr('{sport} • {format} • {teamsCount} Teams', {'sport': '${evt.sport}', 'format': '${evt.format}', 'teamsCount': '${evt.teamsCount}'})),
                 trailing: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -216,7 +217,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                     Navigator.pop(ctx);
                     EventDetailsModal.show(context, evt);
                   },
-                  child: const Text('Open Event', style: TextStyle(fontSize: 11, color: Colors.white)),
+                  child: Text(ctx.tr('Open Event'), style: TextStyle(fontSize: 11, color: Colors.white)),
                 ),
               ),
             );
@@ -225,7 +226,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
 
       case StatType.upcomingMatches:
         if (data.upcomingMatches.isEmpty) {
-          return const Center(
+          return Center(
             child: Padding(
               padding: EdgeInsets.all(24.0),
               child: Column(
@@ -233,9 +234,9 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                 children: [
                   Icon(Icons.calendar_today_outlined, size: 48, color: Colors.grey),
                   SizedBox(height: 12),
-                  Text('No Upcoming Matches', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(context.tr('No Upcoming Matches'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   SizedBox(height: 4),
-                  Text('Scheduled match fixtures will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(context.tr('Scheduled match fixtures will appear here.'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
             ),
@@ -250,10 +251,10 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
                 leading: const Icon(Icons.sports_soccer_rounded, color: Colors.orange),
-                title: Text('${m.teamA} vs ${m.teamB}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('${m.sport} • ${m.date} at ${m.time} • ${m.venue}'),
+                title: Text(ctx.tr('{teamA} vs {teamB}', {'teamA': '${m.teamA}', 'teamB': '${m.teamB}'}), style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(ctx.tr('{sport} • {date} at {time} • {venue}', {'sport': '${m.sport}', 'date': '${m.date}', 'time': '${m.time}', 'venue': '${m.venue}'})),
                 trailing: Chip(
-                  label: Text('Scheduled', style: TextStyle(color: Colors.orange[800], fontSize: 10, fontWeight: FontWeight.bold)),
+                  label: Text(ctx.tr('Scheduled'), style: TextStyle(color: Colors.orange[800], fontSize: 10, fontWeight: FontWeight.bold)),
                   backgroundColor: Colors.orange.withAlpha(30),
                 ),
               ),
@@ -264,7 +265,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
       case StatType.registeredTeams:
         final actions = data.pendingActions;
         if (actions.isEmpty) {
-          return const Center(
+          return Center(
             child: Padding(
               padding: EdgeInsets.all(24.0),
               child: Column(
@@ -272,9 +273,9 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                 children: [
                   Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
                   SizedBox(height: 12),
-                  Text('No Registered Teams Yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(context.tr('No Registered Teams Yet'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   SizedBox(height: 4),
-                  Text('Registered teams and approved rosters will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(context.tr('Registered teams and approved rosters will appear here.'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
             ),
@@ -294,7 +295,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                 title: Text(act.teamName ?? act.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('Event: ${act.tournamentName ?? "Tournament"} • Captain: ${act.captainName ?? "Captain"}'),
                 trailing: Chip(
-                  label: Text(isApproved ? 'Approved' : 'Pending',
+                  label: Text(isApproved ? ctx.tr('Approved') : ctx.tr('Pending'),
                       style: TextStyle(color: isApproved ? AppColors.primaryGreen : Colors.amber[900], fontSize: 10, fontWeight: FontWeight.bold)),
                   backgroundColor: (isApproved ? AppColors.primaryGreen : Colors.amber).withAlpha(30),
                 ),
@@ -320,7 +321,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
         }
 
         if (allPlayers.isEmpty) {
-          return const Center(
+          return Center(
             child: Padding(
               padding: EdgeInsets.all(24.0),
               child: Column(
@@ -328,9 +329,9 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                 children: [
                   Icon(Icons.person_outline_rounded, size: 48, color: Colors.grey),
                   SizedBox(height: 12),
-                  Text('No Active Registered Players', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(context.tr('No Active Registered Players'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   SizedBox(height: 4),
-                  Text('Active player roster details submitted by teams will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(context.tr('Active player roster details submitted by teams will appear here.'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
             ),
@@ -355,7 +356,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
         );
 
       case StatType.completedMatches:
-        return const Center(
+        return Center(
           child: Padding(
             padding: EdgeInsets.all(24.0),
             child: Column(
@@ -363,9 +364,9 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
               children: [
                 Icon(Icons.check_circle_outline_rounded, size: 48, color: Colors.grey),
                 SizedBox(height: 12),
-                Text('No Completed Matches Yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(context.tr('No Completed Matches Yet'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 SizedBox(height: 4),
-                Text('Completed match results and scores will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(context.tr('Completed match results and scores will appear here.'), style: TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),
@@ -379,7 +380,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
         }).toList();
 
         if (pendingActions.isEmpty) {
-          return const Center(
+          return Center(
             child: Padding(
               padding: EdgeInsets.all(24.0),
               child: Column(
@@ -387,9 +388,9 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                 children: [
                   Icon(Icons.check_circle_rounded, size: 48, color: AppColors.primaryGreen),
                   SizedBox(height: 12),
-                  Text('All Verification Requests Handled', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(context.tr('All Verification Requests Handled'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   SizedBox(height: 4),
-                  Text('There are no pending team registration requests awaiting approval.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(context.tr('There are no pending team registration requests awaiting approval.'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
             ),
@@ -408,7 +409,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
       case StatType.totalMatches:
         final matches = data.upcomingMatches;
         if (matches.isEmpty) {
-          return const Center(
+          return Center(
             child: Padding(
               padding: EdgeInsets.all(24.0),
               child: Column(
@@ -416,9 +417,9 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                 children: [
                   Icon(Icons.sports_score_outlined, size: 48, color: Colors.grey),
                   SizedBox(height: 12),
-                  Text('No Matches Scheduled', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(context.tr('No Matches Scheduled'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   SizedBox(height: 4),
-                  Text('Generated fixtures and scheduled tournament matches will appear here.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(context.tr('Generated fixtures and scheduled tournament matches will appear here.'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
             ),
@@ -437,11 +438,11 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                   Icons.sports_score_rounded,
                   color: isCompleted ? Colors.blue : Colors.orange,
                 ),
-                title: Text('${m.teamA} vs ${m.teamB}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('${m.sport} • ${m.date} at ${m.time} • ${m.venue}'),
+                title: Text(ctx.tr('{teamA} vs {teamB}', {'teamA': '${m.teamA}', 'teamB': '${m.teamB}'}), style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(ctx.tr('{sport} • {date} at {time} • {venue}', {'sport': '${m.sport}', 'date': '${m.date}', 'time': '${m.time}', 'venue': '${m.venue}'})),
                 trailing: Chip(
                   label: Text(
-                    isCompleted ? 'Completed' : 'Scheduled',
+                    isCompleted ? ctx.tr('Completed') : ctx.tr('Scheduled'),
                     style: TextStyle(
                       color: isCompleted ? Colors.blue[800] : Colors.orange[800],
                       fontSize: 10,
@@ -486,7 +487,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
         final actionWord = status == 'APPROVED' ? 'Approved' : 'Rejected';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('$actionWord "${act.teamName ?? act.title}" successfully!'),
+            content: Text(context.tr('{actionWord} "{title}" successfully!', {'actionWord': '$actionWord', 'title': '${act.teamName ?? act.title}'})),
             backgroundColor: status == 'APPROVED' ? AppColors.primaryGreen : Colors.red,
             duration: const Duration(seconds: 2),
           ),
@@ -501,7 +502,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update: $e'),
+            content: Text(context.tr('Failed to update: {e}', {'e': '$e'})),
             backgroundColor: Colors.red,
           ),
         );
@@ -543,8 +544,8 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                     color: Colors.amber.withAlpha(30),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
-                    'Pending Verification',
+                  child: Text(
+                    context.tr('Pending Verification'),
                     style: TextStyle(fontSize: 10, color: Colors.orange, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -577,7 +578,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.red),
                         )
-                      : const Text('Reject', style: TextStyle(fontSize: 11)),
+                      : Text(context.tr('Reject'), style: TextStyle(fontSize: 11)),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
@@ -594,8 +595,8 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text(
-                          'Approve Entry',
+                      : Text(
+                          context.tr('Approve Entry'),
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                 ),

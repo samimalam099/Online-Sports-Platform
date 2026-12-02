@@ -13,6 +13,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../data/datasources/google_places_remote_data_source.dart';
 import '../providers/google_places_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GoogleNearbySportsPage extends ConsumerStatefulWidget {
   const GoogleNearbySportsPage({super.key});
 
@@ -107,8 +108,8 @@ class _GoogleNearbySportsPageState
                       const SizedBox(width: 4),
                       Text(
                         place.isPlayxeraVerified
-                            ? 'Playxera Verified'
-                            : 'Discovered through Google Maps',
+                            ? ctx.tr('Playxera Verified')
+                            : ctx.tr('Discovered through Google Maps'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -122,7 +123,7 @@ class _GoogleNearbySportsPageState
                 ),
                 const Spacer(),
                 Text(
-                  '${place.distanceKm.toStringAsFixed(1)} km away',
+                  ctx.tr('{toStringAsFixed} km away', {'toStringAsFixed': '${place.distanceKm.toStringAsFixed(1)}'}),
                   style: AppTypography.caption,
                 ),
               ],
@@ -146,14 +147,14 @@ class _GoogleNearbySportsPageState
                       color: Colors.amber, size: 18),
                   const SizedBox(width: 4),
                   Text(
-                    '${place.rating!.toStringAsFixed(1)} (${place.ratingCount ?? 12} reviews)',
+                    ctx.tr('{toStringAsFixed} ({ratingCount} reviews)', {'toStringAsFixed': '${place.rating!.toStringAsFixed(1)}', 'ratingCount': '${place.ratingCount ?? 12}'}),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
                 const Spacer(),
                 if (place.pricePerHour != null && place.pricePerHour! > 0)
                   Text(
-                    '₹${place.pricePerHour!.toStringAsFixed(0)} / hr',
+                    ctx.tr('₹{toStringAsFixed} / hr', {'toStringAsFixed': '${place.pricePerHour!.toStringAsFixed(0)}'}),
                     style: AppTypography.h3.copyWith(color: AppColors.primary),
                   ),
               ],
@@ -181,8 +182,8 @@ class _GoogleNearbySportsPageState
                 ),
                 label: Text(
                   place.isPlayxeraVerified
-                      ? 'BOOK SLOT ON PLAYXERA'
-                      : 'EXPLORE DIRECTIONS ON GOOGLE MAPS',
+                      ? ctx.tr('BOOK SLOT ON PLAYXERA')
+                      : ctx.tr('EXPLORE DIRECTIONS ON GOOGLE MAPS'),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onPressed: () {
@@ -221,11 +222,11 @@ class _GoogleNearbySportsPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Google Maps Nearby Sports'),
+        title: Text(context.tr('Google Maps Nearby Sports')),
         actions: [
           IconButton(
             icon: const Icon(Icons.my_location_rounded),
-            tooltip: 'Use My GPS Location',
+            tooltip: context.tr('Use My GPS Location'),
             onPressed: () {
               ref.read(selectedCenterLocationProvider.notifier).state = {
                 'lat': 26.8920,
@@ -233,8 +234,8 @@ class _GoogleNearbySportsPageState
               };
               _mapController.move(const LatLng(26.8920, 75.8050), 13.0);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Location updated to current GPS area.')),
+                SnackBar(
+                    content: Text(context.tr('Location updated to current GPS area.'))),
               );
             },
           ),
@@ -293,7 +294,7 @@ class _GoogleNearbySportsPageState
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, _) => Center(child: Text('Map Discovery Error: $err')),
+            error: (err, _) => Center(child: Text(context.tr('Map Discovery Error: {err}', {'err': '$err'}))),
           ),
 
           // Top Floating Filters Header
@@ -326,16 +327,16 @@ class _GoogleNearbySportsPageState
                                       manualSearchLocationQueryProvider.notifier)
                                   .state = query.trim();
                             },
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText:
-                                  'Search city, locality, or ground name...',
+                                  context.tr('Search city, locality, or ground name...'),
                               border: InputBorder.none,
                             ),
                           ),
                         ),
                         PopupMenuButton<double>(
                           icon: const Icon(Icons.tune_rounded),
-                          tooltip: 'Search Radius',
+                          tooltip: context.tr('Search Radius'),
                           onSelected: (radius) {
                             ref
                                 .read(selectedMapRadiusFilterProvider.notifier)
@@ -344,7 +345,7 @@ class _GoogleNearbySportsPageState
                           itemBuilder: (ctx) => _radiusList.map((r) {
                             return PopupMenuItem<double>(
                               value: r,
-                              child: Text('${r.toStringAsFixed(0)} km radius'),
+                              child: Text(ctx.tr('{toStringAsFixed} km radius', {'toStringAsFixed': '${r.toStringAsFixed(0)}'})),
                             );
                           }).toList(),
                         ),
@@ -365,7 +366,7 @@ class _GoogleNearbySportsPageState
                       final sport = _sportsList[i];
                       final isSelected = selectedSport == sport;
                       return ChoiceChip(
-                        label: Text(sport),
+                        label: Text(ctx.tr(sport)),
                         selected: isSelected,
                         selectedColor: AppColors.primary,
                         labelStyle: TextStyle(
@@ -408,7 +409,7 @@ class _GoogleNearbySportsPageState
                         color: Colors.white, size: 16),
                     const SizedBox(width: 6),
                     Text(
-                      '${places.length} Sports Venues Found (${selectedRadius.toStringAsFixed(0)} km)',
+                      context.tr('{length} Sports Venues Found ({toStringAsFixed} km)', {'length': '${places.length}', 'toStringAsFixed': '${selectedRadius.toStringAsFixed(0)}'}),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,

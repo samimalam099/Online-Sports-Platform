@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../providers/academy_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyFilterSheet extends ConsumerWidget {
   const AcademyFilterSheet({super.key});
 
@@ -28,7 +29,7 @@ class AcademyFilterSheet extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Filter Academies',
+                context.tr('Filter Academies'),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -43,8 +44,8 @@ class AcademyFilterSheet extends ConsumerWidget {
 
           // Verified Switch
           SwitchListTile(
-            title: const Text('Verified Academies Only'),
-            subtitle: const Text('Show only verified sports academies'),
+            title: Text(context.tr('Verified Academies Only')),
+            subtitle: Text(context.tr('Show only verified sports academies')),
             value: verifiedOnly,
             activeColor: AppColors.primary,
             onChanged: (val) {
@@ -54,7 +55,7 @@ class AcademyFilterSheet extends ConsumerWidget {
           AppSpacing.gapMd,
 
           // Minimum Rating Filter
-          Text('Minimum Rating',
+          Text(context.tr('Minimum Rating'),
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold)),
           AppSpacing.gapSm,
@@ -70,7 +71,7 @@ class AcademyFilterSheet extends ConsumerWidget {
           AppSpacing.gapLg,
 
           // Price Range Filter
-          Text('Monthly Fee Range',
+          Text(context.tr('Monthly Fee Range'),
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold)),
           AppSpacing.gapSm,
@@ -91,7 +92,7 @@ class AcademyFilterSheet extends ConsumerWidget {
             children: [
               Expanded(
                 child: AppButton(
-                  text: 'Reset Filters',
+                  text: context.tr('Reset Filters'),
                   variant: AppButtonVariant.outlined,
                   onPressed: () {
                     ref.read(academyVerifiedOnlyFilterProvider.notifier).state =
@@ -108,7 +109,7 @@ class AcademyFilterSheet extends ConsumerWidget {
               AppSpacing.gapMd,
               Expanded(
                 child: AppButton(
-                  text: 'Apply Filters',
+                  text: context.tr('Apply Filters'),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerStatisticsPage extends ConsumerWidget {
   final String tournamentId;
   const PlayerStatisticsPage({super.key, required this.tournamentId});
@@ -11,11 +12,11 @@ class PlayerStatisticsPage extends ConsumerWidget {
     final statsAsync = ref.watch(tournamentPlayerStatsProvider(tournamentId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Player Statistics')),
+      appBar: AppBar(title: Text(context.tr('Player Statistics'))),
       body: statsAsync.when(
         data: (stats) {
           if (stats.isEmpty) {
-            return const Center(child: Text('No player statistics logged.'));
+            return Center(child: Text(context.tr('No player statistics logged.')));
           }
 
           return ListView.builder(
@@ -42,7 +43,7 @@ class PlayerStatisticsPage extends ConsumerWidget {
                                 style: const TextStyle(
                                     fontSize: 16, fontWeight: FontWeight.bold)),
                             Text(
-                                'Matches: ${p.matches} • W: ${p.wins} - L: ${p.losses}'),
+                                context.tr('Matches: {matches} • W: {wins} - L: {losses}', {'matches': '${p.matches}', 'wins': '${p.wins}', 'losses': '${p.losses}'})),
                             const SizedBox(height: 6),
                             Text(
                               'Sport Performance: ${p.sportMetrics.entries.map((e) => "${e.key}: ${e.value}").join(" • ")}',
@@ -60,7 +61,7 @@ class PlayerStatisticsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

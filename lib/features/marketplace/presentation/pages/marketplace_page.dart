@@ -12,6 +12,7 @@ import '../../domain/entities/product.dart';
 import '../providers/marketplace_providers.dart';
 import '../widgets/product_card.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class _SportOption {
   final String? id;
   final String name;
@@ -84,7 +85,7 @@ class MarketplacePage extends ConsumerWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -93,18 +94,18 @@ class MarketplacePage extends ConsumerWidget {
             }
           },
         ),
-        title: const Text('Buy Product'),
+        title: Text(context.tr('Buy Product')),
         actions: [
           IconButton(
             icon: const Icon(Icons.favorite_outline_rounded),
-            tooltip: 'Wishlist',
+            tooltip: context.tr('Wishlist'),
             onPressed: () => context.push(AppRoutes.wishlist),
           ),
           Stack(
             children: [
               IconButton(
                 icon: const Icon(Icons.shopping_cart_outlined),
-                tooltip: 'Cart',
+                tooltip: context.tr('Cart'),
                 onPressed: () => context.push(AppRoutes.cart),
               ),
               if (cartCount > 0)
@@ -128,7 +129,7 @@ class MarketplacePage extends ConsumerWidget {
           ),
           IconButton(
             icon: const Icon(Icons.local_shipping_outlined),
-            tooltip: 'My Orders',
+            tooltip: context.tr('My Orders'),
             onPressed: () => context.push(AppRoutes.orders),
           ),
         ],
@@ -149,7 +150,7 @@ class MarketplacePage extends ConsumerWidget {
             // Search Input Box
             TextField(
               decoration: InputDecoration(
-                hintText: 'Search sports gear, bats, shoes, rackets...',
+                hintText: context.tr('Search sports gear, bats, shoes, rackets...'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.tune_rounded),
@@ -174,7 +175,7 @@ class MarketplacePage extends ConsumerWidget {
                   children: [
                     const Icon(Icons.sports_score_rounded, color: AppColors.primary, size: 22),
                     const SizedBox(width: 8),
-                    Text('Select Your Game', style: AppTypography.h2),
+                    Text(context.tr('Select Your Game'), style: AppTypography.h2),
                   ],
                 ),
                 if (activeSportId != null)
@@ -184,7 +185,7 @@ class MarketplacePage extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                    label: Text('${activeSport.name} Tools'),
+                    label: Text(context.tr('{name} Tools', {'name': context.tr(activeSport.name)})),
                     onPressed: () => context.push(AppRoutes.marketplaceProducts),
                   ),
               ],
@@ -207,7 +208,7 @@ class MarketplacePage extends ConsumerWidget {
                       selected: isSelected,
                       showCheckmark: false,
                       avatar: Text(sport.emoji, style: const TextStyle(fontSize: 14)),
-                      label: Text(sport.name),
+                      label: Text(context.tr(sport.name)),
                       labelStyle: TextStyle(
                         fontSize: 13,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
@@ -252,14 +253,14 @@ class MarketplacePage extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Showing ${activeSport.name} Equipment & Tools',
+                            context.tr('Showing {name} Equipment & Tools', {'name': context.tr(activeSport.name)}),
                             style: AppTypography.subtitle1.copyWith(
                               fontWeight: FontWeight.bold,
                               color: AppColors.primary,
                             ),
                           ),
-                          const Text(
-                            'Tap items to view details or click below to enter dedicated sport store.',
+                          Text(
+                            context.tr('Tap items to view details or click below to enter dedicated sport store.'),
                             style: TextStyle(fontSize: 11, color: Colors.black54),
                           ),
                         ],
@@ -270,7 +271,7 @@ class MarketplacePage extends ConsumerWidget {
                         ref.read(productFilterProvider.notifier).state =
                             filter.copyWith(sportId: null);
                       },
-                      child: const Text('Show All', style: TextStyle(fontSize: 12)),
+                      child: Text(context.tr('Show All'), style: TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
@@ -283,12 +284,12 @@ class MarketplacePage extends ConsumerWidget {
             if (allEmpty) ...[
               AppSpacing.gapLg,
               AppEmptyView(
-                title: 'No Products Found',
+                title: context.tr('No Products Found'),
                 subtitle: activeSportId != null
-                    ? 'No ${activeSport.name} products match your active search or filters.'
-                    : 'No sports products match your active search or filters.',
+                    ? context.tr('No {name} products match your active search or filters.', {'name': context.tr(activeSport.name)})
+                    : context.tr('No sports products match your active search or filters.'),
                 icon: Icons.inventory_2_outlined,
-                actionText: 'Clear All Filters',
+                actionText: context.tr('Clear All Filters'),
                 onAction: () {
                   ref.read(productFilterProvider.notifier).state =
                       const ProductFilter();
@@ -305,12 +306,12 @@ class MarketplacePage extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Featured Gear' : 'Featured Sports Gear',
+                    sportTitlePrefix.isNotEmpty ? context.tr('{sportTitlePrefix} Featured Gear', {'sportTitlePrefix': context.tr(activeSport.name)}) : context.tr('Featured Sports Gear'),
                     style: AppTypography.h2,
                   ),
                   TextButton(
                     onPressed: () => context.push(AppRoutes.marketplaceProducts),
-                    child: const Text('View All'),
+                    child: Text(context.tr('View All')),
                   ),
                 ],
               ),
@@ -318,7 +319,7 @@ class MarketplacePage extends ConsumerWidget {
               featuredAsync.when(
                 data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Text('Error: $err'),
+                error: (err, _) => Text(context.tr('Error: {err}', {'err': '$err'})),
               ),
               AppSpacing.gapLg,
 
@@ -327,12 +328,12 @@ class MarketplacePage extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Hot Deals' : 'Hot Discount Offers',
+                    sportTitlePrefix.isNotEmpty ? context.tr('{sportTitlePrefix} Hot Deals', {'sportTitlePrefix': context.tr(activeSport.name)}) : context.tr('Hot Discount Offers'),
                     style: AppTypography.h2,
                   ),
                   TextButton(
                     onPressed: () => context.push(AppRoutes.marketplaceProducts),
-                    child: const Text('View All'),
+                    child: Text(context.tr('View All')),
                   ),
                 ],
               ),
@@ -340,7 +341,7 @@ class MarketplacePage extends ConsumerWidget {
               offersAsync.when(
                 data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Text('Error: $err'),
+                error: (err, _) => Text(context.tr('Error: {err}', {'err': '$err'})),
               ),
               AppSpacing.gapLg,
 
@@ -349,12 +350,12 @@ class MarketplacePage extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    sportTitlePrefix.isNotEmpty ? '$sportTitlePrefix Popular Gear' : 'Popular Products',
+                    sportTitlePrefix.isNotEmpty ? context.tr('{sportTitlePrefix} Popular Gear', {'sportTitlePrefix': context.tr(activeSport.name)}) : context.tr('Popular Products'),
                     style: AppTypography.h2,
                   ),
                   TextButton(
                     onPressed: () => context.push(AppRoutes.marketplaceProducts),
-                    child: const Text('View All'),
+                    child: Text(context.tr('View All')),
                   ),
                 ],
               ),
@@ -362,7 +363,7 @@ class MarketplacePage extends ConsumerWidget {
               popularAsync.when(
                 data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Text('Error: $err'),
+                error: (err, _) => Text(context.tr('Error: {err}', {'err': '$err'})),
               ),
             ],
             AppSpacing.gapLg,
@@ -391,7 +392,7 @@ class MarketplacePage extends ConsumerWidget {
             const SizedBox(width: 10),
             Flexible(
               child: Text(
-                'No $sportName items in this section right now.',
+                context.tr('No {sportName} items in this section right now.', {'sportName': context.tr(sportName)}),
                 style: const TextStyle(fontSize: 13, color: Colors.black54),
                 overflow: TextOverflow.ellipsis,
               ),

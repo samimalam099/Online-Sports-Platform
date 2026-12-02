@@ -9,6 +9,7 @@ import '../../domain/entities/ai_enums.dart';
 import '../../domain/entities/ai_message.dart';
 import '../providers/ai_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AiChatMessageBubble extends ConsumerWidget {
   final AiMessage message;
 
@@ -38,7 +39,7 @@ class AiChatMessageBubble extends ConsumerWidget {
                 ),
                 AppSpacing.gapXs,
                 Text(
-                  'Sports AI',
+                  context.tr('Sports AI'),
                   style: AppTypography.caption.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
@@ -57,7 +58,7 @@ class AiChatMessageBubble extends ConsumerWidget {
               ],
               if (isUser) ...[
                 Text(
-                  'You',
+                  context.tr('You'),
                   style: AppTypography.caption
                       .copyWith(color: AppColors.lightTextMuted),
                 ),
@@ -166,7 +167,7 @@ class AiChatMessageBubble extends ConsumerWidget {
                       foregroundColor: Colors.white,
                     ),
                     icon: const Icon(Icons.verified_user_rounded, size: 16),
-                    label: Text('Confirm Booking: ${act.title}'),
+                    label: Text(context.tr('Confirm Booking: {title}', {'title': '${act.title}'})),
                     onPressed: () => _handleAction(context, act),
                   );
                 }

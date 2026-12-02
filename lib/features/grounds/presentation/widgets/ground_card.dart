@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/directions_launcher.dart';
 import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../../../core/utils/image_url_helper.dart';
@@ -314,7 +315,7 @@ class _GroundCardState extends State<GroundCard> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      venue.indoorOutdoor.displayName,
+                      context.tr(venue.indoorOutdoor.displayName),
                       style: AppTypography.caption.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.bold,
@@ -447,7 +448,7 @@ class _GroundCardState extends State<GroundCard> {
                               size: 14, color: Colors.white),
                           const SizedBox(width: 4),
                           Text(
-                            'Verified',
+                            context.tr('Verified'),
                             style: AppTypography.caption.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -530,7 +531,7 @@ class _GroundCardState extends State<GroundCard> {
                             Text(venue.groundTypeIcon, style: const TextStyle(fontSize: 12)),
                             const SizedBox(width: 4),
                             Text(
-                              venue.groundTypeDisplayName,
+                              context.tr(venue.groundTypeDisplayName),
                               style: AppTypography.caption.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
@@ -568,7 +569,7 @@ class _GroundCardState extends State<GroundCard> {
                             ),
                             const SizedBox(width: 3),
                             Text(
-                              venue.environmentName,
+                              context.tr(venue.environmentName),
                               style: AppTypography.caption.copyWith(
                                 color: venue.isIndoor
                                     ? Colors.purple
@@ -614,7 +615,7 @@ class _GroundCardState extends State<GroundCard> {
                           size: 14, color: AppColors.textSecondary),
                       const SizedBox(width: 5),
                       Text(
-                        'Booking: ${venue.bookingHoursText}',
+                        '${context.tr('Booking')}: ${venue.bookingHoursText}',
                         style: AppTypography.caption.copyWith(
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500,
@@ -639,7 +640,7 @@ class _GroundCardState extends State<GroundCard> {
                                 size: 12, color: AppColors.success),
                             const SizedBox(width: 3),
                             Text(
-                              f,
+                              context.tr(f),
                               style: AppTypography.caption
                                   .copyWith(color: AppColors.textSecondary, fontSize: 11),
                             ),
@@ -657,14 +658,14 @@ class _GroundCardState extends State<GroundCard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '$startingPriceText/hour',
+                            '$startingPriceText/${context.tr('hour')}',
                             style: AppTypography.h3.copyWith(
                               color: AppColors.primary,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            'onwards',
+                            context.tr('onwards'),
                             style: AppTypography.caption
                                 .copyWith(color: AppColors.textSecondary),
                           ),
@@ -686,7 +687,7 @@ class _GroundCardState extends State<GroundCard> {
                                   );
                                 },
                                 icon: const Icon(Icons.directions, size: 15),
-                                label: const Text('Directions'),
+                                label: Text(context.tr('Directions')),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: AppColors.primary,
                                   side: const BorderSide(color: AppColors.primary),
@@ -701,7 +702,7 @@ class _GroundCardState extends State<GroundCard> {
                           ElevatedButton.icon(
                             onPressed: onTap,
                             icon: const Icon(Icons.calendar_month_outlined, size: 15),
-                            label: const Text('Book'),
+                            label: Text(context.tr('Book')),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               foregroundColor: Colors.white,

@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/player_performance_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerRecordsPage extends ConsumerWidget {
   const PlayerRecordsPage({super.key});
 
@@ -13,13 +14,13 @@ class PlayerRecordsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Personal Milestone Records'),
+        title: Text(context.tr('Personal Milestone Records')),
       ),
       body: recordsAsync.when(
         data: (records) {
           if (records.isEmpty) {
-            return const Center(
-                child: Text('No verified personal records achieved yet.'));
+            return Center(
+                child: Text(context.tr('No verified personal records achieved yet.')));
           }
 
           return ListView.builder(
@@ -48,7 +49,7 @@ class PlayerRecordsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading records: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading records: {err}', {'err': '$err'}))),
       ),
     );
   }

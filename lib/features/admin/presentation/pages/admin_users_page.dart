@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/admin_user.dart';
 import '../providers/admin_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AdminUsersPage extends ConsumerStatefulWidget {
   const AdminUsersPage({super.key});
 
@@ -29,7 +30,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('User Management'),
+        title: Text(context.tr('User Management')),
       ),
       body: Column(
         children: [
@@ -42,7 +43,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
                   child: TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Search user by name or email...',
+                      hintText: context.tr('Search user by name or email...'),
                       prefixIcon: const Icon(Icons.search),
                       isDense: true,
                       border: OutlineInputBorder(
@@ -59,17 +60,17 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
                 const SizedBox(width: 8),
                 DropdownButton<AccountStatus?>(
                   value: _selectedStatus,
-                  hint: const Text('All Statuses'),
-                  items: const [
-                    DropdownMenuItem(value: null, child: Text('All Statuses')),
+                  hint: Text(context.tr('All Statuses')),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(context.tr('All Statuses'))),
                     DropdownMenuItem(
-                        value: AccountStatus.active, child: Text('Active')),
+                        value: AccountStatus.active, child: Text(context.tr('Active'))),
                     DropdownMenuItem(
                         value: AccountStatus.suspended,
-                        child: Text('Suspended')),
+                        child: Text(context.tr('Suspended'))),
                     DropdownMenuItem(
                         value: AccountStatus.deactivated,
-                        child: Text('Deactivated')),
+                        child: Text(context.tr('Deactivated'))),
                   ],
                   onChanged: (status) {
                     setState(() => _selectedStatus = status);
@@ -88,8 +89,8 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
             child: usersAsync.when(
               data: (users) {
                 if (users.isEmpty) {
-                  return const Center(
-                      child: Text('No users match search criteria.'));
+                  return Center(
+                      child: Text(context.tr('No users match search criteria.')));
                 }
 
                 return ListView.builder(
@@ -151,7 +152,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading users: $err')),
+                  Center(child: Text(context.tr('Error loading users: {err}', {'err': '$err'}))),
             ),
           ),
         ],
@@ -166,19 +167,19 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          title: Text('Manage ${targetUser.name}'),
+          title: Text(context.tr('Manage {name}', {'name': '${targetUser.name}'})),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Current Status: ${targetUser.status.name.toUpperCase()}'),
+              Text(context.tr('Current Status: {toUpperCase}', {'toUpperCase': '${targetUser.status.name.toUpperCase()}'})),
               AppSpacing.gapMd,
               TextField(
                 controller: reasonController,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Reason for action *',
-                  hintText: 'Enter justification for audit log...',
+                decoration: InputDecoration(
+                  labelText: context.tr('Reason for action *'),
+                  hintText: context.tr('Enter justification for audit log...'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -187,7 +188,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel')),
             ),
             if (targetUser.status == AccountStatus.active)
               ElevatedButton(
@@ -205,7 +206,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
                       );
                   if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                 },
-                child: const Text('Suspend Account'),
+                child: Text(context.tr('Suspend Account')),
               )
             else
               ElevatedButton(
@@ -222,7 +223,7 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
                       );
                   if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                 },
-                child: const Text('Reactivate Account'),
+                child: Text(context.tr('Reactivate Account')),
               ),
           ],
         );

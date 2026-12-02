@@ -10,6 +10,7 @@ import '../../domain/entities/sport_video_analysis_configuration.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SelectSportAnalysisPage extends ConsumerStatefulWidget {
   final String? initialSportId;
 
@@ -47,14 +48,14 @@ class _SelectSportAnalysisPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sport & Analysis Type'),
+        title: Text(context.tr('Sport & Analysis Type')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Step 2: Select Sport', style: AppTypography.h2),
+            Text(context.tr('Step 2: Select Sport'), style: AppTypography.h2),
             AppSpacing.gapSm,
             sportsAsync.when(
               data: (sports) {
@@ -64,7 +65,7 @@ class _SelectSportAnalysisPageState
                   children: sports.map((s) {
                     final isSelected = s.id == selectedSportId;
                     return ChoiceChip(
-                      label: Text(s.name),
+                      label: Text(context.tr(s.name)),
                       selected: isSelected,
                       selectedColor: AppColors.primary,
                       labelStyle: TextStyle(
@@ -84,21 +85,21 @@ class _SelectSportAnalysisPageState
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (_, __) => const Text('Failed to load sports.'),
+              error: (_, __) => Text(context.tr('Failed to load sports.')),
             ),
             AppSpacing.gapLg,
-            Text('Step 3: Select Analysis Type', style: AppTypography.h2),
+            Text(context.tr('Step 3: Select Analysis Type'), style: AppTypography.h2),
             AppSpacing.gapXs,
             Text(
-              'Computer vision metrics are customized for each analysis type.',
+              context.tr('Computer vision metrics are customized for each analysis type.'),
               style: AppTypography.caption,
             ),
             AppSpacing.gapMd,
             analysisTypesAsync.when(
               data: (analysisTypes) {
                 if (analysisTypes.isEmpty) {
-                  return const Text(
-                    'General movement analysis will be applied for this sport.',
+                  return Text(
+                    context.tr('General movement analysis will be applied for this sport.'),
                   );
                 }
                 final configList = analysisTypes;
@@ -129,8 +130,8 @@ class _SelectSportAnalysisPageState
                             color: isSelected ? Colors.white : Colors.black,
                           ),
                         ),
-                        title: Text(type.name, style: AppTypography.h3),
-                        subtitle: Text(type.description,
+                        title: Text(context.tr(type.name), style: AppTypography.h3),
+                        subtitle: Text(context.tr(type.description),
                             style: AppTypography.caption),
                         trailing: isSelected
                             ? const Icon(Icons.check_circle_rounded,
@@ -147,7 +148,7 @@ class _SelectSportAnalysisPageState
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (_, __) => const Text('Error loading analysis types.'),
+              error: (_, __) => Text(context.tr('Error loading analysis types.')),
             ),
             AppSpacing.gapLg,
 
@@ -157,7 +158,7 @@ class _SelectSportAnalysisPageState
                   value: uploadState.value?.progress ?? 0.0),
               AppSpacing.gapSm,
               Text(
-                'Uploading Video... ${((uploadState.value?.progress ?? 0.0) * 100).toStringAsFixed(0)}%',
+                context.tr('Uploading Video... {toStringAsFixed}%', {'toStringAsFixed': '${((uploadState.value?.progress ?? 0.0) * 100).toStringAsFixed(0)}'}),
                 style: AppTypography.caption,
               ),
               AppSpacing.gapMd,
@@ -198,7 +199,7 @@ class _SelectSportAnalysisPageState
                           );
                         }
                       },
-                child: const Text('Start AI Analysis'),
+                child: Text(context.tr('Start AI Analysis')),
               ),
             ),
           ],

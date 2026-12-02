@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../localization/app_localizations.dart';
 import 'app_button.dart';
 
 class AppEmptyView extends StatelessWidget {
@@ -38,20 +39,20 @@ class AppEmptyView extends StatelessWidget {
               ),
               AppSpacing.gapMd,
               Text(
-                title,
+                context.tr(title),
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
               AppSpacing.gapXs,
               Text(
-                subtitle,
+                context.tr(subtitle),
                 style: theme.textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),
               if (actionText != null && onAction != null) ...[
                 AppSpacing.gapLg,
                 AppButton(
-                  text: actionText!,
+                  text: context.tr(actionText!),
                   onPressed: onAction,
                 ),
               ],

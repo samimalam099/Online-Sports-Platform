@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundBookingsModal {
   static void show(BuildContext context, WidgetRef ref, SportsVenue venue) {
     showModalBottomSheet(
@@ -34,15 +35,15 @@ class GroundBookingsModal {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${venue.name} - Player Bookings',
+                            context.tr('{name} - Player Bookings', {'name': '${venue.name}'}),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const Text(
-                            'Live list of players who booked slots',
+                          Text(
+                            context.tr('Live list of players who booked slots'),
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                         ],
@@ -74,11 +75,11 @@ class GroundBookingsModal {
                     final bookings = snapshot.data ?? [];
 
                     if (bookings.isEmpty) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.all(24.0),
                         child: Center(
                           child:
-                              Text('No player bookings found for this ground.'),
+                              Text(context.tr('No player bookings found for this ground.')),
                         ),
                       );
                     }
@@ -171,7 +172,7 @@ class GroundBookingsModal {
                                         size: 14, color: Colors.grey),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Contact: $playerContact',
+                                      context.tr('Contact: {playerContact}', {'playerContact': '$playerContact'}),
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                   ],
@@ -186,7 +187,7 @@ class GroundBookingsModal {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Date: $bookingDate',
+                                      context.tr('Date: {bookingDate}', {'bookingDate': '$bookingDate'}),
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                     const SizedBox(width: 12),
@@ -197,7 +198,7 @@ class GroundBookingsModal {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Slot: $startTime - $endTime',
+                                      context.tr('Slot: {startTime} - {endTime}', {'startTime': '$startTime', 'endTime': '$endTime'}),
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -211,7 +212,7 @@ class GroundBookingsModal {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'Paid: ₹${amount.toStringAsFixed(0)}',
+                                      context.tr('Paid: ₹{toStringAsFixed}', {'toStringAsFixed': '${amount.toStringAsFixed(0)}'}),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primaryGreen,

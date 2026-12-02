@@ -17,6 +17,7 @@ import '../widgets/wallet_transfer_sheet.dart';
 import '../widgets/wallet_withdraw_sheet.dart';
 import '../widgets/wallet_withdrawals_history_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletPage extends ConsumerStatefulWidget {
   const WalletPage({super.key});
 
@@ -35,27 +36,27 @@ class _WalletPageState extends ConsumerState<WalletPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Playxera Wallet'),
+        title: Text(context.tr('Playxera Wallet')),
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.history_edu_rounded),
-            tooltip: 'Withdrawal Requests',
+            tooltip: context.tr('Withdrawal Requests'),
             onPressed: () => WalletWithdrawalsHistorySheet.show(context, ref),
           ),
           IconButton(
             icon: const Icon(Icons.shield_outlined),
-            tooltip: 'Wallet Security PIN',
+            tooltip: context.tr('Wallet Security PIN'),
             onPressed: () => WalletSecuritySettingsSheet.show(context, ref),
           ),
           IconButton(
             icon: const Icon(Icons.account_balance_rounded),
-            tooltip: 'Saved Bank Accounts',
+            tooltip: context.tr('Saved Bank Accounts'),
             onPressed: () => WalletBankAccountsSheet.show(context, ref),
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: () {
               ref.invalidate(userWalletProvider);
               ref.invalidate(userBankAccountsProvider);
@@ -93,8 +94,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                     AppSpacing.gapMd,
                     Text(
                       isAuthError
-                          ? 'Please log in to access your PlayXera wallet.'
-                          : 'Failed to load wallet: $err',
+                          ? context.tr('Please log in to access your PlayXera wallet.')
+                          : context.tr('Failed to load wallet: {err}', {'err': '$err'}),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -103,13 +104,13 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                       ElevatedButton.icon(
                         onPressed: () => context.push('/login'),
                         icon: const Icon(Icons.login_rounded),
-                        label: const Text('Log In to Continue'),
+                        label: Text(context.tr('Log In to Continue')),
                       )
                     else
                       ElevatedButton.icon(
                         onPressed: () => ref.invalidate(userWalletProvider),
                         icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Try Again'),
+                        label: Text(context.tr('Try Again')),
                       ),
                   ],
                 ),
@@ -158,9 +159,9 @@ class _WalletPageState extends ConsumerState<WalletPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Ledger Transactions', style: AppTypography.heading3),
+            Text(context.tr('Ledger Transactions'), style: AppTypography.heading3),
             Text(
-              '${filteredTransactions.length} recorded',
+              context.tr('{length} recorded', {'length': '${filteredTransactions.length}'}),
               style: AppTypography.caption
                   .copyWith(color: AppColors.textSecondary),
             ),
@@ -204,8 +205,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   elevation: 2,
                 ),
                 icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-                label: const Text(
-                  'Add Money',
+                label: Text(
+                  context.tr('Add Money'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 onPressed: () {
@@ -226,8 +227,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   elevation: 2,
                 ),
                 icon: const Icon(Icons.swap_horiz_rounded, size: 20),
-                label: const Text(
-                  'Send Money',
+                label: Text(
+                  context.tr('Send Money'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 onPressed: () {
@@ -253,8 +254,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
               size: 20,
               color: AppColors.primary,
             ),
-            label: const Text(
-              'Withdraw to Bank Account / UPI',
+            label: Text(
+              context.tr('Withdraw to Bank Account / UPI'),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
@@ -301,8 +302,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Low Wallet Balance',
+                Text(
+                  context.tr('Low Wallet Balance'),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -311,7 +312,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Current balance: ₹${balance.toStringAsFixed(2)}. Top up to book smoothly.',
+                  context.tr('Current balance: ₹{toStringAsFixed}. Top up to book smoothly.', {'toStringAsFixed': '${balance.toStringAsFixed(2)}'}),
                   style: TextStyle(
                     fontSize: 11,
                     color: isDark ? Colors.white70 : Colors.black87,
@@ -334,8 +335,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: const Text(
-              'Top Up',
+            child: Text(
+              context.tr('Top Up'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
           ),
@@ -377,8 +378,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   Expanded(
                     child: Text(
                       pendingCount > 0
-                          ? 'Withdrawals ($pendingCount pending)'
-                          : 'Withdrawals Tracker',
+                          ? context.tr('Withdrawals ({pendingCount} pending)', {'pendingCount': '$pendingCount'})
+                          : context.tr('Withdrawals Tracker'),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -406,7 +407,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.shield_outlined,
@@ -416,7 +417,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Wallet PIN Security',
+                      context.tr('Wallet PIN Security'),
                       style:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis,
@@ -518,13 +519,13 @@ class _WalletPageState extends ConsumerState<WalletPage> {
             color: Colors.grey.withAlpha(120),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'No transactions found',
+          Text(
+            context.tr('No transactions found'),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Transactions will appear here when you add money, pay for grounds, or receive refunds.',
+          Text(
+            context.tr('Transactions will appear here when you add money, pay for grounds, or receive refunds.'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Colors.grey),
           ),

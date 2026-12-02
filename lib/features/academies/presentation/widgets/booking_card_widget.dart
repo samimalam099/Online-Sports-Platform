@@ -11,6 +11,7 @@ import '../providers/booking_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class BookingCardWidget extends ConsumerWidget {
   final AcademyBooking booking;
 
@@ -79,7 +80,7 @@ class BookingCardWidget extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Amount Paid: ${AdmissionPriceCalculator.formatPaiseToRupees(booking.totalAmountInPaise)}',
+                context.tr('Amount Paid: {totalAmountInPaise}', {'totalAmountInPaise': '${AdmissionPriceCalculator.formatPaiseToRupees(booking.totalAmountInPaise)}'}),
                 style: theme.textTheme.titleSmall?.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.bold,
@@ -91,17 +92,17 @@ class BookingCardWidget extends ConsumerWidget {
                     showDialog(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('Cancel Booking'),
-                        content: const Text(
-                          'Are you sure you want to cancel this booking? Refunds will be processed per the academy policy.',
+                        title: Text(ctx.tr('Cancel Booking')),
+                        content: Text(
+                          ctx.tr('Are you sure you want to cancel this booking? Refunds will be processed per the academy policy.'),
                         ),
                         actions: [
                           TextButton(
-                            child: const Text('No'),
+                            child: Text(ctx.tr('No')),
                             onPressed: () => Navigator.of(ctx).pop(),
                           ),
                           TextButton(
-                            child: const Text('Yes, Cancel',
+                            child: Text(ctx.tr('Yes, Cancel'),
                                 style: TextStyle(color: AppColors.error)),
                             onPressed: () async {
                               Navigator.of(ctx).pop();
@@ -121,7 +122,7 @@ class BookingCardWidget extends ConsumerWidget {
                       ),
                     );
                   },
-                  child: const Text('Cancel',
+                  child: Text(context.tr('Cancel'),
                       style: TextStyle(color: AppColors.error)),
                 ),
             ],

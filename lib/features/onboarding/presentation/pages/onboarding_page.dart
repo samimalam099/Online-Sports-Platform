@@ -9,6 +9,7 @@ import '../../../../core/providers/core_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/providers/auth_state.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OnboardingPage extends ConsumerStatefulWidget {
   final int initialPage;
 
@@ -180,7 +181,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                                   ),
                                 )
                               : Text(
-                                  _currentPage == 2 ? 'Get Started' : 'Next',
+                                  _currentPage == 2 ? context.tr('Get Started') : context.tr('Next'),
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -273,17 +274,17 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   ),
                   const SizedBox(height: 38),
                   Text.rich(
-                    const TextSpan(
+                    TextSpan(
                       children: [
                         TextSpan(
-                          text: 'Find Academies,\n',
+                          text: context.tr('Find Academies,\n'),
                           style: TextStyle(
                             color: Color(0xFF0E395B),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         TextSpan(
-                          text: 'Coaches & Grounds',
+                          text: context.tr('Coaches & Grounds'),
                           style: TextStyle(
                             color: Color(0xFF0077E6),
                             fontWeight: FontWeight.w800,
@@ -302,8 +303,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   const SizedBox(height: 18),
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: size.width * 0.84),
-                    child: const Text(
-                      'Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.',
+                    child: Text(
+                      context.tr('Book indoor/outdoor sports courts, hire certified coaches and join top-rated sports academies easily.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
@@ -396,24 +397,24 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   // Line 1: “Play,” (navy) + “Compete &” (vivid blue)
                   // Line 2: “Improve” (bright green)
                   Text.rich(
-                    const TextSpan(
+                    TextSpan(
                       children: [
                         TextSpan(
-                          text: 'Play, ',
+                          text: context.tr('Play, '),
                           style: TextStyle(
                             color: Color(0xFF0E395B),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         TextSpan(
-                          text: 'Compete &\n',
+                          text: context.tr('Compete &\n'),
                           style: TextStyle(
                             color: Color(0xFF0077E6),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         TextSpan(
-                          text: 'Improve',
+                          text: context.tr('Improve'),
                           style: TextStyle(
                             color: Color(0xFF10B981),
                             fontWeight: FontWeight.w800,
@@ -434,8 +435,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   // Subtitle
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: size.width * 0.84),
-                    child: const Text(
-                      'Track your player sports profile, participate in local tournaments and level up your game with AI.',
+                    child: Text(
+                      context.tr('Track your player sports profile, participate in local tournaments and level up your game with AI.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,

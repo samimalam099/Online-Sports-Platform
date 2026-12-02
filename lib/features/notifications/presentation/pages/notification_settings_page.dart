@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class NotificationSettingsPage extends ConsumerWidget {
   const NotificationSettingsPage({super.key});
 
@@ -11,19 +12,19 @@ class NotificationSettingsPage extends ConsumerWidget {
     final prefsAsync = ref.watch(notificationPreferenceStateProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notification Settings')),
+      appBar: AppBar(title: Text(context.tr('Notification Settings'))),
       body: prefsAsync.when(
         data: (prefs) {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                'Master Controls',
+              Text(
+                context.tr('Master Controls'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               SwitchListTile(
-                title: const Text('Push Notifications'),
-                subtitle: const Text('Receive push alerts on device'),
+                title: Text(context.tr('Push Notifications')),
+                subtitle: Text(context.tr('Receive push alerts on device')),
                 value: prefs.pushEnabled,
                 onChanged: (val) async {
                   final repo = ref.read(notificationRepositoryProvider);
@@ -33,9 +34,9 @@ class NotificationSettingsPage extends ConsumerWidget {
                 },
               ),
               SwitchListTile(
-                title: const Text('In-App Notification Center'),
+                title: Text(context.tr('In-App Notification Center')),
                 subtitle:
-                    const Text('Receive notifications in notification tab'),
+                    Text(context.tr('Receive notifications in notification tab')),
                 value: prefs.inAppEnabled,
                 onChanged: (val) async {
                   final repo = ref.read(notificationRepositoryProvider);
@@ -45,43 +46,43 @@ class NotificationSettingsPage extends ConsumerWidget {
                 },
               ),
               const Divider(height: 32),
-              const Text(
-                'Alert Categories',
+              Text(
+                context.tr('Alert Categories'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               ListTile(
-                title: const Text('Live Match Alerts'),
-                subtitle: const Text('Scores, start times, results'),
+                title: Text(context.tr('Live Match Alerts')),
+                subtitle: Text(context.tr('Scores, start times, results')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/notification-settings/match'),
               ),
               ListTile(
-                title: const Text('Tournament Alerts'),
-                subtitle: const Text('Fixtures, registrations, results'),
+                title: Text(context.tr('Tournament Alerts')),
+                subtitle: Text(context.tr('Fixtures, registrations, results')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/notification-settings/tournament'),
               ),
               ListTile(
-                title: const Text('Academy & Membership Alerts'),
-                subtitle: const Text('Batch times, expiry reminders'),
+                title: Text(context.tr('Academy & Membership Alerts')),
+                subtitle: Text(context.tr('Batch times, expiry reminders')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/notification-settings/academy'),
               ),
               ListTile(
-                title: const Text('Booking & Session Alerts'),
-                subtitle: const Text('Venue confirmations, 1h/24h reminders'),
+                title: Text(context.tr('Booking & Session Alerts')),
+                subtitle: Text(context.tr('Venue confirmations, 1h/24h reminders')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/notification-settings/booking'),
               ),
               ListTile(
-                title: const Text('Store & Order Alerts'),
+                title: Text(context.tr('Store & Order Alerts')),
                 subtitle:
-                    const Text('Order confirmed, shipped, out for delivery'),
+                    Text(context.tr('Order confirmed, shipped, out for delivery')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/notification-settings/marketplace'),
               ),
               const Divider(height: 32),
-              const Card(
+              Card(
                 color: Colors.amber,
                 child: Padding(
                   padding: EdgeInsets.all(12),
@@ -91,7 +92,7 @@ class NotificationSettingsPage extends ConsumerWidget {
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Critical Security & Account alerts cannot be disabled.',
+                          context.tr('Critical Security & Account alerts cannot be disabled.'),
                           style: TextStyle(
                               fontSize: 12, fontWeight: FontWeight.bold),
                         ),
@@ -104,7 +105,7 @@ class NotificationSettingsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

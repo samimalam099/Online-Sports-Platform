@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/place_type.dart';
 import '../../domain/entities/sports_place.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlaceCardWidget extends StatelessWidget {
   final SportsPlace place;
   final VoidCallback? onTap;
@@ -121,7 +122,7 @@ class PlaceCardWidget extends StatelessWidget {
                         size: 14, color: AppColors.primary),
                     AppSpacing.gapXs,
                     Text(
-                      '$formattedDist away',
+                      context.tr('{formattedDist} away', {'formattedDist': '$formattedDist'}),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -138,7 +139,7 @@ class PlaceCardWidget extends StatelessWidget {
             children: [
               Expanded(
                 child: AppButton(
-                  text: 'View Details',
+                  text: context.tr('View Details'),
                   variant: AppButtonVariant.outlined,
                   onPressed: () => context.push('/place/${place.id}'),
                 ),
@@ -146,7 +147,7 @@ class PlaceCardWidget extends StatelessWidget {
               AppSpacing.gapSm,
               Expanded(
                 child: AppButton(
-                  text: 'Directions',
+                  text: context.tr('Directions'),
                   prefixIcon: const Icon(Icons.directions_rounded, size: 18),
                   onPressed: () {
                     DirectionsLauncher.launchDirections(

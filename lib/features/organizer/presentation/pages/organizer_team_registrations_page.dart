@@ -8,6 +8,7 @@ import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 final organizerRegistrationsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final remoteDs = ref.watch(tournamentRemoteDataSourceProvider);
@@ -39,7 +40,7 @@ class _OrganizerTeamRegistrationsPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Team Registrations & Approvals'),
+        title: Text(context.tr('Team Registrations & Approvals')),
       ),
       body: Column(
         children: [
@@ -87,7 +88,7 @@ class _OrganizerTeamRegistrationsPageState
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'No $_selectedStatus team registrations found.',
+                            context.tr('No {selectedStatus} team registrations found.', {'selectedStatus': '$_selectedStatus'}),
                             style: AppTypography.caption,
                           ),
                         ],
@@ -131,7 +132,7 @@ class _OrganizerTeamRegistrationsPageState
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        team['name'] ?? 'Team Name',
+                                        team['name'] ?? ctx.tr('Team Name'),
                                         style: AppTypography.h3,
                                       ),
                                       Text(
@@ -197,7 +198,7 @@ class _OrganizerTeamRegistrationsPageState
                                           size: 16, color: Colors.grey),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'Roster: $totalCount Players Included',
+                                        ctx.tr('Roster: {totalCount} Players Included', {'totalCount': '$totalCount'}),
                                         style: AppTypography.caption.copyWith(
                                             fontWeight: FontWeight.bold),
                                       ),
@@ -271,7 +272,7 @@ class _OrganizerTeamRegistrationsPageState
                                                                 FontWeight.bold),
                                                       ),
                                                       Text(
-                                                        'Phone: $phone • Age: $age',
+                                                        ctx.tr('Phone: {phone} • Age: {age}', {'phone': '$phone', 'age': '$age'}),
                                                         style: const TextStyle(
                                                             fontSize: 10,
                                                             color: Colors.grey),
@@ -320,7 +321,7 @@ class _OrganizerTeamRegistrationsPageState
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  'Rejection Reason: $rejectionReason',
+                                  ctx.tr('Rejection Reason: {rejectionReason}', {'rejectionReason': '$rejectionReason'}),
                                   style: const TextStyle(
                                       fontSize: 11, color: Colors.red),
                                 ),
@@ -338,7 +339,7 @@ class _OrganizerTeamRegistrationsPageState
                                         side: const BorderSide(color: Colors.red),
                                       ),
                                       icon: const Icon(Icons.close_rounded, size: 16),
-                                      label: const Text('Reject'),
+                                      label: Text(ctx.tr('Reject')),
                                       onPressed: () => _handleReject(
                                           tourn['id'].toString(), regId, team['name']),
                                     ),
@@ -351,7 +352,7 @@ class _OrganizerTeamRegistrationsPageState
                                         foregroundColor: Colors.white,
                                       ),
                                       icon: const Icon(Icons.check_rounded, size: 16),
-                                      label: const Text('Approve Team'),
+                                      label: Text(ctx.tr('Approve Team')),
                                       onPressed: () => _handleApprove(
                                           tourn['id'].toString(), regId, team['name']),
                                     ),
@@ -367,7 +368,7 @@ class _OrganizerTeamRegistrationsPageState
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
             ),
           ),
         ],
@@ -431,7 +432,7 @@ class _OrganizerTeamRegistrationsPageState
           ),
           const SizedBox(width: 3),
           Text(
-            isPaid ? 'PAID: ₹${amt.toStringAsFixed(0)}' : (amt > 0 ? 'FEE: ₹${amt.toStringAsFixed(0)}' : 'FREE'),
+            isPaid ? context.tr('PAID: ₹{toStringAsFixed}', {'toStringAsFixed': '${amt.toStringAsFixed(0)}'}) : (amt > 0 ? 'FEE: ₹${amt.toStringAsFixed(0)}' : 'FREE'),
             style: TextStyle(
               fontSize: 9,
               fontWeight: FontWeight.bold,
@@ -462,7 +463,7 @@ class _OrganizerTeamRegistrationsPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Team "$teamName" APPROVED for event!'),
+          content: Text(context.tr('Team "{teamName}" APPROVED for event!', {'teamName': '$teamName'})),
           backgroundColor: Colors.green,
         ),
       );
@@ -470,7 +471,7 @@ class _OrganizerTeamRegistrationsPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to approve team: $e'),
+          content: Text(context.tr('Failed to approve team: {e}', {'e': '$e'})),
           backgroundColor: Colors.red,
         ),
       );
@@ -482,22 +483,22 @@ class _OrganizerTeamRegistrationsPageState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Reject Team "$teamName"'),
+        title: Text(ctx.tr('Reject Team "{teamName}"', {'teamName': '$teamName'})),
         content: TextField(
           controller: reasonController,
-          decoration: const InputDecoration(
-            labelText: 'Reason for rejection',
-            hintText: 'e.g., Ineligible players or incorrect squad count',
+          decoration: InputDecoration(
+            labelText: ctx.tr('Reason for rejection'),
+            hintText: ctx.tr('e.g., Ineligible players or incorrect squad count'),
           ),
         ),
         actions: [
           TextButton(
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
             onPressed: () => Navigator.of(ctx).pop(false),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Reject Team'),
+            child: Text(ctx.tr('Reject Team')),
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
         ],
@@ -527,7 +528,7 @@ class _OrganizerTeamRegistrationsPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Team "$teamName" REJECTED.'),
+          content: Text(context.tr('Team "{teamName}" REJECTED.', {'teamName': '$teamName'})),
           backgroundColor: Colors.orange,
         ),
       );
@@ -535,7 +536,7 @@ class _OrganizerTeamRegistrationsPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to reject team: $e'),
+          content: Text(context.tr('Failed to reject team: {e}', {'e': '$e'})),
           backgroundColor: Colors.red,
         ),
       );

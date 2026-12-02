@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/ground_enums.dart';
 import '../../domain/entities/venue_filter.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundFilterSheet extends ConsumerStatefulWidget {
   final VenueFilter initialFilter;
   final ValueChanged<VenueFilter> onApply;
@@ -77,7 +78,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Filter Venues',
+              Text(context.tr('Filter Venues'),
                   style:
                       AppTypography.h2.copyWith(fontWeight: FontWeight.bold)),
               TextButton(
@@ -90,7 +91,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                     _selectedFacilities.clear();
                   });
                 },
-                child: const Text('Reset All'),
+                child: Text(context.tr('Reset All')),
               ),
             ],
           ),
@@ -99,7 +100,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
             child: ListView(
               children: [
                 // Environment (Indoor / Outdoor / Both)
-                Text('Environment',
+                Text(context.tr('Environment'),
                     style:
                         AppTypography.h3.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: AppSpacing.xs),
@@ -107,7 +108,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                   spacing: 8,
                   children: [
                     ChoiceChip(
-                      label: const Text('All'),
+                      label: Text(context.tr('All')),
                       selected: _selectedEnvironment == null,
                       onSelected: (val) {
                         setState(() => _selectedEnvironment = null);
@@ -115,7 +116,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                     ),
                     ...IndoorOutdoorType.values.map((env) {
                       return ChoiceChip(
-                        label: Text(env.displayName),
+                        label: Text(context.tr(env.displayName)),
                         selected: _selectedEnvironment == env,
                         onSelected: (val) {
                           setState(() {
@@ -129,7 +130,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                 const SizedBox(height: AppSpacing.md),
 
                 // Sport Selection
-                Text('Select Sport',
+                Text(context.tr('Select Sport'),
                     style:
                         AppTypography.h3.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: AppSpacing.xs),
@@ -141,7 +142,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                             (_selectedSport == null ||
                                 _selectedSport == 'all'));
                     return ChoiceChip(
-                      label: Text(sport.toUpperCase()),
+                      label: Text(context.tr(sport).toUpperCase()),
                       selected: isSelected,
                       onSelected: (val) {
                         setState(() {
@@ -154,7 +155,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                 const SizedBox(height: AppSpacing.md),
 
                 // Distance Radius
-                Text('Distance Radius: ${_distanceRadius.toInt()} km',
+                Text(context.tr('Distance Radius: {toInt} km', {'toInt': '${_distanceRadius.toInt()}'}),
                     style:
                         AppTypography.h3.copyWith(fontWeight: FontWeight.w600)),
                 Slider(
@@ -162,7 +163,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                   min: 1.0,
                   max: 50.0,
                   divisions: 49,
-                  label: '${_distanceRadius.toInt()} km',
+                  label: context.tr('{toInt} km', {'toInt': '${_distanceRadius.toInt()}'}),
                   onChanged: (val) {
                     setState(() => _distanceRadius = val);
                   },
@@ -171,7 +172,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
 
                 // Only Verified Toggle
                 SwitchListTile(
-                  title: const Text('Verified Venues Only'),
+                  title: Text(context.tr('Verified Venues Only')),
                   value: _onlyVerified,
                   onChanged: (val) => setState(() => _onlyVerified = val),
                   activeColor: AppColors.primary,
@@ -179,7 +180,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                 const SizedBox(height: AppSpacing.md),
 
                 // Facilities Checklist
-                Text('Facilities',
+                Text(context.tr('Facilities'),
                     style:
                         AppTypography.h3.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: AppSpacing.xs),
@@ -229,7 +230,7 @@ class _GroundFilterSheetState extends ConsumerState<GroundFilterSheet> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10)),
               ),
-              child: const Text('Apply Filters'),
+              child: Text(context.tr('Apply Filters')),
             ),
           ),
         ],

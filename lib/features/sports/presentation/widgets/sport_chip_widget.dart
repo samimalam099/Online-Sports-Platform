@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../domain/entities/sport_category.dart';
 
 class SportChipWidget extends StatelessWidget {
@@ -17,7 +18,7 @@ class SportChipWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FilterChip(
-      label: Text(category.displayName),
+      label: Text(context.tr(category.displayName)),
       selected: isSelected,
       onSelected: (_) => onTap(),
       selectedColor: AppColors.primary,

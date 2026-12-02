@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/tournament_management_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OrganizerTournamentDashboardPage extends ConsumerWidget {
   const OrganizerTournamentDashboardPage({super.key});
 
@@ -18,7 +19,7 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tournament Management'),
+        title: Text(context.tr('Tournament Management')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
@@ -42,8 +43,8 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
                               style: AppTypography.heading3
                                   .copyWith(color: Colors.white),
                             ),
-                            const Chip(
-                              label: Text('VERIFIED ORGANIZER'),
+                            Chip(
+                              label: Text(context.tr('VERIFIED ORGANIZER')),
                               backgroundColor: Colors.white,
                               labelStyle: TextStyle(
                                   color: AppColors.primary,
@@ -52,7 +53,7 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
                           ],
                         ),
                         AppSpacing.gapXs,
-                        Text('Contact: ${profile.contact}',
+                        Text(context.tr('Contact: {contact}', {'contact': '${profile.contact}'}),
                             style: AppTypography.caption
                                 .copyWith(color: Colors.white70)),
                       ],
@@ -61,21 +62,21 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading organizer profile: $err'),
+              error: (err, _) => Text(context.tr('Error loading organizer profile: {err}', {'err': '$err'})),
             ),
             AppSpacing.gapLg,
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Tournament Fixtures', style: AppTypography.heading3),
+                Text(context.tr('Tournament Fixtures'), style: AppTypography.heading3),
                 ElevatedButton.icon(
                   icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: const Text('Generate Fixtures'),
+                  label: Text(context.tr('Generate Fixtures')),
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                           content: Text(
-                              'Deterministic Knockout Fixtures Generated Successfully!')),
+                              context.tr('Deterministic Knockout Fixtures Generated Successfully!'))),
                     );
                   },
                 ),
@@ -91,7 +92,7 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
                         leading: const Icon(Icons.event_available_rounded,
                             color: AppColors.primary),
                         title: Text(
-                            '${f.homeParticipantName} vs ${f.awayParticipantName}'),
+                            context.tr('{homeParticipantName} vs {awayParticipantName}', {'homeParticipantName': '${f.homeParticipantName}', 'awayParticipantName': '${f.awayParticipantName}'})),
                         subtitle: Text(
                             '${f.round} • Scheduled: ${f.scheduledAt.toString().split(" ")[0]}'),
                         trailing: IconButton(
@@ -99,7 +100,7 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
                           onPressed: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                  content: Text('Editing fixture ${f.id}')),
+                                  content: Text(context.tr('Editing fixture {id}', {'id': '${f.id}'}))),
                             );
                           },
                         ),
@@ -109,7 +110,7 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading fixtures: $err'),
+              error: (err, _) => Text(context.tr('Error loading fixtures: {err}', {'err': '$err'})),
             ),
           ],
         ),

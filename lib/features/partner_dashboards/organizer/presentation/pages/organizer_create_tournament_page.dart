@@ -10,6 +10,7 @@ import '../../../../sports/presentation/utils/sport_image_resolver.dart';
 import '../../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../../organizer/presentation/providers/organizer_auth_providers.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class OrganizerCreateTournamentPage extends ConsumerStatefulWidget {
   const OrganizerCreateTournamentPage({super.key});
 
@@ -37,45 +38,45 @@ class _OrganizerCreateTournamentPageState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create Tournament'),
+        title: Text(context.tr('Create Tournament')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Tournament Details', style: AppTypography.h2),
+            Text(context.tr('Tournament Details'), style: AppTypography.h2),
             AppSpacing.gapSm,
             TextField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Tournament Name *',
-                hintText: 'e.g. Premier T20 Cricket Championship',
+              decoration: InputDecoration(
+                labelText: context.tr('Tournament Name *'),
+                hintText: context.tr('e.g. Premier T20 Cricket Championship'),
                 border: OutlineInputBorder(),
               ),
             ),
             AppSpacing.gapMd,
             TextField(
               controller: _locationCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Location / Venue *',
+              decoration: InputDecoration(
+                labelText: context.tr('Location / Venue *'),
                 border: OutlineInputBorder(),
               ),
             ),
             AppSpacing.gapMd,
             DropdownButtonFormField<String>(
               value: _selectedFormat,
-              decoration: const InputDecoration(
-                labelText: 'Tournament Format *',
+              decoration: InputDecoration(
+                labelText: context.tr('Tournament Format *'),
                 border: OutlineInputBorder(),
               ),
-              items: const [
+              items: [
                 DropdownMenuItem(
-                    value: 'Round Robin', child: Text('Round Robin')),
-                DropdownMenuItem(value: 'Knockout', child: Text('Knockout')),
+                    value: 'Round Robin', child: Text(context.tr('Round Robin'))),
+                DropdownMenuItem(value: 'Knockout', child: Text(context.tr('Knockout'))),
                 DropdownMenuItem(
                     value: 'League + Knockout',
-                    child: Text('League + Knockout')),
+                    child: Text(context.tr('League + Knockout'))),
               ],
               onChanged: (val) {
                 if (val != null) setState(() => _selectedFormat = val);
@@ -85,8 +86,8 @@ class _OrganizerCreateTournamentPageState
             TextField(
               controller: _feeCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Team Entry Fee (₹) *',
+              decoration: InputDecoration(
+                labelText: context.tr('Team Entry Fee (₹) *'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -98,13 +99,13 @@ class _OrganizerCreateTournamentPageState
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.amber),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.info_outline_rounded, color: Colors.amber),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Created tournaments undergo Phase 14 Admin Verification before being publicly listed for team registration.',
+                      context.tr('Created tournaments undergo Phase 14 Admin Verification before being publicly listed for team registration.'),
                       style: TextStyle(fontSize: 12),
                     ),
                   ),
@@ -130,7 +131,7 @@ class _OrganizerCreateTournamentPageState
                     id: '',
                     organizerId: currentUserId,
                     name: _nameCtrl.text.trim(),
-                    description: 'Premier Tournament',
+                    description: context.tr('Premier Tournament'),
                     sportId: 'cricket',
                     sportName: 'Cricket',
                     level: TournamentLevel.local,
@@ -163,7 +164,7 @@ class _OrganizerCreateTournamentPageState
                       id: currentUserId,
                       name: currentUserName,
                       logo: '🏆',
-                      description: 'PlayXera Verified Tournament Organizer',
+                      description: context.tr('PlayXera Verified Tournament Organizer'),
                     ),
                     createdAt: DateTime.now(),
                     updatedAt: DateTime.now(),
@@ -178,7 +179,7 @@ class _OrganizerCreateTournamentPageState
                     messenger.showSnackBar(
                       SnackBar(
                         content: Text(
-                            'Tournament "${_nameCtrl.text.trim()}" published successfully to database.'),
+                            context.tr('Tournament "{trim}" published successfully to database.', {'trim': '${_nameCtrl.text.trim()}'})),
                         backgroundColor: Colors.green,
                       ),
                     );
@@ -186,13 +187,13 @@ class _OrganizerCreateTournamentPageState
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Failed to publish tournament: $e'),
+                        content: Text(context.tr('Failed to publish tournament: {e}', {'e': '$e'})),
                         backgroundColor: Colors.red,
                       ),
                     );
                   }
                 },
-                child: const Text('Submit Tournament for Verification'),
+                child: Text(context.tr('Submit Tournament for Verification')),
               ),
             ),
           ],

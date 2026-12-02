@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../localization/app_localizations.dart';
 import '../utils/navigation_utils.dart';
 import 'app_button.dart';
 import 'app_card.dart';
@@ -23,7 +24,7 @@ class PlaceholderPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(context.tr(title)),
       ),
       body: Padding(
         padding: AppSpacing.insetAllMd,
@@ -47,14 +48,14 @@ class PlaceholderPage extends StatelessWidget {
                 ),
                 AppSpacing.gapMd,
                 Text(
-                  title,
+                  context.tr(title),
                   style: theme.textTheme.headlineSmall,
                   textAlign: TextAlign.center,
                 ),
                 AppSpacing.gapXs,
                 Chip(
                   label: Text(
-                    'Route: $routeName${paramId != null ? ' (ID: $paramId)' : ''}',
+                    '${context.tr('Route')}: $routeName${paramId != null ? ' (ID: $paramId)' : ''}',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
@@ -65,13 +66,13 @@ class PlaceholderPage extends StatelessWidget {
                 ),
                 AppSpacing.gapMd,
                 Text(
-                  'Phase 1 Architecture Foundation Ready.\nBusiness feature implementation scheduled for future phases.',
+                  context.tr('Phase 1 Architecture Foundation Ready.\nBusiness feature implementation scheduled for future phases.'),
                   style: theme.textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
                 AppSpacing.gapLg,
                 AppButton(
-                  text: 'Back',
+                  text: context.tr('Back'),
                   variant: AppButtonVariant.outlined,
                   onPressed: () => context.safePop(),
                 ),

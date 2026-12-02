@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_colors.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class ActiveTeamSelector extends StatelessWidget {
   final bool isHomeTeamSelected;
   final String homeTeamName;
@@ -153,8 +154,8 @@ class ActivePlayerScorerSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'ATTRIBUTED PLAYER (SELECT WHO SCORED / ACTED)',
+        Text(
+          context.tr('ATTRIBUTED PLAYER (SELECT WHO SCORED / ACTED)'),
           style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -264,7 +265,7 @@ class FootballScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE TEAM FOR SCORING',
+        Text(context.tr('ACTIVE TEAM FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -287,7 +288,7 @@ class FootballScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('MATCH PERIOD',
+        Text(context.tr('MATCH PERIOD'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -323,7 +324,7 @@ class FootballScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('MATCH ACTIONS ($activeTeamName)',
+        Text(context.tr('MATCH ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -345,7 +346,7 @@ class FootballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'GOAL', eventValue: 1),
               icon: const Icon(Icons.sports_soccer_rounded, size: 18),
-              label: const Text('⚽ Goal (+1)',
+              label: Text(context.tr('⚽ Goal (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -354,7 +355,7 @@ class FootballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'PENALTY', eventValue: 1),
               icon: const Icon(Icons.gps_fixed_rounded, size: 18),
-              label: const Text('🎯 Penalty (+1)',
+              label: Text(context.tr('🎯 Penalty (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -364,7 +365,7 @@ class FootballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'YELLOW_CARD', eventValue: 0),
               icon: const Icon(Icons.style_rounded, size: 18),
-              label: const Text('🟨 Yellow Card',
+              label: Text(context.tr('🟨 Yellow Card'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -374,7 +375,7 @@ class FootballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'RED_CARD', eventValue: 0),
               icon: const Icon(Icons.style_rounded, size: 18),
-              label: const Text('🟥 Red Card',
+              label: Text(context.tr('🟥 Red Card'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -384,7 +385,7 @@ class FootballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'OWN_GOAL', eventValue: 1),
               icon: const Icon(Icons.undo_rounded, size: 18),
-              label: const Text('↩️ Own Goal',
+              label: Text(context.tr('↩️ Own Goal'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -394,7 +395,7 @@ class FootballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'CORNER', eventValue: 0),
               icon: const Icon(Icons.flag_rounded, size: 18),
-              label: const Text('🚩 Corner Kick',
+              label: Text(context.tr('🚩 Corner Kick'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
           ],
@@ -408,7 +409,7 @@ class FootballScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Goal (Deduct)',
+                label: Text(context.tr('-1 Goal (Deduct)'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -417,7 +418,7 @@ class FootballScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Event',
+                label: Text(context.tr('Undo Last Event'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -470,7 +471,7 @@ class BasketballScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE TEAM FOR SCORING',
+        Text(context.tr('ACTIVE TEAM FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -493,7 +494,7 @@ class BasketballScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('QUARTER / PERIOD',
+        Text(context.tr('QUARTER / PERIOD'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -524,7 +525,7 @@ class BasketballScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('BASKETBALL POINTS ($activeTeamName)',
+        Text(context.tr('BASKETBALL POINTS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -544,12 +545,12 @@ class BasketballScoringPanel extends StatelessWidget {
                 ),
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
-                child: const Column(
+                child: Column(
                   children: [
                     Text('+1',
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.bold)),
-                    Text('Free Throw', style: TextStyle(fontSize: 10)),
+                    Text(context.tr('Free Throw'), style: TextStyle(fontSize: 10)),
                   ],
                 ),
               ),
@@ -566,12 +567,12 @@ class BasketballScoringPanel extends StatelessWidget {
                 ),
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'SCORE', eventValue: 2),
-                child: const Column(
+                child: Column(
                   children: [
                     Text('+2',
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.bold)),
-                    Text('Field Goal', style: TextStyle(fontSize: 10)),
+                    Text(context.tr('Field Goal'), style: TextStyle(fontSize: 10)),
                   ],
                 ),
               ),
@@ -588,12 +589,12 @@ class BasketballScoringPanel extends StatelessWidget {
                 ),
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'SCORE', eventValue: 3),
-                child: const Column(
+                child: Column(
                   children: [
                     Text('+3',
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.bold)),
-                    Text('3-Pointer', style: TextStyle(fontSize: 10)),
+                    Text(context.tr('3-Pointer'), style: TextStyle(fontSize: 10)),
                   ],
                 ),
               ),
@@ -611,7 +612,7 @@ class BasketballScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'FOUL', eventValue: 0),
                 icon: const Icon(Icons.warning_amber_rounded, size: 16),
-                label: const Text('Team Foul', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('Team Foul'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -623,7 +624,7 @@ class BasketballScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'TIMEOUT', eventValue: 0),
                 icon: const Icon(Icons.pause_circle_outline, size: 16),
-                label: const Text('Timeout', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('Timeout'), style: TextStyle(fontSize: 11)),
               ),
             ),
           ],
@@ -637,7 +638,7 @@ class BasketballScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Pt', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Pt'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -645,7 +646,7 @@ class BasketballScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Event',
+                label: Text(context.tr('Undo Last Event'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -698,7 +699,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE PLAYER / TEAM FOR SCORING',
+        Text(context.tr('ACTIVE PLAYER / TEAM FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -721,7 +722,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('GAME / SET CONTROL',
+        Text(context.tr('GAME / SET CONTROL'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -757,7 +758,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('POINTS & ACTIONS ($activeTeamName)',
+        Text(context.tr('POINTS & ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -779,7 +780,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
               icon: const Icon(Icons.add_circle_outline, size: 18),
-              label: const Text('+1 Point',
+              label: Text(context.tr('+1 Point'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -789,7 +790,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'ACE', eventValue: 1),
               icon: const Icon(Icons.flash_on_rounded, size: 18),
-              label: const Text('⚡ Service Ace (+1)',
+              label: Text(context.tr('⚡ Service Ace (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -799,7 +800,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SET_WON', eventValue: 1),
               icon: const Icon(Icons.emoji_events_rounded, size: 18),
-              label: const Text('🏆 Set Won',
+              label: Text(context.tr('🏆 Set Won'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -809,7 +810,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'FAULT', eventValue: 0),
               icon: const Icon(Icons.block_rounded, size: 18),
-              label: const Text('❌ Fault / Out',
+              label: Text(context.tr('❌ Fault / Out'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
           ],
@@ -823,7 +824,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Point'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -831,7 +832,7 @@ class BadmintonTennisScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Point',
+                label: Text(context.tr('Undo Last Point'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -884,7 +885,7 @@ class KabaddiScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE RAIDING TEAM',
+        Text(context.tr('ACTIVE RAIDING TEAM'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -907,7 +908,7 @@ class KabaddiScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('MATCH HALF',
+        Text(context.tr('MATCH HALF'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -938,7 +939,7 @@ class KabaddiScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('KABADDI ACTIONS ($activeTeamName)',
+        Text(context.tr('KABADDI ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -960,7 +961,7 @@ class KabaddiScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
               icon: const Icon(Icons.touch_app_rounded, size: 18),
-              label: const Text('Touch Point (+1)',
+              label: Text(context.tr('Touch Point (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -969,7 +970,7 @@ class KabaddiScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
               icon: const Icon(Icons.star_rounded, size: 18),
-              label: const Text('Bonus Point (+1)',
+              label: Text(context.tr('Bonus Point (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -979,7 +980,7 @@ class KabaddiScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 3),
               icon: const Icon(Icons.bolt_rounded, size: 18),
-              label: const Text('⚡ Super Raid (+3)',
+              label: Text(context.tr('⚡ Super Raid (+3)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -989,7 +990,7 @@ class KabaddiScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
               icon: const Icon(Icons.shield_rounded, size: 18),
-              label: const Text('Tackle Point (+1)',
+              label: Text(context.tr('Tackle Point (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -999,7 +1000,7 @@ class KabaddiScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 2),
               icon: const Icon(Icons.security_rounded, size: 18),
-              label: const Text('Super Tackle (+2)',
+              label: Text(context.tr('Super Tackle (+2)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1009,7 +1010,7 @@ class KabaddiScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 2),
               icon: const Icon(Icons.people_alt_rounded, size: 18),
-              label: const Text('All-Out (+2)',
+              label: Text(context.tr('All-Out (+2)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
           ],
@@ -1023,7 +1024,7 @@ class KabaddiScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Pt', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Pt'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -1031,7 +1032,7 @@ class KabaddiScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Raid/Tackle',
+                label: Text(context.tr('Undo Last Raid/Tackle'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -1080,7 +1081,7 @@ class GeneralScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE TEAM FOR SCORING',
+        Text(context.tr('ACTIVE TEAM FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1103,7 +1104,7 @@ class GeneralScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        Text('SCORE POINTS ($activeTeamName)',
+        Text(context.tr('SCORE POINTS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1123,7 +1124,7 @@ class GeneralScoringPanel extends StatelessWidget {
                 ),
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
-                child: const Text('+1 Point',
+                child: Text(context.tr('+1 Point'),
                     style:
                         TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
@@ -1140,7 +1141,7 @@ class GeneralScoringPanel extends StatelessWidget {
                 ),
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'SCORE', eventValue: 2),
-                child: const Text('+2 Points',
+                child: Text(context.tr('+2 Points'),
                     style:
                         TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
@@ -1157,7 +1158,7 @@ class GeneralScoringPanel extends StatelessWidget {
                 ),
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'SCORE', eventValue: 3),
-                child: const Text('+3 Points',
+                child: Text(context.tr('+3 Points'),
                     style:
                         TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
@@ -1175,7 +1176,7 @@ class GeneralScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'FOUL', eventValue: 0),
                 icon: const Icon(Icons.warning_amber_rounded, size: 16),
-                label: const Text('Foul / Warning',
+                label: Text(context.tr('Foul / Warning'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -1186,7 +1187,7 @@ class GeneralScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Point'), style: TextStyle(fontSize: 11)),
               ),
             ),
           ],
@@ -1197,7 +1198,7 @@ class GeneralScoringPanel extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onUndoLastEvent,
             icon: const Icon(Icons.undo, size: 16),
-            label: const Text('Undo Last Score Event',
+            label: Text(context.tr('Undo Last Score Event'),
                 style: TextStyle(fontSize: 12)),
           ),
         ),
@@ -1253,7 +1254,7 @@ class HockeyScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE TEAM FOR SCORING',
+        Text(context.tr('ACTIVE TEAM FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1276,7 +1277,7 @@ class HockeyScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('HOCKEY QUARTER / PERIOD',
+        Text(context.tr('HOCKEY QUARTER / PERIOD'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1314,7 +1315,7 @@ class HockeyScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('HOCKEY ACTIONS ($activeTeamName)',
+        Text(context.tr('HOCKEY ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1336,7 +1337,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'FIELD_GOAL', eventValue: 1),
               icon: const Icon(Icons.sports_hockey_rounded, size: 18),
-              label: const Text('🏑 Field Goal (+1)',
+              label: Text(context.tr('🏑 Field Goal (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1345,7 +1346,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'PENALTY_CORNER_GOAL', eventValue: 1),
               icon: const Icon(Icons.flag_rounded, size: 18),
-              label: const Text('🎯 PC Goal (+1)',
+              label: Text(context.tr('🎯 PC Goal (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1354,7 +1355,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'PENALTY_STROKE', eventValue: 1),
               icon: const Icon(Icons.gps_fixed_rounded, size: 18),
-              label: const Text('⚡ Penalty Stroke (+1)',
+              label: Text(context.tr('⚡ Penalty Stroke (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1363,7 +1364,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'PENALTY_CORNER_EARNED', eventValue: 0),
               icon: const Icon(Icons.outlined_flag_rounded, size: 18),
-              label: const Text('🚩 PC Earned',
+              label: Text(context.tr('🚩 PC Earned'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1373,7 +1374,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'GREEN_CARD', eventValue: 0),
               icon: const Icon(Icons.style_rounded, size: 18),
-              label: const Text('🟩 Green Card (2m)',
+              label: Text(context.tr('🟩 Green Card (2m)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1383,7 +1384,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'YELLOW_CARD', eventValue: 0),
               icon: const Icon(Icons.style_rounded, size: 18),
-              label: const Text('🟨 Yellow Card (5m)',
+              label: Text(context.tr('🟨 Yellow Card (5m)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1393,7 +1394,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'RED_CARD', eventValue: 0),
               icon: const Icon(Icons.style_rounded, size: 18),
-              label: const Text('🟥 Red Card',
+              label: Text(context.tr('🟥 Red Card'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1403,7 +1404,7 @@ class HockeyScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SHOOTOUT_GOAL', eventValue: 1),
               icon: const Icon(Icons.sports_score_rounded, size: 18),
-              label: const Text('🏆 Shootout Goal (+1)',
+              label: Text(context.tr('🏆 Shootout Goal (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
           ],
@@ -1417,7 +1418,7 @@ class HockeyScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Goal (Deduct)',
+                label: Text(context.tr('-1 Goal (Deduct)'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -1426,7 +1427,7 @@ class HockeyScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Event',
+                label: Text(context.tr('Undo Last Event'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -1484,7 +1485,7 @@ class VolleyballScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE TEAM FOR SCORING',
+        Text(context.tr('ACTIVE TEAM FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1507,7 +1508,7 @@ class VolleyballScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('VOLLEYBALL SET CONTROL',
+        Text(context.tr('VOLLEYBALL SET CONTROL'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1544,7 +1545,7 @@ class VolleyballScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('VOLLEYBALL ACTIONS ($activeTeamName)',
+        Text(context.tr('VOLLEYBALL ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1566,7 +1567,7 @@ class VolleyballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SPIKE_KILL', eventValue: 1),
               icon: const Icon(Icons.flash_on_rounded, size: 18),
-              label: const Text('🏐 Spike / Kill (+1)',
+              label: Text(context.tr('🏐 Spike / Kill (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1575,7 +1576,7 @@ class VolleyballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'BLOCK_POINT', eventValue: 1),
               icon: const Icon(Icons.shield_rounded, size: 18),
-              label: const Text('🛑 Block (+1)',
+              label: Text(context.tr('🛑 Block (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1585,7 +1586,7 @@ class VolleyballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'ACE', eventValue: 1),
               icon: const Icon(Icons.sports_volleyball_rounded, size: 18),
-              label: const Text('⚡ Service Ace (+1)',
+              label: Text(context.tr('⚡ Service Ace (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1595,7 +1596,7 @@ class VolleyballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SET_WON', eventValue: 1),
               icon: const Icon(Icons.emoji_events_rounded, size: 18),
-              label: const Text('🏆 Set Won',
+              label: Text(context.tr('🏆 Set Won'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1605,7 +1606,7 @@ class VolleyballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'FAULT', eventValue: 0),
               icon: const Icon(Icons.block_rounded, size: 18),
-              label: const Text('❌ Net / Service Fault',
+              label: Text(context.tr('❌ Net / Service Fault'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1614,7 +1615,7 @@ class VolleyballScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'TIMEOUT', eventValue: 0),
               icon: const Icon(Icons.timer_outlined, size: 18),
-              label: const Text('⏱️ Timeout Called',
+              label: Text(context.tr('⏱️ Timeout Called'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
           ],
@@ -1628,7 +1629,7 @@ class VolleyballScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Point'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -1636,7 +1637,7 @@ class VolleyballScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Event',
+                label: Text(context.tr('Undo Last Event'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -1694,7 +1695,7 @@ class TableTennisScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE PLAYER / TEAM FOR SCORING',
+        Text(context.tr('ACTIVE PLAYER / TEAM FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1717,7 +1718,7 @@ class TableTennisScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('TABLE TENNIS GAME CONTROL (11 PTS)',
+        Text(context.tr('TABLE TENNIS GAME CONTROL (11 PTS)'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1741,7 +1742,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(
-                  label: Text(game,
+                  label: Text(context.tr(game),
                       style: TextStyle(
                           fontSize: 11,
                           fontWeight:
@@ -1756,7 +1757,7 @@ class TableTennisScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('TABLE TENNIS ACTIONS ($activeTeamName)',
+        Text(context.tr('TABLE TENNIS ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1778,7 +1779,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'SCORE', eventValue: 1),
               icon: const Icon(Icons.add_circle_outline, size: 18),
-              label: const Text('🏓 Point Won (+1)',
+              label: Text(context.tr('🏓 Point Won (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1788,7 +1789,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'ACE', eventValue: 1),
               icon: const Icon(Icons.flash_on_rounded, size: 18),
-              label: const Text('⚡ Service Ace (+1)',
+              label: Text(context.tr('⚡ Service Ace (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1797,7 +1798,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'EDGE_BALL', eventValue: 1),
               icon: const Icon(Icons.sports_tennis_rounded, size: 18),
-              label: const Text('🔀 Edge / Net In (+1)',
+              label: Text(context.tr('🔀 Edge / Net In (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1807,7 +1808,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'GAME_WON', eventValue: 1),
               icon: const Icon(Icons.emoji_events_rounded, size: 18),
-              label: const Text('🏆 Game Won',
+              label: Text(context.tr('🏆 Game Won'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -1817,7 +1818,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'FAULT', eventValue: 0),
               icon: const Icon(Icons.close_rounded, size: 18),
-              label: const Text('❌ Unforced Error',
+              label: Text(context.tr('❌ Unforced Error'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1826,7 +1827,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'TIMEOUT', eventValue: 0),
               icon: const Icon(Icons.timer_outlined, size: 18),
-              label: const Text('⏱️ Timeout (1 min)',
+              label: Text(context.tr('⏱️ Timeout (1 min)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
           ],
@@ -1840,7 +1841,7 @@ class TableTennisScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Point'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -1848,7 +1849,7 @@ class TableTennisScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Event',
+                label: Text(context.tr('Undo Last Event'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -1906,7 +1907,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE FIGHTER / CORNER',
+        Text(context.tr('ACTIVE FIGHTER / CORNER'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1929,7 +1930,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('ROUND CONTROL',
+        Text(context.tr('ROUND CONTROL'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1966,7 +1967,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('COMBAT ACTIONS ($activeTeamName)',
+        Text(context.tr('COMBAT ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -1988,7 +1989,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'STRIKE', eventValue: 1),
               icon: const Icon(Icons.sports_mma_rounded, size: 18),
-              label: const Text('🥊 Strike / Punch (+1)',
+              label: Text(context.tr('🥊 Strike / Punch (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -1997,7 +1998,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'KICK_STRIKE', eventValue: 2),
               icon: const Icon(Icons.sports_kabaddi_rounded, size: 18),
-              label: const Text('🥋 Head Kick / High (+2)',
+              label: Text(context.tr('🥋 Head Kick / High (+2)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -2006,7 +2007,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'TAKEDOWN', eventValue: 2),
               icon: const Icon(Icons.fitness_center_rounded, size: 18),
-              label: const Text('🤼 Takedown (+2)',
+              label: Text(context.tr('🤼 Takedown (+2)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -2016,7 +2017,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'REVERSAL', eventValue: 1),
               icon: const Icon(Icons.sync_rounded, size: 18),
-              label: const Text('🔄 Escape / Reversal (+1)',
+              label: Text(context.tr('🔄 Escape / Reversal (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10)),
             ),
             ElevatedButton.icon(
@@ -2026,7 +2027,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'KNOCKDOWN', eventValue: 1),
               icon: const Icon(Icons.offline_bolt_rounded, size: 18),
-              label: const Text('💥 Knockdown (+1)',
+              label: Text(context.tr('💥 Knockdown (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -2036,7 +2037,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
               icon: const Icon(Icons.warning_amber_rounded, size: 18),
-              label: const Text('⚠️ Warning / Penalty (-1)',
+              label: Text(context.tr('⚠️ Warning / Penalty (-1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10)),
             ),
           ],
@@ -2050,7 +2051,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Point'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -2058,7 +2059,7 @@ class CombatSportsScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Event',
+                label: Text(context.tr('Undo Last Event'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),
@@ -2116,7 +2117,7 @@ class EsportsScoringPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('ACTIVE TEAM / CLAN FOR SCORING',
+        Text(context.tr('ACTIVE TEAM / CLAN FOR SCORING'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -2139,7 +2140,7 @@ class EsportsScoringPanel extends StatelessWidget {
           onScorerChanged: onScorerChanged,
         ),
         const SizedBox(height: 8),
-        const Text('MAP / ROUND CONTROL',
+        Text(context.tr('MAP / ROUND CONTROL'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -2175,7 +2176,7 @@ class EsportsScoringPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text('ESPORTS ACTIONS ($activeTeamName)',
+        Text(context.tr('ESPORTS ACTIONS ({activeTeamName})', {'activeTeamName': '$activeTeamName'}),
             style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -2197,7 +2198,7 @@ class EsportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'ROUND_WON', eventValue: 1),
               icon: const Icon(Icons.emoji_events_rounded, size: 18),
-              label: const Text('🎯 Round Won (+1)',
+              label: Text(context.tr('🎯 Round Won (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -2207,7 +2208,7 @@ class EsportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'KILL_FRAG', eventValue: 1),
               icon: const Icon(Icons.gps_fixed_rounded, size: 18),
-              label: const Text('💀 Kill / Frag (+1)',
+              label: Text(context.tr('💀 Kill / Frag (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -2216,7 +2217,7 @@ class EsportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'OBJECTIVE', eventValue: 1),
               icon: const Icon(Icons.flag_rounded, size: 18),
-              label: const Text('💣 Spike / Defuse (+1)',
+              label: Text(context.tr('💣 Spike / Defuse (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -2226,7 +2227,7 @@ class EsportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'PLACEMENT_POINT', eventValue: 1),
               icon: const Icon(Icons.military_tech_rounded, size: 18),
-              label: const Text('👑 Placement Pt (+1)',
+              label: Text(context.tr('👑 Placement Pt (+1)'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
             ElevatedButton.icon(
@@ -2236,7 +2237,7 @@ class EsportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'MAP_WON', eventValue: 1),
               icon: const Icon(Icons.stars_rounded, size: 18),
-              label: const Text('🏆 Map Won',
+              label: Text(context.tr('🏆 Map Won'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
             ElevatedButton.icon(
@@ -2245,7 +2246,7 @@ class EsportsScoringPanel extends StatelessWidget {
               onPressed: () =>
                   onSendScoringEvent(eventType: 'TIMEOUT', eventValue: 0),
               icon: const Icon(Icons.pause_circle_outline, size: 18),
-              label: const Text('⏱️ Tactical Timeout',
+              label: Text(context.tr('⏱️ Tactical Timeout'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
             ),
           ],
@@ -2259,7 +2260,7 @@ class EsportsScoringPanel extends StatelessWidget {
                 onPressed: () =>
                     onSendScoringEvent(eventType: 'DEDUCT', eventValue: 1),
                 icon: const Icon(Icons.remove_circle_outline, size: 16),
-                label: const Text('-1 Point', style: TextStyle(fontSize: 11)),
+                label: Text(context.tr('-1 Point'), style: TextStyle(fontSize: 11)),
               ),
             ),
             const SizedBox(width: 8),
@@ -2267,7 +2268,7 @@ class EsportsScoringPanel extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onUndoLastEvent,
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('Undo Last Event',
+                label: Text(context.tr('Undo Last Event'),
                     style: TextStyle(fontSize: 11)),
               ),
             ),

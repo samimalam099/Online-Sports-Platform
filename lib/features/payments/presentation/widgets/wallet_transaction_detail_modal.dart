@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/user_wallet.dart';
 import 'wallet_ui_helpers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletTransactionDetailModal {
   static void show(
     BuildContext context,
@@ -57,7 +58,7 @@ class WalletTransactionDetailModal {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isCredit ? 'Money Received' : 'Payment Made',
+                            isCredit ? ctx.tr('Money Received') : ctx.tr('Payment Made'),
                             style: AppTypography.heading3,
                           ),
                           Text(
@@ -161,7 +162,7 @@ class WalletTransactionDetailModal {
                         ),
                       ),
                       icon: const Icon(Icons.share_outlined, size: 18),
-                      label: const Text('Copy Receipt'),
+                      label: Text(ctx.tr('Copy Receipt')),
                       onPressed: () {
                         final receiptSummary = '''
 Playxera Transaction Receipt
@@ -176,8 +177,8 @@ ${tx.referenceId.isNotEmpty ? 'Reference: ${tx.referenceId}\n' : ''}${tx.descrip
 ''';
                         Clipboard.setData(ClipboardData(text: receiptSummary));
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Receipt summary copied to clipboard!'),
+                          SnackBar(
+                            content: Text(ctx.tr('Receipt summary copied to clipboard!')),
                             duration: Duration(seconds: 2),
                           ),
                         );
@@ -196,8 +197,8 @@ ${tx.referenceId.isNotEmpty ? 'Reference: ${tx.referenceId}\n' : ''}${tx.descrip
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text(
-                        'Close',
+                      child: Text(
+                        ctx.tr('Close'),
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),

@@ -6,6 +6,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
@@ -144,18 +145,18 @@ class _OrganizerDashboardPageState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Logout'),
-        content: const Text(
-            'Are you sure you want to log out of PlayXera Organizer Hub?'),
+        title: Text(ctx.tr('Confirm Logout')),
+        content: Text(
+            ctx.tr('Are you sure you want to log out of PlayXera Organizer Hub?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Logout', style: TextStyle(color: Colors.white)),
+            child: Text(ctx.tr('Logout'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -193,7 +194,7 @@ class _OrganizerDashboardPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Registration ${status.toLowerCase()} successfully!'),
+          content: Text(context.tr('Registration {status} successfully!', {'status': context.tr(status.toLowerCase())})),
           backgroundColor:
               status == 'APPROVED' ? AppColors.primaryGreen : Colors.red,
         ),
@@ -202,7 +203,7 @@ class _OrganizerDashboardPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to update registration: $e'),
+          content: Text(context.tr('Failed to update registration: {error}', {'error': '$e'})),
           backgroundColor: Colors.red,
         ),
       );
@@ -215,8 +216,8 @@ class _OrganizerDashboardPageState
 
     if (events.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No active tournaments found to generate fixtures.'),
+        SnackBar(
+          content: Text(context.tr('No active tournaments found to generate fixtures.')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -232,27 +233,27 @@ class _OrganizerDashboardPageState
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text('Generate Fixtures & Draws'),
+                  const Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(ctx.tr('Generate Fixtures & Draws'))),
                 ],
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Select a tournament to auto-generate match fixtures based on approved registered teams.',
-                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                  Text(
+                    ctx.tr('Select a tournament to auto-generate match fixtures based on approved registered teams.'),
+                    style: const TextStyle(fontSize: 13, color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     value: selectedTournamentId,
-                    decoration: const InputDecoration(
-                      labelText: 'Select Tournament',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.tr('Select Tournament'),
+                      border: const OutlineInputBorder(),
                     ),
                     items: events.map((e) {
                       return DropdownMenuItem<String>(
@@ -271,7 +272,7 @@ class _OrganizerDashboardPageState
               actions: [
                 TextButton(
                   onPressed: isGenerating ? null : () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: Text(ctx.tr('Cancel')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
@@ -292,12 +293,12 @@ class _OrganizerDashboardPageState
                                 tournamentFixturesProvider(selectedTournamentId));
                             if (!mounted) return;
                             final messenger = ScaffoldMessenger.of(context);
+                            final fallbackMsg = context.tr('Fixtures generated successfully!');
                             Navigator.pop(ctx);
                             messenger.showSnackBar(
                               SnackBar(
                                 content: Text(
-                                    res['message']?.toString() ??
-                                        'Fixtures generated successfully!'),
+                                    res['message']?.toString() ?? fallbackMsg),
                                 backgroundColor: AppColors.primaryGreen,
                               ),
                             );
@@ -307,7 +308,7 @@ class _OrganizerDashboardPageState
                             setDialogState(() => isGenerating = false);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Failed to generate fixtures: $e'),
+                                content: Text(context.tr('Failed to generate fixtures: {error}', {'error': '$e'})),
                                 backgroundColor: Colors.red,
                               ),
                             );
@@ -321,7 +322,7 @@ class _OrganizerDashboardPageState
                               strokeWidth: 2, color: Colors.white),
                         )
                       : const Icon(Icons.bolt_rounded, size: 18),
-                  label: Text(isGenerating ? 'Generating...' : 'Generate Fixtures'),
+                  label: Text(isGenerating ? ctx.tr('Generating...') : ctx.tr('Generate Fixtures')),
                 ),
               ],
             );
@@ -360,14 +361,14 @@ class _OrganizerDashboardPageState
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Match Fixtures & Scheduling',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                Text(
+                  ctx.tr('Match Fixtures & Scheduling'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Choose how you want to schedule match fixtures for your tournament.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                Text(
+                  ctx.tr('Choose how you want to schedule match fixtures for your tournament.'),
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 20),
 
@@ -382,8 +383,8 @@ class _OrganizerDashboardPageState
                     backgroundColor: AppColors.primaryGreen,
                     child: Icon(Icons.bolt_rounded, color: Colors.white),
                   ),
-                  title: const Text('Auto-Generate Draws & Fixtures', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Automatically pair approved teams into tournament draws'),
+                  title: Text(ctx.tr('Auto-Generate Draws & Fixtures'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(ctx.tr('Automatically pair approved teams into tournament draws')),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showGenerateFixturesDialog(context, preselectedId);
@@ -402,8 +403,8 @@ class _OrganizerDashboardPageState
                     backgroundColor: AppColors.primary,
                     child: Icon(Icons.edit_calendar_rounded, color: Colors.white),
                   ),
-                  title: const Text('Add Custom Match Fixture (Manual)', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Manually select registered teams, date, venue & round/group'),
+                  title: Text(ctx.tr('Add Custom Match Fixture (Manual)'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(ctx.tr('Manually select registered teams, date, venue & round/group')),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showCreateCustomFixtureModal(context, preselectedId);
@@ -424,8 +425,8 @@ class _OrganizerDashboardPageState
 
     if (events.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No active tournaments found.'),
+        SnackBar(
+          content: Text(context.tr('No active tournaments found.')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -453,11 +454,11 @@ class _OrganizerDashboardPageState
                 [];
 
             return AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.sports_soccer_rounded, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text('Create Custom Match Fixture'),
+                  const Icon(Icons.sports_soccer_rounded, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(ctx.tr('Create Custom Match Fixture'))),
                 ],
               ),
               content: SingleChildScrollView(
@@ -467,9 +468,9 @@ class _OrganizerDashboardPageState
                   children: [
                     DropdownButtonFormField<String>(
                       value: selectedTournamentId,
-                      decoration: const InputDecoration(
-                        labelText: 'Select Tournament *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Select Tournament *'),
+                        border: const OutlineInputBorder(),
                       ),
                       items: events.map((e) {
                         return DropdownMenuItem<String>(
@@ -494,10 +495,10 @@ class _OrganizerDashboardPageState
                     // Team A Selector
                     if (registeredTeamNames.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
-                        decoration: const InputDecoration(
-                          labelText: 'Select Home Team (Team A) *',
-                          prefixIcon: Icon(Icons.shield_outlined),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Select Home Team (Team A) *'),
+                          prefixIcon: const Icon(Icons.shield_outlined),
+                          border: const OutlineInputBorder(),
                         ),
                         items: registeredTeamNames.map((name) {
                           return DropdownMenuItem<String>(
@@ -517,11 +518,11 @@ class _OrganizerDashboardPageState
                     ],
                     TextField(
                       controller: teamACtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Home Team Name (Team A) *',
-                        hintText: 'Or type custom team name...',
-                        prefixIcon: Icon(Icons.edit_note_rounded),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Home Team Name (Team A) *'),
+                        hintText: ctx.tr('Or type custom team name...'),
+                        prefixIcon: const Icon(Icons.edit_note_rounded),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -529,10 +530,10 @@ class _OrganizerDashboardPageState
                     // Team B Selector
                     if (registeredTeamNames.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
-                        decoration: const InputDecoration(
-                          labelText: 'Select Away Team (Team B) *',
-                          prefixIcon: Icon(Icons.shield_outlined),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Select Away Team (Team B) *'),
+                          prefixIcon: const Icon(Icons.shield_outlined),
+                          border: const OutlineInputBorder(),
                         ),
                         items: registeredTeamNames.map((name) {
                           return DropdownMenuItem<String>(
@@ -552,30 +553,30 @@ class _OrganizerDashboardPageState
                     ],
                     TextField(
                       controller: teamBCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Away Team Name (Team B) *',
-                        hintText: 'Or type custom team name...',
-                        prefixIcon: Icon(Icons.edit_note_rounded),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Away Team Name (Team B) *'),
+                        hintText: ctx.tr('Or type custom team name...'),
+                        prefixIcon: const Icon(Icons.edit_note_rounded),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
 
                     TextField(
                       controller: roundCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Round / Group (e.g. Semi-Final, Match 1)',
-                        prefixIcon: Icon(Icons.emoji_events_outlined),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Round / Group (e.g. Semi-Final, Match 1)'),
+                        prefixIcon: const Icon(Icons.emoji_events_outlined),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: venueCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Venue / Stadium',
-                        prefixIcon: Icon(Icons.place_outlined),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Venue / Stadium'),
+                        prefixIcon: const Icon(Icons.place_outlined),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -607,10 +608,10 @@ class _OrganizerDashboardPageState
                         }
                       },
                       child: InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: 'Match Date & Time *',
-                          prefixIcon: Icon(Icons.calendar_today_rounded),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Match Date & Time *'),
+                          prefixIcon: const Icon(Icons.calendar_today_rounded),
+                          border: const OutlineInputBorder(),
                         ),
                         child: Text(
                           '${selectedDateTime.day}/${selectedDateTime.month}/${selectedDateTime.year} ${TimeOfDay.fromDateTime(selectedDateTime).format(context)}',
@@ -623,7 +624,7 @@ class _OrganizerDashboardPageState
               actions: [
                 TextButton(
                   onPressed: isSaving ? null : () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: Text(ctx.tr('Cancel')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
@@ -635,8 +636,8 @@ class _OrganizerDashboardPageState
                       : () async {
                           if (teamACtrl.text.trim().isEmpty || teamBCtrl.text.trim().isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please enter both Team A and Team B names.'),
+                              SnackBar(
+                                content: Text(ctx.tr('Please enter both Team A and Team B names.')),
                                 backgroundColor: Colors.orange,
                               ),
                             );
@@ -657,10 +658,11 @@ class _OrganizerDashboardPageState
                             ref.invalidate(tournamentFixturesProvider(selectedTournamentId));
                             if (!mounted) return;
                             final messenger = ScaffoldMessenger.of(context);
+                            final okMsg = context.tr('Custom match fixture created successfully!');
                             Navigator.pop(ctx);
                             messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text('Custom match fixture created successfully!'),
+                              SnackBar(
+                                content: Text(okMsg),
                                 backgroundColor: AppColors.primaryGreen,
                               ),
                             );
@@ -669,7 +671,7 @@ class _OrganizerDashboardPageState
                             setDialogState(() => isSaving = false);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Failed to create custom fixture: $e'),
+                                content: Text(context.tr('Failed to create custom fixture: {error}', {'error': '$e'})),
                                 backgroundColor: Colors.red,
                               ),
                             );
@@ -682,7 +684,7 @@ class _OrganizerDashboardPageState
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
                       : const Icon(Icons.add_rounded, size: 18),
-                  label: Text(isSaving ? 'Creating...' : 'Create Fixture'),
+                  label: Text(isSaving ? ctx.tr('Creating...') : ctx.tr('Create Fixture')),
                 ),
               ],
             );
@@ -745,9 +747,9 @@ class _OrganizerDashboardPageState
             now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
           _lastBackPressTime = now;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Press back again to exit Playxera Organizer Hub'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: Text(context.tr('Press back again to exit Playxera Organizer Hub')),
+              duration: const Duration(seconds: 2),
             ),
           );
           return;
@@ -828,12 +830,12 @@ class _OrganizerDashboardPageState
                               const Icon(Icons.error_outline_rounded,
                                   size: 48, color: Colors.red),
                               const SizedBox(height: 12),
-                              Text('Failed to load dashboard data: $err'),
+                              Text(context.tr('Failed to load dashboard data: {error}', {'error': '$err'})),
                               const SizedBox(height: 16),
                               ElevatedButton(
                                 onPressed: () => ref.refresh(
                                     organizerDashboardDataProvider),
-                                child: const Text('Retry'),
+                                child: Text(context.tr('Retry')),
                               ),
                             ],
                           ),
@@ -925,18 +927,18 @@ class _OrganizerDashboardPageState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Welcome Back, Organizer! 🏆',
-                          style: TextStyle(
+                        Text(
+                          context.tr('Welcome Back, Organizer! 🏆'),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Manage your tournaments, approve teams, schedule fixtures, and publish live results.',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
+                        Text(
+                          context.tr('Manage your tournaments, approve teams, schedule fixtures, and publish live results.'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                         const SizedBox(height: 14),
                         Wrap(
@@ -954,9 +956,9 @@ class _OrganizerDashboardPageState
                                   context.push(AppRoutes.organizerEventsCreate),
                               icon: const Icon(Icons.add_circle_outline_rounded,
                                   size: 18),
-                              label: const Text(
-                                'Create New Event',
-                                style: TextStyle(fontWeight: FontWeight.bold),
+                              label: Text(
+                                context.tr('Create New Event'),
+                                style: const TextStyle(fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
@@ -990,7 +992,7 @@ class _OrganizerDashboardPageState
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text('Tournament Statistics', style: AppTypography.h3),
+                    Text(context.tr('Tournament Statistics'), style: AppTypography.h3),
                   ],
                 ),
                 Container(
@@ -1000,7 +1002,7 @@ class _OrganizerDashboardPageState
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'Season 2026',
+                    context.tr('Season 2026'),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -1023,17 +1025,17 @@ class _OrganizerDashboardPageState
               children: [
                 // Pair 1: Tournaments
                 StatCard(
-                  title: 'Total Events',
+                  title: context.tr('Total Events'),
                   value: '${data.totalEvents}',
-                  description: 'Hosted Season 2026',
+                  description: context.tr('Hosted Season 2026'),
                   icon: Icons.emoji_events_rounded,
                   color: const Color(0xFF0E395B),
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.totalEvents, data: data),
                 ),
                 StatCard(
-                  title: 'Active Events',
+                  title: context.tr('Active Events'),
                   value: '${data.activeEvents}',
-                  description: 'Currently Running',
+                  description: context.tr('Currently Running'),
                   icon: Icons.bolt_rounded,
                   color: AppColors.primaryGreen,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.activeEvents, data: data),
@@ -1041,17 +1043,17 @@ class _OrganizerDashboardPageState
 
                 // Pair 2: Teams & Players Roster
                 StatCard(
-                  title: 'Registered Teams',
+                  title: context.tr('Registered Teams'),
                   value: '${data.registeredTeamsCount}',
-                  description: 'Verified Squads',
+                  description: context.tr('Verified Squads'),
                   icon: Icons.groups_rounded,
                   color: Colors.purple,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.registeredTeams, data: data),
                 ),
                 StatCard(
-                  title: 'Registered Players',
+                  title: context.tr('Registered Players'),
                   value: '${data.registeredPlayersCount}',
-                  description: 'Active Rosters',
+                  description: context.tr('Active Rosters'),
                   icon: Icons.person_rounded,
                   color: Colors.teal,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.registeredPlayers, data: data),
@@ -1059,17 +1061,17 @@ class _OrganizerDashboardPageState
 
                 // Pair 3: Matches & Fixtures
                 StatCard(
-                  title: 'Upcoming Matches',
+                  title: context.tr('Upcoming Matches'),
                   value: '${data.upcomingMatchesCount}',
-                  description: 'Scheduled Fixtures',
+                  description: context.tr('Scheduled Fixtures'),
                   icon: Icons.calendar_month_rounded,
                   color: Colors.orange,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.upcomingMatches, data: data),
                 ),
                 StatCard(
-                  title: 'Completed Matches',
+                  title: context.tr('Completed Matches'),
                   value: '${data.completedMatchesCount}',
-                  description: 'Results Validated',
+                  description: context.tr('Results Validated'),
                   icon: Icons.check_circle_rounded,
                   color: Colors.blue,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.completedMatches, data: data),
@@ -1077,17 +1079,17 @@ class _OrganizerDashboardPageState
 
                 // Pair 4: Action Approvals & Organizer Wallet (Balances Row 4 completely!)
                 StatCard(
-                  title: 'Pending Approvals',
+                  title: context.tr('Pending Approvals'),
                   value: '${data.pendingApprovalsCount}',
-                  description: 'Awaiting Verification',
+                  description: context.tr('Awaiting Verification'),
                   icon: Icons.pending_actions_rounded,
                   color: Colors.deepOrange,
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.pendingApprovals, data: data),
                 ),
                 StatCard(
-                  title: 'Total Matches',
+                  title: context.tr('Total Matches'),
                   value: '${data.upcomingMatchesCount + data.completedMatchesCount}',
-                  description: 'All Tournament Fixtures',
+                  description: context.tr('All Tournament Fixtures'),
                   icon: Icons.sports_score_rounded,
                   color: const Color(0xFF6366F1),
                   onViewDetails: () => StatDetailModal.show(context, type: StatType.totalMatches, data: data),
@@ -1113,10 +1115,10 @@ class _OrganizerDashboardPageState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Upcoming Events', style: AppTypography.h3),
+                          Text(context.tr('Upcoming Events'), style: AppTypography.h3),
                           TextButton(
                             onPressed: () => _onSelectTab('events'),
-                            child: const Text('View All Events'),
+                            child: Text(context.tr('View All Events')),
                           ),
                         ],
                       ),
@@ -1134,10 +1136,10 @@ class _OrganizerDashboardPageState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Upcoming Matches', style: AppTypography.h3),
+                          Text(context.tr('Upcoming Matches'), style: AppTypography.h3),
                           TextButton(
                             onPressed: () => _onSelectTab('matches'),
-                            child: const Text('View All Matches'),
+                            child: Text(context.tr('View All Matches')),
                           ),
                         ],
                       ),
@@ -1160,7 +1162,7 @@ class _OrganizerDashboardPageState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Pending Actions', style: AppTypography.h3),
+                        Text(context.tr('Pending Actions'), style: AppTypography.h3),
                         const SizedBox(height: 12),
                         ...data.pendingActions.map((pa) {
                           return PendingActionCard(
@@ -1220,7 +1222,7 @@ class _OrganizerDashboardPageState
             // Mobile/Tablet Layout for Pending Actions & Activities
             if (screenWidth <= 900) ...[
               const SizedBox(height: 24),
-              Text('Pending Actions', style: AppTypography.h3),
+              Text(context.tr('Pending Actions'), style: AppTypography.h3),
               const SizedBox(height: 12),
               ...data.pendingActions.map((pa) {
                 return PendingActionCard(
@@ -1292,13 +1294,13 @@ class _OrganizerDashboardPageState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text('My Events & Tournaments', style: AppTypography.h2),
+                child: Text(context.tr('My Events & Tournaments'), style: AppTypography.h2),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
                 onPressed: () => context.push(AppRoutes.organizerEventsCreate),
                 icon: const Icon(Icons.add_rounded, color: Colors.white),
-                label: const Text('Create Event', style: TextStyle(color: Colors.white)),
+                label: Text(context.tr('create_event'), style: const TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -1311,14 +1313,14 @@ class _OrganizerDashboardPageState
                       children: [
                         const Icon(Icons.emoji_events_outlined, size: 64, color: Colors.grey),
                         const SizedBox(height: 12),
-                        const Text('No events found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        Text(context.tr('No events found'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 6),
-                        const Text('Create your first tournament event to receive team registrations.'),
+                        Text(context.tr('Create your first tournament event to receive team registrations.')),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           onPressed: () => context.push(AppRoutes.organizerEventsCreate),
                           icon: const Icon(Icons.add_circle_outline_rounded),
-                          label: const Text('Create New Event'),
+                          label: Text(context.tr('Create New Event')),
                         ),
                       ],
                     ),
@@ -1345,18 +1347,18 @@ class _OrganizerDashboardPageState
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red),
-            SizedBox(width: 8),
-            Text('Delete Event'),
+            const Icon(Icons.warning_amber_rounded, color: Colors.red),
+            const SizedBox(width: 8),
+            Text(ctx.tr('Delete Event')),
           ],
         ),
-        content: Text('Are you sure you want to delete "${event.title}"? This action cannot be undone.'),
+        content: Text(ctx.tr('Are you sure you want to delete "{title}"? This action cannot be undone.', {'title': event.title})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1372,7 +1374,7 @@ class _OrganizerDashboardPageState
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Event "${event.title}" deleted successfully!'),
+                    content: Text(context.tr('Event "{title}" deleted successfully!', {'title': event.title})),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -1380,13 +1382,13 @@ class _OrganizerDashboardPageState
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Failed to delete event: $e'),
+                    content: Text(context.tr('Failed to delete event: {error}', {'error': '$e'})),
                     backgroundColor: Colors.red,
                   ),
                 );
               }
             },
-            child: const Text('Delete'),
+            child: Text(ctx.tr('Delete')),
           ),
         ],
       ),
@@ -1405,12 +1407,12 @@ class _OrganizerDashboardPageState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text('Registered Teams & Approvals', style: AppTypography.h2),
+                child: Text(context.tr('Registered Teams & Approvals'), style: AppTypography.h2),
               ),
               ElevatedButton.icon(
                 onPressed: () => _showAddTeamDialog(context),
                 icon: const Icon(Icons.group_add_rounded),
-                label: const Text('Add Team'),
+                label: Text(context.tr('Add Team')),
               ),
             ],
           ),
@@ -1423,13 +1425,13 @@ class _OrganizerDashboardPageState
                       children: [
                         const Icon(Icons.groups_outlined, size: 64, color: Colors.grey),
                         const SizedBox(height: 12),
-                        const Text(
-                          'No registered teams yet',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        Text(
+                          context.tr('No registered teams yet'),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Teams that register for your events will appear here for verification and approval.',
+                        Text(
+                          context.tr('Teams that register for your events will appear here for verification and approval.'),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -1446,10 +1448,10 @@ class _OrganizerDashboardPageState
                               child: Icon(Icons.groups_rounded, color: Colors.white, size: 20),
                             ),
                             title: Text(pa.teamName ?? pa.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text('${pa.tournamentName ?? "Tournament"} • Captain: ${pa.captainName ?? "Specified"}'),
+                            subtitle: Text('${pa.tournamentName ?? context.tr("Tournament")} • ${context.tr("Captain")}: ${pa.captainName ?? context.tr("Specified")}'),
                             trailing: pa.isApproved
-                                ? const Chip(
-                                    label: Text('Approved', style: TextStyle(color: Colors.white, fontSize: 11)),
+                                ? Chip(
+                                    label: Text(context.tr('Approved'), style: const TextStyle(color: Colors.white, fontSize: 11)),
                                     backgroundColor: AppColors.primaryGreen,
                                   )
                                 : ElevatedButton(
@@ -1459,7 +1461,7 @@ class _OrganizerDashboardPageState
                                         _handleUpdateRegistration(pa.tournamentId!, pa.id, 'APPROVED');
                                       }
                                     },
-                                    child: const Text('Approve Team', style: TextStyle(color: Colors.white)),
+                                    child: Text(context.tr('Approve Team'), style: const TextStyle(color: Colors.white)),
                                   ),
                             onTap: () {
                               RegistrationDetailsModal.show(
@@ -1484,8 +1486,8 @@ class _OrganizerDashboardPageState
                             title: Text(t['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
                             subtitle: Text(t['details'] as String),
                             trailing: isApproved
-                                ? const Chip(
-                                    label: Text('Approved', style: TextStyle(color: Colors.white, fontSize: 11)),
+                                ? Chip(
+                                    label: Text(context.tr('Approved'), style: const TextStyle(color: Colors.white, fontSize: 11)),
                                     backgroundColor: AppColors.primaryGreen,
                                   )
                                 : ElevatedButton(
@@ -1495,7 +1497,7 @@ class _OrganizerDashboardPageState
                                         t['isApproved'] = true;
                                       });
                                     },
-                                    child: const Text('Approve Team', style: TextStyle(color: Colors.white)),
+                                    child: Text(context.tr('Approve Team'), style: const TextStyle(color: Colors.white)),
                                   ),
                           ),
                         );
@@ -1514,17 +1516,17 @@ class _OrganizerDashboardPageState
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Register New Team'),
+        title: Text(ctx.tr('Register New Team')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Team Name *')),
+            TextField(controller: nameCtrl, decoration: InputDecoration(labelText: ctx.tr('Team Name *'))),
             const SizedBox(height: 10),
-            TextField(controller: captainCtrl, decoration: const InputDecoration(labelText: 'Captain Name *')),
+            TextField(controller: captainCtrl, decoration: InputDecoration(labelText: ctx.tr('Captain Name *'))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('Cancel'))),
           ElevatedButton(
             onPressed: () {
               if (nameCtrl.text.trim().isNotEmpty) {
@@ -1532,17 +1534,17 @@ class _OrganizerDashboardPageState
                   _teamsList.insert(0, {
                     'id': 't_${DateTime.now().millisecondsSinceEpoch}',
                     'name': nameCtrl.text.trim(),
-                    'details': 'Cricket • Captain: ${captainCtrl.text.trim()}',
+                    'details': '${context.tr("Cricket")} • ${context.tr("Captain")}: ${captainCtrl.text.trim()}',
                     'isApproved': true,
                   });
                 });
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Team registered & approved!'), backgroundColor: AppColors.primaryGreen),
+                  SnackBar(content: Text(context.tr('Team registered & approved!')), backgroundColor: AppColors.primaryGreen),
                 );
               }
             },
-            child: const Text('Register Team'),
+            child: Text(ctx.tr('Register Team')),
           ),
         ],
       ),
@@ -1556,11 +1558,11 @@ class _OrganizerDashboardPageState
       if (pa.rosterPlayers != null) {
         for (final p in pa.rosterPlayers!) {
           allRosterPlayers.add({
-            'name': p['name']?.toString() ?? 'Player',
-            'role': p['role']?.toString() ?? 'Team Member',
-            'team': pa.teamName ?? 'Registered Squad',
-            'sport': pa.tournamentName ?? 'Tournament',
-            'phone': p['contactNo']?.toString() ?? pa.captainMobile ?? 'N/A',
+            'name': p['name']?.toString() ?? context.tr('Player'),
+            'role': p['role']?.toString() ?? context.tr('Team Member'),
+            'team': pa.teamName ?? context.tr('Registered Squad'),
+            'sport': pa.tournamentName ?? context.tr('Tournament'),
+            'phone': p['contactNo']?.toString() ?? pa.captainMobile ?? context.tr('N/A'),
           });
         }
       }
@@ -1572,9 +1574,9 @@ class _OrganizerDashboardPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Registered Players Directory', style: AppTypography.h2),
+          Text(context.tr('Registered Players Directory'), style: AppTypography.h2),
           const SizedBox(height: 6),
-          Text('${allRosterPlayers.length} verified players registered across all events.'),
+          Text(context.tr('{count} verified players registered across all events.', {'count': '${allRosterPlayers.length}'})),
           const SizedBox(height: 16),
           Expanded(
             child: allRosterPlayers.isEmpty
@@ -1584,13 +1586,13 @@ class _OrganizerDashboardPageState
                       children: [
                         const Icon(Icons.person_search_outlined, size: 64, color: Colors.grey),
                         const SizedBox(height: 12),
-                        const Text(
-                          'No registered players found',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        Text(
+                          context.tr('No registered players found'),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Verified players registered by team captains will be listed here.',
+                        Text(
+                          context.tr('Verified players registered by team captains will be listed here.'),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -1615,9 +1617,9 @@ class _OrganizerDashboardPageState
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Chip(
-                                avatar: Icon(Icons.verified_user_rounded, size: 14, color: Colors.white),
-                                label: Text('Verified', style: TextStyle(color: Colors.white, fontSize: 10)),
+                              Chip(
+                                avatar: const Icon(Icons.verified_user_rounded, size: 14, color: Colors.white),
+                                label: Text(context.tr('Verified'), style: const TextStyle(color: Colors.white, fontSize: 10)),
                                 backgroundColor: AppColors.primaryGreen,
                               ),
                               const SizedBox(width: 8),
@@ -1625,7 +1627,7 @@ class _OrganizerDashboardPageState
                                 icon: const Icon(Icons.phone_outlined, size: 18),
                                 onPressed: () {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Contact: ${p['phone']}')),
+                                    SnackBar(content: Text(context.tr('Contact: {phone}', {'phone': '${p['phone']}'}))),
                                   );
                                 },
                               ),
@@ -1653,13 +1655,13 @@ class _OrganizerDashboardPageState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text('Matches & Fixtures', style: AppTypography.h2),
+                child: Text(context.tr('Matches & Fixtures'), style: AppTypography.h2),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen),
                 onPressed: () => context.push(AppRoutes.liveScoring.replaceAll(':id', matches.isNotEmpty ? matches.first.id : 'match_101')),
                 icon: const Icon(Icons.score_rounded, color: Colors.white),
-                label: const Text('Live Scorekeeper', style: TextStyle(color: Colors.white)),
+                label: Text(context.tr('Live Scorekeeper'), style: const TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -1672,20 +1674,20 @@ class _OrganizerDashboardPageState
                       children: [
                         const Icon(Icons.sports_soccer_outlined, size: 64, color: Colors.grey),
                         const SizedBox(height: 12),
-                        const Text(
-                          'No match fixtures created yet',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        Text(
+                          context.tr('No match fixtures created yet'),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Generate match fixtures automatically or add custom match schedules for your tournaments.',
+                        Text(
+                          context.tr('Generate match fixtures automatically or add custom match schedules for your tournaments.'),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           onPressed: () => _showFixtureOptionsDialog(context),
                           icon: const Icon(Icons.add_rounded),
-                          label: const Text('Create Match Fixtures'),
+                          label: Text(context.tr('Create Match Fixtures')),
                         ),
                       ],
                     ),
@@ -1716,17 +1718,17 @@ class _OrganizerDashboardPageState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text('Tournament Rules & Regulations', style: AppTypography.h2),
+                child: Text(context.tr('Tournament Rules & Regulations'), style: AppTypography.h2),
               ),
               ElevatedButton.icon(
                 onPressed: () => _showAddRuleDialog(context),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Add Rule'),
+                label: Text(context.tr('Add Rule')),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text('Configure official playing conditions and rules for all active tournaments.'),
+          Text(context.tr('Configure official playing conditions and rules for all active tournaments.')),
           const SizedBox(height: 16),
           Expanded(
             child: _rulesConfig.isEmpty
@@ -1736,20 +1738,20 @@ class _OrganizerDashboardPageState
                       children: [
                         const Icon(Icons.gavel_outlined, size: 64, color: Colors.grey),
                         const SizedBox(height: 12),
-                        const Text(
-                          'No custom rules added yet',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        Text(
+                          context.tr('No custom rules added yet'),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Tap "Add Rule" to configure custom playing conditions for your events.',
+                        Text(
+                          context.tr('Tap "Add Rule" to configure custom playing conditions for your events.'),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           onPressed: () => _showAddRuleDialog(context),
                           icon: const Icon(Icons.add_rounded),
-                          label: const Text('Add Rule'),
+                          label: Text(context.tr('Add Rule')),
                         ),
                       ],
                     ),
@@ -1786,17 +1788,17 @@ class _OrganizerDashboardPageState
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add Custom Regulation Rule'),
+        title: Text(ctx.tr('Add Custom Regulation Rule')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Rule Title *')),
+            TextField(controller: titleCtrl, decoration: InputDecoration(labelText: ctx.tr('Rule Title *'))),
             const SizedBox(height: 10),
-            TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description *')),
+            TextField(controller: descCtrl, decoration: InputDecoration(labelText: ctx.tr('Description *'))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.tr('Cancel'))),
           ElevatedButton(
             onPressed: () {
               if (titleCtrl.text.trim().isNotEmpty) {
@@ -1809,11 +1811,11 @@ class _OrganizerDashboardPageState
                 });
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Rule added to tournament regulations!'), backgroundColor: AppColors.primaryGreen),
+                  SnackBar(content: Text(context.tr('Rule added to tournament regulations!')), backgroundColor: AppColors.primaryGreen),
                 );
               }
             },
-            child: const Text('Add Rule'),
+            child: Text(ctx.tr('Add Rule')),
           ),
         ],
       ),
@@ -1838,9 +1840,9 @@ class _OrganizerDashboardPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Organization Settings & Profile', style: AppTypography.h2),
+          Text(context.tr('Organization Settings & Profile'), style: AppTypography.h2),
           const SizedBox(height: 6),
-          const Text('Update your organization profile. Details save to the database and reflect in the Admin Panel.'),
+          Text(context.tr('Update your organization profile. Details save to the database and reflect in the Admin Panel.')),
           const SizedBox(height: 20),
 
           Card(
@@ -1849,14 +1851,14 @@ class _OrganizerDashboardPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Organization Profile Details', style: AppTypography.h3),
+                  Text(context.tr('Organization Profile Details'), style: AppTypography.h3),
                   const SizedBox(height: 16),
 
                   TextFormField(
                     controller: _orgNameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Organization / Business Name *',
-                      prefixIcon: Icon(Icons.business_rounded),
+                    decoration: InputDecoration(
+                      labelText: context.tr('Organization / Business Name *'),
+                      prefixIcon: const Icon(Icons.business_rounded),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -1864,10 +1866,10 @@ class _OrganizerDashboardPageState
                   TextFormField(
                     controller: _orgBioCtrl,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Organization Description / Bio',
-                      hintText: 'Provide details about your sports organization...',
-                      prefixIcon: Icon(Icons.description_rounded),
+                    decoration: InputDecoration(
+                      labelText: context.tr('Organization Description / Bio'),
+                      hintText: context.tr('Provide details about your sports organization...'),
+                      prefixIcon: const Icon(Icons.description_rounded),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -1877,9 +1879,9 @@ class _OrganizerDashboardPageState
                       Expanded(
                         child: TextFormField(
                           controller: _orgCityCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'City / District',
-                            prefixIcon: Icon(Icons.location_city_rounded),
+                          decoration: InputDecoration(
+                            labelText: context.tr('City / District'),
+                            prefixIcon: const Icon(Icons.location_city_rounded),
                           ),
                         ),
                       ),
@@ -1887,9 +1889,9 @@ class _OrganizerDashboardPageState
                       Expanded(
                         child: TextFormField(
                           controller: _orgStateCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'State',
-                            prefixIcon: Icon(Icons.map_rounded),
+                          decoration: InputDecoration(
+                            labelText: context.tr('State'),
+                            prefixIcon: const Icon(Icons.map_rounded),
                           ),
                         ),
                       ),
@@ -1899,9 +1901,9 @@ class _OrganizerDashboardPageState
 
                   TextFormField(
                     controller: _orgMobileCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Contact Phone Number',
-                      prefixIcon: Icon(Icons.phone_rounded),
+                    decoration: InputDecoration(
+                      labelText: context.tr('Contact Phone Number'),
+                      prefixIcon: const Icon(Icons.phone_rounded),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -1923,7 +1925,7 @@ class _OrganizerDashboardPageState
                             )
                           : const Icon(Icons.save_rounded),
                       label: Text(
-                        _isSavingSettings ? 'Saving to Database...' : 'Save Organization Details',
+                        _isSavingSettings ? context.tr('Saving to Database...') : context.tr('Save Organization Details'),
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                     ),
@@ -1953,8 +1955,8 @@ class _OrganizerDashboardPageState
       ref.invalidate(organizerDashboardDataProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Organization details saved & synced with database!'),
+        SnackBar(
+          content: Text(context.tr('Organization details saved & synced with database!')),
           backgroundColor: AppColors.primaryGreen,
         ),
       );
@@ -1962,7 +1964,7 @@ class _OrganizerDashboardPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to save settings: $e'),
+          content: Text(context.tr('Failed to save settings: {error}', {'error': '$e'})),
           backgroundColor: Colors.red,
         ),
       );

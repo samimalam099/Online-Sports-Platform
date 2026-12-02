@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
+import '../localization/app_localizations.dart';
 import '../theme/app_radius.dart';
 
 class SmartSearchBar extends StatelessWidget {
@@ -50,7 +51,7 @@ class SmartSearchBar extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         decoration: InputDecoration(
-          hintText: hintText,
+          hintText: context.tr(hintText),
           hintStyle: AppTypography.bodyMedium.copyWith(
             color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
             fontSize: 14,
@@ -69,7 +70,7 @@ class SmartSearchBar extends StatelessWidget {
                 color: isDark
                     ? AppColors.darkTextSecondary
                     : AppColors.lightTextSecondary,
-                tooltip: 'Voice Assistant',
+                tooltip: context.tr('Voice Assistant'),
                 onPressed: () => context.push(AppRoutes.aiVoice),
               ),
               // AI Assistant Sparkles Button
@@ -79,7 +80,7 @@ class SmartSearchBar extends StatelessWidget {
                   color: AppColors.primary.withAlpha(25),
                   shape: const CircleBorder(),
                   child: Tooltip(
-                    message: 'Ask Sports AI',
+                    message: context.tr('Ask Sports AI'),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () => context.push(AppRoutes.ai),

@@ -17,6 +17,7 @@ import '../widgets/pricing_plan_card.dart';
 import '../widgets/reviews_section_widget.dart';
 import '../../../../core/utils/image_url_helper.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyDetailPage extends ConsumerWidget {
   final String academyId;
 
@@ -30,14 +31,14 @@ class AcademyDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academy Profile'),
+        title: Text(context.tr('Academy Profile')),
         actions: [
           IconButton(
             icon: const Icon(Icons.share_rounded),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Academy link copied to clipboard.')),
+                SnackBar(
+                    content: Text(context.tr('Academy link copied to clipboard.'))),
               );
             },
           ),
@@ -60,7 +61,7 @@ class AcademyDetailPage extends ConsumerWidget {
         child: academyAsync.when(
           data: (academy) {
             if (academy == null) {
-              return const AppErrorView(message: 'Academy not found.');
+              return AppErrorView(message: context.tr('Academy not found.'));
             }
 
             return SingleChildScrollView(
@@ -118,14 +119,14 @@ class AcademyDetailPage extends ConsumerWidget {
                                 color: AppColors.primary,
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Row(
+                              child: Row(
                                 children: [
                                   Icon(Icons.verified_rounded,
                                       size: 16,
                                       color: AppColors.darkBackground),
                                   SizedBox(width: 4),
                                   Text(
-                                    'Verified Academy',
+                                    context.tr('Verified Academy'),
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
@@ -152,7 +153,7 @@ class AcademyDetailPage extends ConsumerWidget {
                                   const Icon(Icons.photo_library_rounded, size: 12, color: Colors.white),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${academy.gallery.length} photos',
+                                    context.tr('{length} photos', {'length': '${academy.gallery.length}'}),
                                     style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                   ),
                                 ],
@@ -198,13 +199,13 @@ class AcademyDetailPage extends ConsumerWidget {
                   AppSpacing.gapXs,
 
                   Text(
-                    '${academy.address}, ${academy.city}, ${academy.state} • Est. ${academy.establishedYear}',
+                    context.tr('{address}, {city}, {state} • Est. {establishedYear}', {'address': '${academy.address}', 'city': '${academy.city}', 'state': '${academy.state}', 'establishedYear': '${academy.establishedYear}'}),
                     style: theme.textTheme.bodySmall,
                   ),
                   AppSpacing.gapLg,
 
                   // Sports Offered Badges
-                  Text('Sports Offered',
+                  Text(context.tr('Sports Offered'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -215,7 +216,7 @@ class AcademyDetailPage extends ConsumerWidget {
                       return Chip(
                         avatar: const Icon(Icons.sports_rounded,
                             size: 18, color: AppColors.primary),
-                        label: Text(sport),
+                        label: Text(context.tr(sport)),
                         backgroundColor: AppColors.primary.withAlpha(20),
                         side: BorderSide.none,
                       );
@@ -224,7 +225,7 @@ class AcademyDetailPage extends ConsumerWidget {
                   AppSpacing.gapLg,
 
                   // About Section
-                  Text('About Academy',
+                  Text(context.tr('About Academy'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -238,11 +239,11 @@ class AcademyDetailPage extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Available Batches',
+                      Text(context.tr('Available Batches'),
                           style: theme.textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.bold)),
                       Text(
-                        '${academy.batches.length} active',
+                        context.tr('{length} active', {'length': '${academy.batches.length}'}),
                         style: theme.textTheme.labelMedium
                             ?.copyWith(color: AppColors.primary),
                       ),
@@ -250,7 +251,7 @@ class AcademyDetailPage extends ConsumerWidget {
                   ),
                   AppSpacing.gapSm,
                   if (academy.batches.isEmpty)
-                    const Text('This academy currently has no open batches.')
+                    Text(context.tr('This academy currently has no open batches.'))
                   else
                     ListView.separated(
                       shrinkWrap: true,
@@ -263,7 +264,7 @@ class AcademyDetailPage extends ConsumerWidget {
                   AppSpacing.gapLg,
 
                   // Pricing Plans
-                  Text('Membership & Fees',
+                  Text(context.tr('Membership & Fees'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -285,7 +286,7 @@ class AcademyDetailPage extends ConsumerWidget {
                   AppSpacing.gapLg,
 
                   // Facilities Grid
-                  Text('Facilities & Amenities',
+                  Text(context.tr('Facilities & Amenities'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -307,11 +308,11 @@ class AcademyDetailPage extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Photo Gallery',
+                        Text(context.tr('Photo Gallery'),
                             style: theme.textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.bold)),
                         Text(
-                          '${academy.gallery.length} photos',
+                          context.tr('{length} photos', {'length': '${academy.gallery.length}'}),
                           style: theme.textTheme.labelMedium
                               ?.copyWith(color: AppColors.primary),
                         ),
@@ -348,7 +349,7 @@ class AcademyDetailPage extends ConsumerWidget {
                   ],
 
                   // Coaches Preview Section
-                  Text('Coaching Staff',
+                  Text(context.tr('Coaching Staff'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -372,7 +373,7 @@ class AcademyDetailPage extends ConsumerWidget {
                                     style: theme.textTheme.titleSmall
                                         ?.copyWith(fontWeight: FontWeight.bold),
                                   ),
-                                  const Text('Certified Senior Trainer • ⭐ 4.8',
+                                  Text(context.tr('Certified Senior Trainer • ⭐ 4.8'),
                                       style: TextStyle(fontSize: 12)),
                                 ],
                               ),
@@ -385,7 +386,7 @@ class AcademyDetailPage extends ConsumerWidget {
                   AppSpacing.gapLg,
 
                   // Ratings & Verified Reviews
-                  Text('Ratings & Reviews',
+                  Text(context.tr('Ratings & Reviews'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -397,7 +398,7 @@ class AcademyDetailPage extends ConsumerWidget {
                   AppSpacing.gapLg,
 
                   // Map Location & Directions
-                  Text('Academy Location',
+                  Text(context.tr('Academy Location'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -420,7 +421,7 @@ class AcademyDetailPage extends ConsumerWidget {
                         ),
                         AppSpacing.gapMd,
                         AppButton(
-                          text: 'Get Directions',
+                          text: context.tr('Get Directions'),
                           prefixIcon:
                               const Icon(Icons.directions_rounded, size: 18),
                           onPressed: () {
@@ -445,7 +446,7 @@ class AcademyDetailPage extends ConsumerWidget {
                           Expanded(
                             child: OutlinedButton.icon(
                               icon: const Icon(Icons.email_rounded, size: 18),
-                              label: const Text('Email'),
+                              label: Text(context.tr('Email')),
                               onPressed: () {
                                 launchUrl(
                                     Uri.parse('mailto:${academy.contactEmail}'));
@@ -458,7 +459,7 @@ class AcademyDetailPage extends ConsumerWidget {
                           Expanded(
                             child: OutlinedButton.icon(
                               icon: const Icon(Icons.language_rounded, size: 18),
-                              label: const Text('Website'),
+                              label: Text(context.tr('Website')),
                               onPressed: () {
                                 launchUrl(Uri.parse(academy.website!));
                               },
@@ -472,7 +473,7 @@ class AcademyDetailPage extends ConsumerWidget {
             );
           },
           loading: () =>
-              const AppLoading(message: 'Loading academy details...'),
+              AppLoading(message: context.tr('Loading academy details...')),
           error: (err, _) => AppErrorView(message: err.toString()),
         ),
       ),

@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoAnalysisHomePage extends ConsumerWidget {
   const VideoAnalysisHomePage({super.key});
 
@@ -16,16 +17,16 @@ class VideoAnalysisHomePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Video Analysis'),
+        title: Text(context.tr('AI Video Analysis')),
         actions: [
           IconButton(
             icon: const Icon(Icons.history_rounded),
-            tooltip: 'My Analyses',
+            tooltip: context.tr('My Analyses'),
             onPressed: () => context.push(AppRoutes.videoAnalysisHistory),
           ),
           IconButton(
             icon: const Icon(Icons.trending_up_rounded),
-            tooltip: 'Progress Trends',
+            tooltip: context.tr('Progress Trends'),
             onPressed: () => context.push(AppRoutes.videoAnalysisProgress),
           ),
         ],
@@ -63,7 +64,7 @@ class VideoAnalysisHomePage extends ConsumerWidget {
                       AppSpacing.gapSm,
                       Expanded(
                         child: Text(
-                          'AI Performance Analysis',
+                          context.tr('AI Performance Analysis'),
                           style: AppTypography.h2.copyWith(color: Colors.white),
                         ),
                       ),
@@ -71,7 +72,7 @@ class VideoAnalysisHomePage extends ConsumerWidget {
                   ),
                   AppSpacing.gapSm,
                   Text(
-                    'Upload your sports video and get AI-powered computer-vision insights, technical indicators, and personalized practice drills.',
+                    context.tr('Upload your sports video and get AI-powered computer-vision insights, technical indicators, and personalized practice drills.'),
                     style: AppTypography.bodyMedium
                         .copyWith(color: Colors.white.withAlpha(220)),
                   ),
@@ -85,7 +86,7 @@ class VideoAnalysisHomePage extends ConsumerWidget {
                             foregroundColor: AppColors.primary,
                           ),
                           icon: const Icon(Icons.upload_file_rounded),
-                          label: const Text('Upload Video'),
+                          label: Text(context.tr('Upload Video')),
                           onPressed: () =>
                               context.push(AppRoutes.videoAnalysisUpload),
                         ),
@@ -97,7 +98,7 @@ class VideoAnalysisHomePage extends ConsumerWidget {
                           side: const BorderSide(color: Colors.white),
                         ),
                         icon: const Icon(Icons.history_rounded),
-                        label: const Text('My Analyses'),
+                        label: Text(context.tr('My Analyses')),
                         onPressed: () =>
                             context.push(AppRoutes.videoAnalysisHistory),
                       ),
@@ -107,10 +108,10 @@ class VideoAnalysisHomePage extends ConsumerWidget {
               ),
             ),
             AppSpacing.gapLg,
-            Text('Supported Sports', style: AppTypography.h2),
+            Text(context.tr('Supported Sports'), style: AppTypography.h2),
             AppSpacing.gapXs,
             Text(
-              'Select a sport to explore available computer-vision analysis types.',
+              context.tr('Select a sport to explore available computer-vision analysis types.'),
               style: AppTypography.caption,
             ),
             AppSpacing.gapMd,
@@ -165,7 +166,7 @@ class VideoAnalysisHomePage extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Text('Error loading sports: $err'),
+              error: (err, _) => Text(context.tr('Error loading sports: {err}', {'err': '$err'})),
             ),
             AppSpacing.gapLg,
             // Disclaimer Banner
@@ -182,7 +183,7 @@ class VideoAnalysisHomePage extends ConsumerWidget {
                   AppSpacing.gapSm,
                   Expanded(
                     child: Text(
-                      'Informational Training Aid: AI analysis provides technical performance observations. It is not medical advice or injury diagnosis.',
+                      context.tr('Informational Training Aid: AI analysis provides technical performance observations. It is not medical advice or injury diagnosis.'),
                       style:
                           TextStyle(fontSize: 12, color: Colors.blue.shade900),
                     ),

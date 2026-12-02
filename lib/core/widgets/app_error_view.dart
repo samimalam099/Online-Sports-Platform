@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../localization/app_localizations.dart';
 import 'app_button.dart';
 
 class AppErrorView extends StatelessWidget {
@@ -34,20 +35,20 @@ class AppErrorView extends StatelessWidget {
             ),
             AppSpacing.gapMd,
             Text(
-              title,
+              context.tr(title),
               style: theme.textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
             AppSpacing.gapXs,
             Text(
-              message,
+              context.tr(message),
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...[
               AppSpacing.gapLg,
               AppButton(
-                text: 'Try Again',
+                text: context.tr('Try Again'),
                 onPressed: onRetry,
                 prefixIcon: const Icon(Icons.refresh_rounded, size: 18),
               ),

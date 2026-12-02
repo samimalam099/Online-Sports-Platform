@@ -8,6 +8,7 @@ import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../domain/entities/organizer_profile.dart';
 import 'notification_dropdown.dart';
 import 'profile_dropdown.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/language_selector_modal.dart';
 import '../../../../core/localization/locale_provider.dart';
 
@@ -47,21 +48,21 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
       leading: isSubTab && onBackPressed != null
           ? IconButton(
               icon: const Icon(Icons.arrow_back_rounded),
-              tooltip: 'Back to Organizer Dashboard',
+              tooltip: context.tr('Back to Organizer Dashboard'),
               onPressed: onBackPressed,
             )
           : (hasDrawer
               ? IconButton(
                   icon: const Icon(Icons.menu_rounded),
-                  tooltip: 'Open Menu',
+                  tooltip: context.tr('Open Menu'),
                   onPressed: () => Scaffold.of(context).openDrawer(),
                 )
               : null),
       titleSpacing: (isSubTab || hasDrawer) ? 4 : 16,
       title: Text(
         screenWidth < 600 && title == 'Organizer Dashboard'
-            ? 'Organizer Hub'
-            : title,
+            ? context.tr('organizer_hub')
+            : context.tr(title),
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: screenWidth < 600 ? 17 : 19,
@@ -79,7 +80,7 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
             child: TextField(
               onChanged: onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search events...',
+                hintText: context.tr('Search events...'),
                 hintStyle: const TextStyle(fontSize: 11),
                 prefixIcon: const Icon(Icons.search_rounded, size: 16),
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
@@ -149,9 +150,8 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
         ),
         const SizedBox(width: 4),
 
-        // Language Selector Pill Button (Shown on tablets/desktops to prevent mobile appbar squeeze)
-        if (screenWidth >= 600)
-          Consumer(
+        // Language Selector Pill Button (Compact on mobile, full pill on tablets/desktops)
+        Consumer(
           builder: (context, ref, _) {
             final currentLang = ref.watch(currentLanguageProvider);
             return InkWell(
@@ -159,7 +159,8 @@ class OrganizerHeader extends StatelessWidget implements PreferredSizeWidget {
               borderRadius: BorderRadius.circular(20),
               child: Container(
                 margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                padding: EdgeInsets.symmetric(
+                    horizontal: screenWidth < 600 ? 6 : 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withAlpha(20),
                   borderRadius: BorderRadius.circular(20),

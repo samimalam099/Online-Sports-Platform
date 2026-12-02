@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_colors.dart';
 import 'live_squad_scorecard_tables.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CricketPlayerSelectionSheets {
   static void openSelectBatterSheet({
     required BuildContext context,
@@ -74,7 +75,7 @@ class CricketPlayerSelectionSheets {
                       const SizedBox(width: 8),
                       Text(
                         isNewBatterAfterWicket
-                            ? 'SELECT NEXT INCOMING BATTER'
+                            ? ctx.tr('SELECT NEXT INCOMING BATTER')
                             : (isStriker
                                 ? 'SELECT STRIKER BATTER'
                                 : 'SELECT NON-STRIKER BATTER'),
@@ -93,15 +94,15 @@ class CricketPlayerSelectionSheets {
                 ],
               ),
               Text(
-                'Showing registered squad for $activeBattingTeamName • Tap to send in batter',
+                ctx.tr('Showing registered squad for {activeBattingTeamName} • Tap to send in batter', {'activeBattingTeamName': '$activeBattingTeamName'}),
                 style: const TextStyle(fontSize: 11, color: Colors.grey),
               ),
               const Divider(),
               Expanded(
                 child: displayList.isEmpty
-                    ? const Center(
+                    ? Center(
                         child:
-                            Text('No registered batters found for this team'))
+                            Text(ctx.tr('No registered batters found for this team')))
                     : ListView.builder(
                         itemCount: displayList.length,
                         itemBuilder: (context, index) {
@@ -224,8 +225,8 @@ class CricketPlayerSelectionSheets {
                                         : Colors.grey),
                               ),
                               trailing: isOut
-                                  ? const Chip(
-                                      label: Text('DISMISSED',
+                                  ? Chip(
+                                      label: Text(context.tr('DISMISSED'),
                                           style: TextStyle(
                                               fontSize: 9,
                                               color: Colors.white,
@@ -233,15 +234,15 @@ class CricketPlayerSelectionSheets {
                                       backgroundColor: Colors.red,
                                     )
                                   : isCurrentStriker
-                                      ? const Chip(
-                                          label: Text('⭐ Striker',
+                                      ? Chip(
+                                          label: Text(context.tr('⭐ Striker'),
                                               style: TextStyle(
                                                   fontSize: 9,
                                                   color: Colors.white)),
                                           backgroundColor: AppColors.primary)
                                       : isCurrentNonStriker
-                                          ? const Chip(
-                                              label: Text('Non-Striker',
+                                          ? Chip(
+                                              label: Text(context.tr('Non-Striker'),
                                                   style:
                                                       TextStyle(fontSize: 9)))
                                           : ElevatedButton.icon(
@@ -265,7 +266,7 @@ class CricketPlayerSelectionSheets {
                                               icon: const Icon(
                                                   Icons.sports_cricket_rounded,
                                                   size: 12),
-                                              label: const Text('Send In',
+                                              label: Text(context.tr('Send In'),
                                                   style: TextStyle(
                                                       fontSize: 10,
                                                       fontWeight:
@@ -333,7 +334,7 @@ class CricketPlayerSelectionSheets {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('SELECT BOWLER',
+                  Text(ctx.tr('SELECT BOWLER'),
                       style:
                           TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   IconButton(
@@ -343,15 +344,15 @@ class CricketPlayerSelectionSheets {
                 ],
               ),
               Text(
-                'Showing registered squad for $activeBowlingTeamName',
+                ctx.tr('Showing registered squad for {activeBowlingTeamName}', {'activeBowlingTeamName': '$activeBowlingTeamName'}),
                 style: const TextStyle(fontSize: 11, color: Colors.grey),
               ),
               const Divider(),
               Expanded(
                 child: displayList.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
-                            'No registered bowlers found for bowling team'))
+                            ctx.tr('No registered bowlers found for bowling team')))
                     : ListView.builder(
                         itemCount: displayList.length,
                         itemBuilder: (context, index) {
@@ -405,8 +406,8 @@ class CricketPlayerSelectionSheets {
                               subtitle: Text(
                                   'ID: $pCode • ${p['teamName'] ?? "Squad"}'),
                               trailing: isCurrentBowler
-                                  ? const Chip(
-                                      label: Text('⚾ Bowler',
+                                  ? Chip(
+                                      label: Text(context.tr('⚾ Bowler'),
                                           style: TextStyle(
                                               fontSize: 9,
                                               color: Colors.white)),
@@ -459,7 +460,7 @@ class CricketPlayerSelectionSheets {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('BALL-BY-BALL MATCH STREAM',
+                  Text(ctx.tr('BALL-BY-BALL MATCH STREAM'),
                       style:
                           TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   IconButton(
@@ -471,7 +472,7 @@ class CricketPlayerSelectionSheets {
               const Divider(),
               Expanded(
                 child: recentEvents.isEmpty
-                    ? const Center(child: Text('No match events recorded yet'))
+                    ? Center(child: Text(ctx.tr('No match events recorded yet')))
                     : ListView.builder(
                         itemCount: recentEvents.length,
                         itemBuilder: (ctx, index) {
@@ -502,7 +503,7 @@ class CricketPlayerSelectionSheets {
                                       fontWeight: FontWeight.bold),
                                 ),
                               ),
-                              title: Text('$type (+$val runs) • $period',
+                              title: Text(ctx.tr('{type} (+{val} runs) • {period}', {'type': '$type', 'val': '$val', 'period': '$period'}),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12)),
@@ -562,13 +563,13 @@ class CricketPlayerSelectionSheets {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.emoji_events_rounded,
                               color: Colors.amber, size: 22),
                           SizedBox(width: 8),
                           Text(
-                            'DECLARE MATCH WINNER',
+                            context.tr('DECLARE MATCH WINNER'),
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 16),
                           ),
@@ -581,7 +582,7 @@ class CricketPlayerSelectionSheets {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text('Select Winner Team:',
+                  Text(context.tr('Select Winner Team:'),
                       style:
                           TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                   const SizedBox(height: 8),
@@ -592,8 +593,8 @@ class CricketPlayerSelectionSheets {
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text(isCricket
-                            ? 'Score: $homeScore/$homeWickets ($homeOvers)'
-                            : 'Score: $homeScore'),
+                            ? context.tr('Score: {homeScore}/{homeWickets} ({homeOvers})', {'homeScore': '$homeScore', 'homeWickets': '$homeWickets', 'homeOvers': '$homeOvers'})
+                            : context.tr('Score: {homeScore}', {'homeScore': '$homeScore'})),
                         value: homeTeamId,
                         groupValue: selectedWinnerId,
                         onChanged: (val) {
@@ -610,8 +611,8 @@ class CricketPlayerSelectionSheets {
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text(isCricket
-                            ? 'Score: $awayScore/$awayWickets ($awayOvers)'
-                            : 'Score: $awayScore'),
+                            ? context.tr('Score: {awayScore}/{awayWickets} ({awayOvers})', {'awayScore': '$awayScore', 'awayWickets': '$awayWickets', 'awayOvers': '$awayOvers'})
+                            : context.tr('Score: {awayScore}', {'awayScore': '$awayScore'})),
                         value: awayTeamId,
                         groupValue: selectedWinnerId,
                         onChanged: (val) {
@@ -624,9 +625,9 @@ class CricketPlayerSelectionSheets {
                         },
                       ),
                       RadioListTile<String>(
-                        title: const Text('Match Tied / No Result',
+                        title: Text(context.tr('Match Tied / No Result'),
                             style: TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: const Text('Mark as Draw / Tied'),
+                        subtitle: Text(context.tr('Mark as Draw / Tied')),
                         value: 'TIED',
                         groupValue: selectedWinnerId,
                         onChanged: (val) {
@@ -655,7 +656,7 @@ class CricketPlayerSelectionSheets {
                             selectedWinnerId, winnerResultText);
                       },
                       icon: const Icon(Icons.check_circle_rounded),
-                      label: const Text('CONFIRM & END MATCH',
+                      label: Text(context.tr('CONFIRM & END MATCH'),
                           style: TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 14)),
                     ),
@@ -715,13 +716,13 @@ class CricketPlayerSelectionSheets {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.bar_chart_rounded,
                               color: AppColors.primary, size: 20),
                           SizedBox(width: 8),
                           Text(
-                            'FULL MATCH SCORECARD',
+                            context.tr('FULL MATCH SCORECARD'),
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 15),
                           ),
@@ -812,7 +813,7 @@ class CricketPlayerSelectionSheets {
                                   color: AppColors.primary),
                             ),
                             Text(
-                              'Innings • $teamOvers overs',
+                              context.tr('Innings • {teamOvers} overs', {'teamOvers': '$teamOvers'}),
                               style: const TextStyle(
                                   fontSize: 11, color: Colors.grey),
                             ),
@@ -837,7 +838,7 @@ class CricketPlayerSelectionSheets {
                         children: [
                           Row(
                             children: [
-                              const Text('🏏 Batting Performance',
+                              Text(context.tr('🏏 Batting Performance'),
                                   style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold)),
@@ -860,7 +861,7 @@ class CricketPlayerSelectionSheets {
                           const Divider(),
                           Row(
                             children: [
-                              const Text('⚾ Bowling Performance',
+                              Text(context.tr('⚾ Bowling Performance'),
                                   style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold)),
@@ -925,7 +926,7 @@ class CricketPlayerSelectionSheets {
                         children: [
                           const Icon(Icons.error_outline, color: Colors.red, size: 48),
                           const SizedBox(height: 12),
-                          Text('Failed to load performance: ${snapshot.error}'),
+                          Text(context.tr('Failed to load performance: {error}', {'error': '${snapshot.error}'})),
                         ],
                       ),
                     ),
@@ -946,10 +947,10 @@ class CricketPlayerSelectionSheets {
                         children: [
                           const Icon(Icons.sports_score_rounded, size: 54, color: Colors.grey),
                           const SizedBox(height: 12),
-                          const Text('No official player performances recorded yet.',
+                          Text(context.tr('No official player performances recorded yet.'),
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 6),
-                          const Text('Performance stats are automatically calculated when a match becomes FINAL.',
+                          Text(context.tr('Performance stats are automatically calculated when a match becomes FINAL.'),
                               textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
                         ],
                       ),
@@ -969,7 +970,7 @@ class CricketPlayerSelectionSheets {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                              Text('$sportName • Official Verified Performances',
+                              Text(context.tr('{sportName} • Official Verified Performances', {'sportName': '$sportName'}),
                                   style: const TextStyle(fontSize: 12, color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
                             ],
                           ),
@@ -1036,7 +1037,7 @@ class CricketPlayerSelectionSheets {
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                 decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(4)),
-                                                child: const Text('POTM', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.orange)),
+                                                child: Text(context.tr('POTM'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.orange)),
                                               ),
                                             ],
                                           ],
@@ -1046,10 +1047,10 @@ class CricketPlayerSelectionSheets {
                                     ),
                                   ),
                                   if (isWinner)
-                                    const Chip(
+                                    Chip(
                                       visualDensity: VisualDensity.compact,
                                       backgroundColor: Color(0xFFE8F5E9),
-                                      label: Text('WINNER', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                                      label: Text(context.tr('WINNER'), style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
                                     ),
                                 ],
                               ),
@@ -1059,13 +1060,13 @@ class CricketPlayerSelectionSheets {
                                 runSpacing: 4,
                                 children: [
                                   if (r > 0 || b > 0)
-                                    Text('$r runs ($b b) [4s: $f, 6s: $s]', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    Text(context.tr('{r} runs ({b} b) [4s: {f}, 6s: {s}]', {'r': '$r', 'b': '$b', 'f': '$f', 's': '$s'}), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                   if (w > 0 || (ov != '0.0' && ov != '0'))
-                                    Text('$w wkts ($ov ov)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blue)),
+                                    Text(context.tr('{w} wkts ({ov} ov)', {'w': '$w', 'ov': '$ov'}), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blue)),
                                   if (g > 0 || a > 0)
-                                    Text('$g goals, $a assists', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.indigo)),
+                                    Text(context.tr('{g} goals, {a} assists', {'g': '$g', 'a': '$a'}), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.indigo)),
                                   if (pts > 0)
-                                    Text('$pts points', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.deepOrange)),
+                                    Text(context.tr('{pts} points', {'pts': '$pts'}), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.deepOrange)),
                                 ],
                               ),
                             ],

@@ -6,6 +6,7 @@ import '../../../../../app/theme/app_typography.dart';
 import '../../domain/entities/attendance_record.dart';
 import '../../../presentation/providers/partner_providers.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class AcademyAttendancePage extends ConsumerStatefulWidget {
   const AcademyAttendancePage({super.key});
 
@@ -41,7 +42,7 @@ class _AcademyAttendancePageState extends ConsumerState<AcademyAttendancePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mark Academy Attendance'),
+        title: Text(context.tr('Mark Academy Attendance')),
       ),
       body: Column(
         children: [
@@ -81,8 +82,8 @@ class _AcademyAttendancePageState extends ConsumerState<AcademyAttendancePage> {
                         ),
                       );
                     },
-                    loading: () => const Text('Loading batches...'),
-                    error: (_, __) => const Text('Error loading batches'),
+                    loading: () => Text(context.tr('Loading batches...')),
+                    error: (_, __) => Text(context.tr('Error loading batches')),
                   ),
                 ),
                 Text(
@@ -102,8 +103,8 @@ class _AcademyAttendancePageState extends ConsumerState<AcademyAttendancePage> {
                     memberships.where((m) => m.batchId == _selectedBatchId).toList();
 
                 if (batchStudents.isEmpty) {
-                  return const Center(
-                    child: Text('No enrolled students in this batch.'),
+                  return Center(
+                    child: Text(context.tr('No enrolled students in this batch.')),
                   );
                 }
 
@@ -150,7 +151,7 @@ class _AcademyAttendancePageState extends ConsumerState<AcademyAttendancePage> {
                                   textStyle: const TextStyle(fontSize: 11),
                                 ),
                                 icon: const Icon(Icons.done_all_rounded, size: 16),
-                                label: const Text('Mark All Present'),
+                                label: Text(context.tr('Mark All Present')),
                                 onPressed: () async {
                                   final now = DateTime.now();
                                   final bulk = batchStudents.map((s) {
@@ -176,9 +177,9 @@ class _AcademyAttendancePageState extends ConsumerState<AcademyAttendancePage> {
 
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
+                                      SnackBar(
                                         content: Text(
-                                            'All students marked present!'),
+                                            context.tr('All students marked present!')),
                                         backgroundColor: Colors.green,
                                       ),
                                     );
@@ -247,7 +248,7 @@ class _AcademyAttendancePageState extends ConsumerState<AcademyAttendancePage> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              'ID: ${student.playerId}',
+                                              context.tr('ID: {playerId}', {'playerId': '${student.playerId}'}),
                                               style: AppTypography.caption,
                                             ),
                                           ],
@@ -296,12 +297,12 @@ class _AcademyAttendancePageState extends ConsumerState<AcademyAttendancePage> {
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (err, _) =>
-                      Center(child: Text('Error loading attendance: $err')),
+                      Center(child: Text(context.tr('Error loading attendance: {err}', {'err': '$err'}))),
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading students: $err')),
+                  Center(child: Text(context.tr('Error loading students: {err}', {'err': '$err'}))),
             ),
           ),
         ],

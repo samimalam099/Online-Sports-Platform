@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/placeholder_page.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyJoinPage extends StatelessWidget {
   final String academyId;
 
@@ -9,7 +10,7 @@ class AcademyJoinPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PlaceholderPage(
-      title: 'Academy Admission',
+      title: context.tr('Academy Admission'),
       routeName: '/academy/$academyId/join',
       paramId: academyId,
     );

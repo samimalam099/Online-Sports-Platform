@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TeamRegistrationPage extends ConsumerStatefulWidget {
   final String tournamentId;
   const TeamRegistrationPage({super.key, required this.tournamentId});
@@ -32,8 +33,8 @@ class _TeamRegistrationPageState extends ConsumerState<TeamRegistrationPage> {
     try {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Team Registered! Proceeding to entry fee payment.'),
+        SnackBar(
+            content: Text(context.tr('Team Registered! Proceeding to entry fee payment.')),
             backgroundColor: Colors.green),
       );
       context.push('/tournament/${widget.tournamentId}/register');
@@ -45,47 +46,47 @@ class _TeamRegistrationPageState extends ConsumerState<TeamRegistrationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Register Team Squad')),
+      appBar: AppBar(title: Text(context.tr('Register Team Squad'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Team Squad Details',
+            Text(context.tr('Team Squad Details'),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             TextField(
               controller: _teamNameController,
-              decoration: const InputDecoration(
-                labelText: 'Team Name *',
-                hintText: 'e.g. Pink City Warriors',
+              decoration: InputDecoration(
+                labelText: context.tr('Team Name *'),
+                hintText: context.tr('e.g. Pink City Warriors'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _captainNameController,
-              decoration: const InputDecoration(
-                labelText: 'Captain Name *',
+              decoration: InputDecoration(
+                labelText: context.tr('Captain Name *'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 24),
-            const Text('Squad Roster (Min 11, Max 15 Players)',
+            Text(context.tr('Squad Roster (Min 11, Max 15 Players)'),
                 style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Card(
+            Card(
               child: ListTile(
                 leading: CircleAvatar(child: Text('C')),
-                title: Text('Rahul Sharma (Captain)'),
-                subtitle: Text('Right-hand bat / Fast bowler'),
+                title: Text(context.tr('Rahul Sharma (Captain)')),
+                subtitle: Text(context.tr('Right-hand bat / Fast bowler')),
               ),
             ),
-            const Card(
+            Card(
               child: ListTile(
-                leading: CircleAvatar(child: Text('WK')),
-                title: Text('Aman Verma (Wicketkeeper)'),
-                subtitle: Text('Right-hand batsman'),
+                leading: CircleAvatar(child: Text(context.tr('WK'))),
+                title: Text(context.tr('Aman Verma (Wicketkeeper)')),
+                subtitle: Text(context.tr('Right-hand batsman')),
               ),
             ),
             const Spacer(),
@@ -100,7 +101,7 @@ class _TeamRegistrationPageState extends ConsumerState<TeamRegistrationPage> {
                 ),
                 child: _isSubmitting
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Submit Squad & Pay Entry Fee',
+                    : Text(context.tr('Submit Squad & Pay Entry Fee'),
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold)),
               ),

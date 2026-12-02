@@ -10,6 +10,7 @@ import '../providers/ground_providers.dart';
 import '../widgets/ground_booking_card.dart';
 import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyGroundBookingsPage extends ConsumerWidget {
   const MyGroundBookingsPage({super.key});
 
@@ -23,7 +24,7 @@ class MyGroundBookingsPage extends ConsumerWidget {
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
+            tooltip: context.tr('Back'),
             onPressed: () {
               if (context.canPop()) {
                 context.pop();
@@ -32,19 +33,19 @@ class MyGroundBookingsPage extends ConsumerWidget {
               }
             },
           ),
-          title: const Text('My Ground Bookings'),
+          title: Text(context.tr('My Ground Bookings')),
           actions: [
             IconButton(
               icon: const Icon(Icons.home_rounded),
-              tooltip: 'Home',
+              tooltip: context.tr('Home'),
               onPressed: () => context.go('/home'),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Upcoming'),
-              Tab(text: 'Completed'),
-              Tab(text: 'Cancelled'),
+              Tab(text: context.tr('Upcoming')),
+              Tab(text: context.tr('Completed')),
+              Tab(text: context.tr('Cancelled')),
             ],
           ),
         ),
@@ -67,17 +68,17 @@ class MyGroundBookingsPage extends ConsumerWidget {
             return TabBarView(
               children: [
                 _buildBookingList(context, ref, upcoming,
-                    emptyMessage: 'No upcoming ground bookings'),
+                    emptyMessage: context.tr('No upcoming ground bookings')),
                 _buildBookingList(context, ref, completed,
-                    emptyMessage: 'No completed ground bookings'),
+                    emptyMessage: context.tr('No completed ground bookings')),
                 _buildBookingList(context, ref, cancelled,
-                    emptyMessage: 'No cancelled ground bookings'),
+                    emptyMessage: context.tr('No cancelled ground bookings')),
               ],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, __) =>
-              Center(child: Text('Error loading bookings: $err')),
+              Center(child: Text(context.tr('Error loading bookings: {err}', {'err': '$err'}))),
         ),
       ),
     );

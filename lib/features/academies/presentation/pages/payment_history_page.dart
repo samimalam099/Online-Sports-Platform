@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_loading.dart';
 import '../../domain/entities/booking_enums.dart';
 import '../providers/booking_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PaymentHistoryPage extends ConsumerWidget {
   const PaymentHistoryPage({super.key});
 
@@ -21,7 +22,7 @@ class PaymentHistoryPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Payment History'),
+        title: Text(context.tr('Payment History')),
       ),
       body: SafeArea(
         child: Padding(
@@ -29,9 +30,9 @@ class PaymentHistoryPage extends ConsumerWidget {
           child: paymentsAsync.when(
             data: (payments) {
               if (payments.isEmpty) {
-                return const AppEmptyView(
-                  title: 'No Payments Yet',
-                  subtitle: 'You have not made any payment transactions.',
+                return AppEmptyView(
+                  title: context.tr('No Payments Yet'),
+                  subtitle: context.tr('You have not made any payment transactions.'),
                   icon: Icons.receipt_long_outlined,
                 );
               }
@@ -73,13 +74,13 @@ class PaymentHistoryPage extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Academy Admission Payment',
+                                  ctx.tr('Academy Admission Payment'),
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
-                                  'Txn: ${p.transactionId}',
+                                  ctx.tr('Txn: {transactionId}', {'transactionId': '${p.transactionId}'}),
                                   style: theme.textTheme.bodySmall,
                                 ),
                                 Text(
@@ -133,7 +134,7 @@ class PaymentHistoryPage extends ConsumerWidget {
               );
             },
             loading: () =>
-                const AppLoading(message: 'Loading transaction logs...'),
+                AppLoading(message: context.tr('Loading transaction logs...')),
             error: (err, _) => AppErrorView(message: err.toString()),
           ),
         ),

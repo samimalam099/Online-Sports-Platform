@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../notifications/domain/entities/app_notification.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PartnerNotificationBell extends ConsumerWidget {
   final String title;
 
@@ -32,7 +33,7 @@ class PartnerNotificationBell extends ConsumerWidget {
     final notifications = notificationsAsync.valueOrNull ?? <AppNotification>[];
 
     return PopupMenuButton<String>(
-      tooltip: 'Notifications',
+      tooltip: context.tr('Notifications'),
       offset: const Offset(0, 48),
       onSelected: (val) {
         context.push(AppRoutes.notifications);
@@ -104,8 +105,8 @@ class PartnerNotificationBell extends ConsumerWidget {
                           ref.invalidate(notificationsListProvider);
                         } catch (_) {}
                       },
-                      child: const Text(
-                        'Mark all read',
+                      child: Text(
+                        ctx.tr('Mark all read'),
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.primary,
@@ -119,13 +120,13 @@ class PartnerNotificationBell extends ConsumerWidget {
           ),
           const PopupMenuDivider(),
           if (recentList.isEmpty)
-            const PopupMenuItem(
+            PopupMenuItem(
               enabled: false,
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Center(
                   child: Text(
-                    'No new partner notifications',
+                    ctx.tr('No new partner notifications'),
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ),
@@ -192,11 +193,11 @@ class PartnerNotificationBell extends ConsumerWidget {
               );
             }),
           const PopupMenuDivider(),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             value: '__view_all__',
             child: Center(
               child: Text(
-                'View All Notifications →',
+                ctx.tr('View All Notifications →'),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,

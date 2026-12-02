@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/sports_interest_profile.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportsIdentityCardWidget extends StatelessWidget {
   final SportsInterestProfile profile;
 
@@ -21,7 +22,7 @@ class SportsIdentityCardWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Preferences & Goals',
+            context.tr('Preferences & Goals'),
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -35,20 +36,20 @@ class SportsIdentityCardWidget extends StatelessWidget {
                 child: _buildBadge(
                   context,
                   icon: Icons.flag_rounded,
-                  title: 'Primary Goal',
+                  title: context.tr('Primary Goal'),
                   subtitle: profile.goals.isNotEmpty
                       ? profile.goals.first.displayName
-                      : 'Skill Improvement',
+                      : context.tr('Skill Improvement'),
                 ),
               ),
               Expanded(
                 child: _buildBadge(
                   context,
                   icon: Icons.schedule_rounded,
-                  title: 'Preferred Schedule',
+                  title: context.tr('Preferred Schedule'),
                   subtitle: profile.preferredPlayingTimes.isNotEmpty
                       ? profile.preferredPlayingTimes.first.name.toUpperCase()
-                      : 'Flexible',
+                      : context.tr('Flexible'),
                 ),
               ),
             ],
@@ -60,7 +61,7 @@ class SportsIdentityCardWidget extends StatelessWidget {
                 child: _buildBadge(
                   context,
                   icon: Icons.near_me_rounded,
-                  title: 'Travel Radius',
+                  title: context.tr('Travel Radius'),
                   subtitle: profile.locationPreference.displayLabel,
                 ),
               ),
@@ -68,7 +69,7 @@ class SportsIdentityCardWidget extends StatelessWidget {
                 child: _buildBadge(
                   context,
                   icon: Icons.payments_rounded,
-                  title: 'Budget Preference',
+                  title: context.tr('Budget Preference'),
                   subtitle: profile.pricePreference.name.toUpperCase(),
                 ),
               ),

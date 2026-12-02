@@ -5,6 +5,7 @@ import '../../../../../app/theme/app_typography.dart';
 import '../../../presentation/providers/partner_providers.dart';
 import '../../../../auth/presentation/providers/auth_notifier.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CoachEarningsPage extends ConsumerWidget {
   const CoachEarningsPage({super.key});
 
@@ -15,7 +16,7 @@ class CoachEarningsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Earnings & Financial Settlements'),
+        title: Text(context.tr('Earnings & Financial Settlements')),
       ),
       body: earningsAsync.when(
         data: (earnings) {
@@ -34,7 +35,7 @@ class CoachEarningsPage extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
-                      Text('Period: ${earnings.period}',
+                      Text(context.tr('Period: {period}', {'period': '${earnings.period}'}),
                           style: AppTypography.caption),
                       AppSpacing.gapSm,
                       Text(
@@ -42,7 +43,7 @@ class CoachEarningsPage extends ConsumerWidget {
                         style: AppTypography.h1.copyWith(
                             color: Colors.green.shade800, fontSize: 36),
                       ),
-                      const Text('Net Payout Amount',
+                      Text(context.tr('Net Payout Amount'),
                           style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: Colors.green)),
@@ -50,20 +51,20 @@ class CoachEarningsPage extends ConsumerWidget {
                   ),
                 ),
                 AppSpacing.gapLg,
-                Text('Financial Breakdown', style: AppTypography.h2),
+                Text(context.tr('Financial Breakdown'), style: AppTypography.h2),
                 AppSpacing.gapSm,
                 Card(
                   child: Column(
                     children: [
                       ListTile(
-                        title: const Text('Gross Booking Collections'),
+                        title: Text(context.tr('Gross Booking Collections')),
                         trailing: Text(
                             '₹${earnings.grossAmount.toStringAsFixed(2)}',
                             style: AppTypography.h3),
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        title: const Text('Platform Processing Fee (10%)'),
+                        title: Text(context.tr('Platform Processing Fee (10%)')),
                         trailing: Text(
                             '- ₹${earnings.platformFee.toStringAsFixed(2)}',
                             style:
@@ -71,7 +72,7 @@ class CoachEarningsPage extends ConsumerWidget {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        title: const Text('Net Disbursable Payout'),
+                        title: Text(context.tr('Net Disbursable Payout')),
                         trailing: Text(
                             '₹${earnings.netAmount.toStringAsFixed(2)}',
                             style:
@@ -85,7 +86,7 @@ class CoachEarningsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading earnings: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading earnings: {err}', {'err': '$err'}))),
       ),
     );
   }

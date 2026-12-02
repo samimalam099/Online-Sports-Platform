@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoRecordPage extends StatefulWidget {
   const VideoRecordPage({super.key});
 
@@ -16,8 +17,8 @@ class _VideoRecordPageState extends State<VideoRecordPage> {
     });
     if (!_isRecording) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Video recorded successfully! Ready to analyze.')),
+        SnackBar(
+            content: Text(context.tr('Video recorded successfully! Ready to analyze.'))),
       );
       Navigator.pop(context);
     }
@@ -29,7 +30,7 @@ class _VideoRecordPageState extends State<VideoRecordPage> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Record Practice Session',
+        title: Text(context.tr('Record Practice Session'),
             style: TextStyle(color: Colors.white)),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
@@ -47,8 +48,8 @@ class _VideoRecordPageState extends State<VideoRecordPage> {
                 const SizedBox(height: 16),
                 Text(
                   _isRecording
-                      ? 'RECORDING IN PROGRESS...'
-                      : 'Align camera for side-view posture capture',
+                      ? context.tr('RECORDING IN PROGRESS...')
+                      : context.tr('Align camera for side-view posture capture'),
                   style: const TextStyle(color: Colors.white),
                 ),
               ],

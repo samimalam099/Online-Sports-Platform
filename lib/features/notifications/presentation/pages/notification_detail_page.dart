@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class NotificationDetailPage extends ConsumerWidget {
   final String notificationId;
   const NotificationDetailPage({super.key, required this.notificationId});
@@ -12,7 +13,7 @@ class NotificationDetailPage extends ConsumerWidget {
     final notificationsAsync = ref.watch(notificationsListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notification Details')),
+      appBar: AppBar(title: Text(context.tr('Notification Details'))),
       body: notificationsAsync.when(
         data: (notifications) {
           final item = notifications.firstWhere(
@@ -32,7 +33,7 @@ class NotificationDetailPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Category: ${item.category.label}',
+                  context.tr('Category: {label}', {'label': '${item.category.label}'}),
                   style: TextStyle(
                       color: Theme.of(context).primaryColor,
                       fontWeight: FontWeight.bold),
@@ -58,7 +59,7 @@ class NotificationDetailPage extends ConsumerWidget {
                         backgroundColor: Theme.of(context).primaryColor,
                         foregroundColor: Colors.white,
                       ),
-                      child: const Text('View Linked Details',
+                      child: Text(context.tr('View Linked Details'),
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.bold)),
                     ),
@@ -68,7 +69,7 @@ class NotificationDetailPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

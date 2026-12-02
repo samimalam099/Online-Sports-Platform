@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/academy_system_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TrainingSessionsPage extends ConsumerWidget {
   final String academyId;
 
@@ -13,11 +14,11 @@ class TrainingSessionsPage extends ConsumerWidget {
     final sessionsAsync = ref.watch(trainingSessionsListProvider(academyId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Upcoming Training Sessions')),
+      appBar: AppBar(title: Text(context.tr('Upcoming Training Sessions'))),
       body: sessionsAsync.when(
         data: (sessions) {
           if (sessions.isEmpty) {
-            return const Center(child: Text('No upcoming training sessions.'));
+            return Center(child: Text(context.tr('No upcoming training sessions.')));
           }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -34,7 +35,7 @@ class TrainingSessionsPage extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Session #${s.id}',
+                          Text(context.tr('Session #{id}', {'id': '${s.id}'}),
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 16)),
                           Container(
@@ -58,7 +59,7 @@ class TrainingSessionsPage extends ConsumerWidget {
                       Text('Start: ${s.startTime.toString().split(".")[0]}'),
                       Text('End:   ${s.endTime.toString().split(".")[0]}'),
                       Text(
-                          'Capacity: ${s.currentEnrolled} / ${s.capacity} enrolled'),
+                          context.tr('Capacity: {currentEnrolled} / {capacity} enrolled', {'currentEnrolled': '${s.currentEnrolled}', 'capacity': '${s.capacity}'})),
                       const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,
@@ -73,9 +74,9 @@ class TrainingSessionsPage extends ConsumerWidget {
                             if (context.mounted) {
                               if (res.isSuccess) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                       content:
-                                          Text('Session booked successfully!')),
+                                          Text(context.tr('Session booked successfully!'))),
                                 );
                                 ref.invalidate(
                                     trainingSessionsListProvider(academyId));
@@ -83,12 +84,12 @@ class TrainingSessionsPage extends ConsumerWidget {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                       content: Text(
-                                          'Failed: ${res.failureOrNull?.message}')),
+                                          context.tr('Failed: {message}', {'message': '${res.failureOrNull?.message}'}))),
                                 );
                               }
                             }
                           },
-                          child: const Text('Reserve Session Seat'),
+                          child: Text(context.tr('Reserve Session Seat')),
                         ),
                       ),
                     ],
@@ -99,7 +100,7 @@ class TrainingSessionsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

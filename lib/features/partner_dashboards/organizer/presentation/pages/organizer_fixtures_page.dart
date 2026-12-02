@@ -5,6 +5,7 @@ import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
 import '../../../presentation/providers/partner_providers.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class OrganizerFixturesPage extends ConsumerWidget {
   const OrganizerFixturesPage({super.key});
 
@@ -16,7 +17,7 @@ class OrganizerFixturesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tournament Fixtures Schedule'),
+        title: Text(context.tr('Tournament Fixtures Schedule')),
       ),
       floatingActionButton: teamsAsync.when(
         data: (teams) => FloatingActionButton.extended(
@@ -25,13 +26,13 @@ class OrganizerFixturesPage extends ConsumerWidget {
                 .read(organizerFixturesProvider(tournamentId).notifier)
                 .generateRoundRobinFixtures(teams);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                   content:
-                      Text('Round Robin fixtures generated successfully!')),
+                      Text(context.tr('Round Robin fixtures generated successfully!'))),
             );
           },
           icon: const Icon(Icons.auto_mode_rounded),
-          label: const Text('Generate Fixtures'),
+          label: Text(context.tr('Generate Fixtures')),
         ),
         loading: () => null,
         error: (_, __) => null,
@@ -39,9 +40,9 @@ class OrganizerFixturesPage extends ConsumerWidget {
       body: fixturesAsync.when(
         data: (fixtures) {
           if (fixtures.isEmpty) {
-            return const Center(
+            return Center(
                 child:
-                    Text('No fixtures generated yet. Tap Generate Fixtures.'));
+                    Text(context.tr('No fixtures generated yet. Tap Generate Fixtures.')));
           }
 
           return ListView.builder(
@@ -60,7 +61,7 @@ class OrganizerFixturesPage extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Chip(
-                            label: Text('ROUND ${f.round}',
+                            label: Text(context.tr('ROUND {round}', {'round': '${f.round}'}),
                                 style: const TextStyle(
                                     fontSize: 10, fontWeight: FontWeight.bold)),
                             backgroundColor: AppColors.primary.withAlpha(20),
@@ -81,7 +82,7 @@ class OrganizerFixturesPage extends ConsumerWidget {
                               textAlign: TextAlign.center,
                             ),
                           ),
-                          const Text('VS',
+                          Text(context.tr('VS'),
                               style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.red)),
@@ -102,7 +103,7 @@ class OrganizerFixturesPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading fixtures: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading fixtures: {err}', {'err': '$err'}))),
       ),
     );
   }

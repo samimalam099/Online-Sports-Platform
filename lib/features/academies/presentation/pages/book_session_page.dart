@@ -14,6 +14,7 @@ import '../providers/booking_providers.dart';
 
 import '../../../../core/utils/navigation_utils.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class BookSessionPage extends ConsumerStatefulWidget {
   final String academyId;
 
@@ -36,13 +37,13 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: '/academies'),
-        title: const Text('Book Extra Training Session'),
+        title: Text(context.tr('Book Extra Training Session')),
       ),
       body: SafeArea(
         child: academyAsync.when(
           data: (academy) {
             if (academy == null) {
-              return const AppErrorView(message: 'Academy not found.');
+              return AppErrorView(message: context.tr('Academy not found.'));
             }
 
             if (_isBooked) {
@@ -54,16 +55,16 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
                     const Icon(Icons.check_circle_rounded,
                         size: 64, color: AppColors.success),
                     AppSpacing.gapMd,
-                    Text('Extra Session Booked!',
+                    Text(context.tr('Extra Session Booked!'),
                         style: theme.textTheme.headlineSmall),
                     AppSpacing.gapSm,
                     Text(
-                      'Session confirmed at ${academy.name} for ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year} at $_selectedSlot.',
+                      context.tr('Session confirmed at {name} for {day}/{month}/{year} at {selectedSlot}.', {'name': '${academy.name}', 'day': '${_selectedDate.day}', 'month': '${_selectedDate.month}', 'year': '${_selectedDate.year}', 'selectedSlot': '$_selectedSlot'}),
                       textAlign: TextAlign.center,
                     ),
                     AppSpacing.gapLg,
                     AppButton(
-                      text: 'View My Bookings',
+                      text: context.tr('View My Bookings'),
                       onPressed: () {
                         context.go('/bookings');
                       },
@@ -90,7 +91,7 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
                             Text(academy.name,
                                 style: theme.textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.bold)),
-                            Text('Member Extra Training Session',
+                            Text(context.tr('Member Extra Training Session'),
                                 style: theme.textTheme.bodySmall),
                           ],
                         ),
@@ -108,7 +109,7 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
                   AppSpacing.gapLg,
 
                   // Available Time Slots
-                  Text('Available Time Slots',
+                  Text(context.tr('Available Time Slots'),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold)),
                   AppSpacing.gapSm,
@@ -139,7 +140,7 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Extra Session Price',
+                        Text(context.tr('Extra Session Price'),
                             style: theme.textTheme.titleSmall),
                         Text('₹300',
                             style: theme.textTheme.titleLarge?.copyWith(
@@ -151,7 +152,7 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
                   AppSpacing.gapLg,
 
                   AppButton(
-                    text: 'Confirm & Book Session',
+                    text: context.tr('Confirm & Book Session'),
                     onPressed: _selectedSlot != null
                         ? () {
                             setState(() => _isBooked = true);
@@ -164,7 +165,7 @@ class _BookSessionPageState extends ConsumerState<BookSessionPage> {
             );
           },
           loading: () =>
-              const AppLoading(message: 'Loading session options...'),
+              AppLoading(message: context.tr('Loading session options...')),
           error: (err, _) => AppErrorView(message: err.toString()),
         ),
       ),

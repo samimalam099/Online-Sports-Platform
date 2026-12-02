@@ -15,6 +15,7 @@ import '../widgets/map_view_widget.dart';
 import '../widgets/place_card_widget.dart';
 import '../widgets/place_preview_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MapDiscoveryPage extends ConsumerStatefulWidget {
   const MapDiscoveryPage({super.key});
 
@@ -37,7 +38,7 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -46,7 +47,7 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
             }
           },
         ),
-        title: const Text('Find Nearby Facilities'),
+        title: Text(context.tr('Find Nearby Facilities')),
       ),
       body: SafeArea(
         child: Column(
@@ -58,7 +59,7 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
                 children: [
                   Expanded(
                     child: SearchBarWidget(
-                      hintText: 'Search academy, ground or coach...',
+                      hintText: context.tr('Search academy, ground or coach...'),
                       onChanged: (val) {
                         ref.read(placeSearchQueryProvider.notifier).state = val;
                       },
@@ -87,9 +88,9 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
                 onAllow: () {
                   setState(() => _showPermissionBanner = false);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                         content: Text(
-                            'Location permission granted. Showing sports facilities near Jaipur.')),
+                            context.tr('Location permission granted. Showing sports facilities near Jaipur.'))),
                   );
                 },
               ),
@@ -102,9 +103,9 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
                     data: (places) {
                       if (places.isEmpty) {
                         return AppEmptyView(
-                          title: 'No Facilities Found',
+                          title: context.tr('No Facilities Found'),
                           subtitle:
-                              'No sports facilities found within ${radius.toInt()} km.',
+                              context.tr('No sports facilities found within {toInt} km.', {'toInt': '${radius.toInt()}'}),
                           icon: Icons.stadium_outlined,
                           actionText: 'Increase Search Radius',
                           onAction: () {
@@ -127,8 +128,8 @@ class _MapDiscoveryPageState extends ConsumerState<MapDiscoveryPage> {
                             PlaceCardWidget(place: places[i]),
                       );
                     },
-                    loading: () => const AppLoading(
-                        message: 'Locating nearby sports facilities...'),
+                    loading: () => AppLoading(
+                        message: context.tr('Locating nearby sports facilities...')),
                     error: (err, _) => AppErrorView(message: err.toString()),
                   ),
 

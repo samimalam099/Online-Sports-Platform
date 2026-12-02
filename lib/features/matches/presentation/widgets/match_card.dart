@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../domain/entities/match_score.dart';
 import '../../domain/entities/sports_match.dart';
 import '../../domain/entities/match_enums.dart';
@@ -82,8 +83,8 @@ class MatchCard extends StatelessWidget {
                                 Flexible(
                                   child: Text(
                                     match.tournamentName != null && match.tournamentName!.isNotEmpty
-                                        ? '${match.sportName} • ${match.tournamentName}'
-                                        : '${match.sportName} • ${match.matchType.label}',
+                                        ? '${context.tr(match.sportName)} • ${match.tournamentName}'
+                                        : '${context.tr(match.sportName)} • ${context.tr(match.matchType.label)}',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -102,7 +103,7 @@ class MatchCard extends StatelessWidget {
                     const SizedBox(width: 8),
 
                     // Status Badge (Live with red dot, Upcoming, or Completed)
-                    _buildStatusBadge(isLive, isCompleted, match.status.label),
+                    _buildStatusBadge(context, isLive, isCompleted, match.status.label),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -277,9 +278,9 @@ class MatchCard extends StatelessWidget {
                     color: const Color(0xFF22C55E).withAlpha(25),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Text(
-                    'Batting',
-                    style: TextStyle(
+                  child: Text(
+                    context.tr('batting'),
+                    style: const TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF16A34A),
@@ -306,7 +307,7 @@ class MatchCard extends StatelessWidget {
           )
         else
           Text(
-            'Yet to bat',
+            context.tr('yet_to_bat'),
             style: TextStyle(
               fontSize: 11.5,
               color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
@@ -359,7 +360,8 @@ class MatchCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusBadge(bool isLive, bool isCompleted, String label) {
+  Widget _buildStatusBadge(
+      BuildContext context, bool isLive, bool isCompleted, String label) {
     if (isLive) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -380,9 +382,9 @@ class MatchCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            const Text(
-              'LIVE',
-              style: TextStyle(
+            Text(
+              context.tr('live').toUpperCase(),
+              style: const TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFDC2626),
@@ -400,9 +402,9 @@ class MatchCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
-        child: const Text(
-          'Completed',
-          style: TextStyle(
+        child: Text(
+          context.tr('completed'),
+          style: const TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w600,
             color: Color(0xFF64748B),
@@ -417,9 +419,9 @@ class MatchCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFBFDBFE)),
         ),
-        child: const Text(
-          'Upcoming',
-          style: TextStyle(
+        child: Text(
+          context.tr('upcoming'),
+          style: const TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w600,
             color: Color(0xFF2563EB),

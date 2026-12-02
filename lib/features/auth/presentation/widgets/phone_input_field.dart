@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../utils/auth_validators.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PhoneInputField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String>? onChanged;
@@ -35,7 +36,7 @@ class PhoneInputField extends StatelessWidget {
         letterSpacing: 1.0,
       ),
       decoration: InputDecoration(
-        labelText: 'Mobile Number',
+        labelText: context.tr('Mobile Number'),
         hintText: '9876543210',
         errorText: errorText,
         prefixIcon: Container(

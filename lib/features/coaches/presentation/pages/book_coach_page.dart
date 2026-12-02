@@ -7,6 +7,7 @@ import '../../../sports/presentation/providers/sports_providers.dart';
 import '../../domain/entities/coach_enums.dart';
 import '../providers/coach_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class BookCoachPage extends ConsumerStatefulWidget {
   final String coachId;
 
@@ -39,7 +40,7 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
   }) async {
     if (_selectedSlot == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select an available time slot.')),
+        SnackBar(content: Text(context.tr('Please select an available time slot.'))),
       );
       return;
     }
@@ -76,7 +77,7 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
 
       ref.invalidate(myCoachBookingsProvider);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Coach session booked successfully! Ref: ${booking.bookingNumber}')),
+        SnackBar(content: Text(context.tr('Coach session booked successfully! Ref: {bookingNumber}', {'bookingNumber': '${booking.bookingNumber}'}))),
       );
       context.pop();
     } catch (e) {
@@ -84,7 +85,7 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Booking failed: ${e.toString()}'),
+          content: Text(context.tr('Booking failed: {toString}', {'toString': '${e.toString()}'})),
           backgroundColor: Colors.red,
         ),
       );
@@ -104,12 +105,12 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: '/coaches'),
-        title: const Text('Book Coach Session'),
+        title: Text(context.tr('Book Coach Session')),
       ),
       body: coachAsync.when(
         data: (coach) {
           if (coach == null) {
-            return const Center(child: Text('Coach not found'));
+            return Center(child: Text(context.tr('Coach not found')));
           }
 
           final price = coach.startingPriceInPaise > 0
@@ -133,13 +134,13 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
                 const SizedBox(height: 20),
 
                 // Select Sport
-                const Text('Select Sport',
+                Text(context.tr('Select Sport'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 const SizedBox(height: 6),
                 sportsAsync.when(
                   data: (sports) {
                     if (sports.isEmpty) {
-                      return const Text('No sports available');
+                      return Text(context.tr('No sports available'));
                     }
                     if (_selectedSportId == null && sports.isNotEmpty) {
                       _selectedSportId = sports.first.id;
@@ -155,7 +156,7 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
                           value: _selectedSportId,
                           isExpanded: true,
                           items: sports.map((s) {
-                            return DropdownMenuItem(value: s.id, child: Text(s.name));
+                            return DropdownMenuItem(value: s.id, child: Text(context.tr(s.name)));
                           }).toList(),
                           onChanged: (val) {
                             if (val != null) setState(() => _selectedSportId = val);
@@ -181,21 +182,21 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
                             ),
                             child: _isLoading
                                 ? const CircularProgressIndicator(color: Colors.white)
-                                : Text('Confirm Coach Booking (₹${price.toInt()})'),
+                                : Text(context.tr('Confirm Coach Booking (₹{toInt})', {'toInt': '${price.toInt()}'})),
                           ),
                         ),
                       ],
                     );
                   },
                   loading: () => const LinearProgressIndicator(),
-                  error: (_, __) => const Text('Failed to load sports'),
+                  error: (_, __) => Text(context.tr('Failed to load sports')),
                 ),
 
                 const SizedBox(height: 16),
 
                 // Select Date
                 AppDatePickerField(
-                  label: 'Select Coaching Date',
+                  label: context.tr('Select Coaching Date'),
                   selectedDate: _dateObj,
                   onDateChanged: (d) {
                     setState(() {
@@ -208,16 +209,16 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
                 const SizedBox(height: 16),
 
                 // Available Time Slots
-                const Text('Available Time Slots',
+                Text(context.tr('Available Time Slots'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 const SizedBox(height: 6),
                 availabilityAsync.when(
                   data: (slots) {
                     if (slots.isEmpty) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.all(16.0),
                         child: Text(
-                          'No available slots for selected date.',
+                          context.tr('No available slots for selected date.'),
                           style: TextStyle(color: Colors.grey),
                         ),
                       );
@@ -229,7 +230,7 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
                     return DropdownButton<String>(
                       value: _selectedSlot,
                       isExpanded: true,
-                      hint: const Text('Select a slot'),
+                      hint: Text(context.tr('Select a slot')),
                       items: slots.where((s) => s.status.name == 'available').map((s) {
                         final label = '${s.startTime} - ${s.endTime} (₹${(s.priceInPaise ~/ 100)})';
                         return DropdownMenuItem(
@@ -243,14 +244,14 @@ class _BookCoachPageState extends ConsumerState<BookCoachPage> {
                     );
                   },
                   loading: () => const LinearProgressIndicator(),
-                  error: (err, _) => Text('Unable to load slots: $err'),
+                  error: (err, _) => Text(context.tr('Unable to load slots: {err}', {'err': '$err'})),
                 ),
               ],
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Unable to load coach data: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Unable to load coach data: {err}', {'err': '$err'}))),
       ),
     );
   }

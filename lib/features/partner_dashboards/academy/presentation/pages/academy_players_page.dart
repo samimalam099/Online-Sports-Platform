@@ -5,6 +5,7 @@ import '../../../../../app/theme/app_typography.dart';
 import '../../domain/entities/academy_membership.dart';
 import '../../../presentation/providers/partner_providers.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class AcademyPlayersPage extends ConsumerWidget {
   const AcademyPlayersPage({super.key});
 
@@ -15,19 +16,19 @@ class AcademyPlayersPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academy Players & Roster'),
+        title: Text(context.tr('Academy Players & Roster')),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddMemberDialog(context, ref, academyId),
         icon: const Icon(Icons.person_add_rounded),
-        label: const Text('Add to Roster'),
+        label: Text(context.tr('Add to Roster')),
         backgroundColor: Colors.purple,
         foregroundColor: Colors.white,
       ),
       body: membershipsAsync.when(
         data: (memberships) {
           if (memberships.isEmpty) {
-            return const Center(child: Text('No enrolled academy players.'));
+            return Center(child: Text(context.tr('No enrolled academy players.')));
           }
 
           return ListView.builder(
@@ -53,7 +54,7 @@ class AcademyPlayersPage extends ConsumerWidget {
                   ),
                   title: Text(m.playerName, style: AppTypography.h3),
                   subtitle: Text(
-                      'Membership: ${m.membershipType} | Joined: ${m.joinedAt.toString().substring(0, 10)}',
+                      context.tr('Membership: {membershipType} | Joined: {substring}', {'membershipType': '${m.membershipType}', 'substring': '${m.joinedAt.toString().substring(0, 10)}'}),
                       style: AppTypography.caption),
                   trailing: Chip(
                     label: Text(m.status.name.toUpperCase(),
@@ -67,7 +68,7 @@ class AcademyPlayersPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading players: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading players: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -83,11 +84,11 @@ class AcademyPlayersPage extends ConsumerWidget {
         return StatefulBuilder(
           builder: (stCtx, setDlgState) {
             return AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
                   Icon(Icons.person_add_rounded, color: Colors.purple),
                   SizedBox(width: 8),
-                  Text('Add Player / Coach to Roster'),
+                  Text(context.tr('Add Player / Coach to Roster')),
                 ],
               ),
               content: Column(
@@ -96,25 +97,25 @@ class AcademyPlayersPage extends ConsumerWidget {
                 children: [
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Full Name *',
-                      hintText: 'e.g. Rahul Sharma',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Full Name *'),
+                      hintText: context.tr('e.g. Rahul Sharma'),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text('Membership Type / Role',
+                  Text(context.tr('Membership Type / Role'),
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   const SizedBox(height: 6),
                   DropdownButton<String>(
                     value: memberType,
                     isExpanded: true,
-                    items: const [
+                    items: [
                       DropdownMenuItem(
-                          value: 'Full Membership', child: Text('Full Membership')),
+                          value: 'Full Membership', child: Text(context.tr('Full Membership'))),
                       DropdownMenuItem(
-                          value: 'Coach Roster', child: Text('Coach / Trainer')),
+                          value: 'Coach Roster', child: Text(context.tr('Coach / Trainer'))),
                       DropdownMenuItem(
-                          value: 'Trialist', child: Text('Trial / Guest Player')),
+                          value: 'Trialist', child: Text(context.tr('Trial / Guest Player'))),
                     ],
                     onChanged: (val) {
                       if (val != null) {
@@ -127,7 +128,7 @@ class AcademyPlayersPage extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogCtx),
-                  child: const Text('Cancel'),
+                  child: Text(context.tr('Cancel')),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -154,7 +155,7 @@ class AcademyPlayersPage extends ConsumerWidget {
                     backgroundColor: Colors.purple,
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('Add Member'),
+                  child: Text(context.tr('Add Member')),
                 ),
               ],
             );

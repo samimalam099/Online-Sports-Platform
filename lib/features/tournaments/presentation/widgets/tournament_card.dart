@@ -9,6 +9,7 @@ import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import '../../domain/entities/tournament.dart';
 import '../../domain/entities/tournament_enums.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentCard extends StatelessWidget {
   final Tournament tournament;
 
@@ -136,7 +137,7 @@ class TournamentCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${tournament.currentRegisteredTeams}/${tournament.maxTeams} Teams',
+                      context.tr('{currentRegisteredTeams}/{maxTeams} Teams', {'currentRegisteredTeams': '${tournament.currentRegisteredTeams}', 'maxTeams': '${tournament.maxTeams}'}),
                       style: AppTypography.caption.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,

@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/user_role.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class RoleCardWidget extends StatelessWidget {
   final UserRole role;
   final bool isSelected;
@@ -77,7 +78,7 @@ class RoleCardWidget extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            role.displayName,
+                            context.tr(role.displayName),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: isSelected ? AppColors.primary : null,
@@ -95,8 +96,8 @@ class RoleCardWidget extends StatelessWidget {
                                     color: Colors.orange.withAlpha(100),
                                     width: 0.5),
                               ),
-                              child: const Text(
-                                'Exclusive Role',
+                              child: Text(
+                                context.tr('Exclusive Role'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,

@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/player_performance_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerPerformanceReportPage extends ConsumerWidget {
   const PlayerPerformanceReportPage({super.key});
 
@@ -14,15 +15,15 @@ class PlayerPerformanceReportPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Performance Report'),
+        title: Text(context.tr('Performance Report')),
         actions: [
           IconButton(
             icon: const Icon(Icons.share_rounded),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
+                SnackBar(
                     content:
-                        Text('Report ready to share with authorized coach.')),
+                        Text(context.tr('Report ready to share with authorized coach.'))),
               );
             },
           ),
@@ -47,7 +48,7 @@ class PlayerPerformanceReportPage extends ConsumerWidget {
                             'Generated: ${report.generatedAt.toString().split(' ')[0]}',
                             style: AppTypography.caption),
                         AppSpacing.gapMd,
-                        Text('Executive Overview',
+                        Text(context.tr('Executive Overview'),
                             style: AppTypography.subtitle1),
                         AppSpacing.gapXs,
                         Text(report.overview, style: AppTypography.body1),
@@ -56,20 +57,20 @@ class PlayerPerformanceReportPage extends ConsumerWidget {
                   ),
                 ),
                 AppSpacing.gapLg,
-                Text('Metrics Snapshot', style: AppTypography.heading3),
+                Text(context.tr('Metrics Snapshot'), style: AppTypography.heading3),
                 AppSpacing.gapSm,
                 ...report.metrics.map((m) {
                   return Card(
                     child: ListTile(
                       title: Text(m.skillName),
-                      subtitle: Text('Review Status: ${m.reviewStatus.name}'),
+                      subtitle: Text(context.tr('Review Status: {name}', {'name': '${m.reviewStatus.name}'})),
                       trailing: Text('${m.value} ${m.unit}',
                           style: AppTypography.subtitle2),
                     ),
                   );
                 }),
                 AppSpacing.gapLg,
-                Text('Coach Recommendations', style: AppTypography.heading3),
+                Text(context.tr('Coach Recommendations'), style: AppTypography.heading3),
                 AppSpacing.gapSm,
                 ...report.coachNotes.map((note) {
                   return Card(
@@ -85,7 +86,7 @@ class PlayerPerformanceReportPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading report: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading report: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PermissionExplanationPage extends ConsumerWidget {
   const PermissionExplanationPage({super.key});
 
@@ -15,7 +16,7 @@ class PermissionExplanationPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notification Access'),
+        title: Text(context.tr('Notification Access')),
       ),
       body: Padding(
         padding: AppSpacing.insetAllLg,
@@ -30,13 +31,13 @@ class PermissionExplanationPage extends ConsumerWidget {
             ),
             AppSpacing.gapLg,
             Text(
-              'Stay Updated with Live Sports',
+              context.tr('Stay Updated with Live Sports'),
               style: AppTypography.h1,
               textAlign: TextAlign.center,
             ),
             AppSpacing.gapSm,
             Text(
-              'Enable notifications to receive real-time match scores, tournament schedule changes, coaching booking confirmations, order shipment tracking, and AI video analysis alerts.',
+              context.tr('Enable notifications to receive real-time match scores, tournament schedule changes, coaching booking confirmations, order shipment tracking, and AI video analysis alerts.'),
               style: AppTypography.bodyMedium,
               textAlign: TextAlign.center,
             ),
@@ -44,24 +45,24 @@ class PermissionExplanationPage extends ConsumerWidget {
             Card(
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
-              child: const Padding(
+              child: Padding(
                 padding: AppSpacing.insetAllMd,
                 child: Column(
                   children: [
                     ListTile(
                       leading:
                           Icon(Icons.check_circle_outline, color: Colors.green),
-                      title: Text('Live Match Score Updates'),
+                      title: Text(context.tr('Live Match Score Updates')),
                     ),
                     ListTile(
                       leading:
                           Icon(Icons.check_circle_outline, color: Colors.green),
-                      title: Text('Booking & Order Tracking Alerts'),
+                      title: Text(context.tr('Booking & Order Tracking Alerts')),
                     ),
                     ListTile(
                       leading:
                           Icon(Icons.check_circle_outline, color: Colors.green),
-                      title: Text('Customizable Category Controls'),
+                      title: Text(context.tr('Customizable Category Controls')),
                     ),
                   ],
                 ),
@@ -77,13 +78,13 @@ class PermissionExplanationPage extends ConsumerWidget {
                     Navigator.pop(context);
                   }
                 },
-                child: const Text('Allow Notifications'),
+                child: Text(context.tr('Allow Notifications')),
               ),
             ),
             AppSpacing.gapSm,
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Maybe Later'),
+              child: Text(context.tr('Maybe Later')),
             ),
           ],
         ),

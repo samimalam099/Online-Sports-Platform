@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CricketWicketSheet {
   static void openWicketSheet({
     required BuildContext context,
@@ -54,8 +55,8 @@ class CricketWicketSheet {
                               color: Colors.red, size: 20),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'WICKET / DISMISSAL FLOW',
+                        Text(
+                          context.tr('WICKET / DISMISSAL FLOW'),
                           style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
@@ -66,7 +67,7 @@ class CricketWicketSheet {
                     const SizedBox(height: 14),
 
                     // 1. Who got out?
-                    const Text('1. Which batter got out? (Kaun Out Hua):',
+                    Text(context.tr('1. Which batter got out? (Kaun Out Hua):'),
                         style: TextStyle(
                             fontSize: 12.5, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
@@ -114,7 +115,7 @@ class CricketWicketSheet {
                     const SizedBox(height: 14),
 
                     // 2. Wicket Type
-                    const Text('2. Dismissal Type (Out Ka Type):',
+                    Text(context.tr('2. Dismissal Type (Out Ka Type):'),
                         style: TextStyle(
                             fontSize: 12.5, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
@@ -153,10 +154,10 @@ class CricketWicketSheet {
                         wicketType == 'Stumped') ...[
                       Text(
                         wicketType == 'Caught'
-                            ? '3. Catch Taken By (Fielder):'
+                            ? context.tr('3. Catch Taken By (Fielder):')
                             : wicketType == 'Run Out'
-                                ? '3. Run Out Executed By (Fielder):'
-                                : '3. Stumped By (Wicket Keeper):',
+                                ? context.tr('3. Run Out Executed By (Fielder):')
+                                : context.tr('3. Stumped By (Wicket Keeper):'),
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.bold),
                       ),
@@ -164,7 +165,7 @@ class CricketWicketSheet {
                       TextField(
                         controller: fielderController,
                         decoration: InputDecoration(
-                          hintText: 'Enter fielder or keeper name...',
+                          hintText: context.tr('Enter fielder or keeper name...'),
                           prefixIcon: const Icon(Icons.sports_handball_rounded,
                               size: 18),
                           border: OutlineInputBorder(
@@ -211,7 +212,7 @@ class CricketWicketSheet {
                         },
                         icon: const Icon(Icons.check_circle_outline_rounded),
                         label: Text(
-                          'Confirm Wicket ($selectedDismissed Out)',
+                          context.tr('Confirm Wicket ({selectedDismissed} Out)', {'selectedDismissed': '$selectedDismissed'}),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 13.5),
                         ),

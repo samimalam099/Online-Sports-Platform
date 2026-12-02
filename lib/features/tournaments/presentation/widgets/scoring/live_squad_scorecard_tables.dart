@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_colors.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class LiveSquadScorecardSection extends StatefulWidget {
   final String sportName;
   final String homeTeamName;
@@ -114,9 +115,9 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                       size: 20,
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'LIVE SQUAD SCORECARD',
+                        context.tr('LIVE SQUAD SCORECARD'),
                         style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -126,7 +127,7 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                     TextButton.icon(
                       onPressed: widget.onOpenFullScorecard,
                       icon: const Icon(Icons.fullscreen_rounded, size: 14),
-                      label: const Text('Full View',
+                      label: Text(context.tr('Full View'),
                           style: TextStyle(
                               fontSize: 11, fontWeight: FontWeight.bold)),
                     ),
@@ -139,7 +140,7 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                   child: Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('Current Innings',
+                        label: Text(context.tr('Current Innings'),
                             style: TextStyle(fontSize: 10.5)),
                         selected: _scorecardViewTeamId.isEmpty,
                         selectedColor: AppColors.primary.withAlpha(40),
@@ -185,7 +186,7 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 children: [
-                  const Text('🏏 Batting:',
+                  Text(context.tr('🏏 Batting:'),
                       style:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(width: 6),
@@ -209,7 +210,7 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 children: [
-                  const Text('⚾ Bowling:',
+                  Text(context.tr('⚾ Bowling:'),
                       style:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(width: 6),
@@ -301,9 +302,9 @@ class CricketBattingTable extends StatelessWidget {
         .where((p) => p['teamId'] == teamId || teamId.isEmpty)
         .toList();
     if (teamBatters.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(12),
-        child: Text('No registered batters found',
+        child: Text(context.tr('No registered batters found'),
             style: TextStyle(fontSize: 11, color: Colors.grey)),
       );
     }
@@ -318,15 +319,15 @@ class CricketBattingTable extends StatelessWidget {
         dataRowMaxHeight: 40,
         headingTextStyle: const TextStyle(
             fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey),
-        columns: const [
-          DataColumn(label: Text('BATTER')),
-          DataColumn(label: Text('STATUS')),
+        columns: [
+          DataColumn(label: Text(context.tr('BATTER'))),
+          DataColumn(label: Text(context.tr('STATUS'))),
           DataColumn(
               label: Text('R', style: TextStyle(fontWeight: FontWeight.bold))),
           DataColumn(label: Text('B')),
           DataColumn(label: Text('4s')),
           DataColumn(label: Text('6s')),
-          DataColumn(label: Text('SR')),
+          DataColumn(label: Text(context.tr('SR'))),
         ],
         rows: teamBatters.map((p) {
           final pId = p['id']?.toString() ?? '';
@@ -456,9 +457,9 @@ class CricketBowlingTable extends StatelessWidget {
         .where((p) => p['teamId'] == teamId || teamId.isEmpty)
         .toList();
     if (teamBowlers.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(12),
-        child: Text('No registered bowlers found',
+        child: Text(context.tr('No registered bowlers found'),
             style: TextStyle(fontSize: 11, color: Colors.grey)),
       );
     }
@@ -473,14 +474,14 @@ class CricketBowlingTable extends StatelessWidget {
         dataRowMaxHeight: 40,
         headingTextStyle: const TextStyle(
             fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey),
-        columns: const [
-          DataColumn(label: Text('BOWLER')),
+        columns: [
+          DataColumn(label: Text(context.tr('BOWLER'))),
           DataColumn(label: Text('O')),
           DataColumn(label: Text('M')),
           DataColumn(label: Text('R')),
           DataColumn(
               label: Text('W', style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(label: Text('ECON')),
+          DataColumn(label: Text(context.tr('ECON'))),
         ],
         rows: teamBowlers.map((p) {
           final pId = p['id']?.toString() ?? '';
@@ -576,9 +577,9 @@ class SportSquadTable extends StatelessWidget {
                   color: AppColors.primary)),
         ),
         if (teamPlayers.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Text('No registered players for this squad',
+            child: Text(context.tr('No registered players for this squad'),
                 style: TextStyle(fontSize: 11, color: Colors.grey)),
           )
         else
@@ -595,28 +596,28 @@ class SportSquadTable extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: Colors.grey),
               columns: [
-                const DataColumn(label: Text('PLAYER')),
-                const DataColumn(label: Text('ROLE')),
+                DataColumn(label: Text(context.tr('PLAYER'))),
+                DataColumn(label: Text(context.tr('ROLE'))),
                 if (sportType == 'football') ...[
-                  const DataColumn(
-                      label: Text('GOALS',
+                  DataColumn(
+                      label: Text(context.tr('GOALS'),
                           style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('YELLOW')),
-                  const DataColumn(label: Text('RED')),
+                  DataColumn(label: Text(context.tr('YELLOW'))),
+                  DataColumn(label: Text(context.tr('RED'))),
                 ] else if (sportType == 'basketball') ...[
-                  const DataColumn(
-                      label: Text('POINTS',
+                  DataColumn(
+                      label: Text(context.tr('POINTS'),
                           style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('FOULS')),
+                  DataColumn(label: Text(context.tr('FOULS'))),
                 ] else if (sportType == 'kabaddi') ...[
-                  const DataColumn(
-                      label: Text('RAID PTS',
+                  DataColumn(
+                      label: Text(context.tr('RAID PTS'),
                           style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('TACKLE PTS')),
-                  const DataColumn(label: Text('TOTAL')),
+                  DataColumn(label: Text(context.tr('TACKLE PTS'))),
+                  DataColumn(label: Text(context.tr('TOTAL'))),
                 ] else ...[
-                  const DataColumn(
-                      label: Text('POINTS',
+                  DataColumn(
+                      label: Text(context.tr('POINTS'),
                           style: TextStyle(fontWeight: FontWeight.bold))),
                 ],
               ],

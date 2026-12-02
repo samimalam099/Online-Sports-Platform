@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../data/services/wallet_security_service.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletPinDialog extends ConsumerStatefulWidget {
   final String title;
   final String subtitle;
@@ -60,8 +61,8 @@ class WalletPinDialog extends ConsumerStatefulWidget {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => WalletPinDialog(
-        title: title ?? 'Authorize Wallet Payment',
-        subtitle: subtitle ?? 'Enter your 4-digit Security PIN to proceed with payment',
+        title: title ?? ctx.tr('Authorize Wallet Payment'),
+        subtitle: subtitle ?? ctx.tr('Enter your 4-digit Security PIN to proceed with payment'),
         amount: amount,
       ),
     );
@@ -105,8 +106,8 @@ class WalletPinDialog extends ConsumerStatefulWidget {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => WalletPinDialog(
-        title: title ?? 'Authorize Withdrawal',
-        subtitle: subtitle ?? 'Enter your 4-digit Security PIN to proceed',
+        title: title ?? ctx.tr('Authorize Withdrawal'),
+        subtitle: subtitle ?? ctx.tr('Enter your 4-digit Security PIN to proceed'),
         amount: amount,
       ),
     );
@@ -231,7 +232,7 @@ class _WalletPinDialogState extends ConsumerState<WalletPinDialog> {
                   border: Border.all(color: AppColors.primaryGreen.withAlpha(60)),
                 ),
                 child: Text(
-                  'Amount: ₹${widget.amount!.toStringAsFixed(2)}',
+                  context.tr('Amount: ₹{toStringAsFixed}', {'toStringAsFixed': '${widget.amount!.toStringAsFixed(2)}'}),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -304,7 +305,7 @@ class _WalletPinDialogState extends ConsumerState<WalletPinDialog> {
       actions: [
         TextButton(
           onPressed: _isVerifying ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         ElevatedButton(
           onPressed: _isVerifying ? null : _handleVerify,
@@ -320,7 +321,7 @@ class _WalletPinDialogState extends ConsumerState<WalletPinDialog> {
                   height: 18,
                   child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                 )
-              : const Text('Verify & Pay', style: TextStyle(fontWeight: FontWeight.bold)),
+              : Text(context.tr('Verify & Pay'), style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -402,9 +403,9 @@ class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
             child: const Icon(Icons.shield_rounded, color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Set 4-Digit Security PIN',
+              context.tr('Set 4-Digit Security PIN'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
             ),
           ),
@@ -416,7 +417,7 @@ class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
-              'Please set a 4-digit security PIN before making payments to authorize transactions.',
+              context.tr('Please set a 4-digit security PIN before making payments to authorize transactions.'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
@@ -439,7 +440,7 @@ class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
               ),
               decoration: InputDecoration(
                 counterText: '',
-                labelText: 'Enter 4-Digit PIN',
+                labelText: context.tr('Enter 4-Digit PIN'),
                 hintText: '••••',
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -461,7 +462,7 @@ class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
               ),
               decoration: InputDecoration(
                 counterText: '',
-                labelText: 'Confirm 4-Digit PIN',
+                labelText: context.tr('Confirm 4-Digit PIN'),
                 hintText: '••••',
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -480,7 +481,7 @@ class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         ElevatedButton(
           onPressed: _isSaving ? null : _handleSave,
@@ -492,7 +493,7 @@ class _SetupWalletPinDialogState extends ConsumerState<SetupWalletPinDialog> {
           ),
           child: _isSaving
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-              : const Text('Save PIN & Authorize', style: TextStyle(fontWeight: FontWeight.bold)),
+              : Text(context.tr('Save PIN & Authorize'), style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     );

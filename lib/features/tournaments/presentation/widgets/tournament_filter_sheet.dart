@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentFilterSheet extends ConsumerStatefulWidget {
   const TournamentFilterSheet({super.key});
 
@@ -46,7 +47,7 @@ class _TournamentFilterSheetState extends ConsumerState<TournamentFilterSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Filter Tournaments', style: AppTypography.h2),
+                Text(context.tr('Filter Tournaments'), style: AppTypography.h2),
                 TextButton(
                   onPressed: () {
                     setState(() {
@@ -56,7 +57,7 @@ class _TournamentFilterSheetState extends ConsumerState<TournamentFilterSheet> {
                       _onlyVerified = false;
                     });
                   },
-                  child: const Text('Reset'),
+                  child: Text(context.tr('Reset')),
                 ),
               ],
             ),
@@ -64,7 +65,7 @@ class _TournamentFilterSheetState extends ConsumerState<TournamentFilterSheet> {
             AppSpacing.gapSm,
 
             // Status Filter
-            Text('Tournament Status', style: AppTypography.h3),
+            Text(context.tr('Tournament Status'), style: AppTypography.h3),
             AppSpacing.gapSm,
             Wrap(
               spacing: 8,
@@ -84,7 +85,7 @@ class _TournamentFilterSheetState extends ConsumerState<TournamentFilterSheet> {
             AppSpacing.gapMd,
 
             // Registration Type
-            Text('Registration Type', style: AppTypography.h3),
+            Text(context.tr('Registration Type'), style: AppTypography.h3),
             AppSpacing.gapSm,
             Wrap(
               spacing: 8,
@@ -105,9 +106,9 @@ class _TournamentFilterSheetState extends ConsumerState<TournamentFilterSheet> {
 
             // Verified Organizer Toggle
             SwitchListTile(
-              title: const Text('Verified Organizers Only'),
+              title: Text(context.tr('Verified Organizers Only')),
               subtitle:
-                  const Text('Filter for officially verified sports bodies'),
+                  Text(context.tr('Filter for officially verified sports bodies')),
               value: _onlyVerified,
               onChanged: (val) {
                 setState(() {
@@ -136,7 +137,7 @@ class _TournamentFilterSheetState extends ConsumerState<TournamentFilterSheet> {
                   );
                   Navigator.pop(context);
                 },
-                child: const Text('Apply Filters',
+                child: Text(context.tr('Apply Filters'),
                     style: TextStyle(
                         color: AppColors.darkBackground,
                         fontWeight: FontWeight.bold)),

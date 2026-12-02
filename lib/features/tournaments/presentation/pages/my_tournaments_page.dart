@@ -7,6 +7,7 @@ import '../../../organizer/presentation/providers/organizer_dashboard_provider.d
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyTournamentsPage extends ConsumerWidget {
   const MyTournamentsPage({super.key});
 
@@ -15,7 +16,7 @@ class MyTournamentsPage extends ConsumerWidget {
     final myRegsAsync = ref.watch(myRegistrationsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Tournaments')),
+      appBar: AppBar(title: Text(context.tr('My Tournaments'))),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(myRegistrationsProvider);
@@ -23,12 +24,12 @@ class MyTournamentsPage extends ConsumerWidget {
         child: myRegsAsync.when(
           data: (registrations) {
             if (registrations.isEmpty) {
-              return const SingleChildScrollView(
+              return SingleChildScrollView(
                 physics: AlwaysScrollableScrollPhysics(),
                 child: SizedBox(
                   height: 400,
                   child: Center(
-                    child: Text('No registered tournaments found.'),
+                    child: Text(context.tr('No registered tournaments found.')),
                   ),
                 ),
               );
@@ -77,24 +78,24 @@ class MyTournamentsPage extends ConsumerWidget {
                           const SizedBox(width: 4),
                           IconButton(
                             icon: const Icon(Icons.cancel_outlined, color: Colors.red, size: 20),
-                            tooltip: 'Cancel Registration',
+                            tooltip: context.tr('Cancel Registration'),
                             onPressed: () async {
                               final confirm = await showDialog<bool>(
                                 context: context,
                                 builder: (ctx) => AlertDialog(
-                                  title: const Text('Cancel Tournament Registration'),
+                                  title: Text(ctx.tr('Cancel Tournament Registration')),
                                   content: Text(
-                                    'Are you sure you want to cancel your registration for ${reg.tournamentName}?',
+                                    ctx.tr('Are you sure you want to cancel your registration for {tournamentName}?', {'tournamentName': '${reg.tournamentName}'}),
                                   ),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(ctx, false),
-                                      child: const Text('Keep'),
+                                      child: Text(ctx.tr('Keep')),
                                     ),
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                                       onPressed: () => Navigator.pop(ctx, true),
-                                      child: const Text('Confirm Cancel', style: TextStyle(color: Colors.white)),
+                                      child: Text(ctx.tr('Confirm Cancel'), style: TextStyle(color: Colors.white)),
                                     ),
                                   ],
                                 ),
@@ -118,8 +119,8 @@ class MyTournamentsPage extends ConsumerWidget {
 
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Registration cancelled. Notification sent.'),
+                                      SnackBar(
+                                        content: Text(context.tr('Registration cancelled. Notification sent.')),
                                         backgroundColor: Colors.orange,
                                       ),
                                     );
@@ -127,7 +128,7 @@ class MyTournamentsPage extends ConsumerWidget {
                                 } catch (e) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Failed to cancel: $e')),
+                                      SnackBar(content: Text(context.tr('Failed to cancel: {e}', {'e': '$e'}))),
                                     );
                                   }
                                 }
@@ -148,7 +149,7 @@ class MyTournamentsPage extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             child: SizedBox(
               height: 400,
-              child: Center(child: Text('Error: $err')),
+              child: Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
             ),
           ),
         ),

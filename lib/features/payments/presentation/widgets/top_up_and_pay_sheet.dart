@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
 import 'wallet_pin_dialog.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TopUpAndPaySheet extends ConsumerStatefulWidget {
   final double requiredAmount;
   final double currentBalance;
@@ -200,11 +201,11 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '1-Tap Top-Up & Pay',
+                        context.tr('1-Tap Top-Up & Pay'),
                         style: AppTypography.heading2,
                       ),
                       Text(
-                        'Replenish balance and finish booking seamlessly',
+                        context.tr('Replenish balance and finish booking seamlessly'),
                         style: AppTypography.caption.copyWith(
                           color: isDark
                               ? AppColors.darkTextSecondary
@@ -237,7 +238,7 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Total Booking Cost:', style: TextStyle(fontSize: 13)),
+                      Text(context.tr('Total Booking Cost:'), style: TextStyle(fontSize: 13)),
                       Text(
                         '₹${widget.requiredAmount.toStringAsFixed(2)}',
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
@@ -248,7 +249,7 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Current Wallet Balance:', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      Text(context.tr('Current Wallet Balance:'), style: TextStyle(fontSize: 13, color: Colors.grey)),
                       Text(
                         '₹${widget.currentBalance.toStringAsFixed(2)}',
                         style: const TextStyle(fontSize: 13, color: Colors.grey),
@@ -259,12 +260,12 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.info_outline, size: 15, color: Colors.orange),
                           SizedBox(width: 6),
                           Text(
-                            'Required Shortfall:',
+                            context.tr('Required Shortfall:'),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
@@ -289,8 +290,8 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
             const SizedBox(height: 16),
 
             // Amount To Add Input
-            const Text(
-              'Add to Wallet (₹):',
+            Text(
+              context.tr('Add to Wallet (₹):'),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
@@ -326,8 +327,8 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
             const SizedBox(height: 16),
 
             // Payment Method Selector
-            const Text(
-              'Pay Shortfall via:',
+            Text(
+              context.tr('Pay Shortfall via:'),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
@@ -381,7 +382,7 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                 ),
                 onPressed: _isProcessing ? null : _handleTopUpAndPay,
                 child: _isProcessing
-                    ? const Row(
+                    ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           SizedBox(
@@ -394,7 +395,7 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                           ),
                           SizedBox(width: 12),
                           Text(
-                            'Processing Top-Up & Payment...',
+                            context.tr('Processing Top-Up & Payment...'),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
@@ -409,7 +410,7 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                           const Icon(Icons.lock_outline_rounded, size: 18),
                           const SizedBox(width: 8),
                           Text(
-                            'Top-Up ₹${amountToAdd.toStringAsFixed(0)} & Confirm Booking',
+                            context.tr('Top-Up ₹{toStringAsFixed} & Confirm Booking', {'toStringAsFixed': '${amountToAdd.toStringAsFixed(0)}'}),
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,

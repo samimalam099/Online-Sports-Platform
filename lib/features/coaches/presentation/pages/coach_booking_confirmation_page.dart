@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/coach_booking_price_calculator.dart';
 import '../../domain/entities/coach_booking.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachBookingConfirmationPage extends StatelessWidget {
   final CoachBooking booking;
 
@@ -19,7 +20,7 @@ class CoachBookingConfirmationPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Booking Confirmation'),
+        title: Text(context.tr('Booking Confirmation')),
         automaticallyImplyLeading: false,
       ),
       body: Center(
@@ -43,11 +44,11 @@ class CoachBookingConfirmationPage extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              Text('COACH BOOKING CONFIRMED ✓',
+              Text(context.tr('COACH BOOKING CONFIRMED ✓'),
                   style: AppTypography.h2.copyWith(
                       fontWeight: FontWeight.bold, color: AppColors.success)),
               const SizedBox(height: AppSpacing.xs),
-              Text('Your session has been reserved and confirmed.',
+              Text(context.tr('Your session has been reserved and confirmed.'),
                   style: AppTypography.caption),
               const SizedBox(height: AppSpacing.lg),
 
@@ -87,7 +88,7 @@ class CoachBookingConfirmationPage extends StatelessWidget {
                             const Icon(Icons.qr_code_2,
                                 size: 120, color: Colors.black),
                             const SizedBox(height: 4),
-                            Text('Scan QR for session verification',
+                            Text(context.tr('Scan QR for session verification'),
                                 style: AppTypography.caption
                                     .copyWith(color: Colors.black54)),
                           ],
@@ -105,7 +106,7 @@ class CoachBookingConfirmationPage extends StatelessWidget {
                 height: 48,
                 child: ElevatedButton(
                   onPressed: () => context.go('/coach-bookings'),
-                  child: const Text('View My Coach Bookings',
+                  child: Text(context.tr('View My Coach Bookings'),
                       style:
                           TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
@@ -113,7 +114,7 @@ class CoachBookingConfirmationPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               TextButton(
                 onPressed: () => context.go('/coaches'),
-                child: const Text('Back to Coach Discovery'),
+                child: Text(context.tr('Back to Coach Discovery')),
               ),
             ],
           ),

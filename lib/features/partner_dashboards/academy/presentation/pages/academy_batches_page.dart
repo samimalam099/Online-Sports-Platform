@@ -6,6 +6,7 @@ import '../../../../../app/theme/app_typography.dart';
 import '../../domain/entities/batch.dart';
 import '../../../presentation/providers/partner_providers.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class AcademyBatchesPage extends ConsumerWidget {
   const AcademyBatchesPage({super.key});
 
@@ -16,17 +17,17 @@ class AcademyBatchesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academy Training Batches'),
+        title: Text(context.tr('Academy Training Batches')),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateBatchDialog(context, ref, academyId),
         icon: const Icon(Icons.add),
-        label: const Text('Create Batch'),
+        label: Text(context.tr('Create Batch')),
       ),
       body: batchesAsync.when(
         data: (batches) {
           if (batches.isEmpty) {
-            return const Center(child: Text('No active training batches.'));
+            return Center(child: Text(context.tr('No active training batches.')));
           }
 
           return ListView.builder(
@@ -47,7 +48,7 @@ class AcademyBatchesPage extends ConsumerWidget {
                           Text(b.name, style: AppTypography.h2),
                           Chip(
                             label: Text(
-                              b.isFull ? 'FULL' : 'ACTIVE',
+                              b.isFull ? context.tr('FULL') : context.tr('ACTIVE'),
                               style: const TextStyle(
                                   fontSize: 10, fontWeight: FontWeight.bold),
                             ),
@@ -58,13 +59,13 @@ class AcademyBatchesPage extends ConsumerWidget {
                         ],
                       ),
                       AppSpacing.gapXs,
-                      Text('Schedule: ${b.schedule}',
+                      Text(context.tr('Schedule: {schedule}', {'schedule': '${b.schedule}'}),
                           style: AppTypography.bodyMedium),
                       Text(
-                          'Capacity: ${b.currentEnrollment} / ${b.capacity} Players Enrolled',
+                          context.tr('Capacity: {currentEnrollment} / {capacity} Players Enrolled', {'currentEnrollment': '${b.currentEnrollment}', 'capacity': '${b.capacity}'}),
                           style: AppTypography.caption),
                       AppSpacing.gapSm,
-                      Text('Fee: ₹${b.priceInRupees} / Month',
+                      Text(context.tr('Fee: ₹{priceInRupees} / Month', {'priceInRupees': '${b.priceInRupees}'}),
                           style: AppTypography.h3
                               .copyWith(color: AppColors.primary)),
                     ],
@@ -75,7 +76,7 @@ class AcademyBatchesPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading batches: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading batches: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -92,30 +93,30 @@ class AcademyBatchesPage extends ConsumerWidget {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          title: const Text('Create New Batch'),
+          title: Text(context.tr('Create New Batch')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Batch Name *'),
+                  decoration: InputDecoration(labelText: context.tr('Batch Name *')),
                 ),
                 TextField(
                   controller: capacityCtrl,
                   keyboardType: TextInputType.number,
                   decoration:
-                      const InputDecoration(labelText: 'Max Capacity *'),
+                      InputDecoration(labelText: context.tr('Max Capacity *')),
                 ),
                 TextField(
                   controller: scheduleCtrl,
-                  decoration: const InputDecoration(labelText: 'Schedule *'),
+                  decoration: InputDecoration(labelText: context.tr('Schedule *')),
                 ),
                 TextField(
                   controller: feeCtrl,
                   keyboardType: TextInputType.number,
                   decoration:
-                      const InputDecoration(labelText: 'Monthly Fee (₹) *'),
+                      InputDecoration(labelText: context.tr('Monthly Fee (₹) *')),
                 ),
               ],
             ),
@@ -123,7 +124,7 @@ class AcademyBatchesPage extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel')),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -142,7 +143,7 @@ class AcademyBatchesPage extends ConsumerWidget {
                     .createBatch(batch);
                 if (dialogCtx.mounted) Navigator.pop(dialogCtx);
               },
-              child: const Text('Create Batch'),
+              child: Text(context.tr('Create Batch')),
             ),
           ],
         );

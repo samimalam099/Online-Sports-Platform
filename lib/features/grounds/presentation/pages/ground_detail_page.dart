@@ -13,6 +13,7 @@ import '../../../../core/utils/image_url_helper.dart';
 import '../../domain/entities/sports_venue.dart';
 import '../providers/ground_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundDetailPage extends ConsumerWidget {
   final String groundId;
 
@@ -30,8 +31,8 @@ class GroundDetailPage extends ConsumerWidget {
       data: (venue) {
         if (venue == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Ground Details')),
-            body: const Center(child: Text('Venue not found')),
+            appBar: AppBar(title: Text(context.tr('Ground Details'))),
+            body: Center(child: Text(context.tr('Venue not found'))),
           );
         }
 
@@ -62,7 +63,7 @@ class GroundDetailPage extends ConsumerWidget {
                     icon: const Icon(Icons.share, color: Colors.white),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Sharing ${venue.name}...')),
+                        SnackBar(content: Text(context.tr('Sharing {name}...', {'name': '${venue.name}'}))),
                       );
                     },
                   ),
@@ -104,7 +105,7 @@ class GroundDetailPage extends ConsumerWidget {
                                       size: 16, color: AppColors.success),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Verified',
+                                    context.tr('Verified'),
                                     style: AppTypography.caption.copyWith(
                                       color: AppColors.success,
                                       fontWeight: FontWeight.bold,
@@ -199,7 +200,7 @@ class GroundDetailPage extends ConsumerWidget {
                             const Icon(Icons.access_time_filled_rounded, size: 16, color: AppColors.primary),
                             const SizedBox(width: 8),
                             Text(
-                              'Ground Booking Hours:',
+                              context.tr('Ground Booking Hours:'),
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
@@ -234,7 +235,7 @@ class GroundDetailPage extends ConsumerWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '(${venue.reviewCount} reviews)',
+                            context.tr('({reviewCount} reviews)', {'reviewCount': '${venue.reviewCount}'}),
                             style: AppTypography.bodySmall
                                 .copyWith(color: AppColors.textSecondary),
                           ),
@@ -243,7 +244,7 @@ class GroundDetailPage extends ConsumerWidget {
                       const Divider(height: AppSpacing.lg),
 
                       // Sports Offered
-                      Text('Available Sports',
+                      Text(context.tr('Available Sports'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -254,7 +255,7 @@ class GroundDetailPage extends ConsumerWidget {
                           return Chip(
                             avatar: const Icon(Icons.sports,
                                 size: 16, color: AppColors.primary),
-                            label: Text(sport.toUpperCase()),
+                            label: Text(context.tr(sport).toUpperCase()),
                             backgroundColor:
                                 AppColors.primary.withOpacity(0.08),
                           );
@@ -263,7 +264,7 @@ class GroundDetailPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
 
                       // Description
-                      Text('About Venue',
+                      Text(context.tr('About Venue'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -271,7 +272,7 @@ class GroundDetailPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
 
                       // Location & Map Action
-                      Text('Location & Directions',
+                      Text(context.tr('Location & Directions'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -342,13 +343,13 @@ class GroundDetailPage extends ConsumerWidget {
                                       color: Colors.black.withOpacity(0.75),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(Icons.touch_app_rounded, color: Colors.white, size: 14),
                                         SizedBox(width: 4),
                                         Text(
-                                          'Tap to view route',
+                                          context.tr('Tap to view route'),
                                           style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                         ),
                                       ],
@@ -365,7 +366,7 @@ class GroundDetailPage extends ConsumerWidget {
                             Expanded(
                               child: ElevatedButton.icon(
                                 icon: const Icon(Icons.navigation_rounded, size: 18),
-                                label: const Text('Get Directions'),
+                                label: Text(context.tr('Get Directions')),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primary,
                                   foregroundColor: Colors.white,
@@ -387,7 +388,7 @@ class GroundDetailPage extends ConsumerWidget {
                             ),
                             const SizedBox(width: 10),
                             IconButton.outlined(
-                              tooltip: 'Open in Google Maps',
+                              tooltip: context.tr('Open in Google Maps'),
                               icon: const Icon(Icons.open_in_new, color: AppColors.primary),
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(color: AppColors.primary),
@@ -410,7 +411,7 @@ class GroundDetailPage extends ConsumerWidget {
                       ] else ...[
                         OutlinedButton.icon(
                           icon: const Icon(Icons.directions),
-                          label: const Text('Get Directions on Google Maps'),
+                          label: Text(context.tr('Get Directions on Google Maps')),
                           onPressed: () {
                             DirectionsLauncher.launchDirections(
                               destinationLat: venue.latitude,
@@ -424,7 +425,7 @@ class GroundDetailPage extends ConsumerWidget {
                       const Divider(height: AppSpacing.lg),
 
                       // Operating Hours
-                      Text('Operating Hours',
+                      Text(context.tr('Operating Hours'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -451,12 +452,12 @@ class GroundDetailPage extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Ground Photos (${venue.gallery.length})',
+                              context.tr('Ground Photos ({length})', {'length': '${venue.gallery.length}'}),
                               style: AppTypography.h3
                                   .copyWith(fontWeight: FontWeight.bold),
                             ),
                             Text(
-                              'Swipe to view',
+                              context.tr('Swipe to view'),
                               style: AppTypography.caption
                                   .copyWith(color: AppColors.primary),
                             ),
@@ -496,7 +497,7 @@ class GroundDetailPage extends ConsumerWidget {
                       ],
 
                       // Facilities List
-                      Text('Amenities & Facilities',
+                      Text(context.tr('Amenities & Facilities'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -524,7 +525,7 @@ class GroundDetailPage extends ConsumerWidget {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Optional Equipment Rental',
+                              Text(context.tr('Optional Equipment Rental'),
                                   style: AppTypography.h3
                                       .copyWith(fontWeight: FontWeight.bold)),
                               const SizedBox(height: AppSpacing.xs),
@@ -537,7 +538,7 @@ class GroundDetailPage extends ConsumerWidget {
                                   leading: const Icon(Icons.sports_tennis,
                                       color: AppColors.primary),
                                   title: Text(eq.name),
-                                  subtitle: Text('$eqPrice per session'),
+                                  subtitle: Text(context.tr('{eqPrice} per session', {'eqPrice': '$eqPrice'})),
                                 );
                               }),
                               const Divider(height: AppSpacing.lg),
@@ -549,7 +550,7 @@ class GroundDetailPage extends ConsumerWidget {
                       ),
 
                       // Venue Rules
-                      Text('Venue Rules',
+                      Text(context.tr('Venue Rules'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -576,7 +577,7 @@ class GroundDetailPage extends ConsumerWidget {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Ratings & Reviews',
+                              Text(context.tr('Ratings & Reviews'),
                                   style: AppTypography.h3
                                       .copyWith(fontWeight: FontWeight.bold)),
                               const SizedBox(height: AppSpacing.sm),
@@ -655,7 +656,7 @@ class GroundDetailPage extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Starting from',
+                    Text(context.tr('Starting from'),
                         style: AppTypography.caption
                             .copyWith(color: AppColors.textSecondary)),
                     Text(
@@ -679,7 +680,7 @@ class GroundDetailPage extends ConsumerWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Book Now',
+                  child: Text(context.tr('Book Now'),
                       style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
@@ -690,8 +691,8 @@ class GroundDetailPage extends ConsumerWidget {
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (err, __) => Scaffold(
-        appBar: AppBar(title: const Text('Ground Details')),
-        body: Center(child: Text('Error: $err')),
+        appBar: AppBar(title: Text(context.tr('Ground Details'))),
+        body: Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

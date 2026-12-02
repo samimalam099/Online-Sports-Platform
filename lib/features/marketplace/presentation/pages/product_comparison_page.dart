@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ProductComparisonPage extends ConsumerWidget {
   const ProductComparisonPage({super.key});
 
@@ -12,12 +13,12 @@ class ProductComparisonPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Product Comparison'),
+        title: Text(context.tr('Product Comparison')),
         actions: [
           if (comparisonProductIds.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.clear_all),
-              tooltip: 'Clear Comparison',
+              tooltip: context.tr('Clear Comparison'),
               onPressed: () {
                 ref.read(comparisonProductIdsProvider.notifier).state = [];
               },
@@ -34,13 +35,13 @@ class ProductComparisonPage extends ConsumerWidget {
                   const Icon(Icons.compare_arrows,
                       size: 64, color: Colors.grey),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Select 2 to 4 products to compare',
+                  Text(
+                    context.tr('Select 2 to 4 products to compare'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${comparisonProductIds.length} product(s) currently selected',
+                    context.tr('{length} product(s) currently selected', {'length': '${comparisonProductIds.length}'}),
                     style: const TextStyle(color: Colors.grey),
                   ),
                 ],
@@ -55,8 +56,8 @@ class ProductComparisonPage extends ConsumerWidget {
                 padding: const EdgeInsets.all(16.0),
                 child: DataTable(
                   columns: [
-                    const DataColumn(
-                        label: Text('Feature / Attribute',
+                    DataColumn(
+                        label: Text(context.tr('Feature / Attribute'),
                             style: TextStyle(fontWeight: FontWeight.bold))),
                     ...comparison.products.map(
                       (p) => DataColumn(
@@ -105,7 +106,7 @@ class ProductComparisonPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) =>
-            Center(child: Text('Error loading comparison: $err')),
+            Center(child: Text(context.tr('Error loading comparison: {err}', {'err': '$err'}))),
       ),
     );
   }

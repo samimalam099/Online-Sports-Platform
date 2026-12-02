@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../admin/presentation/providers/admin_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PermissionGuard extends ConsumerWidget {
   final String requiredPermission;
   final Widget child;
@@ -34,10 +35,10 @@ class PermissionGuard extends ConsumerWidget {
               children: [
                 const Icon(Icons.lock_rounded, size: 64, color: Colors.red),
                 AppSpacing.gapMd,
-                Text('Access Denied', style: AppTypography.h1),
+                Text(context.tr('Access Denied'), style: AppTypography.h1),
                 AppSpacing.gapXs,
                 Text(
-                  'Your current partner role does not possess the required permission: "$requiredPermission".',
+                  context.tr('Your current partner role does not possess the required permission: "{requiredPermission}".', {'requiredPermission': '$requiredPermission'}),
                   style: AppTypography.caption,
                   textAlign: TextAlign.center,
                 ),
@@ -55,10 +56,10 @@ class PermissionGuard extends ConsumerWidget {
             children: [
               const Icon(Icons.security_rounded, size: 64, color: Colors.red),
               AppSpacing.gapMd,
-              Text('Access Verification Failed', style: AppTypography.h1),
+              Text(context.tr('Access Verification Failed'), style: AppTypography.h1),
               AppSpacing.gapXs,
               Text(
-                'Could not verify user permissions. Access strictly denied.',
+                context.tr('Could not verify user permissions. Access strictly denied.'),
                 style: AppTypography.caption,
                 textAlign: TextAlign.center,
               ),

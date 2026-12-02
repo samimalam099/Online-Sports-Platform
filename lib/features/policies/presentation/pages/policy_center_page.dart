@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/language_selector_modal.dart';
 import '../../../../core/localization/locale_provider.dart';
 import '../providers/policies_providers.dart';
@@ -88,17 +89,19 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
   Widget build(BuildContext context) {
     final policiesAsync = ref.watch(publishedPoliciesProvider);
     final currentLang = ref.watch(currentLanguageProvider);
-    final isHindi = currentLang.code == 'hi';
 
-    final categories = isHindi
-        ? const ['सभी नीतियां', 'बुकिंग एवं रिफंड', 'कानूनी एवं गोपनीयता', 'पार्टनर्स एवं वेन्यू']
-        : const ['All Policies', 'Booking & Refunds', 'Legal & Privacy', 'Partners & Venues'];
+    final categories = [
+      context.tr('All Policies'),
+      context.tr('Booking & Refunds'),
+      context.tr('Legal & Privacy'),
+      context.tr('Partners & Venues'),
+    ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: Text(
-          isHindi ? 'कानूनी एवं नीति केंद्र' : 'Legal & Policy Center',
+          context.tr('legal_policy_center'),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -138,7 +141,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: isHindi ? 'ताज़ा करें' : 'Refresh Policies',
+            tooltip: context.tr('Refresh Policies'),
             onPressed: () => ref.invalidate(publishedPoliciesProvider),
           ),
         ],
@@ -189,7 +192,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              isHindi ? 'प्लेक्सेरा ट्रस्ट और प्रशासन' : 'Playxera Trust & Governance',
+                              context.tr('Playxera Trust & Governance'),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -205,7 +208,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                               border: Border.all(color: const Color(0xFF10B981)),
                             ),
                             child: Text(
-                              isHindi ? 'सत्यापित v2.5.0' : 'Verified v2.5.0',
+                              context.tr('Verified v2.5.0'),
                               style: const TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -213,9 +216,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        isHindi
-                            ? 'पारदर्शी प्लेटफ़ॉर्म नियम, 100%/50%/0% रिफंड शेड्यूल, DPDP डेटा सुरक्षा, और खिलाड़ियों एवं वेन्यू के लिए निष्पक्ष विवाद समाधान।'
-                            : 'Clear platform rules, 100%/50%/0% refund schedules, DPDP data protection, and dispute resolution governing all players and sports venues.',
+                        context.tr('Clear platform rules, 100%/50%/0% refund schedules, DPDP data protection, and dispute resolution governing all players and sports venues.'),
                         style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12, height: 1.4),
                       ),
                     ],
@@ -224,7 +225,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                 const SizedBox(height: AppSpacing.md),
 
                 // Special Highlight: Refund & Cancellation Policy Card
-                _buildRefundQuickHighlight(context, isHindi),
+                _buildRefundQuickHighlight(context),
                 const SizedBox(height: AppSpacing.md),
 
                 // Category Filter Bar
@@ -265,13 +266,11 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      isHindi
-                          ? 'प्लेटफ़ॉर्म समझौते (${filteredPolicies.length})'
-                          : 'Platform Agreements (${filteredPolicies.length})',
+                      context.tr('Platform Agreements ({count})', {'count': '${filteredPolicies.length}'}),
                       style: AppTypography.subtitle1.copyWith(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      isHindi ? 'देखने के लिए टैप करें' : 'Tap to review',
+                      context.tr('Tap to review'),
                       style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                     ),
                   ],
@@ -287,11 +286,11 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                       border: Border.all(color: Colors.grey.shade200),
                     ),
                     child: Center(
-                      child: Text(isHindi ? 'इस श्रेणी में कोई नीति नहीं मिली।' : 'No policies found in this category.'),
+                      child: Text(context.tr('No policies found in this category.')),
                     ),
                   )
                 else
-                  ...filteredPolicies.map((policy) => _buildPolicyCard(context, policy, isHindi)),
+                  ...filteredPolicies.map((policy) => _buildPolicyCard(context, policy)),
 
                 const SizedBox(height: AppSpacing.lg),
 
@@ -311,16 +310,14 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                           Icon(Icons.gavel_rounded, size: 16, color: Colors.grey.shade700),
                           const SizedBox(width: 6),
                           Text(
-                            isHindi ? 'वैधानिक कानूनी सूचना' : 'Statutory Legal Notice',
+                            context.tr('Statutory Legal Notice'),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        isHindi
-                            ? 'ये परिचालन नीतियां सूचना प्रौद्योगिकी अधिनियम, 2000, डिजिटल व्यक्तिगत डेटा संरक्षण (DPDP) अधिनियम, 2023 और उपभोक्ता संरक्षण (ई-कॉमर्स) नियमों के तहत शासित हैं। आधिकारिक शिकायत ईमेल: playxera99@gmail.com, हेल्पलाइन: +91 7324898732।'
-                            : 'These operational policies are governed under the Information Technology Act, 2000, Digital Personal Data Protection Act, 2023, and Consumer Protection (E-Commerce) Rules, 2020. Official Grievance Email: playxera99@gmail.com, Helpline: +91 7324898732.',
+                        context.tr('These operational policies are governed under the Information Technology Act, 2000, Digital Personal Data Protection Act, 2023, and Consumer Protection (E-Commerce) Rules, 2020. Official Grievance Email: playxera99@gmail.com, Helpline: +91 7324898732.'),
                         style: TextStyle(color: Colors.grey.shade700, fontSize: 11, height: 1.35),
                       ),
                     ],
@@ -337,7 +334,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
             children: [
               const CircularProgressIndicator(),
               const SizedBox(height: 12),
-              Text(isHindi ? 'नीतियां लोड हो रही हैं...' : 'Loading policy agreements...'),
+              Text(context.tr('Loading policy agreements...')),
             ],
           ),
         ),
@@ -349,11 +346,11 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
               children: [
                 const Icon(Icons.error_outline_rounded, size: 48, color: Colors.red),
                 const SizedBox(height: 12),
-                Text(isHindi ? 'नीतियां लोड करने में विफल: $err' : 'Failed to load policies: $err', textAlign: TextAlign.center),
+                Text(context.tr('Failed to load policies: {error}', {'error': '$err'}), textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => ref.refresh(publishedPoliciesProvider),
-                  child: Text(isHindi ? 'पुनः प्रयास करें' : 'Retry'),
+                  child: Text(context.tr('retry')),
                 ),
               ],
             ),
@@ -363,7 +360,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
     );
   }
 
-  Widget _buildRefundQuickHighlight(BuildContext context, bool isHindi) {
+  Widget _buildRefundQuickHighlight(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDF4),
@@ -384,26 +381,31 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A).withAlpha(25),
-                      borderRadius: BorderRadius.circular(8),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF16A34A).withAlpha(25),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.assignment_return_rounded, color: Color(0xFF16A34A), size: 18),
                     ),
-                    child: const Icon(Icons.assignment_return_rounded, color: Color(0xFF16A34A), size: 18),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    isHindi ? 'रिफंड और रद्दीकरण शेड्यूल' : 'Refund & Cancellation Schedule',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: Color(0xFF14532D),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.tr('Refund & Cancellation Schedule'),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: Color(0xFF14532D),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -412,7 +414,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  isHindi ? 'स्वचालित' : 'Automated',
+                  context.tr('Automated'),
                   style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -420,26 +422,26 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
           ),
           const SizedBox(height: 10),
           _buildRuleRow(
-            isHindi ? 'नियम A (≥ 24 घंटे पहले)' : 'Rule A (≥ 24 Hours Notice)',
-            isHindi ? '100% पूरा रिफंड' : '100% Full Refund',
+            context.tr('Rule A (≥ 24 Hours Notice)'),
+            context.tr('100% Full Refund'),
             Colors.green.shade800,
           ),
           const SizedBox(height: 4),
           _buildRuleRow(
-            isHindi ? 'नियम B (12 से 24 घंटे पहले)' : 'Rule B (12 to 24 Hours Notice)',
-            isHindi ? '50% रिफंड (50% स्लॉट लॉक शुल्क)' : '50% Refund (50% retained)',
+            context.tr('Rule B (12 to 24 Hours Notice)'),
+            context.tr('50% Refund (50% retained)'),
             Colors.orange.shade800,
           ),
           const SizedBox(height: 4),
           _buildRuleRow(
-            isHindi ? 'नियम C (< 12 घंटे पहले)' : 'Rule C (< 12 Hours Notice)',
-            isHindi ? '0% मानक रिफंड (आपातकालीन समीक्षा)' : '0% Standard Refund (Emergency review)',
+            context.tr('Rule C (< 12 Hours Notice)'),
+            context.tr('0% Standard Refund (Emergency review)'),
             Colors.red.shade800,
           ),
           const SizedBox(height: 4),
           _buildRuleRow(
-            isHindi ? 'नियम D (मालिक / प्लेटफ़ॉर्म रद्द)' : 'Rule D (Owner / Platform Cancel)',
-            isHindi ? '100% पूरा रिफंड बिना शर्त' : '100% Full Refund unconditionally',
+            context.tr('Rule D (Owner / Platform Cancel)'),
+            context.tr('100% Full Refund unconditionally'),
             Colors.blue.shade800,
           ),
           const Divider(height: 16),
@@ -448,9 +450,11 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  isHindi ? 'पूरे रिफंड नियम और बैंक समय-सीमा पढ़ें' : 'Read complete refund terms & bank timelines',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+                Expanded(
+                  child: Text(
+                    context.tr('Read complete refund terms & bank timelines'),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+                  ),
                 ),
                 const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFF16A34A)),
               ],
@@ -481,11 +485,11 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
     );
   }
 
-  Widget _buildPolicyCard(BuildContext context, PolicyItem policy, bool isHindi) {
+  Widget _buildPolicyCard(BuildContext context, PolicyItem policy) {
     final color = _getColorForPolicy(policy.type);
     final icon = _getIconForPolicy(policy.type);
-    final title = _getLocalizedTitle(policy, isHindi);
-    final summary = _getLocalizedSummary(policy, isHindi);
+    final title = _getLocalizedTitle(context, policy);
+    final summary = _getLocalizedSummary(context, policy);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -532,7 +536,7 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
                   border: Border.all(color: Colors.green.shade200),
                 ),
                 child: Text(
-                  isHindi ? 'स्वीकृत' : 'Accepted',
+                  context.tr('Accepted'),
                   style: TextStyle(fontSize: 10, color: Colors.green.shade800, fontWeight: FontWeight.bold),
                 ),
               )
@@ -564,63 +568,62 @@ class _PolicyCenterPageState extends ConsumerState<PolicyCenterPage> {
     );
   }
 
-  String _getLocalizedTitle(PolicyItem policy, bool isHindi) {
-    if (!isHindi) return policy.title;
+  String _getLocalizedTitle(BuildContext context, PolicyItem policy) {
     switch (policy.type.toUpperCase()) {
       case 'TERMS_AND_CONDITIONS':
-        return 'नियम एवं शर्तें (Terms & Conditions)';
+        return context.tr('terms_conditions');
       case 'PRIVACY_POLICY':
-        return 'गोपनीयता नीति (Privacy Policy)';
+        return context.tr('privacy_policy');
       case 'REFUND_CANCELLATION':
-        return 'रिफंड और रद्दीकरण नीति';
+        return context.tr('refund_policy');
       case 'BOOKING_POLICY':
-        return 'ग्राउंड एवं बुकिंग नीति';
+        return context.tr('booking_policy');
       case 'GROUND_ACADEMY_POLICY':
-        return 'ग्राउंड एवं अकादमी नीति';
+        return context.tr('Ground & Academy Policy');
       case 'ORGANIZER_EVENT_POLICY':
-        return 'आयोजक एवं इवेंट नीति';
+        return context.tr('Organizer & Event Policy');
       case 'SPORTS_COACH_POLICY':
-        return 'स्पोर्ट्स कोच नीति';
+        return context.tr('Sports Coach Policy');
       case 'PAYMENT_WALLET_POLICY':
-        return 'भुगतान एवं वॉलेट नीति';
+        return context.tr('Payment & Wallet Policy');
       case 'COMMUNITY_GUIDELINES':
-        return 'सामुदायिक दिशानिर्देश';
+        return context.tr('Community Guidelines');
       case 'MARKETPLACE_POLICY':
-        return 'मार्केटप्लेस नीति';
+        return context.tr('Marketplace Policy');
       case 'PLAYER_ACCOUNT_POLICY':
-        return 'खिलाड़ी एवं खाता नीति';
+        return context.tr('Player & Account Policy');
       default:
-        return policy.title;
+        return context.tr(policy.title);
     }
   }
 
-  String _getLocalizedSummary(PolicyItem policy, bool isHindi) {
-    if (!isHindi) return policy.summary.isNotEmpty ? policy.summary : policy.description;
+  String _getLocalizedSummary(BuildContext context, PolicyItem policy) {
     switch (policy.type.toUpperCase()) {
       case 'TERMS_AND_CONDITIONS':
-        return 'खाता पंजीकरण, उपयोगकर्ता भूमिकाएं, खेल भावना, बुकिंग, भुगतान दायित्व, देयता सीमाएं और विवाद समाधान के नियम।';
+        return context.tr('policy_summary_terms');
       case 'PRIVACY_POLICY':
-        return 'एकत्रित डेटा, नजदीकी वेन्यू हेतु लोकेशन का उपयोग, प्रोफाइल सुरक्षा, कार्ड विवरण न सहेजना और खाता हटाने के अधिकार।';
+        return context.tr('policy_summary_privacy');
       case 'REFUND_CANCELLATION':
-        return '24 घंटे पहले 100% रिफंड, 12-24 घंटे पहले 50% रिफंड, 12 घंटे से कम पर 0% रिफंड, वेन्यू रद्द करने पर 100% पूरा रिफंड।';
+        return context.tr('policy_summary_refund');
       case 'BOOKING_POLICY':
-        return '10 मिनट की होल्ड टाइमर, क्यूआर कोड चेक-इन, उचित स्पोर्ट्स फुटवियर और समय की पाबंदी के नियम।';
+        return context.tr('policy_summary_booking');
       case 'GROUND_ACADEMY_POLICY':
-        return 'वेन्यू सत्यापन, पारदर्शी मूल्य निर्धारण, फ्लडलाइट्स और सुविधाओं की उपलब्धता, और विवाद समाधान।';
+        return context.tr('policy_summary_ground_academy');
       case 'ORGANIZER_EVENT_POLICY':
-        return 'निष्पक्ष खेल नियम, मैच फिक्सर जनरेशन, अंपायर निर्णय, मौसम नीतियां और पुरस्कार वितरण।';
+        return context.tr('policy_summary_organizer');
       case 'SPORTS_COACH_POLICY':
-        return 'सत्यापित कोच, ऑनलाइन व ऑफलाइन सत्र, नाबालिगों की सुरक्षा और उत्पीड़न के प्रति शून्य सहनशीलता।';
+        return context.tr('policy_summary_coach');
       case 'PAYMENT_WALLET_POLICY':
-        return 'INR मुद्रा, वॉलेट लेनदेन, 2% प्लेटफ़ॉर्म सुविधा शुल्क और 18% जीएसटी अनुपालन।';
+        return context.tr('policy_summary_payment');
       case 'COMMUNITY_GUIDELINES':
-        return 'सम्मानजनक खेल आचरण, निष्पक्षता, खिलाड़ियों के साथ उचित व्यवहार और मंच की गरिमा।';
+        return context.tr('policy_summary_community');
       case 'MARKETPLACE_POLICY':
-        return 'खेल उपकरण और मर्चेंडाइज खरीद, 7 दिन की रिटर्न पॉलिसी और डिलीवरी नियम।';
+        return context.tr('policy_summary_marketplace');
       case 'PLAYER_ACCOUNT_POLICY':
-        return 'खिलाड़ी प्रोफाइल, बहु-भूमिका पहुंच, प्रदर्शन सांख्यिकी और खाता सुरक्षा।';
+        return context.tr('policy_summary_player');
       default:
-        return policy.summary.isNotEmpty ? policy.summary : policy.description;
+        final raw = policy.summary.isNotEmpty ? policy.summary : policy.description;
+        return context.tr(raw);
     }
   }
 }

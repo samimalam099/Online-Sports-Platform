@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/tournament_management_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerTournamentDashboardPage extends ConsumerWidget {
   const PlayerTournamentDashboardPage({super.key});
 
@@ -19,7 +20,7 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Tournaments & Matches'),
+        title: Text(context.tr('My Tournaments & Matches')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
@@ -34,17 +35,17 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'JAIPUR LOCAL CRICKET CUP 2026',
+                      context.tr('JAIPUR LOCAL CRICKET CUP 2026'),
                       style:
                           AppTypography.heading3.copyWith(color: Colors.white),
                     ),
                     AppSpacing.gapXs,
-                    Text('Registered Team: Jaipur Royals CC',
+                    Text(context.tr('Registered Team: Jaipur Royals CC'),
                         style: AppTypography.subtitle1
                             .copyWith(color: Colors.white70)),
                     AppSpacing.gapSm,
-                    const Chip(
-                      label: Text('REGISTRATION CONFIRMED'),
+                    Chip(
+                      label: Text(context.tr('REGISTRATION CONFIRMED')),
                       backgroundColor: Colors.white,
                       labelStyle: TextStyle(
                           color: AppColors.primary,
@@ -55,7 +56,7 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
               ),
             ),
             AppSpacing.gapLg,
-            Text('Upcoming Fixtures & Matches', style: AppTypography.heading3),
+            Text(context.tr('Upcoming Fixtures & Matches'), style: AppTypography.heading3),
             AppSpacing.gapSm,
             fixturesAsync.when(
               data: (fixtures) {
@@ -66,7 +67,7 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
                         leading: const Icon(Icons.sports_cricket_rounded,
                             color: AppColors.primary),
                         title: Text(
-                            '${f.homeParticipantName} vs ${f.awayParticipantName}'),
+                            context.tr('{homeParticipantName} vs {awayParticipantName}', {'homeParticipantName': '${f.homeParticipantName}', 'awayParticipantName': '${f.awayParticipantName}'})),
                         subtitle: Text('${f.round} • ${f.venueName}'),
                         trailing: Chip(
                           label: Text(f.status.name.toUpperCase()),
@@ -78,10 +79,10 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading fixtures: $err'),
+              error: (err, _) => Text(context.tr('Error loading fixtures: {err}', {'err': '$err'})),
             ),
             AppSpacing.gapLg,
-            Text('Points Table & Standings', style: AppTypography.heading3),
+            Text(context.tr('Points Table & Standings'), style: AppTypography.heading3),
             AppSpacing.gapSm,
             standingsAsync.when(
               data: (standings) {
@@ -97,7 +98,7 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
                         title: Text(s.participantName),
                         subtitle:
                             Text('P: ${s.played} | W: ${s.won} | L: ${s.lost}'),
-                        trailing: Text('${s.points} PTS',
+                        trailing: Text(context.tr('{points} PTS', {'points': '${s.points}'}),
                             style: AppTypography.subtitle1),
                       ),
                     );
@@ -105,7 +106,7 @@ class PlayerTournamentDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading standings: $err'),
+              error: (err, _) => Text(context.tr('Error loading standings: {err}', {'err': '$err'})),
             ),
           ],
         ),

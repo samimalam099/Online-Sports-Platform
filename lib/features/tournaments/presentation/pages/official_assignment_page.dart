@@ -4,6 +4,7 @@ import '../../domain/entities/match_official_assignment.dart';
 import '../../domain/entities/tournament_enums.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OfficialAssignmentPage extends ConsumerStatefulWidget {
   final String matchId;
   const OfficialAssignmentPage({super.key, required this.matchId});
@@ -55,14 +56,14 @@ class _OfficialAssignmentPageState
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Match Official Assigned!'),
+        SnackBar(
+            content: Text(context.tr('Match Official Assigned!')),
             backgroundColor: Colors.green),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text(context.tr('Error: {e}', {'e': '$e'})), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -74,27 +75,27 @@ class _OfficialAssignmentPageState
     final officialsAsync = ref.watch(matchOfficialsProvider(widget.matchId));
 
     return Scaffold(
-      appBar: AppBar(title: Text('Assign Match Officials - ${widget.matchId}')),
+      appBar: AppBar(title: Text(context.tr('Assign Match Officials - {matchId}', {'matchId': '${widget.matchId}'}))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add Official / Referees',
+            Text(context.tr('Add Official / Referees'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Official Name *',
+              decoration: InputDecoration(
+                labelText: context.tr('Official Name *'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<OfficialRole>(
               value: _selectedRole,
-              decoration: const InputDecoration(
-                labelText: 'Role *',
+              decoration: InputDecoration(
+                labelText: context.tr('Role *'),
                 border: OutlineInputBorder(),
               ),
               items: OfficialRole.values.map((role) {
@@ -110,8 +111,8 @@ class _OfficialAssignmentPageState
             const SizedBox(height: 12),
             TextField(
               controller: _certController,
-              decoration: const InputDecoration(
-                labelText: 'Federation Certification ID',
+              decoration: InputDecoration(
+                labelText: context.tr('Federation Certification ID'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -124,19 +125,19 @@ class _OfficialAssignmentPageState
                 icon: const Icon(Icons.person_add),
                 label: _isSaving
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Assign Official'),
+                    : Text(context.tr('Assign Official')),
               ),
             ),
             const Divider(height: 32),
-            const Text('Assigned Officials',
+            Text(context.tr('Assigned Officials'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Expanded(
               child: officialsAsync.when(
                 data: (officials) {
                   if (officials.isEmpty) {
-                    return const Center(
-                        child: Text('No officials assigned yet.'));
+                    return Center(
+                        child: Text(context.tr('No officials assigned yet.')));
                   }
                   return ListView.builder(
                     itemCount: officials.length,
@@ -150,7 +151,7 @@ class _OfficialAssignmentPageState
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text(
-                            '${o.role.label} • Cert: ${o.certificationNumber}'),
+                            context.tr('{label} • Cert: {certificationNumber}', {'label': '${o.role.label}', 'certificationNumber': '${o.certificationNumber}'})),
                         trailing:
                             const Icon(Icons.check_circle, color: Colors.green),
                       );
@@ -158,7 +159,7 @@ class _OfficialAssignmentPageState
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, stack) => Center(child: Text('Error: $err')),
+                error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
               ),
             ),
           ],

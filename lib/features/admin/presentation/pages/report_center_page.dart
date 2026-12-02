@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/platform_report.dart';
 import '../providers/admin_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ReportCenterPage extends ConsumerWidget {
   const ReportCenterPage({super.key});
 
@@ -14,12 +15,12 @@ class ReportCenterPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Platform Report Center'),
+        title: Text(context.tr('Platform Report Center')),
       ),
       body: reportsAsync.when(
         data: (reports) {
           if (reports.isEmpty) {
-            return const Center(child: Text('No active platform reports.'));
+            return Center(child: Text(context.tr('No active platform reports.')));
           }
 
           return ListView.builder(
@@ -53,7 +54,7 @@ class ReportCenterPage extends ConsumerWidget {
                       ),
                       AppSpacing.gapSm,
                       Text(
-                          'Target: ${r.targetType.toUpperCase()} (ID: ${r.targetId})',
+                          context.tr('Target: {toUpperCase} (ID: {targetId})', {'toUpperCase': '${r.targetType.toUpperCase()}', 'targetId': '${r.targetId}'}),
                           style: AppTypography.h3),
                       AppSpacing.gapXs,
                       Text(r.description, style: AppTypography.bodyMedium),
@@ -62,7 +63,7 @@ class ReportCenterPage extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                              'Reported: ${r.createdAt.toString().substring(0, 16)}',
+                              context.tr('Reported: {substring}', {'substring': '${r.createdAt.toString().substring(0, 16)}'}),
                               style: AppTypography.caption),
                           Row(
                             children: [
@@ -78,7 +79,7 @@ class ReportCenterPage extends ConsumerWidget {
                                         notes: 'Dismissed as non-actionable.',
                                       );
                                 },
-                                child: const Text('Dismiss',
+                                child: Text(context.tr('Dismiss'),
                                     style: TextStyle(color: Colors.grey)),
                               ),
                               ElevatedButton(
@@ -94,7 +95,7 @@ class ReportCenterPage extends ConsumerWidget {
                                             'Action taken and issue resolved.',
                                       );
                                 },
-                                child: const Text('Mark Resolved'),
+                                child: Text(context.tr('Mark Resolved')),
                               ),
                             ],
                           ),
@@ -108,7 +109,7 @@ class ReportCenterPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading reports: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading reports: {err}', {'err': '$err'}))),
       ),
     );
   }

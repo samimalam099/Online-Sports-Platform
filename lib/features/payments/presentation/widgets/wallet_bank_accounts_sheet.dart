@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletBankAccountsSheet {
   static void show(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
@@ -35,7 +36,7 @@ class WalletBankAccountsSheet {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Saved Bank Accounts',
+                            ctx.tr('Saved Bank Accounts'),
                             style: AppTypography.heading2,
                           ),
                         ],
@@ -45,7 +46,7 @@ class WalletBankAccountsSheet {
                           Icons.add_circle_outline,
                           color: AppColors.primaryGreen,
                         ),
-                        tooltip: 'Add New Account',
+                        tooltip: ctx.tr('Add New Account'),
                         onPressed: () => showAddBankAccountDialog(context, ref),
                       ),
                     ],
@@ -59,13 +60,13 @@ class WalletBankAccountsSheet {
                           child: Center(
                             child: Column(
                               children: [
-                                const Text('No saved bank accounts yet.'),
+                                Text(ctx.tr('No saved bank accounts yet.')),
                                 const SizedBox(height: 8),
                                 ElevatedButton.icon(
                                   onPressed: () =>
                                       showAddBankAccountDialog(context, ref),
                                   icon: const Icon(Icons.add),
-                                  label: const Text('Add Bank Account'),
+                                  label: Text(ctx.tr('Add Bank Account')),
                                 ),
                               ],
                             ),
@@ -85,7 +86,7 @@ class WalletBankAccountsSheet {
                                 '${acc.bankName} (•••• ${acc.accountNumber.length > 4 ? acc.accountNumber.substring(acc.accountNumber.length - 4) : acc.accountNumber})',
                               ),
                               subtitle: Text(
-                                '${acc.accountHolderName} • IFSC: ${acc.ifscCode}',
+                                ctx.tr('{accountHolderName} • IFSC: {ifscCode}', {'accountHolderName': '${acc.accountHolderName}', 'ifscCode': '${acc.ifscCode}'}),
                               ),
                               trailing: IconButton(
                                 icon: const Icon(
@@ -105,7 +106,7 @@ class WalletBankAccountsSheet {
                     },
                     loading: () =>
                         const Center(child: CircularProgressIndicator()),
-                    error: (err, _) => Text('Error loading accounts: $err'),
+                    error: (err, _) => Text(ctx.tr('Error loading accounts: {err}', {'err': '$err'})),
                   ),
                 ],
               ),
@@ -126,15 +127,15 @@ class WalletBankAccountsSheet {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Add Bank Account'),
+        title: Text(context.tr('Add Bank Account')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: holder,
-                decoration: const InputDecoration(
-                  labelText: 'Account Holder Name',
+                decoration: InputDecoration(
+                  labelText: context.tr('Account Holder Name'),
                   isDense: true,
                 ),
               ),
@@ -142,8 +143,8 @@ class WalletBankAccountsSheet {
               TextField(
                 controller: acc,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Account Number',
+                decoration: InputDecoration(
+                  labelText: context.tr('Account Number'),
                   isDense: true,
                 ),
               ),
@@ -151,24 +152,24 @@ class WalletBankAccountsSheet {
               TextField(
                 controller: ifsc,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'IFSC Code',
+                decoration: InputDecoration(
+                  labelText: context.tr('IFSC Code'),
                   isDense: true,
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: bank,
-                decoration: const InputDecoration(
-                  labelText: 'Bank Name',
+                decoration: InputDecoration(
+                  labelText: context.tr('Bank Name'),
                   isDense: true,
                 ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: upi,
-                decoration: const InputDecoration(
-                  labelText: 'UPI ID (Optional)',
+                decoration: InputDecoration(
+                  labelText: context.tr('UPI ID (Optional)'),
                   isDense: true,
                 ),
               ),
@@ -178,7 +179,7 @@ class WalletBankAccountsSheet {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -197,7 +198,7 @@ class WalletBankAccountsSheet {
                   );
               if (dialogCtx.mounted) Navigator.pop(dialogCtx);
             },
-            child: const Text('Save Account'),
+            child: Text(context.tr('Save Account')),
           ),
         ],
       ),

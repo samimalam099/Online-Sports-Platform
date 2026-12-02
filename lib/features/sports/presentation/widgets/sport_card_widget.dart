@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/sport_category.dart';
 import '../../domain/entities/sport_entity.dart';
@@ -142,7 +143,7 @@ class SportCardWidget extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      sport.name,
+                      context.tr(sport.name),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -152,7 +153,7 @@ class SportCardWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      sport.categories.map((c) => c.displayName).take(1).join(),
+                      sport.categories.map((c) => context.tr(c.displayName)).take(1).join(),
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 10,
                         color: AppColors.primary,
@@ -226,7 +227,7 @@ class SportCardWidget extends StatelessWidget {
                             Icon(iconData, size: 12, color: AppColors.primary),
                             const SizedBox(width: 4),
                             Text(
-                              sport.categories.map((c) => c.displayName).take(1).join(),
+                              sport.categories.map((c) => context.tr(c.displayName)).take(1).join(),
                               style: TextStyle(
                                 fontSize: 9,
                                 color: isDark ? Colors.white : AppColors.textPrimary,
@@ -247,14 +248,14 @@ class SportCardWidget extends StatelessWidget {
                             color: AppColors.warning,
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.local_fire_department_rounded, size: 12, color: Colors.white),
-                              SizedBox(width: 2),
+                              const Icon(Icons.local_fire_department_rounded, size: 12, color: Colors.white),
+                              const SizedBox(width: 2),
                               Text(
-                                'HOT',
-                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white),
+                                context.tr('HOT'),
+                                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white),
                               ),
                             ],
                           ),
@@ -270,7 +271,7 @@ class SportCardWidget extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    sport.name,
+                    context.tr(sport.name),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
@@ -280,7 +281,7 @@ class SportCardWidget extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    sport.description,
+                    context.tr(sport.description),
                     style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -291,7 +292,7 @@ class SportCardWidget extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          highlightBadge,
+                          context.tr(highlightBadge),
                           style: const TextStyle(
                             fontSize: 10,
                             color: AppColors.primary,
@@ -388,14 +389,14 @@ class SportCardWidget extends StatelessWidget {
                         color: AppColors.warning,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.local_fire_department_rounded, size: 10, color: Colors.white),
-                          SizedBox(width: 2),
+                          const Icon(Icons.local_fire_department_rounded, size: 10, color: Colors.white),
+                          const SizedBox(width: 2),
                           Text(
-                            'HOT',
-                            style: TextStyle(
+                            context.tr('HOT'),
+                            style: const TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -421,7 +422,7 @@ class SportCardWidget extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        sport.name,
+                        context.tr(sport.name),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
@@ -436,9 +437,9 @@ class SportCardWidget extends StatelessWidget {
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: AppColors.warning.withAlpha(80), width: 0.8),
                         ),
-                        child: const Text(
-                          'TRENDING',
-                          style: TextStyle(
+                        child: Text(
+                          context.tr('TRENDING'),
+                          style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w900,
                             color: AppColors.warning,
@@ -466,7 +467,7 @@ class SportCardWidget extends StatelessWidget {
 
                 // Description
                 Text(
-                  sport.description,
+                  context.tr(sport.description),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                     height: 1.3,
@@ -489,7 +490,7 @@ class SportCardWidget extends StatelessWidget {
                             borderRadius: BorderRadius.circular(5),
                           ),
                           child: Text(
-                            cat.displayName,
+                            context.tr(cat.displayName),
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -502,7 +503,7 @@ class SportCardWidget extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        highlightBadge,
+                        context.tr(highlightBadge),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,

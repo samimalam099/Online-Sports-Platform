@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/academy_system_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyFacilitiesPage extends ConsumerWidget {
   final String academyId;
 
@@ -13,11 +14,11 @@ class AcademyFacilitiesPage extends ConsumerWidget {
     final facilitiesAsync = ref.watch(academyFacilitiesListProvider(academyId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Academy Facilities & Courts')),
+      appBar: AppBar(title: Text(context.tr('Academy Facilities & Courts'))),
       body: facilitiesAsync.when(
         data: (facilities) {
           if (facilities.isEmpty) {
-            return const Center(child: Text('No academy facilities listed.'));
+            return Center(child: Text(context.tr('No academy facilities listed.')));
           }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -48,8 +49,8 @@ class AcademyFacilitiesPage extends ConsumerWidget {
                             ),
                             child: Text(
                               f.isMembersOnly
-                                  ? 'MEMBERS ONLY'
-                                  : 'PUBLIC ACCESS',
+                                  ? context.tr('MEMBERS ONLY')
+                                  : context.tr('PUBLIC ACCESS'),
                               style: TextStyle(
                                 color: f.isMembersOnly
                                     ? Colors.orange.shade900
@@ -64,7 +65,7 @@ class AcademyFacilitiesPage extends ConsumerWidget {
                       const SizedBox(height: 6),
                       Text(f.description),
                       Text(
-                          'Capacity: ${f.capacity} persons • Rule: ${f.pricingRule}'),
+                          context.tr('Capacity: {capacity} persons • Rule: {pricingRule}', {'capacity': '${f.capacity}', 'pricingRule': '${f.pricingRule}'})),
                       const SizedBox(height: 12),
                       SizedBox(
                         width: double.infinity,
@@ -72,7 +73,7 @@ class AcademyFacilitiesPage extends ConsumerWidget {
                           onPressed: () {
                             context.push('/facilities/${f.id}/book');
                           },
-                          child: const Text('Book Facility Slot'),
+                          child: Text(context.tr('Book Facility Slot')),
                         ),
                       ),
                     ],
@@ -83,7 +84,7 @@ class AcademyFacilitiesPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

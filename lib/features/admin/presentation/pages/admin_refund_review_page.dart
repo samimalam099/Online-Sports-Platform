@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../policies/presentation/providers/policies_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AdminRefundReviewPage extends ConsumerStatefulWidget {
   const AdminRefundReviewPage({super.key});
 
@@ -30,11 +31,11 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Refund & Claims Review'),
+        title: Text(context.tr('Refund & Claims Review')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: () => ref.invalidate(adminRefundsProvider),
           ),
         ],
@@ -76,7 +77,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                         Icon(Icons.inbox_outlined, size: 54, color: AppColors.textSecondary.withAlpha(120)),
                         const SizedBox(height: 12),
                         Text(
-                          'No refund requests matching "$currentStatus"',
+                          context.tr('No refund requests matching "{currentStatus}"', {'currentStatus': '$currentStatus'}),
                           style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
                         ),
                       ],
@@ -103,11 +104,11 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                     children: [
                       const Icon(Icons.error_outline, size: 48, color: AppColors.error),
                       const SizedBox(height: 12),
-                      Text('Error loading refunds: $err', textAlign: TextAlign.center),
+                      Text(context.tr('Error loading refunds: {err}', {'err': '$err'}), textAlign: TextAlign.center),
                       const SizedBox(height: 12),
                       ElevatedButton(
                         onPressed: () => ref.invalidate(adminRefundsProvider),
-                        child: const Text('Retry'),
+                        child: Text(context.tr('Retry')),
                       ),
                     ],
                   ),
@@ -165,7 +166,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
               children: [
                 Expanded(
                   child: Text(
-                    'Booking: $bookingId',
+                    context.tr('Booking: {bookingId}', {'bookingId': '$bookingId'}),
                     style: AppTypography.bodySmall.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
@@ -194,7 +195,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
             ),
             const SizedBox(height: 6),
             Text(
-              'User: $userName',
+              context.tr('User: {userName}', {'userName': '$userName'}),
               style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
             ),
             const Divider(height: 16),
@@ -211,7 +212,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Reason: "$reason"',
+              context.tr('Reason: "{reason}"', {'reason': '$reason'}),
               style: AppTypography.caption.copyWith(
                 fontStyle: FontStyle.italic,
                 color: AppColors.textSecondary,
@@ -229,7 +230,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                       side: const BorderSide(color: AppColors.error),
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: const Text('Reject'),
+                    child: Text(context.tr('Reject')),
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton(
@@ -239,7 +240,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                       side: const BorderSide(color: Colors.purple),
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: const Text('Override %'),
+                    child: Text(context.tr('Override %')),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
@@ -249,7 +250,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                       foregroundColor: Colors.white,
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: const Text('Approve'),
+                    child: Text(context.tr('Approve')),
                   ),
                 ],
               ),
@@ -287,7 +288,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
         return StatefulBuilder(
           builder: (dialogCtx, setDialogState) {
             return AlertDialog(
-              title: Text('Review Refund Request ($selectedAction)'),
+              title: Text(ctx.tr('Review Refund Request ({selectedAction})', {'selectedAction': '$selectedAction'})),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -295,11 +296,11 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                   children: [
                     DropdownButtonFormField<String>(
                       value: selectedAction,
-                      decoration: const InputDecoration(labelText: 'Action'),
-                      items: const [
-                        DropdownMenuItem(value: 'APPROVE', child: Text('Approve (Standard Rate)')),
-                        DropdownMenuItem(value: 'OVERRIDE', child: Text('Admin Override Rate')),
-                        DropdownMenuItem(value: 'REJECT', child: Text('Reject Request')),
+                      decoration: InputDecoration(labelText: ctx.tr('Action')),
+                      items: [
+                        DropdownMenuItem(value: 'APPROVE', child: Text(ctx.tr('Approve (Standard Rate)'))),
+                        DropdownMenuItem(value: 'OVERRIDE', child: Text(ctx.tr('Admin Override Rate'))),
+                        DropdownMenuItem(value: 'REJECT', child: Text(ctx.tr('Reject Request'))),
                       ],
                       onChanged: (val) {
                         if (val != null) {
@@ -312,8 +313,8 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                       TextField(
                         controller: overridePercentController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Override Refund Percentage (0 - 100%)',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Override Refund Percentage (0 - 100%)'),
                           suffixText: '%',
                         ),
                       ),
@@ -322,9 +323,9 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                     TextField(
                       controller: reasonController,
                       maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Mandatory Review Rationale / Notes',
-                        hintText: 'e.g. Verified genuine medical emergency or bad weather condition',
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Mandatory Review Rationale / Notes'),
+                        hintText: ctx.tr('e.g. Verified genuine medical emergency or bad weather condition'),
                       ),
                     ),
                   ],
@@ -333,14 +334,14 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogCtx),
-                  child: const Text('Cancel'),
+                  child: Text(ctx.tr('Cancel')),
                 ),
                 ElevatedButton(
                   onPressed: () async {
                     final reason = reasonController.text.trim();
                     if (reason.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please enter review rationale / reason')),
+                        SnackBar(content: Text(ctx.tr('Please enter review rationale / reason'))),
                       );
                       return;
                     }
@@ -350,7 +351,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                       overridePercent = double.tryParse(overridePercentController.text.trim());
                       if (overridePercent == null || overridePercent < 0 || overridePercent > 100) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Override percentage must be between 0 and 100')),
+                          SnackBar(content: Text(ctx.tr('Override percentage must be between 0 and 100'))),
                         );
                         return;
                       }
@@ -371,15 +372,15 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                       }
                       ref.invalidate(adminRefundsProvider);
                       messenger.showSnackBar(
-                        SnackBar(content: Text('Refund request $selectedAction successfully')),
+                        SnackBar(content: Text(ctx.tr('Refund request {selectedAction} successfully', {'selectedAction': '$selectedAction'}))),
                       );
                     } catch (e) {
                       messenger.showSnackBar(
-                        SnackBar(content: Text('Failed to review refund: $e')),
+                        SnackBar(content: Text(ctx.tr('Failed to review refund: {e}', {'e': '$e'}))),
                       );
                     }
                   },
-                  child: const Text('Submit Decision'),
+                  child: Text(ctx.tr('Submit Decision')),
                 ),
               ],
             );

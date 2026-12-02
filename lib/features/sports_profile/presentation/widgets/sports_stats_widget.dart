@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/sports_stats.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportsStatsWidget extends StatelessWidget {
   final SportsStats stats;
 
@@ -24,7 +25,7 @@ class SportsStatsWidget extends StatelessWidget {
               const Icon(Icons.analytics_rounded, color: AppColors.primary, size: 20),
               const SizedBox(width: 8),
               Text(
-                'Sports Statistics',
+                context.tr('Sports Statistics'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -41,12 +42,12 @@ class SportsStatsWidget extends StatelessWidget {
             childAspectRatio: 1.05,
             children: [
               _buildStatTile(context,
-                  label: 'Matches', value: '${stats.matchesPlayed}'),
-              _buildStatTile(context, label: 'Wins', value: '${stats.wins}'),
+                  label: context.tr('Matches'), value: '${stats.matchesPlayed}'),
+              _buildStatTile(context, label: context.tr('Wins'), value: '${stats.wins}'),
               _buildStatTile(context,
-                  label: 'Win Rate', value: '${stats.winRatePercent.toInt()}%'),
+                  label: context.tr('Win Rate'), value: '${stats.winRatePercent.toInt()}%'),
               _buildStatTile(context,
-                  label: 'Tournaments', value: '${stats.tournamentsCount}'),
+                  label: context.tr('Tournaments'), value: '${stats.tournamentsCount}'),
             ],
           ),
         ],

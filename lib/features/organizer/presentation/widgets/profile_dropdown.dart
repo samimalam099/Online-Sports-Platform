@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../domain/entities/organizer_profile.dart';
 
 class ProfileDropdown extends StatelessWidget {
@@ -18,7 +19,7 @@ class ProfileDropdown extends StatelessWidget {
     final orgName = organizer?.organizationName ?? 'PlayXera Sports';
 
     return PopupMenuButton<String>(
-      tooltip: 'Organizer Account',
+      tooltip: context.tr('Organizer Account'),
       offset: const Offset(0, 48),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       icon: Row(
@@ -64,24 +65,24 @@ class ProfileDropdown extends StatelessWidget {
             ],
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'profile',
           child: Row(
             children: [
-              Icon(Icons.person_outline_rounded, size: 18),
-              SizedBox(width: 10),
-              Text('Organizer Profile'),
+              const Icon(Icons.person_outline_rounded, size: 18),
+              const SizedBox(width: 10),
+              Text(ctx.tr('Organizer Profile')),
             ],
           ),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'logout',
           child: Row(
             children: [
-              Icon(Icons.logout_rounded, size: 18, color: Colors.red),
-              SizedBox(width: 10),
-              Text('Logout', style: TextStyle(color: Colors.red)),
+              const Icon(Icons.logout_rounded, size: 18, color: Colors.red),
+              const SizedBox(width: 10),
+              Text(ctx.tr('logout'), style: const TextStyle(color: Colors.red)),
             ],
           ),
         ),

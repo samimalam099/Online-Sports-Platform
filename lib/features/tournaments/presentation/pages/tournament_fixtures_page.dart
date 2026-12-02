@@ -8,6 +8,7 @@ import '../../../../core/utils/navigation_utils.dart';
 import '../../../matches/presentation/widgets/match_card.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentFixturesPage extends ConsumerWidget {
   final String tournamentId;
 
@@ -20,16 +21,16 @@ class TournamentFixturesPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: AppRoutes.tournaments),
-        title: const Text('Tournament Fixtures & Schedule'),
+        title: Text(context.tr('Tournament Fixtures & Schedule')),
         actions: [
           IconButton(
             icon: const Icon(Icons.leaderboard_rounded),
-            tooltip: 'Points Table & Standings',
+            tooltip: context.tr('Points Table & Standings'),
             onPressed: () => context.push('/tournaments/$tournamentId/standings'),
           ),
           IconButton(
             icon: const Icon(Icons.groups_rounded),
-            tooltip: 'View Registered Teams & Players',
+            tooltip: context.tr('View Registered Teams & Players'),
             onPressed: () => context.push('/tournament/$tournamentId/teams'),
           ),
         ],
@@ -50,17 +51,17 @@ class TournamentFixturesPage extends ConsumerWidget {
               children: [
                 const Icon(Icons.groups_rounded, color: AppColors.primary),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Registered Teams & Players',
+                        context.tr('Registered Teams & Players'),
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       Text(
-                        'View player names, ages, roles & contact details',
+                        context.tr('View player names, ages, roles & contact details'),
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
@@ -69,7 +70,7 @@ class TournamentFixturesPage extends ConsumerWidget {
                 TextButton(
                   onPressed: () =>
                       context.push('/tournament/$tournamentId/teams'),
-                  child: const Text('View All'),
+                  child: Text(context.tr('View All')),
                 ),
               ],
             ),
@@ -79,8 +80,8 @@ class TournamentFixturesPage extends ConsumerWidget {
             child: fixturesAsync.when(
               data: (fixtures) {
                 if (fixtures.isEmpty) {
-                  return const Center(
-                      child: Text('No fixtures scheduled yet.'));
+                  return Center(
+                      child: Text(context.tr('No fixtures scheduled yet.')));
                 }
 
                 return ListView.separated(
@@ -93,7 +94,7 @@ class TournamentFixturesPage extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
             ),
           ),
         ],

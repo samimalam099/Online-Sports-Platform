@@ -15,6 +15,7 @@ import '../../domain/entities/coach.dart';
 import '../../domain/entities/coach_pricing_plan.dart';
 import '../providers/coach_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachBookingSummaryPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> bookingData;
 
@@ -45,7 +46,7 @@ class _CoachBookingSummaryPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Booking Summary & Checkout'),
+        title: Text(context.tr('Booking Summary & Checkout')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllMd,
@@ -65,7 +66,7 @@ class _CoachBookingSummaryPageState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Coach Session Details',
+                    Text(context.tr('Coach Session Details'),
                         style: AppTypography.h3
                             .copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: AppSpacing.xs),
@@ -84,8 +85,8 @@ class _CoachBookingSummaryPageState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Date & Time:'),
-                        Text('$date ($slot.startTime - $slot.endTime)',
+                        Text(context.tr('Date & Time:')),
+                        Text(context.tr('{date} ({slot}.startTime - {slot2}.endTime)', {'date': '$date', 'slot': '$slot', 'slot2': '$slot'}),
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                       ],
@@ -96,7 +97,7 @@ class _CoachBookingSummaryPageState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Location Notes:'),
+                          Text(context.tr('Location Notes:')),
                           Expanded(
                             child: Text(
                               locationNotes,
@@ -121,7 +122,7 @@ class _CoachBookingSummaryPageState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Fee Breakdown',
+                    Text(context.tr('Fee Breakdown'),
                         style: AppTypography.h3
                             .copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: AppSpacing.sm),
@@ -143,7 +144,7 @@ class _CoachBookingSummaryPageState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Payment Method',
+                Text(context.tr('Payment Method'),
                     style:
                         AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
                 Container(
@@ -153,14 +154,14 @@ class _CoachBookingSummaryPageState
                     color: AppColors.primary.withAlpha(20),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.bolt_rounded,
                           size: 14, color: AppColors.primary),
                       SizedBox(width: 4),
                       Text(
-                        '1-Tap Fast Pay',
+                        context.tr('1-Tap Fast Pay'),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -204,8 +205,8 @@ class _CoachBookingSummaryPageState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Playxera Wallet',
+                            Text(
+                              context.tr('Playxera Wallet'),
                               style: TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 14),
                             ),
@@ -215,8 +216,8 @@ class _CoachBookingSummaryPageState
                                 final hasEnough = w.balance >= totalRupees;
                                 return Text(
                                   hasEnough
-                                      ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
-                                      : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(totalRupees - w.balance).toStringAsFixed(2)} more)',
+                                      ? context.tr('Available: ₹{toStringAsFixed} (Sufficient)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}'})
+                                      : context.tr('Available: ₹{toStringAsFixed} (Need ₹{toStringAsFixed2} more)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}', 'toStringAsFixed2': '${(totalRupees - w.balance).toStringAsFixed(2)}'}),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -226,12 +227,12 @@ class _CoachBookingSummaryPageState
                                   ),
                                 );
                               },
-                              loading: () => const Text(
-                                'Loading balance...',
+                              loading: () => Text(
+                                context.tr('Loading balance...'),
                                 style: TextStyle(fontSize: 12),
                               ),
-                              error: (_, __) => const Text(
-                                'Wallet available',
+                              error: (_, __) => Text(
+                                context.tr('Wallet available'),
                                 style: TextStyle(fontSize: 12),
                               ),
                             ),
@@ -253,7 +254,7 @@ class _CoachBookingSummaryPageState
                             ),
                           ),
                           icon: const Icon(Icons.add_rounded, size: 14),
-                          label: const Text('Add Money',
+                          label: Text(context.tr('Add Money'),
                               style: TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 11)),
                         ),
@@ -294,9 +295,9 @@ class _CoachBookingSummaryPageState
                         : () async {
                             if (reservation == null) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                     content: Text(
-                                        'Reservation expired. Please reselect slot.')),
+                                        context.tr('Reservation expired. Please reselect slot.'))),
                               );
                               return;
                             }
@@ -343,7 +344,7 @@ class _CoachBookingSummaryPageState
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
-                                          content: Text('Payment failed: $e'),
+                                          content: Text(context.tr('Payment failed: {e}', {'e': '$e'})),
                                           backgroundColor: AppColors.error,
                                         ),
                                       );
@@ -395,7 +396,7 @@ class _CoachBookingSummaryPageState
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content:
-                                        Text('Error completing payment: $e'),
+                                        Text(context.tr('Error completing payment: {e}', {'e': '$e'})),
                                     backgroundColor: AppColors.error,
                                   ),
                                 );
@@ -419,8 +420,8 @@ class _CoachBookingSummaryPageState
                               const SizedBox(width: 8),
                               Text(
                                 hasEnough
-                                    ? 'Pay ${breakdown.totalRupees} via Wallet & Confirm'
-                                    : 'Add ₹${shortfall.toStringAsFixed(2)} to Wallet to Book',
+                                    ? context.tr('Pay {totalRupees} via Wallet & Confirm', {'totalRupees': '${breakdown.totalRupees}'})
+                                    : context.tr('Add ₹{toStringAsFixed} to Wallet to Book', {'toStringAsFixed': '${shortfall.toStringAsFixed(2)}'}),
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold, fontSize: 15),
                               ),

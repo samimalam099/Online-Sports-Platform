@@ -4,6 +4,7 @@ import '../../domain/entities/video_access.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ShareWithCoachPage extends ConsumerStatefulWidget {
   final String videoId;
 
@@ -49,14 +50,14 @@ class _ShareWithCoachPageState extends ConsumerState<ShareWithCoachPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Access granted to coach $coachId successfully.')),
+              content: Text(context.tr('Access granted to coach {coachId} successfully.', {'coachId': '$coachId'}))),
         );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to share video: $e')),
+          SnackBar(content: Text(context.tr('Failed to share video: {e}', {'e': '$e'}))),
         );
       }
     } finally {
@@ -68,29 +69,29 @@ class _ShareWithCoachPageState extends ConsumerState<ShareWithCoachPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Share Video With Coach'),
+        title: Text(context.tr('Share Video With Coach')),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Select Certified Coach',
+            Text(
+              context.tr('Select Certified Coach'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _coachIdController,
-              decoration: const InputDecoration(
-                labelText: 'Coach User ID or Handle',
-                hintText: 'Enter Coach ID',
+              decoration: InputDecoration(
+                labelText: context.tr('Coach User ID or Handle'),
+                hintText: context.tr('Enter Coach ID'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Granted permissions will allow the selected coach to view video playback and submit feedback notes.',
+            Text(
+              context.tr('Granted permissions will allow the selected coach to view video playback and submit feedback notes.'),
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const Spacer(),
@@ -101,7 +102,7 @@ class _ShareWithCoachPageState extends ConsumerState<ShareWithCoachPage> {
                 onPressed: _isSharing ? null : _shareVideo,
                 child: _isSharing
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Grant Access & Share Video'),
+                    : Text(context.tr('Grant Access & Share Video')),
               ),
             ),
           ],

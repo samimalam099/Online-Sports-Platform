@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/navigation_utils.dart';
 import '../providers/partner_providers.dart';
 
@@ -15,26 +16,26 @@ class WorkspaceSelectionPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: AppRoutes.home),
-        title: const Text('Choose Workspace'),
+        title: Text(context.tr('Choose Workspace')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Select Active Operating Workspace', style: AppTypography.h1),
+            Text(context.tr('Select Active Operating Workspace'), style: AppTypography.h1),
             AppSpacing.gapXs,
             Text(
-              'Your account holds partner operational roles. Choose which workspace you want to operate in today.',
+              context.tr('Your account holds partner operational roles. Choose which workspace you want to operate in today.'),
               style: AppTypography.bodyMedium,
             ),
             AppSpacing.gapLg,
             _buildWorkspaceTile(
               context: context,
               ref: ref,
-              title: 'Player App',
-              subtitle:
-                  'Discover events, book grounds, manage academies, and view tournaments',
+              title: context.tr('Player App'),
+              subtitle: context.tr(
+                  'Discover events, book grounds, manage academies, and view tournaments'),
               icon: Icons.sports_soccer_rounded,
               color: Colors.blue,
               role: 'player',
@@ -43,9 +44,9 @@ class WorkspaceSelectionPage extends ConsumerWidget {
             _buildWorkspaceTile(
               context: context,
               ref: ref,
-              title: 'Ground & Academies Owner Hub',
-              subtitle:
-                  'Manage sports grounds, turfs, academies, training batches, and memberships',
+              title: context.tr('Ground & Academies Owner Hub'),
+              subtitle: context.tr(
+                  'Manage sports grounds, turfs, academies, training batches, and memberships'),
               icon: Icons.business_center_rounded,
               color: Colors.purple,
               role: 'businessOwner',
@@ -54,9 +55,9 @@ class WorkspaceSelectionPage extends ConsumerWidget {
             _buildWorkspaceTile(
               context: context,
               ref: ref,
-              title: 'Coach Workspace',
-              subtitle:
-                  'Manage coaching availability, trainee sessions, and track earnings',
+              title: context.tr('Coach Workspace'),
+              subtitle: context.tr(
+                  'Manage coaching availability, trainee sessions, and track earnings'),
               icon: Icons.sports_rounded,
               color: Colors.deepOrange,
               role: 'coach',
@@ -65,9 +66,9 @@ class WorkspaceSelectionPage extends ConsumerWidget {
             _buildWorkspaceTile(
               context: context,
               ref: ref,
-              title: 'Tournament Organizer',
-              subtitle:
-                  'Create tournaments, configure fixtures, live score, and manage teams',
+              title: context.tr('Tournament Organizer'),
+              subtitle: context.tr(
+                  'Create tournaments, configure fixtures, live score, and manage teams'),
               icon: Icons.emoji_events_rounded,
               color: Colors.amber.shade800,
               role: 'organizer',

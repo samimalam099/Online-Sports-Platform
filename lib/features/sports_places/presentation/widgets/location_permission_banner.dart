@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LocationPermissionBanner extends StatelessWidget {
   final VoidCallback onAllow;
   final VoidCallback? onDismiss;
@@ -46,14 +47,14 @@ class LocationPermissionBanner extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Enable Nearby Discovery',
+                  context.tr('Enable Nearby Discovery'),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 AppSpacing.gapXs,
                 Text(
-                  'Location access helps us find academies, courts & coaches near you.',
+                  context.tr('Location access helps us find academies, courts & coaches near you.'),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -61,7 +62,7 @@ class LocationPermissionBanner extends StatelessWidget {
           ),
           AppSpacing.gapSm,
           AppButton(
-            text: 'Allow',
+            text: context.tr('Allow'),
             onPressed: onAllow,
           ),
         ],

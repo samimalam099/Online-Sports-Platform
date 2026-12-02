@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PendingActionCard extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -95,8 +96,8 @@ class PendingActionCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.green),
                 ),
-                child: const Text(
-                  'APPROVED ✓',
+                child: Text(
+                  context.tr('APPROVED ✓'),
                   style: TextStyle(
                       fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green),
                 ),
@@ -120,7 +121,7 @@ class PendingActionCard extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   icon: const Icon(Icons.cancel_outlined, color: Colors.red, size: 22),
-                  tooltip: 'Reject Team',
+                  tooltip: context.tr('Reject Team'),
                   onPressed: onReject,
                 ),
               ],

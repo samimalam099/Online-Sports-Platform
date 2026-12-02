@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_colors.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CricketQuickKeypad extends StatelessWidget {
   final bool isSaving;
   final List<Map<String, dynamic>> recentEvents;
@@ -55,8 +56,8 @@ class CricketQuickKeypad extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'QUICK SCORING',
+            Text(
+              context.tr('QUICK SCORING'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -76,8 +77,8 @@ class CricketQuickKeypad extends StatelessWidget {
                       eventType: 'DEDUCT_RUN', eventValue: 1),
               icon: const Icon(Icons.remove_circle_outline,
                   size: 13, color: Colors.orange),
-              label: const Text(
-                '-1 Run (Deduct)',
+              label: Text(
+                context.tr('-1 Run (Deduct)'),
                 style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -121,8 +122,8 @@ class CricketQuickKeypad extends StatelessWidget {
         const SizedBox(height: 16),
 
         // 2. Extras Controls
-        const Text(
-          'EXTRAS',
+        Text(
+          context.tr('EXTRAS'),
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
@@ -139,7 +140,7 @@ class CricketQuickKeypad extends StatelessWidget {
                     ? null
                     : () => onSendScoringEvent(
                         eventType: 'EXTRA', eventValue: 1, extraType: 'WIDE'),
-                child: const Text('Wide'),
+                child: Text(context.tr('Wide')),
               ),
             ),
             const SizedBox(width: 6),
@@ -151,7 +152,7 @@ class CricketQuickKeypad extends StatelessWidget {
                         eventType: 'EXTRA',
                         eventValue: 1,
                         extraType: 'NO_BALL'),
-                child: const Text('No Ball'),
+                child: Text(context.tr('No Ball')),
               ),
             ),
             const SizedBox(width: 6),
@@ -161,7 +162,7 @@ class CricketQuickKeypad extends StatelessWidget {
                     ? null
                     : () => onSendScoringEvent(
                         eventType: 'EXTRA', eventValue: 1, extraType: 'BYE'),
-                child: const Text('Bye'),
+                child: Text(context.tr('Bye')),
               ),
             ),
             const SizedBox(width: 6),
@@ -173,7 +174,7 @@ class CricketQuickKeypad extends StatelessWidget {
                         eventType: 'EXTRA',
                         eventValue: 1,
                         extraType: 'LEG_BYE'),
-                child: const Text('Leg Bye'),
+                child: Text(context.tr('Leg Bye')),
               ),
             ),
           ],
@@ -195,7 +196,7 @@ class CricketQuickKeypad extends StatelessWidget {
                 ),
                 onPressed: isSaving ? null : onOpenWicketSheet,
                 icon: const Icon(Icons.remove_circle_outline_rounded),
-                label: const Text('+ WICKET',
+                label: Text(context.tr('+ WICKET'),
                     style:
                         TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               ),
@@ -216,7 +217,7 @@ class CricketQuickKeypad extends StatelessWidget {
                     : () => onSendScoringEvent(
                         eventType: 'DEDUCT_WICKET', eventValue: 1),
                 icon: const Icon(Icons.undo_rounded, size: 16),
-                label: const Text('-1 Wicket',
+                label: Text(context.tr('-1 Wicket'),
                     style:
                         TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               ),
@@ -238,7 +239,7 @@ class CricketQuickKeypad extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('THIS OVER',
+                  Text(context.tr('THIS OVER'),
                       style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -247,7 +248,7 @@ class CricketQuickKeypad extends StatelessWidget {
                     onPressed: isSaving ? null : onUndoLastEvent,
                     icon: const Icon(Icons.undo_rounded,
                         size: 14, color: Colors.orange),
-                    label: const Text('Undo Last Ball',
+                    label: Text(context.tr('Undo Last Ball'),
                         style: TextStyle(fontSize: 11, color: Colors.orange)),
                   ),
                 ],
@@ -296,7 +297,7 @@ class CricketQuickKeypad extends StatelessWidget {
                 onPressed: onOpenBallByBall,
                 icon: const Icon(Icons.format_list_bulleted_rounded, size: 14),
                 label:
-                    const Text('Ball-by-Ball', style: TextStyle(fontSize: 10)),
+                    Text(context.tr('Ball-by-Ball'), style: TextStyle(fontSize: 10)),
               ),
             ),
             const SizedBox(width: 6),
@@ -304,7 +305,7 @@ class CricketQuickKeypad extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onOpenFullScorecard,
                 icon: const Icon(Icons.bar_chart_rounded, size: 14),
-                label: const Text('Scorecard', style: TextStyle(fontSize: 10)),
+                label: Text(context.tr('Scorecard'), style: TextStyle(fontSize: 10)),
               ),
             ),
           ],
@@ -320,7 +321,7 @@ class CricketQuickKeypad extends StatelessWidget {
             ),
             onPressed: onOpenDeclareWinner,
             icon: const Icon(Icons.emoji_events_rounded, size: 16),
-            label: const Text('🏆 DECLARE WINNER / END MATCH',
+            label: Text(context.tr('🏆 DECLARE WINNER / END MATCH'),
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
           ),
         ),
@@ -341,8 +342,8 @@ class CricketQuickKeypad extends StatelessWidget {
               const Icon(Icons.bolt_rounded,
                   color: AppColors.primaryGreen, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                '⚡ Live Backend Auto-Sync Active',
+              Text(
+                context.tr('⚡ Live Backend Auto-Sync Active'),
                 style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -353,7 +354,7 @@ class CricketQuickKeypad extends StatelessWidget {
                 icon: const Icon(Icons.refresh_rounded,
                     size: 18, color: AppColors.primaryGreen),
                 onPressed: isSaving ? null : onSyncNow,
-                tooltip: 'Sync Now',
+                tooltip: context.tr('Sync Now'),
               ),
             ],
           ),

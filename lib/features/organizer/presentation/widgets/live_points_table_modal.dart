@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LivePointsTableModal extends StatelessWidget {
   final OrganizerEventItem event;
 
@@ -70,7 +71,7 @@ class LivePointsTableModal extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            'LIVE POINTS TABLE',
+                            context.tr('LIVE POINTS TABLE'),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
@@ -85,8 +86,8 @@ class LivePointsTableModal extends StatelessWidget {
                               color: Colors.red,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              'LIVE',
+                            child: Text(
+                              context.tr('LIVE'),
                               style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -112,7 +113,7 @@ class LivePointsTableModal extends StatelessWidget {
           // Standings Table
           Expanded(
             child: standings.isEmpty
-                ? const Center(
+                ? Center(
                     child: Padding(
                       padding: EdgeInsets.all(24.0),
                       child: Column(
@@ -120,9 +121,9 @@ class LivePointsTableModal extends StatelessWidget {
                         children: [
                           Icon(Icons.leaderboard_outlined, size: 48, color: Colors.grey),
                           SizedBox(height: 12),
-                          Text('No Points Table Data Available', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          Text(context.tr('No Points Table Data Available'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                           SizedBox(height: 4),
-                          Text('Points table and team standings will update automatically as matches are played.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          Text(context.tr('Points table and team standings will update automatically as matches are played.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
                         ],
                       ),
                     ),
@@ -140,14 +141,14 @@ class LivePointsTableModal extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
-                            children: const [
+                            children: [
                         SizedBox(width: 30, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        Expanded(child: Text('TEAM', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        Expanded(child: Text(context.tr('TEAM'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                         SizedBox(width: 26, child: Text('P', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center)),
                         SizedBox(width: 26, child: Text('W', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center)),
                         SizedBox(width: 26, child: Text('L', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12), textAlign: TextAlign.center)),
-                        SizedBox(width: 48, child: Text('NRR/GD', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11), textAlign: TextAlign.center)),
-                        SizedBox(width: 34, child: Text('PTS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primary), textAlign: TextAlign.center)),
+                        SizedBox(width: 48, child: Text(context.tr('NRR/GD'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11), textAlign: TextAlign.center)),
+                        SizedBox(width: 34, child: Text(context.tr('PTS'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primary), textAlign: TextAlign.center)),
                       ],
                     ),
                   ),
@@ -232,8 +233,8 @@ class LivePointsTableModal extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Text(
-                        'Qualifies for Semifinals / Finals Round',
+                      Text(
+                        context.tr('Qualifies for Semifinals / Finals Round'),
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],

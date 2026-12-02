@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +54,67 @@ final activeRoleProvider = Provider<UserRole?>((ref) {
 });
 
 class AuthNotifier extends StateNotifier<AuthState> {
+  // Single shared GoogleSignIn instance so GIS initialize() runs only once on Web.
+  static GoogleSignIn? _sharedGoogleSignIn;
+  StreamSubscription<GoogleSignInAccount?>? _googleUserSub;
+  bool _isHandlingGoogleAccount = false;
+
+  static GoogleSignIn _getOrCreateGoogleSignIn() {
+    final webClientId = EnvConfig.instance.googleWebClientId;
+    return _sharedGoogleSignIn ??= GoogleSignIn(
+      clientId: kIsWeb && webClientId.isNotEmpty ? webClientId : null,
+      scopes: const ['email', 'profile'],
+    );
+  }
+
+  /// Registers the web GIS user-change listener once so `renderButton` flows
+  /// sign users into PlayXera without calling the deprecated `signIn()` popup.
+  void ensureGoogleSignInInitialized() {
+    final googleSignIn = _getOrCreateGoogleSignIn();
+    if (!kIsWeb) return;
+    _googleUserSub ??= googleSignIn.onCurrentUserChanged.listen(
+      (GoogleSignInAccount? account) async {
+        if (account == null || _isHandlingGoogleAccount) return;
+        await _authenticateGoogleAccount(account);
+      },
+    );
+  }
+
+  Future<bool> _authenticateGoogleAccount(GoogleSignInAccount account) async {
+    _isHandlingGoogleAccount = true;
+    state = const Authenticating();
+    try {
+      final auth = await account.authentication;
+      final result = await _repository.loginWithGoogle(
+        email: account.email,
+        name: account.displayName,
+        idToken: auth.idToken,
+        photoUrl: account.photoUrl,
+      );
+
+      final isSuccess = result.fold<bool>(
+        onSuccess: (user) {
+          if (!user.isProfileCompleted) {
+            state = ProfileIncomplete(user: user);
+          } else {
+            state = Authenticated(user: user, activeRole: user.activeRole);
+          }
+          return true;
+        },
+        onFailure: (failure) {
+          state = AuthError(message: failure.message);
+          return false;
+        },
+      );
+      return isSuccess;
+    } catch (e) {
+      state = AuthError(message: 'Google Sign-In failed: $e');
+      return false;
+    } finally {
+      _isHandlingGoogleAccount = false;
+    }
+  }
+
   Future<bool> loginWithEmail({required String email, required String password}) async {
     state = const Authenticating();
     final result = await _repository.loginWithEmail(email: email, password: password);
@@ -75,56 +137,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<bool> loginWithGoogle() async {
     state = const Authenticating();
     try {
-      final webClientId = EnvConfig.instance.googleWebClientId;
-      final googleSignIn = GoogleSignIn(
-        clientId: kIsWeb && webClientId.isNotEmpty ? webClientId : null,
-        scopes: ['email', 'profile'],
-      );
+      final googleSignIn = _getOrCreateGoogleSignIn();
       final account = await googleSignIn.signIn();
       if (account == null) {
         state = const Unauthenticated();
         return false;
       }
-
-      final auth = await account.authentication;
-      final result = await _repository.loginWithGoogle(
-        email: account.email,
-        name: account.displayName,
-        idToken: auth.idToken,
-        photoUrl: account.photoUrl,
-      );
-
-      final isSuccess = result.fold(
-        onSuccess: (user) {
-          if (!user.isProfileCompleted) {
-            state = ProfileIncomplete(user: user);
-          } else {
-            state = Authenticated(user: user, activeRole: user.activeRole);
-          }
-          return true;
-        },
-        onFailure: (failure) {
-          state = AuthError(message: failure.message);
-          return false;
-        },
-      );
-      return isSuccess;
+      return await _authenticateGoogleAccount(account);
     } catch (e) {
       final errStr = e.toString();
       if (errStr.contains('appClientId != null') || errStr.contains('ClientID not set')) {
         state = const AuthError(
-          message: 'Web browser par Google Sign-In ke liye Web Client ID zaroori hai. Firebase Console se Web Client ID provide karein ya Android device/emulator par run karein.',
+          message: 'Web browser Google Sign-In requires a Web Client ID. Please configure GOOGLE_WEB_CLIENT_ID.',
         );
       } else if (errStr.contains('ApiException: 7') || errStr.contains('network_error')) {
         state = const AuthError(
-          message: 'Network Error (Google Play Services): Google servers se sampark nahi ho saka. Kripya phone ka internet connection, date/time aur Google account check karein, ya neeche diye gaye Email & Password se login karein.',
+          message: 'Network error connecting to Google servers. Check your connection or sign in with Email & Password.',
         );
       } else if (errStr.contains('ApiException: 10') || errStr.contains('DEVELOPER_ERROR')) {
         state = const AuthError(
-          message: 'Google Sign-In configuration error (SHA-1 fingerprint mismatch). Kripya Firebase Console me SHA-1 verify karein.',
+          message: 'Google Sign-In configuration error (SHA-1 mismatch). Verify SHA-1 in Firebase Console.',
         );
       } else if (errStr.contains('popup_closed') || errStr.contains('cancelled') || errStr.contains('Canceled')) {
-        // User closed or dismissed the Google sign-in popup
         state = const Unauthenticated();
         return false;
       } else if (errStr.contains('popup_blocked')) {
@@ -291,8 +325,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> signOut() async {
+    try {
+      await _sharedGoogleSignIn?.signOut();
+    } catch (_) {}
     await _repository.signOut();
     state = const Unauthenticated();
+  }
+
+  @override
+  void dispose() {
+    _googleUserSub?.cancel();
+    super.dispose();
   }
 
   void setAuthenticated(UserEntity user, {UserRole? activeRole}) {

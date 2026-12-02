@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/player_performance_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TrainingHistoryPage extends ConsumerWidget {
   const TrainingHistoryPage({super.key});
 
@@ -14,13 +15,13 @@ class TrainingHistoryPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Training History Log'),
+        title: Text(context.tr('Training History Log')),
       ),
       body: historyAsync.when(
         data: (sessions) {
           if (sessions.isEmpty) {
-            return const Center(
-                child: Text('No training sessions recorded yet.'));
+            return Center(
+                child: Text(context.tr('No training sessions recorded yet.')));
           }
 
           return ListView.builder(
@@ -45,7 +46,7 @@ class TrainingHistoryPage extends ConsumerWidget {
                               color: AppColors.primary,
                             ),
                           ),
-                          Text('${s.durationMinutes} min',
+                          Text(context.tr('{durationMinutes} min', {'durationMinutes': '${s.durationMinutes}'}),
                               style: AppTypography.subtitle2),
                         ],
                       ),
@@ -56,13 +57,13 @@ class TrainingHistoryPage extends ConsumerWidget {
                         children: [
                           if (s.coachId != null)
                             Chip(
-                              label: Text('Coach: ${s.coachId}',
+                              label: Text(context.tr('Coach: {coachId}', {'coachId': '${s.coachId}'}),
                                   style: AppTypography.caption),
                             ),
                           if (s.academyId != null) ...[
                             AppSpacing.gapXs,
                             Chip(
-                              label: Text('Academy: ${s.academyId}',
+                              label: Text(context.tr('Academy: {academyId}', {'academyId': '${s.academyId}'}),
                                   style: AppTypography.caption),
                             ),
                           ],
@@ -76,7 +77,7 @@ class TrainingHistoryPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading history: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading history: {err}', {'err': '$err'}))),
       ),
     );
   }

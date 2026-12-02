@@ -20,6 +20,7 @@ import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AdminDashboardPage extends ConsumerWidget {
   const AdminDashboardPage({super.key});
 
@@ -31,7 +32,7 @@ class AdminDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sports Platform Admin'),
+        title: Text(context.tr('Sports Platform Admin')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -45,26 +46,26 @@ class AdminDashboardPage extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            const DrawerHeader(
+            DrawerHeader(
               decoration: BoxDecoration(color: AppColors.primary),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Sports Super Platform',
+                  Text(context.tr('Sports Super Platform'),
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 18,
                           fontWeight: FontWeight.bold)),
                   SizedBox(height: 4),
-                  Text('Administration Console',
+                  Text(context.tr('Administration Console'),
                       style: TextStyle(color: Colors.white70, fontSize: 13)),
                 ],
               ),
             ),
             ListTile(
               leading: const Icon(Icons.dashboard_rounded),
-              title: const Text('Dashboard'),
+              title: Text(context.tr('Dashboard')),
               onTap: () => Navigator.pop(context),
             ),
             currentAdminAsync.when(
@@ -74,7 +75,7 @@ class AdminDashboardPage extends ConsumerWidget {
                     if (authService.hasPermission(user, Permission.usersRead))
                       ListTile(
                         leading: const Icon(Icons.people_rounded),
-                        title: const Text('Users Management'),
+                        title: Text(context.tr('Users Management')),
                         onTap: () {
                           Navigator.pop(context);
                           context.push(AppRoutes.adminUsers);
@@ -84,7 +85,7 @@ class AdminDashboardPage extends ConsumerWidget {
                         user, Permission.academiesVerify))
                       ListTile(
                         leading: const Icon(Icons.verified_user_rounded),
-                        title: const Text('Verification Center'),
+                        title: Text(context.tr('Verification Center')),
                         onTap: () {
                           Navigator.pop(context);
                           context.push(AppRoutes.adminVerification);
@@ -94,7 +95,7 @@ class AdminDashboardPage extends ConsumerWidget {
                         user, Permission.reportsManage))
                       ListTile(
                         leading: const Icon(Icons.report_problem_rounded),
-                        title: const Text('Report Center'),
+                        title: Text(context.tr('Report Center')),
                         onTap: () {
                           Navigator.pop(context);
                           context.push(AppRoutes.adminReports);
@@ -104,7 +105,7 @@ class AdminDashboardPage extends ConsumerWidget {
                         user, Permission.productsManage))
                       ListTile(
                         leading: const Icon(Icons.storefront_rounded),
-                        title: const Text('Marketplace Admin'),
+                        title: Text(context.tr('Marketplace Admin')),
                         onTap: () {
                           Navigator.pop(context);
                           context.push(AppRoutes.adminMarketplace);
@@ -113,7 +114,7 @@ class AdminDashboardPage extends ConsumerWidget {
                     if (authService.hasPermission(user, Permission.auditRead))
                       ListTile(
                         leading: const Icon(Icons.history_rounded),
-                        title: const Text('Audit Logs'),
+                        title: Text(context.tr('Audit Logs')),
                         onTap: () {
                           Navigator.pop(context);
                           context.push(AppRoutes.adminAuditLogs);
@@ -123,7 +124,7 @@ class AdminDashboardPage extends ConsumerWidget {
                         user, Permission.analyticsRead))
                       ListTile(
                         leading: const Icon(Icons.analytics_rounded),
-                        title: const Text('Analytics Dashboard'),
+                        title: Text(context.tr('Analytics Dashboard')),
                         onTap: () {
                           Navigator.pop(context);
                           context.push(AppRoutes.adminAnalytics);
@@ -131,7 +132,7 @@ class AdminDashboardPage extends ConsumerWidget {
                       ),
                     ListTile(
                       leading: const Icon(Icons.currency_rupee_rounded),
-                      title: const Text('Refund & Claims Review'),
+                      title: Text(context.tr('Refund & Claims Review')),
                       onTap: () {
                         Navigator.pop(context);
                         context.push(AppRoutes.adminRefunds);
@@ -139,7 +140,7 @@ class AdminDashboardPage extends ConsumerWidget {
                     ),
                     ListTile(
                       leading: const Icon(Icons.policy_rounded),
-                      title: const Text('Policy Governance'),
+                      title: Text(context.tr('Policy Governance')),
                       onTap: () {
                         Navigator.pop(context);
                         context.push(AppRoutes.policies);
@@ -196,7 +197,7 @@ class AdminDashboardPage extends ConsumerWidget {
             ),
             AppSpacing.gapLg,
 
-            Text('Platform Overview Metrics', style: AppTypography.h2),
+            Text(context.tr('Platform Overview Metrics'), style: AppTypography.h2),
             AppSpacing.gapSm,
 
             metricsAsync.when(
@@ -252,11 +253,11 @@ class AdminDashboardPage extends ConsumerWidget {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading metrics: $err')),
+                  Center(child: Text(context.tr('Error loading metrics: {err}', {'err': '$err'}))),
             ),
             AppSpacing.gapLg,
 
-            Text('Management Modules', style: AppTypography.h2),
+            Text(context.tr('Management Modules'), style: AppTypography.h2),
             AppSpacing.gapSm,
 
             Wrap(
@@ -266,12 +267,12 @@ class AdminDashboardPage extends ConsumerWidget {
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminUsers),
                   icon: const Icon(Icons.people_rounded),
-                  label: const Text('Users Management'),
+                  label: Text(context.tr('Users Management')),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminVerification),
                   icon: const Icon(Icons.verified_user_rounded),
-                  label: const Text('Verification Queue'),
+                  label: Text(context.tr('Verification Queue')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
@@ -281,57 +282,57 @@ class AdminDashboardPage extends ConsumerWidget {
                     );
                   },
                   icon: const Icon(Icons.sports_soccer_rounded),
-                  label: const Text('Ground Verification Requests'),
+                  label: Text(context.tr('Ground Verification Requests')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen, foregroundColor: Colors.white),
                   onPressed: () => _showAdminRegistrationsModal(context, ref),
                   icon: const Icon(Icons.app_registration_rounded),
-                  label: const Text('Tournaments & Registrations'),
+                  label: Text(context.tr('Tournaments & Registrations')),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminReports),
                   icon: const Icon(Icons.report_problem_rounded),
-                  label: const Text('Report Center'),
+                  label: Text(context.tr('Report Center')),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminMarketplace),
                   icon: const Icon(Icons.storefront_rounded),
-                  label: const Text('Marketplace Admin'),
+                  label: Text(context.tr('Marketplace Admin')),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminAuditLogs),
                   icon: const Icon(Icons.history_rounded),
-                  label: const Text('Audit Logs'),
+                  label: Text(context.tr('Audit Logs')),
                 ),
                 ElevatedButton.icon(
                   onPressed: () => context.push(AppRoutes.adminAnalytics),
                   icon: const Icon(Icons.analytics_rounded),
-                  label: const Text('Analytics'),
+                  label: Text(context.tr('Analytics')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
                   onPressed: () => context.push(AppRoutes.adminRefunds),
                   icon: const Icon(Icons.currency_rupee_rounded),
-                  label: const Text('Refund & Claims Review'),
+                  label: Text(context.tr('Refund & Claims Review')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, foregroundColor: Colors.white),
                   onPressed: () => context.push(AppRoutes.policies),
                   icon: const Icon(Icons.policy_rounded),
-                  label: const Text('Policy Governance'),
+                  label: Text(context.tr('Policy Governance')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
                   onPressed: () => _showAdminAddManagementModal(context, ref),
                   icon: const Icon(Icons.add_circle_rounded),
-                  label: const Text('Add Manager (Sport, Ground, Academy, Coach, Product, Tournament)'),
+                  label: Text(context.tr('Add Manager (Sport, Ground, Academy, Coach, Product, Tournament)')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade800, foregroundColor: Colors.white),
                   onPressed: () => _showAdminDeleteManagementModal(context, ref),
                   icon: const Icon(Icons.delete_forever_rounded),
-                  label: const Text('Delete Manager (Player, Ground, Academy, Booking)'),
+                  label: Text(context.tr('Delete Manager (Player, Ground, Academy, Booking)')),
                 ),
               ],
             ),
@@ -420,19 +421,19 @@ class AdminDashboardPage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.app_registration_rounded, color: AppColors.primary),
                     SizedBox(width: 8),
                     Text(
-                      'All Tournament Registrations',
+                      ctx.tr('All Tournament Registrations'),
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Inspect player rosters, captain contact details, and approve/reject registrations.',
+                Text(
+                  ctx.tr('Inspect player rosters, captain contact details, and approve/reject registrations.'),
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 16),
@@ -447,17 +448,17 @@ class AdminDashboardPage extends ConsumerWidget {
                         return const Center(child: CircularProgressIndicator());
                       }
                       if (snapshot.hasError) {
-                        return Center(child: Text('Error loading registrations: ${snapshot.error}'));
+                        return Center(child: Text(context.tr('Error loading registrations: {error}', {'error': '${snapshot.error}'})));
                       }
                       final registrations = snapshot.data ?? [];
                       if (registrations.isEmpty) {
-                        return const Center(
+                        return Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.inbox_rounded, size: 48, color: Colors.grey),
                               SizedBox(height: 12),
-                              Text('No tournament registrations found across the platform.'),
+                              Text(context.tr('No tournament registrations found across the platform.')),
                             ],
                           ),
                         );
@@ -493,10 +494,10 @@ class AdminDashboardPage extends ConsumerWidget {
                           final item = PendingActionItem(
                             id: regId,
                             tournamentId: tId,
-                            title: 'Team Registration: $teamName',
-                            subtitle: 'Event: $tournTitle • Status: $status',
+                            title: ctx.tr('Team Registration: {teamName}', {'teamName': '$teamName'}),
+                            subtitle: ctx.tr('Event: {tournTitle} • Status: {status}', {'tournTitle': '$tournTitle', 'status': '$status'}),
                             category: 'Team Registration',
-                            actionLabel: status == 'APPROVED' ? 'Approved ✓' : 'Approve Team',
+                            actionLabel: status == 'APPROVED' ? ctx.tr('Approved ✓') : ctx.tr('Approve Team'),
                             isApproved: status == 'APPROVED',
                             teamName: teamName,
                             tournamentName: tournTitle,
@@ -525,12 +526,12 @@ class AdminDashboardPage extends ConsumerWidget {
                                     if (!context.mounted) return;
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Registration approved!'), backgroundColor: AppColors.primaryGreen),
+                                      SnackBar(content: Text(ctx.tr('Registration approved!')), backgroundColor: AppColors.primaryGreen),
                                     );
                                   } catch (e) {
                                     if (!context.mounted) return;
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                                      SnackBar(content: Text(ctx.tr('Error: {e}', {'e': '$e'})), backgroundColor: Colors.red),
                                     );
                                   }
                                 },
@@ -544,12 +545,12 @@ class AdminDashboardPage extends ConsumerWidget {
                                     if (!context.mounted) return;
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Registration rejected!'), backgroundColor: Colors.red),
+                                      SnackBar(content: Text(ctx.tr('Registration rejected!')), backgroundColor: Colors.red),
                                     );
                                   } catch (e) {
                                     if (!context.mounted) return;
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                                      SnackBar(content: Text(ctx.tr('Error: {e}', {'e': '$e'})), backgroundColor: Colors.red),
                                     );
                                   }
                                 },
@@ -632,17 +633,17 @@ class AdminDashboardPage extends ConsumerWidget {
                       children: [
                         Icon(Icons.delete_forever_rounded, color: Colors.red.shade700, size: 24),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Admin Deletion Center',
+                            context.tr('Admin Deletion Center'),
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Permanently delete Players, Grounds, Academies, or Bookings connected to live backend.',
+                    Text(
+                      context.tr('Permanently delete Players, Grounds, Academies, or Bookings connected to live backend.'),
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                     const SizedBox(height: 16),
@@ -676,14 +677,14 @@ class AdminDashboardPage extends ConsumerWidget {
                     const SizedBox(height: 16),
 
                     Text(
-                      'Enter ${categories[selectedTab]} ID or choose from list below:',
+                      context.tr('Enter {selectedTab} ID or choose from list below:', {'selectedTab': '${categories[selectedTab]}'}),
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: idController,
                       decoration: InputDecoration(
-                        labelText: '${categories[selectedTab]} ID',
+                        labelText: context.tr('{selectedTab} ID', {'selectedTab': '${categories[selectedTab]}'}),
                         hintText: 'e.g. ${selectedTab == 0 ? "usr_101" : selectedTab == 1 ? "grd_101" : selectedTab == 2 ? "acad_101" : "bk_101"}',
                         prefixIcon: const Icon(Icons.key_rounded, color: Colors.red),
                         border: const OutlineInputBorder(),
@@ -697,12 +698,12 @@ class AdminDashboardPage extends ConsumerWidget {
                         minimumSize: const Size(double.infinity, 44),
                       ),
                       icon: const Icon(Icons.delete_forever_rounded),
-                      label: Text('Delete ${categories[selectedTab]}'),
+                      label: Text(context.tr('Delete {selectedTab}', {'selectedTab': '${categories[selectedTab]}'})),
                       onPressed: () async {
                         final targetId = idController.text.trim();
                         if (targetId.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Please enter or select a valid ${categories[selectedTab]} ID')),
+                            SnackBar(content: Text(context.tr('Please enter or select a valid {selectedTab} ID', {'selectedTab': '${categories[selectedTab]}'}))),
                           );
                           return;
                         }
@@ -710,14 +711,14 @@ class AdminDashboardPage extends ConsumerWidget {
                         final confirm = await showDialog<bool>(
                           context: context,
                           builder: (confirmCtx) => AlertDialog(
-                            title: Text('Delete ${categories[selectedTab]} "$targetId"?'),
-                            content: Text('Are you sure you want to permanently delete this ${categories[selectedTab]} from the backend database? This action cannot be undone.'),
+                            title: Text(context.tr('Delete {selectedTab} "{targetId}"?', {'selectedTab': '${categories[selectedTab]}', 'targetId': '$targetId'})),
+                            content: Text(context.tr('Are you sure you want to permanently delete this {selectedTab} from the backend database? This action cannot be undone.', {'selectedTab': '${categories[selectedTab]}'})),
                             actions: [
-                              TextButton(onPressed: () => Navigator.pop(confirmCtx, false), child: const Text('Cancel')),
+                              TextButton(onPressed: () => Navigator.pop(confirmCtx, false), child: Text(context.tr('Cancel'))),
                               ElevatedButton(
                                 style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                                 onPressed: () => Navigator.pop(confirmCtx, true),
-                                child: const Text('Confirm Permanent Delete', style: TextStyle(color: Colors.white)),
+                                child: Text(context.tr('Confirm Permanent Delete'), style: TextStyle(color: Colors.white)),
                               ),
                             ],
                           ),
@@ -739,7 +740,7 @@ class AdminDashboardPage extends ConsumerWidget {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('🎉 ${categories[selectedTab]} "$targetId" deleted successfully!'),
+                                  content: Text(context.tr('🎉 {selectedTab} "{targetId}" deleted successfully!', {'selectedTab': '${categories[selectedTab]}', 'targetId': '$targetId'})),
                                   backgroundColor: Colors.red.shade800,
                                 ),
                               );
@@ -747,7 +748,7 @@ class AdminDashboardPage extends ConsumerWidget {
                           } catch (e) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed to delete: $e')),
+                                SnackBar(content: Text(context.tr('Failed to delete: {e}', {'e': '$e'}))),
                               );
                             }
                           }
@@ -760,13 +761,13 @@ class AdminDashboardPage extends ConsumerWidget {
 
                     // Quick List Selector
                     if (selectedTab == 0) ...[
-                      const Text('Recent Users / Players:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      Text(context.tr('Recent Users / Players:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
                       const SizedBox(height: 6),
                       FutureBuilder(
                         future: ref.read(userManagementRepositoryProvider).getUsers(),
                         builder: (context, AsyncSnapshot<List<AdminUser>> snapshot) {
                           final users = snapshot.data ?? [];
-                          if (users.isEmpty) return const Text('No users found.', style: TextStyle(fontSize: 11, color: Colors.grey));
+                          if (users.isEmpty) return Text(context.tr('No users found.'), style: TextStyle(fontSize: 11, color: Colors.grey));
                           return Wrap(
                             spacing: 6,
                             runSpacing: 6,
@@ -785,13 +786,13 @@ class AdminDashboardPage extends ConsumerWidget {
                         },
                       ),
                     ] else if (selectedTab == 1) ...[
-                      const Text('Registered Sports Grounds:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      Text(context.tr('Registered Sports Grounds:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
                       const SizedBox(height: 6),
                       FutureBuilder(
                         future: ref.read(groundRemoteDataSourceProvider).getVenues(),
                         builder: (context, AsyncSnapshot<List<SportsVenue>> snapshot) {
                           final venues = snapshot.data ?? [];
-                          if (venues.isEmpty) return const Text('No grounds found.', style: TextStyle(fontSize: 11, color: Colors.grey));
+                          if (venues.isEmpty) return Text(context.tr('No grounds found.'), style: TextStyle(fontSize: 11, color: Colors.grey));
                           return Wrap(
                             spacing: 6,
                             runSpacing: 6,
@@ -810,13 +811,13 @@ class AdminDashboardPage extends ConsumerWidget {
                         },
                       ),
                     ] else if (selectedTab == 2) ...[
-                      const Text('Registered Sports Academies:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      Text(context.tr('Registered Sports Academies:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
                       const SizedBox(height: 6),
                       FutureBuilder(
                         future: ref.read(academyRemoteDataSourceProvider).getAllAcademies(),
                         builder: (context, AsyncSnapshot<List<AcademyModel>> snapshot) {
                           final academies = snapshot.data ?? [];
-                          if (academies.isEmpty) return const Text('No academies found.', style: TextStyle(fontSize: 11, color: Colors.grey));
+                          if (academies.isEmpty) return Text(context.tr('No academies found.'), style: TextStyle(fontSize: 11, color: Colors.grey));
                           return Wrap(
                             spacing: 6,
                             runSpacing: 6,
@@ -835,10 +836,10 @@ class AdminDashboardPage extends ConsumerWidget {
                         },
                       ),
                     ] else if (selectedTab == 3) ...[
-                      const Text('Hint for Booking Deletion:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      Text(context.tr('Hint for Booking Deletion:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Enter any valid Ground Booking ID (e.g. bk_174000000) or navigate to Ground / Academy Bookings Inspector to delete.',
+                      Text(
+                        context.tr('Enter any valid Ground Booking ID (e.g. bk_174000000) or navigate to Ground / Academy Bookings Inspector to delete.'),
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
@@ -893,21 +894,21 @@ class AdminDashboardPage extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.add_circle_rounded, color: Color(0xFF10B981), size: 24),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Admin Add & Creation Center',
+                            context.tr('Admin Add & Creation Center'),
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Create and register new Sports, Grounds, Academies, Coaches, Products, or Tournaments directly in MySQL.',
+                    Text(
+                      context.tr('Create and register new Sports, Grounds, Academies, Coaches, Products, or Tournaments directly in MySQL.'),
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                     const SizedBox(height: 16),
@@ -948,116 +949,116 @@ class AdminDashboardPage extends ConsumerWidget {
                       // Sport
                       TextField(
                         controller: field1Ctrl,
-                        decoration: const InputDecoration(labelText: 'Sport Name', hintText: 'e.g. Swimming, Padel, Squash', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Sport Name'), hintText: context.tr('e.g. Swimming, Padel, Squash'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field2Ctrl,
-                        decoration: const InputDecoration(labelText: 'Description', hintText: 'Brief summary of the sport', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Description'), hintText: context.tr('Brief summary of the sport'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field3Ctrl,
-                        decoration: const InputDecoration(labelText: 'Icon / Emoji', hintText: 'e.g. 🏊 or swimming-pool', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Icon / Emoji'), hintText: context.tr('e.g. 🏊 or swimming-pool'), border: OutlineInputBorder()),
                       ),
                     ] else if (selectedTab == 1) ...[
                       // Ground
                       TextField(
                         controller: field1Ctrl,
-                        decoration: const InputDecoration(labelText: 'Ground / Turf Name', hintText: 'e.g. Royal Sports Arena', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Ground / Turf Name'), hintText: context.tr('e.g. Royal Sports Arena'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field2Ctrl,
-                        decoration: const InputDecoration(labelText: 'City', hintText: 'e.g. Bangalore', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('City'), hintText: context.tr('e.g. Bangalore'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field3Ctrl,
-                        decoration: const InputDecoration(labelText: 'Address', hintText: 'e.g. 100 Ft Road, Indiranagar', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Address'), hintText: context.tr('e.g. 100 Ft Road, Indiranagar'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field4Ctrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Hourly Rate (₹)', hintText: 'e.g. 1200', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Hourly Rate (₹)'), hintText: 'e.g. 1200', border: OutlineInputBorder()),
                       ),
                     ] else if (selectedTab == 2) ...[
                       // Academy
                       TextField(
                         controller: field1Ctrl,
-                        decoration: const InputDecoration(labelText: 'Academy Name', hintText: 'e.g. Champions Badminton Academy', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Academy Name'), hintText: context.tr('e.g. Champions Badminton Academy'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field2Ctrl,
-                        decoration: const InputDecoration(labelText: 'City', hintText: 'e.g. Mumbai', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('City'), hintText: context.tr('e.g. Mumbai'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field3Ctrl,
-                        decoration: const InputDecoration(labelText: 'Address', hintText: 'e.g. Sports Complex, Andheri West', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Address'), hintText: context.tr('e.g. Sports Complex, Andheri West'), border: OutlineInputBorder()),
                       ),
                     ] else if (selectedTab == 3) ...[
                       // Coach Profile
                       TextField(
                         controller: field5Ctrl,
-                        decoration: const InputDecoration(labelText: 'Coach Full Name', hintText: 'e.g. Coach Rahul Sharma', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Coach Full Name'), hintText: context.tr('e.g. Coach Rahul Sharma'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field1Ctrl,
-                        decoration: const InputDecoration(labelText: 'Specialization / Sport *', hintText: 'e.g. Cricket & Fitness', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Specialization / Sport *'), hintText: context.tr('e.g. Cricket & Fitness'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field2Ctrl,
-                        decoration: const InputDecoration(labelText: 'Bio / Qualifications', hintText: 'e.g. NIS Certified, Ex-State Player', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Bio / Qualifications'), hintText: context.tr('e.g. NIS Certified, Ex-State Player'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field3Ctrl,
-                        decoration: const InputDecoration(labelText: 'City & Location', hintText: 'e.g. Delhi NCR', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('City & Location'), hintText: context.tr('e.g. Delhi NCR'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field4Ctrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Hourly Rate (₹)', hintText: 'e.g. 1000', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Hourly Rate (₹)'), hintText: 'e.g. 1000', border: OutlineInputBorder()),
                       ),
                     ] else if (selectedTab == 4) ...[
                       // Product
                       TextField(
                         controller: field1Ctrl,
-                        decoration: const InputDecoration(labelText: 'Product Title', hintText: 'e.g. Yonex Pro Racket', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Product Title'), hintText: context.tr('e.g. Yonex Pro Racket'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field2Ctrl,
-                        decoration: const InputDecoration(labelText: 'Category', hintText: 'e.g. Rackets, Apparel, Shoes', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Category'), hintText: context.tr('e.g. Rackets, Apparel, Shoes'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field4Ctrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Price (₹)', hintText: 'e.g. 3499', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Price (₹)'), hintText: 'e.g. 3499', border: OutlineInputBorder()),
                       ),
                     ] else if (selectedTab == 5) ...[
                       // Tournament
                       TextField(
                         controller: field1Ctrl,
-                        decoration: const InputDecoration(labelText: 'Tournament Title', hintText: 'e.g. All-India Cricket Cup 2026', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Tournament Title'), hintText: context.tr('e.g. All-India Cricket Cup 2026'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field2Ctrl,
-                        decoration: const InputDecoration(labelText: 'Location / City', hintText: 'e.g. Pune', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Location / City'), hintText: context.tr('e.g. Pune'), border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: field4Ctrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Entry Fee (₹)', hintText: 'e.g. 2500', border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: context.tr('Entry Fee (₹)'), hintText: 'e.g. 2500', border: OutlineInputBorder()),
                       ),
                     ],
 
@@ -1069,12 +1070,12 @@ class AdminDashboardPage extends ConsumerWidget {
                         minimumSize: const Size(double.infinity, 48),
                       ),
                       icon: const Icon(Icons.add_circle_outline_rounded),
-                      label: Text('Create ${categories[selectedTab]}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      label: Text(context.tr('Create {selectedTab}', {'selectedTab': '${categories[selectedTab]}'}), style: const TextStyle(fontWeight: FontWeight.bold)),
                       onPressed: () async {
                         final val1 = field1Ctrl.text.trim();
                         if (val1.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Please enter valid name/title for ${categories[selectedTab]}')),
+                            SnackBar(content: Text(context.tr('Please enter valid name/title for {selectedTab}', {'selectedTab': '${categories[selectedTab]}'}))),
                           );
                           return;
                         }
@@ -1152,7 +1153,7 @@ class AdminDashboardPage extends ConsumerWidget {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('🎉 ${categories[selectedTab]} "$val1" created successfully!'),
+                                content: Text(context.tr('🎉 {selectedTab} "{val1}" created successfully!', {'selectedTab': '${categories[selectedTab]}', 'val1': '$val1'})),
                                 backgroundColor: const Color(0xFF10B981),
                               ),
                             );
@@ -1160,7 +1161,7 @@ class AdminDashboardPage extends ConsumerWidget {
                         } catch (e) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Failed to create ${categories[selectedTab]}: $e'), backgroundColor: Colors.red),
+                              SnackBar(content: Text(context.tr('Failed to create {selectedTab}: {e}', {'selectedTab': '${categories[selectedTab]}', 'e': '$e'})), backgroundColor: Colors.red),
                             );
                           }
                         }

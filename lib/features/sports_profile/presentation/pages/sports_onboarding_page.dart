@@ -15,6 +15,7 @@ import '../../domain/entities/sports_goal.dart';
 import '../../domain/entities/sports_interest_profile.dart';
 import '../providers/sports_profile_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportsOnboardingPage extends ConsumerStatefulWidget {
   const SportsOnboardingPage({super.key});
 
@@ -91,7 +92,7 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sports Onboarding'),
+        title: Text(context.tr('Sports Onboarding')),
       ),
       body: SafeArea(
         child: Column(
@@ -115,7 +116,7 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
                   if (_currentStep > 0)
                     Expanded(
                       child: AppButton(
-                        text: 'Back',
+                        text: context.tr('Back'),
                         variant: AppButtonVariant.outlined,
                         onPressed: () => setState(() => _currentStep--),
                       ),
@@ -124,8 +125,8 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
                   Expanded(
                     child: AppButton(
                       text: _currentStep == 3
-                          ? 'Finish & Personalize'
-                          : 'Continue',
+                          ? context.tr('Finish & Personalize')
+                          : context.tr('Continue'),
                       onPressed: () {
                         if (_currentStep < 3) {
                           setState(() => _currentStep++);
@@ -150,11 +151,11 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Which sports do you play or want to learn?',
+            Text(context.tr('Which sports do you play or want to learn?'),
                 style: theme.textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.bold)),
             AppSpacing.gapSm,
-            Text('Select your main sports to customize your home feed.',
+            Text(context.tr('Select your main sports to customize your home feed.'),
                 style: theme.textTheme.bodyMedium),
             AppSpacing.gapLg,
             Wrap(
@@ -171,7 +172,7 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
               ].map((s) {
                 final isSel = _selectedSports.contains(s);
                 return FilterChip(
-                  label: Text(s),
+                  label: Text(context.tr(s)),
                   selected: isSel,
                   onSelected: (val) {
                     setState(() {
@@ -192,12 +193,12 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Set your Skill Level',
+            Text(context.tr('Set your Skill Level'),
                 style: theme.textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.bold)),
             AppSpacing.gapSm,
             Text(
-                'We match coaches, academies & tournaments based on your skill.',
+                context.tr('We match coaches, academies & tournaments based on your skill.'),
                 style: theme.textTheme.bodyMedium),
             AppSpacing.gapLg,
             ..._selectedSports.map((s) {
@@ -205,7 +206,7 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s,
+                    Text(context.tr(s),
                         style: theme.textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.bold)),
                     AppSpacing.gapSm,
@@ -216,7 +217,7 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
                         return DropdownMenuItem(
                           value: lvl,
                           child:
-                              Text('${lvl.displayName} - ${lvl.description}'),
+                              Text('${context.tr(lvl.displayName)} - ${context.tr(lvl.description)}'),
                         );
                       }).toList(),
                       onChanged: (val) {
@@ -236,11 +237,11 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('What are your main goals?',
+            Text(context.tr('What are your main goals?'),
                 style: theme.textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.bold)),
             AppSpacing.gapSm,
-            Text('Choose all that apply.', style: theme.textTheme.bodyMedium),
+            Text(context.tr('Choose all that apply.'), style: theme.textTheme.bodyMedium),
             AppSpacing.gapLg,
             Wrap(
               spacing: 8,
@@ -248,7 +249,7 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
               children: SportsGoal.values.map((g) {
                 final isSel = _selectedGoals.contains(g);
                 return FilterChip(
-                  label: Text(g.displayName),
+                  label: Text(context.tr(g.displayName)),
                   selected: isSel,
                   onSelected: (val) {
                     setState(() {
@@ -270,14 +271,14 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Preferences & Location',
+            Text(context.tr('Preferences & Location'),
                 style: theme.textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.bold)),
             AppSpacing.gapSm,
-            Text('Fine-tune your schedule and distance limits.',
+            Text(context.tr('Fine-tune your schedule and distance limits.'),
                 style: theme.textTheme.bodyMedium),
             AppSpacing.gapLg,
-            Text('Preferred Travel Radius (${_radiusKm.toInt()} km):',
+            Text(context.tr('Preferred Travel Radius ({toInt} km):', {'toInt': '${_radiusKm.toInt()}'}),
                 style: theme.textTheme.titleSmall
                     ?.copyWith(fontWeight: FontWeight.bold)),
             Slider(
@@ -285,11 +286,11 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
               min: 2,
               max: 50,
               divisions: 48,
-              label: '${_radiusKm.toInt()} km',
+              label: context.tr('{toInt} km', {'toInt': '${_radiusKm.toInt()}'}),
               onChanged: (val) => setState(() => _radiusKm = val),
             ),
             AppSpacing.gapMd,
-            Text('Preferred Playing Time:',
+            Text(context.tr('Preferred Playing Time:'),
                 style: theme.textTheme.titleSmall
                     ?.copyWith(fontWeight: FontWeight.bold)),
             Wrap(
@@ -297,7 +298,7 @@ class _SportsOnboardingPageState extends ConsumerState<SportsOnboardingPage> {
               children: PreferredPlayingTime.values.map((t) {
                 final isSel = _selectedTimes.contains(t);
                 return FilterChip(
-                  label: Text(t.displayName),
+                  label: Text(context.tr(t.displayName)),
                   selected: isSel,
                   onSelected: (val) {
                     setState(() {

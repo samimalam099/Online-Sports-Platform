@@ -6,6 +6,7 @@ import '../../domain/entities/preferred_days.dart';
 import '../../domain/entities/preferred_playing_time.dart';
 import '../../domain/entities/price_preference.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayingPreferencesWidget extends StatelessWidget {
   final List<PreferredPlayingTime> times;
   final List<PreferredDay> days;
@@ -31,7 +32,7 @@ class PlayingPreferencesWidget extends StatelessWidget {
               const Icon(Icons.tune_rounded, color: AppColors.primary),
               AppSpacing.gapSm,
               Text(
-                'Playing Preferences',
+                context.tr('Playing Preferences'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -39,7 +40,7 @@ class PlayingPreferencesWidget extends StatelessWidget {
             ],
           ),
           AppSpacing.gapMd,
-          Text('Preferred Timing',
+          Text(context.tr('Preferred Timing'),
               style: theme.textTheme.labelMedium
                   ?.copyWith(fontWeight: FontWeight.bold)),
           AppSpacing.gapXs,
@@ -49,14 +50,14 @@ class PlayingPreferencesWidget extends StatelessWidget {
               return Chip(
                 avatar: const Icon(Icons.access_time_rounded,
                     size: 16, color: AppColors.secondary),
-                label: Text(t.displayName),
+                label: Text(context.tr(t.displayName)),
                 backgroundColor: AppColors.secondary.withAlpha(20),
                 side: BorderSide.none,
               );
             }).toList(),
           ),
           AppSpacing.gapSm,
-          Text('Preferred Days',
+          Text(context.tr('Preferred Days'),
               style: theme.textTheme.labelMedium
                   ?.copyWith(fontWeight: FontWeight.bold)),
           AppSpacing.gapXs,
@@ -66,21 +67,21 @@ class PlayingPreferencesWidget extends StatelessWidget {
               return Chip(
                 avatar: const Icon(Icons.calendar_month_rounded,
                     size: 16, color: AppColors.accent),
-                label: Text(d.displayName),
+                label: Text(context.tr(d.displayName)),
                 backgroundColor: AppColors.accent.withAlpha(20),
                 side: BorderSide.none,
               );
             }).toList(),
           ),
           AppSpacing.gapSm,
-          Text('Budgeting Mode',
+          Text(context.tr('Budgeting Mode'),
               style: theme.textTheme.labelMedium
                   ?.copyWith(fontWeight: FontWeight.bold)),
           AppSpacing.gapXs,
           Chip(
             avatar: const Icon(Icons.account_balance_wallet_rounded,
                 size: 16, color: AppColors.primary),
-            label: Text(pricePreference.displayName),
+            label: Text(context.tr(pricePreference.displayName)),
             backgroundColor: AppColors.primary.withAlpha(20),
             side: BorderSide.none,
           ),

@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/product_variant.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VariantSelectorWidget extends StatelessWidget {
   final List<ProductVariant> variants;
   final ProductVariant? selectedVariant;
@@ -23,7 +24,7 @@ class VariantSelectorWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Select Variant / Size', style: AppTypography.h3),
+        Text(context.tr('Select Variant / Size'), style: AppTypography.h3),
         AppSpacing.gapSm,
         Wrap(
           spacing: 8,

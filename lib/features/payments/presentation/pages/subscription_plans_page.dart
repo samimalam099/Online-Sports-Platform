@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SubscriptionPlansPage extends ConsumerWidget {
   const SubscriptionPlansPage({super.key});
 
@@ -14,7 +15,7 @@ class SubscriptionPlansPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Subscription Plans & Entitlements'),
+        title: Text(context.tr('Subscription Plans & Entitlements')),
       ),
       body: plansAsync.when(
         data: (plans) {
@@ -63,10 +64,10 @@ class SubscriptionPlansPage extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                   content:
-                                      Text('Subscribing to ${plan.name}...')),
+                                      Text(context.tr('Subscribing to {name}...', {'name': '${plan.name}'}))),
                             );
                           },
-                          child: const Text('Subscribe Now'),
+                          child: Text(context.tr('Subscribe Now')),
                         ),
                       ),
                     ],
@@ -78,7 +79,7 @@ class SubscriptionPlansPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) =>
-            Center(child: Text('Error loading subscription plans: $err')),
+            Center(child: Text(context.tr('Error loading subscription plans: {err}', {'err': '$err'}))),
       ),
     );
   }

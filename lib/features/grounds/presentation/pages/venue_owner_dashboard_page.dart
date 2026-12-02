@@ -11,6 +11,7 @@ import '../providers/venue_management_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VenueOwnerDashboardPage extends ConsumerWidget {
   const VenueOwnerDashboardPage({super.key});
 
@@ -31,11 +32,11 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
       appBar: AppBar(
         leading:
             const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
-        title: const Text('Ground Owner & Turf Hub'),
+        title: Text(context.tr('Ground Owner & Turf Hub')),
         actions: [
           IconButton(
             icon: const Icon(Icons.swap_horiz_rounded),
-            tooltip: 'Switch Workspace',
+            tooltip: context.tr('Switch Workspace'),
             onPressed: () => context.push(AppRoutes.workspaceSelection),
           ),
         ],
@@ -72,7 +73,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                           children: [
                             Text(profile.businessName, style: AppTypography.h3),
                             const SizedBox(height: 2),
-                            Text('Contact: ${profile.contact}',
+                            Text(context.tr('Contact: {contact}', {'contact': '${profile.contact}'}),
                                 style: AppTypography.caption),
                           ],
                         ),
@@ -85,8 +86,8 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: Colors.green.withAlpha(60)),
                         ),
-                        child: const Text(
-                          'VERIFIED',
+                        child: Text(
+                          context.tr('VERIFIED'),
                           style: TextStyle(
                             color: Colors.green,
                             fontWeight: FontWeight.bold,
@@ -99,7 +100,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                 ),
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (err, _) => Text('Error loading owner profile: $err'),
+              error: (err, _) => Text(context.tr('Error loading owner profile: {err}', {'err': '$err'})),
             ),
             AppSpacing.gapMd,
 
@@ -126,22 +127,22 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                     Row(
                       children: [
                         _buildMetricChip(
-                            label: 'Available',
+                            label: context.tr('Available'),
                             count: '$available',
                             color: Colors.green),
                         const SizedBox(width: 8),
                         _buildMetricChip(
-                            label: 'Online Paid',
+                            label: context.tr('Online Paid'),
                             count: '$bookedOnline',
                             color: Colors.blue),
                         const SizedBox(width: 8),
                         _buildMetricChip(
-                            label: 'Walk-in / Blocked',
+                            label: context.tr('Walk-in / Blocked'),
                             count: '$blockedOrWalkIn',
                             color: Colors.orange),
                         const SizedBox(width: 8),
                         _buildMetricChip(
-                            label: 'Total', count: '$total', color: Colors.grey),
+                            label: context.tr('Total'), count: '$total', color: Colors.grey),
                       ],
                     ),
                     AppSpacing.gapLg,
@@ -149,9 +150,9 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Daily Slot Matrix', style: AppTypography.h3),
+                        Text(context.tr('Daily Slot Matrix'), style: AppTypography.h3),
                         Text(
-                          'Tap slot to block or book walk-in',
+                          context.tr('Tap slot to block or book walk-in'),
                           style: AppTypography.caption,
                         ),
                       ],
@@ -160,10 +161,10 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
 
                     // Slot Items List
                     if (slots.isEmpty)
-                      const Center(
+                      Center(
                         child: Padding(
                           padding: EdgeInsets.all(24.0),
-                          child: Text('No slots scheduled for this date.'),
+                          child: Text(context.tr('No slots scheduled for this date.')),
                         ),
                       )
                     else
@@ -186,7 +187,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                   child: CircularProgressIndicator(),
                 ),
               ),
-              error: (err, _) => Center(child: Text('Error loading slots: $err')),
+              error: (err, _) => Center(child: Text(context.tr('Error loading slots: {err}', {'err': '$err'}))),
             ),
           ],
         ),
@@ -194,7 +195,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.groundAdd),
         icon: const Icon(Icons.add_business_rounded),
-        label: const Text('Add Ground / Turf'),
+        label: Text(context.tr('Add Ground / Turf')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -216,21 +217,21 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
       child: Row(
         children: [
           _buildDateChip(
-            label: 'Today',
+            label: context.tr('Today'),
             isSelected: isSameDay(selectedDate, today),
             onTap: () =>
                 ref.read(venueSelectedDateProvider.notifier).state = today,
           ),
           const SizedBox(width: 8),
           _buildDateChip(
-            label: 'Tomorrow',
+            label: context.tr('Tomorrow'),
             isSelected: isSameDay(selectedDate, tomorrow),
             onTap: () =>
                 ref.read(venueSelectedDateProvider.notifier).state = tomorrow,
           ),
           const SizedBox(width: 8),
           _buildDateChip(
-            label: 'Day After',
+            label: context.tr('Day After'),
             isSelected: isSameDay(selectedDate, dayAfter),
             onTap: () =>
                 ref.read(venueSelectedDateProvider.notifier).state = dayAfter,
@@ -403,7 +404,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                       )
                     else
                       Text(
-                        'Rate: ₹${slot.price.toInt()} / hr',
+                        context.tr('Rate: ₹{toInt} / hr', {'toInt': '${slot.price.toInt()}'}),
                         style: AppTypography.caption,
                       ),
                   ],
@@ -474,7 +475,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Status: ${slot.status.name.toUpperCase()}',
+                ctx.tr('Status: {toUpperCase}', {'toUpperCase': '${slot.status.name.toUpperCase()}'}),
                 style: AppTypography.caption,
               ),
               const Divider(height: 24),
@@ -486,9 +487,9 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                     backgroundColor: Colors.purple,
                     child: Icon(Icons.person_add_rounded, color: Colors.white),
                   ),
-                  title: const Text('Book Offline Walk-in (Phone/Cash)'),
-                  subtitle: const Text(
-                      'Record a phone or counter customer and lock slot'),
+                  title: Text(ctx.tr('Book Offline Walk-in (Phone/Cash)')),
+                  subtitle: Text(
+                      ctx.tr('Record a phone or counter customer and lock slot')),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showWalkInBookingDialog(context, ref, slot, venueId);
@@ -499,9 +500,9 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                     backgroundColor: Colors.orange,
                     child: Icon(Icons.block_rounded, color: Colors.white),
                   ),
-                  title: const Text('Block Slot (Maintenance / Rain)'),
+                  title: Text(ctx.tr('Block Slot (Maintenance / Rain)')),
                   subtitle:
-                      const Text('Temporarily hide slot from online players'),
+                      Text(ctx.tr('Temporarily hide slot from online players')),
                   onTap: () async {
                     Navigator.pop(ctx);
                     await ref
@@ -510,8 +511,8 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                             reason: 'Maintenance & field care');
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Slot blocked from online bookings.'),
+                        SnackBar(
+                          content: Text(ctx.tr('Slot blocked from online bookings.')),
                           backgroundColor: Colors.orange,
                         ),
                       );
@@ -522,7 +523,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                 if (slot.bookedByName != null) ...[
                   ListTile(
                     leading: const Icon(Icons.person_rounded, color: Colors.purple),
-                    title: Text('Customer: ${slot.bookedByName}'),
+                    title: Text(ctx.tr('Customer: {bookedByName}', {'bookedByName': '${slot.bookedByName}'})),
                     subtitle: Text('Phone: ${slot.bookedByPhone ?? "N/A"}'),
                   ),
                 ],
@@ -532,8 +533,8 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                     child: Icon(Icons.check_circle_outline_rounded,
                         color: Colors.white),
                   ),
-                  title: const Text('Release Slot (Make Available Online)'),
-                  subtitle: const Text('Allow online players to book this slot'),
+                  title: Text(ctx.tr('Release Slot (Make Available Online)')),
+                  subtitle: Text(ctx.tr('Allow online players to book this slot')),
                   onTap: () async {
                     Navigator.pop(ctx);
                     await ref
@@ -541,8 +542,8 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                         .toggleBlockSlot(slot.id);
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Slot is now available for booking!'),
+                        SnackBar(
+                          content: Text(ctx.tr('Slot is now available for booking!')),
                           backgroundColor: Colors.green,
                         ),
                       );
@@ -563,9 +564,9 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                       backgroundColor: Colors.blue,
                       child: Icon(Icons.how_to_reg_rounded, color: Colors.white),
                     ),
-                    title: const Text('Mark Player Checked-in'),
+                    title: Text(ctx.tr('Mark Player Checked-in')),
                     subtitle:
-                        const Text('Verify arrival at turf reception'),
+                        Text(ctx.tr('Verify arrival at turf reception')),
                     onTap: () async {
                       Navigator.pop(ctx);
                       await ref
@@ -573,8 +574,8 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                           .checkInPlayer(slot.id);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Player checked in successfully!'),
+                          SnackBar(
+                            content: Text(ctx.tr('Player checked in successfully!')),
                             backgroundColor: Colors.blue,
                           ),
                         );
@@ -582,10 +583,10 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                     },
                   )
                 else
-                  const ListTile(
+                  ListTile(
                     leading: Icon(Icons.verified_rounded, color: Colors.green),
-                    title: Text('Player has Checked In'),
-                    subtitle: Text('Arrival verified at counter'),
+                    title: Text(ctx.tr('Player has Checked In')),
+                    subtitle: Text(ctx.tr('Arrival verified at counter')),
                   ),
               ],
             ],
@@ -608,14 +609,14 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
       context: context,
       builder: (dlgCtx) {
         return AlertDialog(
-          title: Text('Walk-in Booking (${slot.startTime})'),
+          title: Text(context.tr('Walk-in Booking ({startTime})', {'startTime': '${slot.startTime}'})),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Customer / Team Name',
+                decoration: InputDecoration(
+                  labelText: context.tr('Customer / Team Name'),
                   prefixIcon: Icon(Icons.person),
                   border: OutlineInputBorder(),
                 ),
@@ -624,8 +625,8 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
               TextField(
                 controller: phoneCtrl,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Number',
+                decoration: InputDecoration(
+                  labelText: context.tr('Phone Number'),
                   prefixIcon: Icon(Icons.phone),
                   border: OutlineInputBorder(),
                 ),
@@ -635,7 +636,7 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dlgCtx),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel')),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -655,13 +656,13 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'Slot booked for $name! Blocked from online booking.'),
+                          context.tr('Slot booked for {name}! Blocked from online booking.', {'name': '$name'})),
                       backgroundColor: Colors.purple,
                     ),
                   );
                 }
               },
-              child: const Text('Confirm Cash/UPI'),
+              child: Text(context.tr('Confirm Cash/UPI')),
             ),
           ],
         );

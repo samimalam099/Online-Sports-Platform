@@ -14,6 +14,7 @@ import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerProfilePage extends ConsumerWidget {
   const PlayerProfilePage({super.key});
 
@@ -34,11 +35,11 @@ class PlayerProfilePage extends ConsumerWidget {
           builder: (context, setDlgState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: const Row(
+              title: Row(
                 children: [
                   Icon(Icons.sports_rounded, color: AppColors.primary),
                   SizedBox(width: 8),
-                  Text('Edit Sport & Position',
+                  Text(context.tr('Edit Sport & Position'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ],
               ),
@@ -46,7 +47,7 @@ class PlayerProfilePage extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Primary Sport:',
+                  Text(context.tr('Select Primary Sport:'),
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
@@ -75,7 +76,7 @@ class PlayerProfilePage extends ConsumerWidget {
                     },
                   ),
                   const SizedBox(height: 16),
-                  const Text('Select Playing Position:',
+                  Text(context.tr('Select Playing Position:'),
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
@@ -108,7 +109,7 @@ class PlayerProfilePage extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: isSaving ? null : () => Navigator.pop(dlgCtx),
-                  child: const Text('Cancel'),
+                  child: Text(context.tr('Cancel')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
@@ -123,7 +124,7 @@ class PlayerProfilePage extends ConsumerWidget {
                               color: Colors.white, strokeWidth: 2),
                         )
                       : const Icon(Icons.check_rounded, size: 16),
-                  label: Text(isSaving ? 'Saving...' : 'Save Profile'),
+                  label: Text(isSaving ? context.tr('Saving...') : context.tr('Save Profile')),
                   onPressed: isSaving
                       ? null
                       : () async {
@@ -139,8 +140,8 @@ class PlayerProfilePage extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(success
-                                    ? '✅ Sport Profile updated: $selectedSport ($selectedPosition)'
-                                    : '❌ Failed to update sport profile.'),
+                                    ? context.tr('✅ Sport Profile updated: {selectedSport} ({selectedPosition})', {'selectedSport': '$selectedSport', 'selectedPosition': '$selectedPosition'})
+                                    : context.tr('❌ Failed to update sport profile.')),
                                 backgroundColor:
                                     success ? Colors.green : Colors.red,
                               ),
@@ -164,15 +165,15 @@ class PlayerProfilePage extends ConsumerWidget {
 
     if (user == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Player Profile')),
+        appBar: AppBar(title: Text(context.tr('Player Profile'))),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('Not logged in'),
+              Text(context.tr('Not logged in')),
               AppSpacing.gapMd,
               AppButton(
-                text: 'Log In',
+                text: context.tr('Log In'),
                 onPressed: () =>
                     ref.read(authNotifierProvider.notifier).signOut(),
               ),
@@ -191,7 +192,7 @@ class PlayerProfilePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Sports Profile'),
+        title: Text(context.tr('My Sports Profile')),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout_rounded),
@@ -228,7 +229,7 @@ class PlayerProfilePage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user.name.isEmpty ? 'User Profile' : user.name,
+                          user.name.isEmpty ? context.tr('User Profile') : user.name,
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -267,7 +268,7 @@ class PlayerProfilePage extends ConsumerWidget {
               AppButton(
                 width: double.infinity,
                 text:
-                    'Switch Role Context (${user.roles.length} Roles Assigned)',
+                    context.tr('Switch Role Context ({length} Roles Assigned)', {'length': '${user.roles.length}'}),
                 variant: AppButtonVariant.outlined,
                 prefixIcon: const Icon(Icons.swap_horiz_rounded),
                 onPressed: () => RoleSwitcherDialog.show(context),
@@ -305,7 +306,7 @@ class PlayerProfilePage extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Playxera Wallet',
+                                  context.tr('Playxera Wallet'),
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -313,16 +314,16 @@ class PlayerProfilePage extends ConsumerWidget {
                                 const SizedBox(height: 2),
                                 walletAsync.when(
                                   data: (w) => Text(
-                                    'Available: ₹${w.balance.toStringAsFixed(2)}',
+                                    context.tr('Available: ₹{toStringAsFixed}', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}'}),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.primaryGreen,
                                       fontSize: 14,
                                     ),
                                   ),
-                                  loading: () => const Text('Loading balance...'),
+                                  loading: () => Text(context.tr('Loading balance...')),
                                   error: (_, __) =>
-                                      const Text('Tap to view wallet'),
+                                      Text(context.tr('Tap to view wallet')),
                                 ),
                               ],
                             ),
@@ -338,7 +339,7 @@ class PlayerProfilePage extends ConsumerWidget {
                               ),
                             ),
                             onPressed: () => context.push(AppRoutes.wallet),
-                            child: const Text('Open Wallet',
+                            child: Text(context.tr('Open Wallet'),
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold, fontSize: 12)),
                           ),
@@ -355,11 +356,11 @@ class PlayerProfilePage extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Player Stats & Skill Level',
+                Text(context.tr('Player Stats & Skill Level'),
                     style: theme.textTheme.titleMedium),
                 TextButton.icon(
                   icon: const Icon(Icons.edit_rounded, size: 16),
-                  label: const Text('Edit Sport & Position'),
+                  label: Text(context.tr('Edit Sport & Position')),
                   onPressed: () => _showEditSportPositionDialog(
                       context, ref, currentSport, currentPosition),
                 ),
@@ -372,32 +373,32 @@ class PlayerProfilePage extends ConsumerWidget {
                 children: [
                   _buildDetailRow(
                     context,
-                    label: 'Player ID',
+                    label: context.tr('Player ID'),
                     value: user.playerProfile?.playerId ?? user.id,
                   ),
                   const Divider(),
                   _buildDetailRow(
                     context,
-                    label: 'Skill Level',
+                    label: context.tr('Skill Level'),
                     value: user.playerProfile?.skillLevel.displayName ??
                         SkillLevel.beginner.displayName,
                   ),
                   const Divider(),
                   _buildDetailRow(
                     context,
-                    label: 'Primary Sport',
+                    label: context.tr('Primary Sport'),
                     value: '$sportIcon $currentSport',
                   ),
                   const Divider(),
                   _buildDetailRow(
                     context,
-                    label: 'Playing Position',
+                    label: context.tr('Playing Position'),
                     value: currentPosition,
                   ),
                   const Divider(),
                   _buildDetailRow(
                     context,
-                    label: 'Joined Date',
+                    label: context.tr('Joined Date'),
                     value:
                         '${user.createdAt.day}/${user.createdAt.month}/${user.createdAt.year}',
                   ),
@@ -409,7 +410,7 @@ class PlayerProfilePage extends ConsumerWidget {
 
             AppButton(
               width: double.infinity,
-              text: 'Sign Out',
+              text: context.tr('Sign Out'),
               variant: AppButtonVariant.outlined,
               prefixIcon:
                   const Icon(Icons.logout_rounded, color: AppColors.error),

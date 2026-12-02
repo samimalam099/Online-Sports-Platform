@@ -19,6 +19,7 @@ import '../widgets/player_search_bottom_sheet.dart';
 import '../widgets/tournament_registration_fee_card.dart';
 import '../widgets/tournament_team_roster_card.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentRegistrationPage extends ConsumerStatefulWidget {
   final String tournamentId;
 
@@ -82,13 +83,13 @@ class _TournamentRegistrationPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Captain Team Registration'),
+        title: Text(context.tr('Captain Team Registration')),
         centerTitle: true,
       ),
       body: asyncTourn.when(
         data: (tourn) {
           if (tourn == null) {
-            return const Center(child: Text('Tournament details not found.'));
+            return Center(child: Text(context.tr('Tournament details not found.')));
           }
 
           if (!_hasPrefilledHomeCity && tourn.city.isNotEmpty) {
@@ -130,7 +131,7 @@ class _TournamentRegistrationPageState
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '4. Registration Fee & Payment',
+                          context.tr('4. Registration Fee & Payment'),
                           style: AppTypography.h2,
                         ),
                       ),
@@ -152,7 +153,7 @@ class _TournamentRegistrationPageState
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -221,7 +222,7 @@ class _TournamentRegistrationPageState
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Entry: ₹${tourn.entryFee}',
+                  context.tr('Entry: ₹{entryFee}', {'entryFee': '${tourn.entryFee}'}),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -242,7 +243,7 @@ class _TournamentRegistrationPageState
           ),
           const SizedBox(height: 4),
           Text(
-            'Max Teams: ${tourn.maxParticipants} • Location: ${tourn.location}',
+            context.tr('Max Teams: {maxParticipants} • Location: {location}', {'maxParticipants': '${tourn.maxParticipants}', 'location': '${tourn.location}'}),
             style: const TextStyle(
               fontSize: 12,
               color: Colors.white70,
@@ -255,14 +256,14 @@ class _TournamentRegistrationPageState
               color: Colors.black.withAlpha(50),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(Icons.verified_user_rounded,
                     size: 16, color: Colors.greenAccent),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'PLAYXERA POLICY: Only registered users with verified Player IDs can be added to team rosters.',
+                    context.tr('PLAYXERA POLICY: Only registered users with verified Player IDs can be added to team rosters.'),
                     style: TextStyle(
                       fontSize: 11,
                       color: Colors.white,
@@ -287,7 +288,7 @@ class _TournamentRegistrationPageState
             const Icon(Icons.shield_rounded, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('1. Team Information', style: AppTypography.h2),
+              child: Text(context.tr('1. Team Information'), style: AppTypography.h2),
             ),
           ],
         ),
@@ -299,9 +300,9 @@ class _TournamentRegistrationPageState
               children: [
                 TextFormField(
                   controller: _teamNameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Team Name *',
-                    hintText: 'e.g. Jaipur Strikers XI',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Team Name *'),
+                    hintText: context.tr('e.g. Jaipur Strikers XI'),
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.shield_outlined),
                   ),
@@ -316,9 +317,9 @@ class _TournamentRegistrationPageState
                     Expanded(
                       child: TextFormField(
                         controller: _captainNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Captain Name *',
-                          hintText: 'e.g. Rahul Sharma',
+                        decoration: InputDecoration(
+                          labelText: context.tr('Captain Name *'),
+                          hintText: context.tr('e.g. Rahul Sharma'),
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.person_outlined),
                         ),
@@ -352,8 +353,8 @@ class _TournamentRegistrationPageState
                               return TextFormField(
                                 controller: controller,
                                 focusNode: focusNode,
-                                decoration: const InputDecoration(
-                                  labelText: 'Home City / Location',
+                                decoration: InputDecoration(
+                                  labelText: context.tr('Home City / Location'),
                                   border: OutlineInputBorder(),
                                   prefixIcon: Icon(Icons.location_on_outlined),
                                 ),
@@ -431,7 +432,7 @@ class _TournamentRegistrationPageState
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 6,
                 children: [
-                  Text('2. Team Members', style: AppTypography.h2),
+                  Text(context.tr('2. Team Members'), style: AppTypography.h2),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -440,7 +441,7 @@ class _TournamentRegistrationPageState
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '${_rosterPlayers.length} Players',
+                      context.tr('{length} Players', {'length': '${_rosterPlayers.length}'}),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -459,7 +460,7 @@ class _TournamentRegistrationPageState
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
               icon: const Icon(Icons.person_add_alt_1_rounded, size: 16),
-              label: const Text('+ Add Player'),
+              label: Text(context.tr('+ Add Player')),
               onPressed: () => _showSearchAndAddPlayerModal(tourn),
             ),
           ],
@@ -494,7 +495,7 @@ class _TournamentRegistrationPageState
             const Icon(Icons.gavel_rounded, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('3. Tournament Rules & Regulations',
+              child: Text(context.tr('3. Tournament Rules & Regulations'),
                   style: AppTypography.h2),
             ),
           ],
@@ -506,8 +507,8 @@ class _TournamentRegistrationPageState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Official Rules & Playing Conditions:',
+                Text(
+                  context.tr('Official Rules & Playing Conditions:'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 const SizedBox(height: 8),
@@ -522,7 +523,7 @@ class _TournamentRegistrationPageState
                   child: Text(
                     tourn.rulesSummary.isNotEmpty
                         ? tourn.rulesSummary
-                        : '• Standard official tournament rules apply.\n• All players must present valid verified PlayXera IDs.\n• Unsportsmanlike conduct leads to team disqualification.',
+                        : context.tr('• Standard official tournament rules apply.\n• All players must present valid verified PlayXera IDs.\n• Unsportsmanlike conduct leads to team disqualification.'),
                     style: const TextStyle(fontSize: 12, height: 1.4),
                   ),
                 ),
@@ -530,8 +531,8 @@ class _TournamentRegistrationPageState
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _agreedToRules,
-                  title: const Text(
-                    'I have read and agree to comply with all official tournament rules & regulations.',
+                  title: Text(
+                    context.tr('I have read and agree to comply with all official tournament rules & regulations.'),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   activeColor: AppColors.primaryGreen,
@@ -565,8 +566,8 @@ class _TournamentRegistrationPageState
           Expanded(
             child: Text(
               tourn.isRegistrationFull
-                  ? 'Registration Closed: Maximum team capacity (${tourn.maxTeams} teams) reached.'
-                  : 'Registration Closed: This tournament is no longer open for team registrations.',
+                  ? context.tr('Registration Closed: Maximum team capacity ({maxTeams} teams) reached.', {'maxTeams': '${tourn.maxTeams}'})
+                  : context.tr('Registration Closed: This tournament is no longer open for team registrations.'),
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 color: Colors.red,
@@ -625,7 +626,7 @@ class _TournamentRegistrationPageState
                   ),
             label: Text(
               _isSubmitting
-                  ? 'Processing Registration...'
+                  ? context.tr('Processing Registration...')
                   : (tourn.isRegistrationFull
                       ? 'Registration Full (${tourn.maxTeams}/${tourn.maxTeams})'
                       : (!tourn.isRegistrationOpen
@@ -651,9 +652,9 @@ class _TournamentRegistrationPageState
 
     if (!_agreedToRules) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-              'Please check the box to agree to official tournament rules & regulations.'),
+              context.tr('Please check the box to agree to official tournament rules & regulations.')),
           backgroundColor: Colors.red,
         ),
       );
@@ -662,9 +663,9 @@ class _TournamentRegistrationPageState
 
     if (_rosterPlayers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-              'Please add at least 1 registered Playxera player to your team roster.'),
+              context.tr('Please add at least 1 registered Playxera player to your team roster.')),
           backgroundColor: Colors.red,
         ),
       );
@@ -731,7 +732,7 @@ class _TournamentRegistrationPageState
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Wallet payment failed: $e'),
+              content: Text(context.tr('Wallet payment failed: {e}', {'e': '$e'})),
               backgroundColor: Colors.red,
             ),
           );
@@ -796,8 +797,8 @@ class _TournamentRegistrationPageState
         SnackBar(
           content: Text(
             amountPaid > 0
-                ? 'Registration & Entry Fee of ₹${amountPaid.toStringAsFixed(0)} paid successfully! Team is registered.'
-                : 'Team "${_teamNameController.text.trim()}" registration submitted! Status: PENDING_APPROVAL',
+                ? context.tr('Registration & Entry Fee of ₹{toStringAsFixed} paid successfully! Team is registered.', {'toStringAsFixed': '${amountPaid.toStringAsFixed(0)}'})
+                : context.tr('Team "{trim}" registration submitted! Status: PENDING_APPROVAL', {'trim': '${_teamNameController.text.trim()}'}),
           ),
           backgroundColor: Colors.green,
         ),
@@ -808,7 +809,7 @@ class _TournamentRegistrationPageState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Registration failed: $e'),
+          content: Text(context.tr('Registration failed: {e}', {'e': '$e'})),
           backgroundColor: Colors.red,
         ),
       );

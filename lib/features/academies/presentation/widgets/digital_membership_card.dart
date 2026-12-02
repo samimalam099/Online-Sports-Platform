@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../domain/entities/academy_membership.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class DigitalMembershipCard extends StatelessWidget {
   final AcademyMembership membership;
 
@@ -55,8 +56,8 @@ class DigitalMembershipCard extends StatelessWidget {
                   color: AppColors.darkBackground,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  'ACTIVE',
+                child: Text(
+                  context.tr('ACTIVE'),
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -74,7 +75,7 @@ class DigitalMembershipCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'MEMBERSHIP NUMBER',
+                      context.tr('MEMBERSHIP NUMBER'),
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -117,7 +118,7 @@ class DigitalMembershipCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'SPORT & BATCH',
+                    context.tr('SPORT & BATCH'),
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
@@ -138,7 +139,7 @@ class DigitalMembershipCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'VALID UNTIL',
+                    context.tr('VALID UNTIL'),
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,

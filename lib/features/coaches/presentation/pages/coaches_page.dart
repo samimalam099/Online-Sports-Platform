@@ -15,6 +15,7 @@ import '../providers/coach_providers.dart';
 import '../widgets/coach_card.dart';
 import '../widgets/coach_filter_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachesPage extends ConsumerStatefulWidget {
   const CoachesPage({super.key});
 
@@ -61,7 +62,7 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -73,7 +74,7 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Find a Coach',
+            Text(context.tr('Find a Coach'),
                 style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
             Text(locationText, style: AppTypography.caption),
           ],
@@ -81,7 +82,7 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.bookmark_border),
-            tooltip: 'My Coach Bookings',
+            tooltip: context.tr('My Coach Bookings'),
             onPressed: () => context.push('/coach-bookings'),
           ),
         ],
@@ -100,7 +101,7 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
                       child: TextField(
                         controller: _searchController,
                         decoration: InputDecoration(
-                          hintText: 'Search coach, sport or skill',
+                          hintText: context.tr('Search coach, sport or skill'),
                           prefixIcon: const Icon(Icons.search, size: 20),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
@@ -152,7 +153,7 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
                       items: CoachSortOption.values.map((opt) {
                         return DropdownMenuItem(
                           value: opt,
-                          child: Text(opt.label,
+                          child: Text(context.tr(opt.label),
                               style: const TextStyle(fontSize: 12)),
                         );
                       }).toList(),
@@ -166,14 +167,14 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
 
                     // Map / List Toggle
                     SegmentedButton<VenueViewMode>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                             value: VenueViewMode.list,
-                            label: Text('List'),
+                            label: Text(context.tr('List')),
                             icon: Icon(Icons.view_list, size: 16)),
                         ButtonSegment(
                             value: VenueViewMode.map,
-                            label: Text('Map'),
+                            label: Text(context.tr('Map')),
                             icon: Icon(Icons.map, size: 16)),
                       ],
                       selected: {viewMode},
@@ -210,11 +211,11 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
                                   const Icon(Icons.person_search,
                                       size: 64, color: AppColors.textSecondary),
                                   const SizedBox(height: AppSpacing.md),
-                                  Text('No coaches found',
+                                  Text(context.tr('No coaches found'),
                                       style: AppTypography.h3),
                                   const SizedBox(height: AppSpacing.xs),
-                                  const Text(
-                                    'Try adjusting your search query or filters.',
+                                  Text(
+                                    context.tr('Try adjusting your search query or filters.'),
                                     textAlign: TextAlign.center,
                                     style:
                                         TextStyle(color: AppColors.textSecondary),
@@ -230,7 +231,7 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
                                           .read(coachFilterProvider.notifier)
                                           .state = const CoachFilter();
                                     },
-                                    child: const Text('Reset Search & Filters'),
+                                    child: Text(context.tr('Reset Search & Filters')),
                                   ),
                                   const SizedBox(height: 60),
                                 ],
@@ -280,7 +281,7 @@ class _CoachesPageState extends ConsumerState<CoachesPage> {
                     loading: () =>
                         const Center(child: CircularProgressIndicator()),
                     error: (err, stack) => Center(
-                      child: Text('Error loading coaches: $err'),
+                      child: Text(context.tr('Error loading coaches: {err}', {'err': '$err'})),
                     ),
                   ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MatchAlertSettingsPage extends ConsumerWidget {
   const MatchAlertSettingsPage({super.key});
 
@@ -10,16 +11,16 @@ class MatchAlertSettingsPage extends ConsumerWidget {
     final prefsAsync = ref.watch(notificationPreferenceStateProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Live Match Alert Settings')),
+      appBar: AppBar(title: Text(context.tr('Live Match Alert Settings'))),
       body: prefsAsync.when(
         data: (prefs) {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
               SwitchListTile(
-                title: const Text('Enable Live Match Alerts'),
-                subtitle: const Text(
-                    'Receive real-time match score updates and results'),
+                title: Text(context.tr('Enable Live Match Alerts')),
+                subtitle: Text(
+                    context.tr('Receive real-time match score updates and results')),
                 value: prefs.matchAlerts,
                 onChanged: (val) async {
                   final repo = ref.read(notificationRepositoryProvider);
@@ -32,7 +33,7 @@ class MatchAlertSettingsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

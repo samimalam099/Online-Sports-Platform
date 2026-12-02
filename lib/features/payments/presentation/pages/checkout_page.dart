@@ -12,6 +12,7 @@ import '../providers/payment_providers.dart';
 import '../widgets/top_up_and_pay_sheet.dart';
 import '../widgets/wallet_pin_dialog.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CheckoutPage extends ConsumerStatefulWidget {
   final String purpose;
   final String referenceId;
@@ -121,7 +122,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Payment processing failed: $e'),
+            content: Text(context.tr('Payment processing failed: {e}', {'e': '$e'})),
             backgroundColor: AppColors.error,
           ),
         );
@@ -160,8 +161,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     color: Colors.green, size: 48),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Payment Successful!',
+              Text(
+                ctx.tr('Payment Successful!'),
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
@@ -187,7 +188,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Transaction ID:',
+                        Text(ctx.tr('Transaction ID:'),
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
                         const SizedBox(width: 8),
                         Expanded(
@@ -203,7 +204,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Service Purpose:',
+                        Text(ctx.tr('Service Purpose:'),
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
                         const SizedBox(width: 8),
                         Expanded(
@@ -219,7 +220,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Reference ID:',
+                        Text(ctx.tr('Reference ID:'),
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
                         const SizedBox(width: 8),
                         Expanded(
@@ -235,14 +236,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Payment Method:',
+                        Text(ctx.tr('Payment Method:'),
                             style: TextStyle(fontSize: 12, color: Colors.grey)),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _selectedMethod == 'wallet'
-                                ? 'Playxera Wallet'
-                                : 'Online (Razorpay / UPI)',
+                                ? ctx.tr('Playxera Wallet')
+                                : ctx.tr('Online (Razorpay / UPI)'),
                             textAlign: TextAlign.end,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -255,8 +256,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Your payment has been verified and recorded. A GST tax invoice has been generated for your records.',
+              Text(
+                ctx.tr('Your payment has been verified and recorded. A GST tax invoice has been generated for your records.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
@@ -269,7 +270,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         Navigator.pop(ctx);
                         context.push(AppRoutes.invoiceDetail);
                       },
-                      child: const Text('View Receipt'),
+                      child: Text(ctx.tr('View Receipt')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -287,7 +288,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                           context.go(AppRoutes.payments);
                         }
                       },
-                      child: const Text('Done'),
+                      child: Text(ctx.tr('Done')),
                     ),
                   ),
                 ],
@@ -310,7 +311,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Secure Checkout'),
+        title: Text(context.tr('Secure Checkout')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
@@ -324,13 +325,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Order & Payment Summary',
+                    Text(context.tr('Order & Payment Summary'),
                         style: AppTypography.heading3),
                     AppSpacing.gapSm,
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Service Purpose:', style: AppTypography.body1),
+                        Text(context.tr('Service Purpose:'), style: AppTypography.body1),
                         Text(widget.purpose.toUpperCase(),
                             style: AppTypography.subtitle2),
                       ],
@@ -338,7 +339,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Reference ID:', style: AppTypography.body1),
+                        Text(context.tr('Reference ID:'), style: AppTypography.body1),
                         Text(widget.referenceId,
                             style: AppTypography.subtitle2),
                       ],
@@ -347,7 +348,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Base Amount:', style: AppTypography.body1),
+                        Text(context.tr('Base Amount:'), style: AppTypography.body1),
                         Text('₹${widget.baseAmount.toStringAsFixed(2)}',
                             style: AppTypography.body1),
                       ],
@@ -357,7 +358,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Coupon Discount (${coupon.code}):',
+                          Text(context.tr('Coupon Discount ({code}):', {'code': '${coupon.code}'}),
                               style: AppTypography.body1
                                   .copyWith(color: Colors.green)),
                           Text('-₹${discount.toStringAsFixed(2)}',
@@ -370,7 +371,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Platform Convenience Fee (2%):',
+                        Text(context.tr('Platform Convenience Fee (2%):'),
                             style: AppTypography.caption),
                         Text('₹${feeBreakdown.platformFee.toStringAsFixed(2)}',
                             style: AppTypography.caption),
@@ -379,7 +380,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('GST Tax (18%):', style: AppTypography.caption),
+                        Text(context.tr('GST Tax (18%):'), style: AppTypography.caption),
                         Text('₹${feeBreakdown.tax.toStringAsFixed(2)}',
                             style: AppTypography.caption),
                       ],
@@ -388,7 +389,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Total Payable:', style: AppTypography.heading2),
+                        Text(context.tr('Total Payable:'), style: AppTypography.heading2),
                         Text(
                           '₹${feeBreakdown.grossAmount.toStringAsFixed(2)}',
                           style: AppTypography.heading2
@@ -409,8 +410,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 Expanded(
                   child: TextField(
                     controller: _couponController,
-                    decoration: const InputDecoration(
-                      hintText: 'Enter Coupon Code (e.g. SPORTS10)',
+                    decoration: InputDecoration(
+                      hintText: context.tr('Enter Coupon Code (e.g. SPORTS10)'),
                     ),
                   ),
                 ),
@@ -429,18 +430,18 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                               content: Text(
-                                  'Coupon "${validCoupon.code}" applied successfully!')),
+                                  context.tr('Coupon "{code}" applied successfully!', {'code': '${validCoupon.code}'}))),
                         );
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                               content:
-                                  Text('Invalid or ineligible coupon code.')),
+                                  Text(context.tr('Invalid or ineligible coupon code.'))),
                         );
                       }
                     }
                   },
-                  child: const Text('Apply'),
+                  child: Text(context.tr('Apply')),
                 ),
               ],
             ),
@@ -457,7 +458,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Payment Method', style: AppTypography.heading3),
+                        Text(context.tr('Payment Method'), style: AppTypography.heading3),
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
@@ -465,14 +466,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             color: AppColors.primary.withAlpha(20),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.bolt_rounded,
                                   size: 14, color: AppColors.primary),
                               SizedBox(width: 4),
                               Text(
-                                '1-Tap Fast Pay',
+                                context.tr('1-Tap Fast Pay'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -511,8 +512,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Playxera Wallet',
+                                Text(
+                                  context.tr('Playxera Wallet'),
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold, fontSize: 14),
                                 ),
@@ -523,8 +524,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         w.balance >= feeBreakdown.grossAmount;
                                     return Text(
                                       hasEnough
-                                          ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
-                                          : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(feeBreakdown.grossAmount - w.balance).toStringAsFixed(2)} more)',
+                                          ? context.tr('Available: ₹{toStringAsFixed} (Sufficient)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}'})
+                                          : context.tr('Available: ₹{toStringAsFixed} (Need ₹{toStringAsFixed2} more)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}', 'toStringAsFixed2': '${(feeBreakdown.grossAmount - w.balance).toStringAsFixed(2)}'}),
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -534,12 +535,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       ),
                                     );
                                   },
-                                  loading: () => const Text(
-                                    'Loading balance...',
+                                  loading: () => Text(
+                                    context.tr('Loading balance...'),
                                     style: TextStyle(fontSize: 12),
                                   ),
-                                  error: (_, __) => const Text(
-                                    'Wallet available',
+                                  error: (_, __) => Text(
+                                    context.tr('Wallet available'),
                                     style: TextStyle(fontSize: 12),
                                   ),
                                 ),
@@ -562,7 +563,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                 ),
                               ),
                               icon: const Icon(Icons.add_rounded, size: 14),
-                              label: const Text('Add Money',
+                              label: Text(context.tr('Add Money'),
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11)),
@@ -584,7 +585,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     size: 16, color: Colors.green),
                 const SizedBox(width: 6),
                 Text(
-                  '256-Bit SSL Encrypted & RBI Compliant Payments',
+                  context.tr('256-Bit SSL Encrypted & RBI Compliant Payments'),
                   style: AppTypography.caption.copyWith(color: Colors.grey),
                 ),
               ],
@@ -629,10 +630,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             : Icons.add_circle_outline_rounded),
                     label: Text(
                       _isProcessing
-                          ? 'Processing Secure Payment...'
+                          ? context.tr('Processing Secure Payment...')
                           : hasEnough
-                              ? 'PAY ₹${feeBreakdown.grossAmount.toStringAsFixed(2)} VIA WALLET'
-                              : 'ADD ₹${shortfall.toStringAsFixed(2)} TO WALLET TO PAY',
+                              ? context.tr('PAY ₹{toStringAsFixed} VIA WALLET', {'toStringAsFixed': '${feeBreakdown.grossAmount.toStringAsFixed(2)}'})
+                              : context.tr('ADD ₹{toStringAsFixed} TO WALLET TO PAY', {'toStringAsFixed': '${shortfall.toStringAsFixed(2)}'}),
                       style: AppTypography.subtitle1.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,

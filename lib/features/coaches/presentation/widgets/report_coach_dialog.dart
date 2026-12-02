@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../domain/entities/coach_enums.dart';
 import '../providers/coach_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ReportCoachDialog extends ConsumerStatefulWidget {
   final String coachId;
   final String coachName;
@@ -33,21 +34,21 @@ class _ReportCoachDialogState extends ConsumerState<ReportCoachDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Report Profile: ${widget.coachName}'),
+      title: Text(context.tr('Report Profile: {coachName}', {'coachName': '${widget.coachName}'})),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Select a category for your report. Our moderation team will investigate confidentially.',
+            Text(
+              context.tr('Select a category for your report. Our moderation team will investigate confidentially.'),
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<ReportCategory>(
               value: _selectedCategory,
-              decoration: const InputDecoration(
-                labelText: 'Reason for Report',
+              decoration: InputDecoration(
+                labelText: context.tr('Reason for Report'),
                 border: OutlineInputBorder(),
               ),
               items: ReportCategory.values.map((cat) {
@@ -68,9 +69,9 @@ class _ReportCoachDialogState extends ConsumerState<ReportCoachDialog> {
             TextField(
               controller: _descController,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Additional Details',
-                hintText: 'Describe the issue clearly...',
+              decoration: InputDecoration(
+                labelText: context.tr('Additional Details'),
+                hintText: context.tr('Describe the issue clearly...'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -80,7 +81,7 @@ class _ReportCoachDialogState extends ConsumerState<ReportCoachDialog> {
       actions: [
         TextButton(
           onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         ElevatedButton(
           onPressed: _isSubmitting
@@ -98,9 +99,9 @@ class _ReportCoachDialogState extends ConsumerState<ReportCoachDialog> {
                   final messenger = ScaffoldMessenger.of(context);
                   Navigator.pop(context);
                   messenger.showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text(
-                          'Report submitted successfully. Thank you for keeping our community safe.'),
+                          context.tr('Report submitted successfully. Thank you for keeping our community safe.')),
                       backgroundColor: AppColors.success,
                     ),
                   );
@@ -111,7 +112,7 @@ class _ReportCoachDialogState extends ConsumerState<ReportCoachDialog> {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Submit Report'),
+              : Text(context.tr('Submit Report')),
         ),
       ],
     );

@@ -12,6 +12,7 @@ import '../../../../core/utils/navigation_utils.dart';
 import '../providers/ground_providers.dart';
 import '../widgets/slot_selection_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundBookPage extends ConsumerStatefulWidget {
   final String groundId;
 
@@ -39,11 +40,11 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: '/grounds'),
-        title: const Text('Select Court & Time Slot'),
+        title: Text(context.tr('Select Court & Time Slot')),
         actions: [
           IconButton(
             icon: const Icon(Icons.home_rounded),
-            tooltip: 'Home',
+            tooltip: context.tr('Home'),
             onPressed: () => context.go('/home'),
           ),
         ],
@@ -51,15 +52,15 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
       body: venueAsync.when(
         data: (venue) {
           if (venue == null) {
-            return const Center(child: Text('Venue not found'));
+            return Center(child: Text(context.tr('Venue not found')));
           }
 
           return resourcesAsync.when(
             data: (resources) {
               if (resources.isEmpty) {
-                return const Center(
+                return Center(
                     child: Text(
-                        'No bookable courts/grounds found for this venue.'));
+                        context.tr('No bookable courts/grounds found for this venue.')));
               }
 
               // Default select first resource if null
@@ -220,7 +221,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               const Icon(Icons.aspect_ratio_rounded, size: 13, color: Colors.amber),
                               const SizedBox(width: 4),
                               Text(
-                                'Area: ${venue.groundAreaText}',
+                                context.tr('Area: {groundAreaText}', {'groundAreaText': '${venue.groundAreaText}'}),
                                 style: AppTypography.caption.copyWith(
                                   color: Colors.amber.shade900,
                                   fontWeight: FontWeight.bold,
@@ -237,7 +238,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                         const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
-                          'Ground Booking Hours: ${venue.bookingHoursText}',
+                          context.tr('Ground Booking Hours: {bookingHoursText}', {'bookingHoursText': '${venue.bookingHoursText}'}),
                           style: AppTypography.caption.copyWith(
                             color: AppColors.textSecondary,
                             fontWeight: FontWeight.w600,
@@ -248,7 +249,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                     const Divider(height: AppSpacing.lg),
 
                     // 1. Select Bookable Resource (Court / Field / Arena)
-                    Text('1. Select Court / Ground',
+                    Text(context.tr('1. Select Court / Ground'),
                         style: AppTypography.h3
                             .copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: AppSpacing.xs),
@@ -270,7 +271,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       style: const TextStyle(
                                           fontWeight: FontWeight.bold)),
                                   Text(
-                                      '${res.sportId.toUpperCase()} • $priceText/hr',
+                                      context.tr('{toUpperCase} • {priceText}/hr', {'toUpperCase': '${res.sportId.toUpperCase()}', 'priceText': '$priceText'}),
                                       style: const TextStyle(fontSize: 10)),
                                 ],
                               ),
@@ -355,7 +356,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                       },
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (err, __) => Text('Failed to load slots: $err'),
+                      error: (err, __) => Text(context.tr('Failed to load slots: {err}', {'err': '$err'})),
                     ),
                     const Divider(height: AppSpacing.lg),
 
@@ -366,7 +367,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('3. Optional Equipment Rental',
+                            Text(context.tr('3. Optional Equipment Rental'),
                                 style: AppTypography.h3
                                     .copyWith(fontWeight: FontWeight.bold)),
                             const SizedBox(height: AppSpacing.xs),
@@ -379,7 +380,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               return CheckboxListTile(
                                 value: isChecked,
                                 title: Text(eq.name),
-                                subtitle: Text('$eqPrice / session'),
+                                subtitle: Text(context.tr('{eqPrice} / session', {'eqPrice': '$eqPrice'})),
                                 onChanged: (val) {
                                   setState(() {
                                     if (val == true) {
@@ -428,13 +429,13 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('Estimated Total',
+                                  Text(context.tr('Estimated Total'),
                                       style: AppTypography.caption.copyWith(
                                           color: AppColors.textSecondary)),
                                   Chip(
                                     visualDensity: VisualDensity.compact,
                                     label: Text(
-                                      '${_selectedSlots.length} Slot(s) x $datesCount Date(s)',
+                                      context.tr('{length} Slot(s) x {datesCount} Date(s)', {'length': '${_selectedSlots.length}', 'datesCount': '$datesCount'}),
                                       style: const TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
@@ -456,7 +457,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                     ),
                                   ),
                                   Text(
-                                    '(Includes 2% fee & 18% GST)',
+                                    context.tr('(Includes 2% fee & 18% GST)'),
                                     style: AppTypography.caption.copyWith(
                                         color: AppColors.textSecondary),
                                   ),
@@ -527,7 +528,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                         content:
-                                            Text('Reservation failed: $e')),
+                                            Text(context.tr('Reservation failed: {e}', {'e': '$e'}))),
                                   );
                                 } finally {
                                   if (mounted) {
@@ -551,8 +552,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               )
                             : Text(
                                 _selectedSlots.isEmpty
-                                    ? 'Select Slots to Proceed'
-                                    : 'Proceed to Summary (${_selectedSlots.length} Slots Selected)',
+                                    ? context.tr('Select Slots to Proceed')
+                                    : context.tr('Proceed to Summary ({length} Slots Selected)', {'length': '${_selectedSlots.length}'}),
                                 style: const TextStyle(
                                     fontSize: 15, fontWeight: FontWeight.bold)),
                       ),
@@ -563,11 +564,11 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
             },
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (err, __) =>
-                Center(child: Text('Error loading courts: $err')),
+                Center(child: Text(context.tr('Error loading courts: {err}', {'err': '$err'}))),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, __) => Center(child: Text('Error loading venue: $err')),
+        error: (err, __) => Center(child: Text(context.tr('Error loading venue: {err}', {'err': '$err'}))),
       ),
     );
   }

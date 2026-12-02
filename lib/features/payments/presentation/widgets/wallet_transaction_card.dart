@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/user_wallet.dart';
 import 'wallet_ui_helpers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletTransactionCard extends StatelessWidget {
   final WalletTransaction transaction;
   final bool isDark;
@@ -69,7 +70,7 @@ class WalletTransactionCard extends StatelessWidget {
                   if (transaction.referenceId.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      'Ref: ${transaction.referenceId}',
+                      context.tr('Ref: {referenceId}', {'referenceId': '${transaction.referenceId}'}),
                       style: const TextStyle(
                         fontSize: 10,
                         color: Colors.grey,
@@ -100,7 +101,7 @@ class WalletTransactionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    'Bal: ₹${transaction.balanceAfter.toStringAsFixed(2)}',
+                    context.tr('Bal: ₹{toStringAsFixed}', {'toStringAsFixed': '${transaction.balanceAfter.toStringAsFixed(2)}'}),
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,

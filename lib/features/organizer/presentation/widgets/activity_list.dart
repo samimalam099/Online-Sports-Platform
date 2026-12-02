@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ActivityList extends StatelessWidget {
   final List<ActivityItem> activities;
 
@@ -69,21 +70,21 @@ class ActivityList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.history_rounded, size: 20, color: AppColors.primary),
               SizedBox(width: 8),
               Text(
-                'Recent Activity Stream',
+                context.tr('Recent Activity Stream'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
             ],
           ),
           const SizedBox(height: 16),
           if (activities.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Center(
-                child: Text('No recent activities recorded',
+                child: Text(context.tr('No recent activities recorded'),
                     style: TextStyle(color: Colors.grey, fontSize: 12)),
               ),
             )

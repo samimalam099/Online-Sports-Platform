@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../localization/app_localizations.dart';
 
 class AppCalendarStrip extends StatefulWidget {
   final DateTime selectedDate;
@@ -104,7 +105,7 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
                     color: selectedBlue, size: 20),
                 AppSpacing.gapXs,
                 Text(
-                  '${_getMonthName(widget.selectedDate.month)} ${widget.selectedDate.year}',
+                  '${context.tr(_getMonthName(widget.selectedDate.month))} ${widget.selectedDate.year}',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -114,11 +115,11 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
             // Quick Status Legend (White=Available, Blue=Selected, Red=Booked)
             Row(
               children: [
-                _buildLegendDot(Colors.grey.shade400, 'Available'),
+                _buildLegendDot(Colors.grey.shade400, context.tr('Available')),
                 AppSpacing.gapXs,
-                _buildLegendDot(selectedBlue, 'Selected'),
+                _buildLegendDot(selectedBlue, context.tr('Selected')),
                 AppSpacing.gapXs,
-                _buildLegendDot(bookedRed, 'Booked'),
+                _buildLegendDot(bookedRed, context.tr('Booked')),
               ],
             ),
           ],
@@ -130,25 +131,29 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
           children: [
             _buildQuickPresetChip(
               context,
-              label: 'Today',
+              keyName: 'Today',
+              label: context.tr('Today'),
               targetDate: today,
             ),
             AppSpacing.gapXs,
             _buildQuickPresetChip(
               context,
-              label: 'Tomorrow',
+              keyName: 'Tomorrow',
+              label: context.tr('Tomorrow'),
               targetDate: today.add(const Duration(days: 1)),
             ),
             AppSpacing.gapXs,
             _buildQuickPresetChip(
               context,
-              label: 'Weekend',
+              keyName: 'Weekend',
+              label: context.tr('Weekend'),
               targetDate: _getNextWeekend(today),
             ),
             AppSpacing.gapXs,
             _buildQuickPresetChip(
               context,
-              label: 'Next Week',
+              keyName: 'Next Week',
+              label: context.tr('Next Week'),
               targetDate: today.add(const Duration(days: 7)),
             ),
           ],
@@ -257,7 +262,7 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        _getDayAbbr(date.weekday),
+                        context.tr(_getDayAbbr(date.weekday)),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight:
@@ -278,9 +283,9 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
                       ),
                       const SizedBox(height: 4),
                       if (isBooked)
-                        const Text(
-                          'FULL',
-                          style: TextStyle(
+                        Text(
+                          context.tr('FULL'),
+                          style: const TextStyle(
                             fontSize: 8,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -294,9 +299,9 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
                             color: selectedBlue.withAlpha(30),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Text(
-                            'TODAY',
-                            style: TextStyle(
+                          child: Text(
+                            context.tr('TODAY'),
+                            style: const TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.bold,
                               color: selectedBlue,
@@ -352,6 +357,7 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
 
   Widget _buildQuickPresetChip(
     BuildContext context, {
+    required String keyName,
     required String label,
     required DateTime targetDate,
   }) {
@@ -365,11 +371,11 @@ class _AppCalendarStripState extends State<AppCalendarStrip> {
         if (widget.onDatesSelected != null) {
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
-          if (label == 'Weekend') {
+          if (keyName == 'Weekend') {
             final sat = _getNextWeekend(today);
             final sun = sat.add(const Duration(days: 1));
             widget.onDatesSelected!([sat, sun]);
-          } else if (label == 'Next Week') {
+          } else if (keyName == 'Next Week') {
             final nextMon = today.add(Duration(days: (DateTime.monday - today.weekday + 7) % 7 + 7));
             final weekDates = List.generate(7, (i) => nextMon.add(Duration(days: i)));
             widget.onDatesSelected!(weekDates);

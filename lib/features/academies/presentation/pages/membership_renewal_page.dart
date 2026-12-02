@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/academy_system_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MembershipRenewalPage extends ConsumerStatefulWidget {
   final String membershipId;
 
@@ -32,8 +33,8 @@ class _MembershipRenewalPageState extends ConsumerState<MembershipRenewalPage> {
 
       if (res.isSuccess) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Membership successfully renewed for 30 days!')),
+          SnackBar(
+              content: Text(context.tr('Membership successfully renewed for 30 days!'))),
         );
         context.pop();
       }
@@ -41,7 +42,7 @@ class _MembershipRenewalPageState extends ConsumerState<MembershipRenewalPage> {
       if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${e.toString()}')),
+        SnackBar(content: Text(context.tr('Error: {toString}', {'toString': '${e.toString()}'}))),
       );
     }
   }
@@ -49,25 +50,25 @@ class _MembershipRenewalPageState extends ConsumerState<MembershipRenewalPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Renew Membership')),
+      appBar: AppBar(title: Text(context.tr('Renew Membership'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Select Renewal Plan',
+            Text(context.tr('Select Renewal Plan'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
             DropdownButton<String>(
               value: _selectedPlanId,
               isExpanded: true,
-              items: const [
+              items: [
                 DropdownMenuItem(
                     value: 'plan_101_monthly',
-                    child: Text('Monthly Renewal (₹2,500 - 30 Days)')),
+                    child: Text(context.tr('Monthly Renewal (₹2,500 - 30 Days)'))),
                 DropdownMenuItem(
                     value: 'plan_101_quarterly',
-                    child: Text('Quarterly Renewal (₹6,500 - 90 Days)')),
+                    child: Text(context.tr('Quarterly Renewal (₹6,500 - 90 Days)'))),
               ],
               onChanged: (val) {
                 if (val != null) setState(() => _selectedPlanId = val);
@@ -81,7 +82,7 @@ class _MembershipRenewalPageState extends ConsumerState<MembershipRenewalPage> {
                 onPressed: _isLoading ? null : _handleRenewal,
                 child: _isLoading
                     ? const CircularProgressIndicator()
-                    : const Text('Pay & Renew Now'),
+                    : Text(context.tr('Pay & Renew Now')),
               ),
             ),
           ],

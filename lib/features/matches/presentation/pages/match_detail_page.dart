@@ -8,6 +8,7 @@ import '../../domain/entities/sports_match.dart';
 import '../providers/match_providers.dart';
 import '../widgets/live_scoreboard_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MatchDetailPage extends ConsumerStatefulWidget {
   final String matchId;
 
@@ -31,7 +32,7 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Match Details'),
+        title: Text(context.tr('Match Details')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -39,7 +40,7 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
               ref.invalidate(matchDetailsProvider(widget.matchId));
               ref.invalidate(matchScorecardProvider(widget.matchId));
             },
-            tooltip: 'Refresh Scorecard',
+            tooltip: context.tr('Refresh Scorecard'),
           ),
           IconButton(
             icon: Icon(
@@ -53,8 +54,8 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(isFollowed
-                      ? 'Unfollowed match notifications.'
-                      : 'Following match! You will receive live score notifications.'),
+                      ? context.tr('Unfollowed match notifications.')
+                      : context.tr('Following match! You will receive live score notifications.')),
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -65,7 +66,7 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
       body: matchAsync.when(
         data: (match) {
           if (match == null) {
-            return const Center(child: Text('Match not found.'));
+            return Center(child: Text(context.tr('Match not found.')));
           }
 
           final currentMatch = match.isLive
@@ -124,9 +125,9 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
                         ListTile(
                           leading: const Icon(Icons.calendar_month_rounded,
                               color: AppColors.primary),
-                          title: const Text('Date & Time'),
+                          title: Text(context.tr('Date & Time')),
                           subtitle: Text(
-                              '${currentMatch.scheduledDate} at ${currentMatch.startTime}'),
+                              context.tr('{scheduledDate} at {startTime}', {'scheduledDate': '${currentMatch.scheduledDate}', 'startTime': '${currentMatch.startTime}'})),
                         ),
                         const Divider(),
                         ListTile(
@@ -158,13 +159,13 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Match Commentary & Events', style: AppTypography.h2),
+                        Text(context.tr('Match Commentary & Events'), style: AppTypography.h2),
                         AppSpacing.gapSm,
                         if (recentEvents.isEmpty)
                           Padding(
                             padding: AppSpacing.insetAllMd,
                             child: Text(
-                              'No match events recorded yet.',
+                              context.tr('No match events recorded yet.'),
                               style: theme.textTheme.bodyMedium
                                   ?.copyWith(color: AppColors.lightTextMuted),
                             ),
@@ -204,11 +205,11 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
                                   ),
                                 ),
                                 title: Text(
-                                  '$type (+ $val runs) • $period',
+                                  context.tr('{type} (+ {val} runs) • {period}', {'type': '$type', 'val': '$val', 'period': '$period'}),
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                                 subtitle: Text(
-                                  meta['dismissalText'] ?? meta['commentary'] ?? meta['extraType'] ?? 'Event recorded',
+                                  meta['dismissalText'] ?? meta['commentary'] ?? meta['extraType'] ?? context.tr('Event recorded'),
                                   style: const TextStyle(fontSize: 11.5),
                                 ),
                               );
@@ -225,7 +226,7 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -259,9 +260,9 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
               children: [
                 const Icon(Icons.bar_chart_rounded, color: AppColors.primary, size: 20),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'FULL MATCH SCORECARD',
+                    context.tr('FULL MATCH SCORECARD'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, letterSpacing: 0.5),
                   ),
                 ),
@@ -301,7 +302,7 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
             // 1. Batting Performance Table
             Row(
               children: [
-                const Text('🏏 Batting Performance', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                Text(context.tr('🏏 Batting Performance'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                 const Spacer(),
                 Text(battingTeamName, style: const TextStyle(fontSize: 11.5, color: AppColors.primary, fontWeight: FontWeight.bold)),
               ],
@@ -314,7 +315,7 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
             // 2. Bowling Performance Table
             Row(
               children: [
-                const Text('⚾ Bowling Performance', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                Text(context.tr('⚾ Bowling Performance'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                 const Spacer(),
                 Text(bowlingTeamName, style: const TextStyle(fontSize: 11.5, color: Colors.deepOrange, fontWeight: FontWeight.bold)),
               ],
@@ -333,9 +334,9 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
         .toList();
 
     if (teamBatters.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 12),
-        child: Text('No squad player data recorded for this team.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        child: Text(context.tr('No squad player data recorded for this team.'), style: TextStyle(fontSize: 11, color: Colors.grey)),
       );
     }
 
@@ -348,14 +349,14 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
         dataRowMinHeight: 36,
         dataRowMaxHeight: 40,
         headingTextStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey),
-        columns: const [
-          DataColumn(label: Text('BATTER')),
-          DataColumn(label: Text('STATUS')),
+        columns: [
+          DataColumn(label: Text(context.tr('BATTER'))),
+          DataColumn(label: Text(context.tr('STATUS'))),
           DataColumn(label: Text('R', style: TextStyle(fontWeight: FontWeight.bold))),
           DataColumn(label: Text('B')),
           DataColumn(label: Text('4s')),
           DataColumn(label: Text('6s')),
-          DataColumn(label: Text('SR')),
+          DataColumn(label: Text(context.tr('SR'))),
         ],
         rows: teamBatters.map((p) {
           final pName = p['name']?.toString() ?? 'Player';
@@ -426,9 +427,9 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
         .toList();
 
     if (teamBowlers.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 12),
-        child: Text('No squad bowler data recorded for this team.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        child: Text(context.tr('No squad bowler data recorded for this team.'), style: TextStyle(fontSize: 11, color: Colors.grey)),
       );
     }
 
@@ -441,12 +442,12 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
         dataRowMinHeight: 36,
         dataRowMaxHeight: 40,
         headingTextStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey),
-        columns: const [
-          DataColumn(label: Text('BOWLER')),
+        columns: [
+          DataColumn(label: Text(context.tr('BOWLER'))),
           DataColumn(label: Text('O')),
           DataColumn(label: Text('R')),
           DataColumn(label: Text('W', style: TextStyle(fontWeight: FontWeight.bold))),
-          DataColumn(label: Text('ECON')),
+          DataColumn(label: Text(context.tr('ECON'))),
         ],
         rows: teamBowlers.map((p) {
           final pName = p['name']?.toString() ?? 'Player';

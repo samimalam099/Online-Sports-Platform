@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class RescheduleApprovalPage extends ConsumerWidget {
   final String tournamentId;
   const RescheduleApprovalPage({super.key, required this.tournamentId});
@@ -11,12 +12,12 @@ class RescheduleApprovalPage extends ConsumerWidget {
     final requestsAsync = ref.watch(rescheduleRequestsProvider(tournamentId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Match Postponement Requests')),
+      appBar: AppBar(title: Text(context.tr('Match Postponement Requests'))),
       body: requestsAsync.when(
         data: (requests) {
           if (requests.isEmpty) {
-            return const Center(
-                child: Text('No pending rescheduling requests.'));
+            return Center(
+                child: Text(context.tr('No pending rescheduling requests.')));
           }
 
           return ListView.builder(
@@ -34,7 +35,7 @@ class RescheduleApprovalPage extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Match ID: ${r.matchId}',
+                          Text(context.tr('Match ID: {matchId}', {'matchId': '${r.matchId}'}),
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
                           Chip(
@@ -46,13 +47,13 @@ class RescheduleApprovalPage extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text('Requested By: ${r.requestedBy}'),
-                      Text('Original Time: ${r.oldTime}'),
-                      Text('Requested Time: ${r.newTime}',
+                      Text(context.tr('Requested By: {requestedBy}', {'requestedBy': '${r.requestedBy}'})),
+                      Text(context.tr('Original Time: {oldTime}', {'oldTime': '${r.oldTime}'})),
+                      Text(context.tr('Requested Time: {newTime}', {'newTime': '${r.newTime}'}),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, color: Colors.blue)),
                       const SizedBox(height: 4),
-                      Text('Reason: "${r.reason}"',
+                      Text(context.tr('Reason: "{reason}"', {'reason': '${r.reason}'}),
                           style: const TextStyle(fontStyle: FontStyle.italic)),
                       if (r.status == 'pending') ...[
                         const SizedBox(height: 12),
@@ -68,16 +69,16 @@ class RescheduleApprovalPage extends ConsumerWidget {
                                     rescheduleRequestsProvider(tournamentId));
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
+                                    SnackBar(
                                         content: Text(
-                                            'Reschedule Request Approved!')),
+                                            context.tr('Reschedule Request Approved!'))),
                                   );
                                 }
                               },
                               style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.green,
                                   foregroundColor: Colors.white),
-                              child: const Text('Approve Reschedule'),
+                              child: Text(context.tr('Approve Reschedule')),
                             ),
                           ],
                         ),
@@ -90,7 +91,7 @@ class RescheduleApprovalPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

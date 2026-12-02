@@ -83,9 +83,9 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Change Profile Photo',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      Text(
+                        ctx.tr('Change Profile Photo'),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close_rounded),
@@ -103,7 +103,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                       ),
                       child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
                     ),
-                    title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text(ctx.tr('Take Photo with Camera'), style: const TextStyle(fontWeight: FontWeight.bold)),
                     onTap: () async {
                       Navigator.of(ctx).pop();
                       try {
@@ -123,8 +123,8 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                           ref.read(storageServiceProvider).remove('profile_avatar_emoji');
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Camera photo captured and set as profile photo!'),
+                              SnackBar(
+                                content: Text(context.tr('Camera photo captured and set as profile photo!')),
                                 backgroundColor: AppColors.primaryGreen,
                               ),
                             );
@@ -134,7 +134,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Failed to take photo: $e'),
+                              content: Text(context.tr('Failed to take photo: {error}', {'error': '$e'})),
                               backgroundColor: AppColors.error,
                             ),
                           );
@@ -151,7 +151,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                       ),
                       child: const Icon(Icons.photo_library_rounded, color: Colors.purple),
                     ),
-                    title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text(ctx.tr('Choose from Gallery'), style: const TextStyle(fontWeight: FontWeight.bold)),
                     onTap: () async {
                       Navigator.of(ctx).pop();
                       try {
@@ -171,8 +171,8 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                           ref.read(storageServiceProvider).remove('profile_avatar_emoji');
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Gallery photo selected and updated!'),
+                              SnackBar(
+                                content: Text(context.tr('Gallery photo selected and updated!')),
                                 backgroundColor: AppColors.primaryGreen,
                               ),
                             );
@@ -182,7 +182,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Failed to pick image from gallery: $e'),
+                              content: Text(context.tr('Failed to pick image from gallery: {error}', {'error': '$e'})),
                               backgroundColor: AppColors.error,
                             ),
                           );
@@ -191,7 +191,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                     },
                   ),
                   const Divider(height: 20),
-                  const Text('Or Select Sports Avatar:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  Text(ctx.tr('Or Select Sports Avatar:'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 12),
                   SizedBox(
                     height: 72,
@@ -228,7 +228,10 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
         ref.read(storageServiceProvider).remove('profile_image_path');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Sports avatar "$label $emoji" set as profile photo!'),
+            content: Text(context.tr('Sports avatar "{label} {emoji}" set as profile photo!', {
+              'label': context.tr(label),
+              'emoji': emoji,
+            })),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -246,7 +249,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
           children: [
             Text(emoji, style: const TextStyle(fontSize: 22)),
             const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+            Text(context.tr(label), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
           ],
         ),
       ),
@@ -259,20 +262,20 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Edit Your Name'),
+        title: Text(ctx.tr('Edit Your Name')),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Full Name',
-            hintText: 'Enter your name',
-            prefixIcon: Icon(Icons.person_outline),
+          decoration: InputDecoration(
+            labelText: ctx.tr('Full Name'),
+            hintText: ctx.tr('Enter your name'),
+            prefixIcon: const Icon(Icons.person_outline),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -292,15 +295,16 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
               }
               if (!context.mounted) return;
               final messenger = ScaffoldMessenger.of(context);
+              final updatedMsg = context.tr('Name updated successfully!');
               if (ctx.mounted) Navigator.of(ctx).pop();
               messenger.showSnackBar(
-                const SnackBar(
-                  content: Text('Name updated successfully!'),
+                SnackBar(
+                  content: Text(updatedMsg),
                   backgroundColor: AppColors.primaryGreen,
                 ),
               );
             },
-            child: const Text('Save'),
+            child: Text(ctx.tr('Save')),
           ),
         ],
       ),
@@ -338,9 +342,9 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Edit Preferences & Goals',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          Text(
+                            ctx.tr('Edit Preferences & Goals'),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           IconButton(
                             icon: const Icon(Icons.close_rounded),
@@ -349,13 +353,13 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Text('Primary Playing Goal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(ctx.tr('Primary Playing Goal'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         children: ['Skill Improvement', 'Fitness & Health', 'Competitive Matches', 'Casual Play']
                             .map((g) => ChoiceChip(
-                                  label: Text(g),
+                                  label: Text(ctx.tr(g)),
                                   selected: _selectedGoal == g,
                                   onSelected: (sel) {
                                     if (sel) {
@@ -367,13 +371,13 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                             .toList(),
                       ),
                       const SizedBox(height: 16),
-                      const Text('Preferred Schedule', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(ctx.tr('Preferred Schedule'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         children: ['MORNING', 'EVENING', 'NIGHT', 'WEEKENDS']
                             .map((s) => ChoiceChip(
-                                  label: Text(s),
+                                  label: Text(ctx.tr(s)),
                                   selected: _selectedSchedule == s,
                                   onSelected: (sel) {
                                     if (sel) {
@@ -385,13 +389,13 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                             .toList(),
                       ),
                       const SizedBox(height: 16),
-                      const Text('Travel Radius', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(ctx.tr('Travel Radius'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         children: ['Within 5 km', 'Within 10 km', 'Within 25 km', 'Any Distance']
                             .map((r) => ChoiceChip(
-                                  label: Text(r),
+                                  label: Text(ctx.tr(r)),
                                   selected: _selectedRadius == r,
                                   onSelected: (sel) {
                                     if (sel) {
@@ -412,13 +416,13 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                         onPressed: () {
                           Navigator.of(ctx).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Preferences saved successfully!'),
+                            SnackBar(
+                              content: Text(context.tr('Preferences saved successfully!')),
                               backgroundColor: AppColors.primaryGreen,
                             ),
                           );
                         },
-                        child: const Text('Save Preferences', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        child: Text(ctx.tr('Save Preferences'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -452,9 +456,9 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Edit Sports Goals',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          Text(
+                            ctx.tr('Edit Sports Goals'),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           IconButton(
                             icon: const Icon(Icons.close_rounded),
@@ -463,7 +467,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Text('Select Your Active Sports Goals:', style: TextStyle(fontSize: 13, color: AppColors.darkTextMuted)),
+                      Text(ctx.tr('Select Your Active Sports Goals:'), style: const TextStyle(fontSize: 13, color: AppColors.darkTextMuted)),
                       const SizedBox(height: 16),
                       Wrap(
                         spacing: 8,
@@ -478,7 +482,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                         ].map((goal) {
                           final isSel = _userGoals.contains(goal);
                           return FilterChip(
-                            label: Text(goal),
+                            label: Text(ctx.tr(goal)),
                             selected: isSel,
                             onSelected: (selected) {
                               setModalState(() {
@@ -503,13 +507,13 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                         onPressed: () {
                           Navigator.of(ctx).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Sports goals updated successfully!'),
+                            SnackBar(
+                              content: Text(context.tr('Sports goals updated successfully!')),
                               backgroundColor: AppColors.primaryGreen,
                             ),
                           );
                         },
-                        child: const Text('Update Goals', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        child: Text(ctx.tr('Update Goals'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -529,15 +533,15 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
 
     if (user == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Sports Profile')),
+        appBar: AppBar(title: Text(context.tr('my_profile'))),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('Not logged in'),
+              Text(context.tr('Not logged in')),
               AppSpacing.gapMd,
               AppButton(
-                text: 'Log In',
+                text: context.tr('Log In'),
                 onPressed: () =>
                     ref.read(authNotifierProvider.notifier).signOut(),
               ),
@@ -553,14 +557,14 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
     final rawName = user.name.trim();
     final displayName = _customName ??
         ((rawName.isEmpty || rawName == 'Sports Platform User')
-            ? 'Player'
+            ? context.tr('Player')
             : rawName);
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -573,12 +577,12 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings & Legal',
+            tooltip: context.tr('Settings & Legal'),
             onPressed: () => context.push(AppRoutes.settings),
           ),
           IconButton(
             icon: const Icon(Icons.share_rounded),
-            tooltip: 'Share Player Card',
+            tooltip: context.tr('Share Player Card'),
             onPressed: () => context.push('/players/$userId'),
           ),
           IconButton(
@@ -686,7 +690,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                   padding: const EdgeInsets.only(left: 6),
                                   constraints: const BoxConstraints(),
                                   icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
-                                  tooltip: 'Edit Name',
+                                  tooltip: context.tr('Edit Name'),
                                   onPressed: () => _showEditNameDialog(displayName),
                                 ),
                               ],
@@ -702,7 +706,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    primarySport,
+                                    context.tr(primarySport),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
@@ -712,7 +716,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  '• $skillLevel',
+                                  '• ${context.tr(skillLevel)}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primary,
@@ -738,8 +742,9 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                 if (user.roles.length > 1) ...[
                   AppButton(
                     width: double.infinity,
-                    text:
-                        'Switch Dashboard Context (${activeRole?.displayName ?? "Player"})',
+                    text: context.tr('Switch Dashboard Context ({role})', {
+                      'role': context.tr(activeRole?.displayName ?? 'Player'),
+                    }),
                     variant: AppButtonVariant.outlined,
                     prefixIcon: const Icon(Icons.swap_horiz_rounded),
                     onPressed: () => RoleSwitcherDialog.show(context),
@@ -811,7 +816,7 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
             ),
           ));
         },
-        loading: () => const AppLoading(message: 'Loading sports identity...'),
+        loading: () => AppLoading(message: context.tr('Loading sports identity...')),
         error: (err, _) => AppErrorView(message: err.toString()),
       ),
     );
@@ -854,9 +859,9 @@ class __MyActivityBookingsSectionState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Expanded(
-                          child: Text('Add New Booking or Registration',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        Expanded(
+                          child: Text(ctx.tr('Add New Booking or Registration'),
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         ),
                         IconButton(
                           icon: const Icon(Icons.close),
@@ -868,8 +873,8 @@ class __MyActivityBookingsSectionState
                     ListTile(
                       leading: const CircleAvatar(
                           backgroundColor: Colors.greenAccent, child: Icon(Icons.stadium_rounded, color: Colors.green)),
-                      title: const Text('Book a Sports Ground / Turf', style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Find nearby grounds & reserve slot'),
+                      title: Text(ctx.tr('Book a Sports Ground / Turf'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(ctx.tr('Find nearby grounds & reserve slot')),
                       onTap: () {
                         Navigator.of(ctx).pop();
                         context.push(AppRoutes.grounds);
@@ -878,8 +883,8 @@ class __MyActivityBookingsSectionState
                     ListTile(
                       leading: const CircleAvatar(
                           backgroundColor: Color(0xFF10B981), child: Icon(Icons.add_location_alt_rounded, color: Colors.white)),
-                      title: const Text('Register / Add New Ground or Turf', style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('List your venue, get Admin verified & take bookings'),
+                      title: Text(ctx.tr('Register / Add New Ground or Turf'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(ctx.tr('List your venue, get Admin verified & take bookings')),
                       trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                       onTap: () {
                         Navigator.of(ctx).pop();
@@ -889,8 +894,8 @@ class __MyActivityBookingsSectionState
                     ListTile(
                       leading: const CircleAvatar(
                           backgroundColor: Colors.amberAccent, child: Icon(Icons.emoji_events_rounded, color: Colors.amber)),
-                      title: const Text('Register for a Tournament', style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Join upcoming leagues & competitions'),
+                      title: Text(ctx.tr('Register for a Tournament'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(ctx.tr('Join upcoming leagues & competitions')),
                       onTap: () {
                         Navigator.of(ctx).pop();
                         context.push(AppRoutes.tournaments);
@@ -899,8 +904,8 @@ class __MyActivityBookingsSectionState
                     ListTile(
                       leading: const CircleAvatar(
                           backgroundColor: Colors.blueAccent, child: Icon(Icons.school_rounded, color: Colors.blue)),
-                      title: const Text('Enroll in an Academy', style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Explore sports academies & coaching batches'),
+                      title: Text(ctx.tr('Enroll in an Academy'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(ctx.tr('Explore sports academies & coaching batches')),
                       onTap: () {
                         Navigator.of(ctx).pop();
                         context.push(AppRoutes.academies);
@@ -909,8 +914,8 @@ class __MyActivityBookingsSectionState
                     ListTile(
                       leading: const CircleAvatar(
                           backgroundColor: Colors.purpleAccent, child: Icon(Icons.sports_rounded, color: Colors.purple)),
-                      title: const Text('Book a Personal Coach', style: TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Get 1-on-1 expert sports coaching'),
+                      title: Text(ctx.tr('Book a Personal Coach'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(ctx.tr('Get 1-on-1 expert sports coaching')),
                       onTap: () {
                         Navigator.of(ctx).pop();
                         context.push(AppRoutes.coaches);
@@ -976,7 +981,7 @@ class __MyActivityBookingsSectionState
                               style: const TextStyle(
                                   fontSize: 18, fontWeight: FontWeight.bold),
                               overflow: TextOverflow.ellipsis),
-                          Text('Ref ID: $id • Status: $status',
+                          Text('${ctx.tr('Ref ID')}: $id • ${ctx.tr('Status')}: ${ctx.tr(status)}',
                               style: const TextStyle(
                                   fontSize: 12, color: Colors.grey)),
                         ],
@@ -989,16 +994,16 @@ class __MyActivityBookingsSectionState
                   ],
                 ),
                 const Divider(height: 24),
-                Text('Details: $subtitle',
+                Text('${ctx.tr('Details')}: $subtitle',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 16),
-                const Text('Edit Team / Booking Name or Notes:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                Text(ctx.tr('Edit Team / Booking Name or Notes:'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: controller,
                   decoration: InputDecoration(
-                    labelText: 'Team / Display Name',
+                    labelText: ctx.tr('Team / Display Name'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                     prefixIcon: const Icon(Icons.edit_note_rounded),
@@ -1020,7 +1025,7 @@ class __MyActivityBookingsSectionState
                             onOpenPage();
                           },
                           icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                          label: const Text('Open Page'),
+                          label: Text(ctx.tr('Open Page')),
                         ),
                       ),
                     if (onOpenPage != null) const SizedBox(width: 10),
@@ -1042,14 +1047,14 @@ class __MyActivityBookingsSectionState
                           }
                           Navigator.of(ctx).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Details saved successfully!'),
+                            SnackBar(
+                              content: Text(context.tr('Details saved successfully!')),
                               backgroundColor: AppColors.primaryGreen,
                             ),
                           );
                         },
                         icon: const Icon(Icons.save_rounded, size: 16),
-                        label: const Text('Save Changes'),
+                        label: Text(ctx.tr('Save Changes')),
                       ),
                     ),
                   ],
@@ -1071,7 +1076,7 @@ class __MyActivityBookingsSectionState
                         onCancel();
                       },
                       icon: const Icon(Icons.cancel_outlined, size: 16),
-                      label: const Text('Cancel Booking (View Policy & Refund)'),
+                      label: Text(ctx.tr('Cancel Booking (View Policy & Refund)')),
                     ),
                   ),
                 ],
@@ -1100,17 +1105,17 @@ class __MyActivityBookingsSectionState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cancel Academy Membership'),
-        content: Text('Are you sure you want to cancel your enrollment in ${m.academyName}?'),
+        title: Text(ctx.tr('Cancel Academy Membership')),
+        content: Text(ctx.tr('Are you sure you want to cancel your enrollment in {academy}?', {'academy': m.academyName})),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('No, Keep'),
+            child: Text(ctx.tr('No, Keep')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Yes, Cancel'),
+            child: Text(ctx.tr('Yes, Cancel')),
           ),
         ],
       ),
@@ -1124,12 +1129,12 @@ class __MyActivityBookingsSectionState
           onSuccess: (_) {
             ref.invalidate(myMembershipsProvider);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Academy enrollment cancelled successfully')),
+              SnackBar(content: Text(context.tr('Academy enrollment cancelled successfully'))),
             );
           },
           onFailure: (f) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Failed to cancel enrollment: ${f.message}')),
+              SnackBar(content: Text(context.tr('Failed to cancel enrollment: {error}', {'error': f.message}))),
             );
           },
         );
@@ -1167,7 +1172,7 @@ class __MyActivityBookingsSectionState
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'My Bookings & Registrations',
+                context.tr('My Bookings & Registrations'),
                 style: AppTypography.h2,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1181,7 +1186,7 @@ class __MyActivityBookingsSectionState
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                '$totalCount Items',
+                context.tr('{count} Items', {'count': '$totalCount'}),
                 style: const TextStyle(
                   color: AppColors.primary,
                   fontWeight: FontWeight.bold,
@@ -1198,16 +1203,16 @@ class __MyActivityBookingsSectionState
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _buildFilterChip(0, 'All ($totalCount)'),
+              _buildFilterChip(0, '${context.tr('All')} ($totalCount)'),
               const SizedBox(width: 6),
-              _buildFilterChip(1, 'Grounds (${groundBookings.length})'),
+              _buildFilterChip(1, '${context.tr('grounds')} (${groundBookings.length})'),
               const SizedBox(width: 6),
               _buildFilterChip(
-                  2, 'Academies (${academyMemberships.length + academyBookings.length})'),
+                  2, '${context.tr('academies')} (${academyMemberships.length + academyBookings.length})'),
               const SizedBox(width: 6),
-              _buildFilterChip(3, 'Tournaments (${tournamentRegs.length})'),
+              _buildFilterChip(3, '${context.tr('tournaments')} (${tournamentRegs.length})'),
               const SizedBox(width: 6),
-              _buildFilterChip(4, 'Coaches (${coachBookings.length})'),
+              _buildFilterChip(4, '${context.tr('coaches')} (${coachBookings.length})'),
             ],
           ),
         ),
@@ -1227,13 +1232,13 @@ class __MyActivityBookingsSectionState
                 const Icon(Icons.calendar_today_outlined,
                     size: 36, color: Colors.grey),
                 const SizedBox(height: 8),
-                const Text(
-                  'No Bookings or Registrations Yet',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                Text(
+                  context.tr('No Bookings or Registrations Yet'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Your booked ground slots, academy memberships, and tournament registrations will automatically appear here.',
+                  context.tr('Your booked ground slots, academy memberships, and tournament registrations will automatically appear here.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
@@ -1360,7 +1365,7 @@ class __MyActivityBookingsSectionState
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    gb.status.name.toUpperCase(),
+                    context.tr(gb.status.name.toUpperCase()),
                     style: TextStyle(
                       color: statusTextColor,
                       fontSize: 10,
@@ -1374,12 +1379,12 @@ class __MyActivityBookingsSectionState
             if (isConfirmed)
               IconButton(
                 icon: const Icon(Icons.cancel_outlined, size: 20, color: Colors.red),
-                tooltip: 'Cancel Booking',
+                tooltip: context.tr('Cancel Booking'),
                 onPressed: () => _handleCancelGroundBooking(gb),
               ),
             IconButton(
               icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
-              tooltip: 'Edit / Details',
+              tooltip: context.tr('Edit / Details'),
               onPressed: () => _showBookingDetailAndEditModal(
                 id: gb.id,
                 title: displayName,
@@ -1409,7 +1414,7 @@ class __MyActivityBookingsSectionState
         onTap: () => _showBookingDetailAndEditModal(
           id: m.id,
           title: displayName,
-          subtitle: '${m.sportName} • ${m.planName} (${m.batchName})\nRef: ${m.membershipNumber}',
+          subtitle: context.tr('{sportName} • {planName} ({batchName})\nRef: {membershipNumber}', {'sportName': '${m.sportName}', 'planName': '${m.planName}', 'batchName': '${m.batchName}', 'membershipNumber': '${m.membershipNumber}'}),
           currentName: displayName,
           status: m.status.name.toUpperCase(),
           icon: Icons.school_rounded,
@@ -1428,7 +1433,7 @@ class __MyActivityBookingsSectionState
         title: Text(displayName,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
         subtitle: Text(
-          '${m.sportName} • ${m.planName} (${m.batchName})\nRef: ${m.membershipNumber}',
+          context.tr('{sportName} • {planName} ({batchName})\nRef: {membershipNumber}', {'sportName': '${m.sportName}', 'planName': '${m.planName}', 'batchName': '${m.batchName}', 'membershipNumber': '${m.membershipNumber}'}),
           style: const TextStyle(fontSize: 12),
         ),
         isThreeLine: true,
@@ -1442,7 +1447,7 @@ class __MyActivityBookingsSectionState
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                m.status.name.toUpperCase(),
+                context.tr(m.status.name.toUpperCase()),
                 style: TextStyle(
                     color: Colors.blue.shade800,
                     fontSize: 10,
@@ -1452,7 +1457,7 @@ class __MyActivityBookingsSectionState
             if (isActive)
               IconButton(
                 icon: const Icon(Icons.cancel_outlined, size: 20, color: Colors.red),
-                tooltip: 'Cancel Enrollment',
+                tooltip: context.tr('Cancel Enrollment'),
                 onPressed: () => _handleCancelAcademyMembership(m),
               ),
             IconButton(
@@ -1460,7 +1465,7 @@ class __MyActivityBookingsSectionState
               onPressed: () => _showBookingDetailAndEditModal(
                 id: m.id,
                 title: displayName,
-                subtitle: '${m.sportName} • ${m.planName} (${m.batchName})\nRef: ${m.membershipNumber}',
+                subtitle: context.tr('{sportName} • {planName} ({batchName})\nRef: {membershipNumber}', {'sportName': '${m.sportName}', 'planName': '${m.planName}', 'batchName': '${m.batchName}', 'membershipNumber': '${m.membershipNumber}'}),
                 currentName: displayName,
                 status: m.status.name.toUpperCase(),
                 icon: Icons.school_rounded,
@@ -1486,7 +1491,7 @@ class __MyActivityBookingsSectionState
         onTap: () => _showBookingDetailAndEditModal(
           id: b.id,
           title: displayName,
-          subtitle: '${b.sportName} • ${b.batchName}\nBooking #: ${b.id}',
+          subtitle: context.tr('{sportName} • {batchName}\nBooking #: {id}', {'sportName': '${b.sportName}', 'batchName': '${b.batchName}', 'id': '${b.id}'}),
           currentName: displayName,
           status: b.status.name.toUpperCase(),
           icon: Icons.fitness_center_rounded,
@@ -1504,7 +1509,7 @@ class __MyActivityBookingsSectionState
         title: Text(displayName,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
         subtitle: Text(
-          '${b.sportName} • ${b.batchName}\nBooking #: ${b.id}',
+          context.tr('{sportName} • {batchName}\nBooking #: {id}', {'sportName': '${b.sportName}', 'batchName': '${b.batchName}', 'id': '${b.id}'}),
           style: const TextStyle(fontSize: 12),
         ),
         isThreeLine: true,
@@ -1528,7 +1533,7 @@ class __MyActivityBookingsSectionState
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    b.status.name.toUpperCase(),
+                    context.tr(b.status.name.toUpperCase()),
                     style: TextStyle(
                         color: Colors.teal.shade800,
                         fontSize: 10,
@@ -1542,7 +1547,7 @@ class __MyActivityBookingsSectionState
               onPressed: () => _showBookingDetailAndEditModal(
                 id: b.id,
                 title: displayName,
-                subtitle: '${b.sportName} • ${b.batchName}\nBooking #: ${b.id}',
+                subtitle: context.tr('{sportName} • {batchName}\nBooking #: {id}', {'sportName': '${b.sportName}', 'batchName': '${b.batchName}', 'id': '${b.id}'}),
                 currentName: displayName,
                 status: b.status.name.toUpperCase(),
                 icon: Icons.fitness_center_rounded,
@@ -1609,7 +1614,7 @@ class __MyActivityBookingsSectionState
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    tr.status.name.toUpperCase(),
+                    context.tr(tr.status.name.toUpperCase()),
                     style: TextStyle(
                         color: Colors.amber.shade900,
                         fontSize: 10,
@@ -1690,7 +1695,7 @@ class __MyActivityBookingsSectionState
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    cb.status.name.toUpperCase(),
+                    context.tr(cb.status.name.toUpperCase()),
                     style: TextStyle(
                         color: Colors.purple.shade800,
                         fontSize: 10,

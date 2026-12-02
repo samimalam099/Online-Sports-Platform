@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LocationSelectorBottomSheet extends StatefulWidget {
   final String title;
   final String searchHint;
@@ -157,7 +158,7 @@ class _LocationSelectorBottomSheetState
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'No results matching "$_searchQuery"',
+                            context.tr('No results matching "{searchQuery}"', {'searchQuery': '$_searchQuery'}),
                             style: const TextStyle(
                               color: Colors.grey,
                               fontSize: 13,

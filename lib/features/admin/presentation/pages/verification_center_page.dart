@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/verification_queue_item.dart';
 import '../providers/admin_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VerificationCenterPage extends ConsumerStatefulWidget {
   const VerificationCenterPage({super.key});
 
@@ -24,7 +25,7 @@ class _VerificationCenterPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Verification Queue'),
+        title: Text(context.tr('Verification Queue')),
       ),
       body: Column(
         children: [
@@ -35,7 +36,7 @@ class _VerificationCenterPageState
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('All Requests'),
+                  label: Text(context.tr('All Requests')),
                   selected: _selectedEntityType == null,
                   onSelected: (sel) {
                     if (sel) {
@@ -48,7 +49,7 @@ class _VerificationCenterPageState
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Academies'),
+                  label: Text(context.tr('Academies')),
                   selected: _selectedEntityType == 'academy',
                   onSelected: (sel) {
                     if (sel) {
@@ -61,7 +62,7 @@ class _VerificationCenterPageState
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Coaches'),
+                  label: Text(context.tr('Coaches')),
                   selected: _selectedEntityType == 'coach',
                   onSelected: (sel) {
                     if (sel) {
@@ -74,7 +75,7 @@ class _VerificationCenterPageState
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Sellers'),
+                  label: Text(context.tr('Sellers')),
                   selected: _selectedEntityType == 'seller',
                   onSelected: (sel) {
                     if (sel) {
@@ -94,8 +95,8 @@ class _VerificationCenterPageState
             child: queueAsync.when(
               data: (items) {
                 if (items.isEmpty) {
-                  return const Center(
-                      child: Text('No verification requests pending.'));
+                  return Center(
+                      child: Text(context.tr('No verification requests pending.')));
                 }
 
                 return ListView.builder(
@@ -121,7 +122,7 @@ class _VerificationCenterPageState
                                   backgroundColor:
                                       AppColors.primary.withAlpha(20),
                                 ),
-                                Text('Priority: ${v.priority}',
+                                Text(context.tr('Priority: {priority}', {'priority': '${v.priority}'}),
                                     style: const TextStyle(
                                         fontSize: 11, color: Colors.grey)),
                               ],
@@ -129,10 +130,10 @@ class _VerificationCenterPageState
                             AppSpacing.gapSm,
                             Text(v.entityName, style: AppTypography.h2),
                             AppSpacing.gapXs,
-                            Text('Document: ${v.verificationType}',
+                            Text(context.tr('Document: {verificationType}', {'verificationType': '${v.verificationType}'}),
                                 style: AppTypography.bodyMedium),
                             Text(
-                                'Submitted: ${v.submittedAt.toString().substring(0, 16)}',
+                                context.tr('Submitted: {substring}', {'substring': '${v.submittedAt.toString().substring(0, 16)}'}),
                                 style: AppTypography.caption),
                             AppSpacing.gapMd,
                             Row(
@@ -141,14 +142,14 @@ class _VerificationCenterPageState
                                 OutlinedButton(
                                   onPressed: () => _showReviewModal(context, v,
                                       isApprove: false),
-                                  child: const Text('Reject',
+                                  child: Text(context.tr('Reject'),
                                       style: TextStyle(color: AppColors.error)),
                                 ),
                                 const SizedBox(width: 8),
                                 ElevatedButton(
                                   onPressed: () => _showReviewModal(context, v,
                                       isApprove: true),
-                                  child: const Text('Approve'),
+                                  child: Text(context.tr('Approve')),
                                 ),
                               ],
                             ),
@@ -161,7 +162,7 @@ class _VerificationCenterPageState
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading queue: $err')),
+                  Center(child: Text(context.tr('Error loading queue: {err}', {'err': '$err'}))),
             ),
           ),
         ],
@@ -182,16 +183,16 @@ class _VerificationCenterPageState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Target Entity: ${item.entityName}'),
+              Text(context.tr('Target Entity: {entityName}', {'entityName': '${item.entityName}'})),
               AppSpacing.gapMd,
               TextField(
                 controller: reasonController,
                 maxLines: 2,
                 decoration: InputDecoration(
                   labelText: isApprove
-                      ? 'Approval Notes (Optional)'
-                      : 'Rejection Reason *',
-                  hintText: 'Enter justification for audit log...',
+                      ? context.tr('Approval Notes (Optional)')
+                      : context.tr('Rejection Reason *'),
+                  hintText: context.tr('Enter justification for audit log...'),
                   border: const OutlineInputBorder(),
                 ),
               ),
@@ -200,7 +201,7 @@ class _VerificationCenterPageState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel')),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -229,7 +230,7 @@ class _VerificationCenterPageState
                 }
                 if (dialogCtx.mounted) Navigator.pop(dialogCtx);
               },
-              child: Text(isApprove ? 'Confirm Approval' : 'Confirm Rejection'),
+              child: Text(isApprove ? context.tr('Confirm Approval') : context.tr('Confirm Rejection')),
             ),
           ],
         );

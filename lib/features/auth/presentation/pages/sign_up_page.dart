@@ -10,6 +10,7 @@ import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
 import '../widgets/location_selector_bottom_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
 
@@ -100,8 +101,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     if (states.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Location data not loaded yet. Please wait.'),
+        SnackBar(
+          content: Text(context.tr('Location data not loaded yet. Please wait.')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -132,8 +133,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     final stateName = _stateController.text.trim();
     if (stateName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a state first.'),
+        SnackBar(
+          content: Text(context.tr('Please select a state first.')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -146,7 +147,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     if (districts.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No districts found for $stateName.'),
+          content: Text(context.tr('No districts found for {stateName}.', {'stateName': '$stateName'})),
           backgroundColor: AppColors.error,
         ),
       );
@@ -208,8 +209,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (name.isEmpty || email.isEmpty || phone.isEmpty || stateName.isEmpty || districtName.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All fields are mandatory. Please complete all required information.'),
+        SnackBar(
+          content: Text(context.tr('All fields are mandatory. Please complete all required information.')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -218,8 +219,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (name.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Name must be at least 2 characters long.'),
+        SnackBar(
+          content: Text(context.tr('Name must be at least 2 characters long.')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -230,7 +231,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     if (!locationService.isValidDistrict(stateName, districtName)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please select a valid district for $stateName.'),
+          content: Text(context.tr('Please select a valid district for {stateName}.', {'stateName': '$stateName'})),
           backgroundColor: AppColors.error,
         ),
       );
@@ -239,8 +240,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (_selectedRole == 'ORGANIZER' && _organizationController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Organization Name is required for Organizers'),
+        SnackBar(
+          content: Text(context.tr('Organization Name is required for Organizers')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -249,8 +250,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (_selectedRole == 'COACH' && _specializationController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Specialization is required for Coaches'),
+        SnackBar(
+          content: Text(context.tr('Specialization is required for Coaches')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -259,8 +260,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (!_emailRegex.hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid Gmail / Email address (e.g. user@gmail.com)'),
+        SnackBar(
+          content: Text(context.tr('Please enter a valid Gmail / Email address (e.g. user@gmail.com)')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -269,8 +270,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (!_phoneRegex.hasMatch(phone)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid 10-digit mobile number'),
+        SnackBar(
+          content: Text(context.tr('Please enter a valid 10-digit mobile number')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -279,8 +280,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (password != confirmPassword) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Passwords do not match'),
+        SnackBar(
+          content: Text(context.tr('Passwords do not match')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -301,8 +302,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Account created successfully! Welcome to Playxera.'),
+        SnackBar(
+          content: Text(context.tr('Account created successfully! Welcome to Playxera.')),
           backgroundColor: AppColors.primaryGreen,
         ),
       );
@@ -383,7 +384,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   const SizedBox(height: 20),
 
                   Text(
-                    'Create Account',
+                    context.tr('Create Account'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 28,
@@ -393,7 +394,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Join the ultimate sports platform',
+                    context.tr('Join the ultimate sports platform'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -403,7 +404,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   const SizedBox(height: 24),
 
                   Text(
-                    'Select Role *',
+                    context.tr('Select Role *'),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -626,13 +627,13 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                               width: 20,
                               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                             )
-                          : const Row(
+                          : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.person_add_rounded, size: 18, color: Colors.white),
                                 SizedBox(width: 8),
                                 Text(
-                                  'CREATE ACCOUNT',
+                                  context.tr('CREATE ACCOUNT'),
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
@@ -651,7 +652,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Already have an account? ',
+                        context.tr('Already have an account? '),
                         style: TextStyle(
                           fontSize: 13,
                           color: isDark ? Colors.white70 : Colors.grey.shade700,
@@ -665,8 +666,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                             context.go(AppRoutes.login);
                           }
                         },
-                        child: const Text(
-                          'LOG IN',
+                        child: Text(
+                          context.tr('LOG IN'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,

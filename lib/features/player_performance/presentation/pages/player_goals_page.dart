@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/player_goal.dart';
 import '../providers/player_performance_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerGoalsPage extends ConsumerWidget {
   const PlayerGoalsPage({super.key});
 
@@ -15,12 +16,12 @@ class PlayerGoalsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Performance Goals'),
+        title: Text(context.tr('Performance Goals')),
       ),
       body: goalsAsync.when(
         data: (goals) {
           if (goals.isEmpty) {
-            return const Center(child: Text('No goals created yet.'));
+            return Center(child: Text(context.tr('No goals created yet.')));
           }
 
           return ListView.builder(
@@ -60,7 +61,7 @@ class PlayerGoalsPage extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                              'Progress: ${g.currentValue} / ${g.targetValue} ${g.unit}',
+                              context.tr('Progress: {currentValue} / {targetValue} {unit}', {'currentValue': '${g.currentValue}', 'targetValue': '${g.targetValue}', 'unit': '${g.unit}'}),
                               style: AppTypography.caption),
                           Text('${g.progressPercentage.toStringAsFixed(1)}%',
                               style: AppTypography.caption
@@ -75,7 +76,7 @@ class PlayerGoalsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading goals: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading goals: {err}', {'err': '$err'}))),
       ),
     );
   }

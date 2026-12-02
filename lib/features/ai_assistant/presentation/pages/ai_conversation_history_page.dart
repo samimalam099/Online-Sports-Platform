@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/ai_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AiConversationHistoryPage extends ConsumerWidget {
   const AiConversationHistoryPage({super.key});
 
@@ -14,7 +15,7 @@ class AiConversationHistoryPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Chat History'),
+        title: Text(context.tr('AI Chat History')),
       ),
       body: historyAsync.when(
         data: (conversations) {
@@ -26,11 +27,11 @@ class AiConversationHistoryPage extends ConsumerWidget {
                   const Icon(Icons.history_rounded,
                       size: 64, color: AppColors.lightTextMuted),
                   AppSpacing.gapMd,
-                  Text('No previous chat history found.',
+                  Text(context.tr('No previous chat history found.'),
                       style: AppTypography.h3),
                   AppSpacing.gapSm,
                   Text(
-                    'Start a new chat to ask questions about sports!',
+                    context.tr('Start a new chat to ask questions about sports!'),
                     style: AppTypography.caption,
                   ),
                 ],
@@ -52,7 +53,7 @@ class AiConversationHistoryPage extends ConsumerWidget {
                 ),
                 title: Text(conv.title, style: AppTypography.h3),
                 subtitle: Text(
-                  'Messages: ${conv.messages.length} • ${conv.updatedAt.toString().substring(0, 16)}',
+                  context.tr('Messages: {length} • {substring}', {'length': '${conv.messages.length}', 'substring': '${conv.updatedAt.toString().substring(0, 16)}'}),
                   style: AppTypography.caption,
                 ),
                 trailing: IconButton(
@@ -75,7 +76,7 @@ class AiConversationHistoryPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading history: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading history: {err}', {'err': '$err'}))),
       ),
     );
   }

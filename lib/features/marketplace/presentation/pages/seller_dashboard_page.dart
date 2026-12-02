@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SellerDashboardPage extends ConsumerWidget {
   final String sellerId;
 
@@ -19,7 +20,7 @@ class SellerDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Seller Dashboard'),
+        title: Text(context.tr('Seller Dashboard')),
       ),
       body: analyticsAsync.when(
         data: (analytics) {
@@ -28,8 +29,8 @@ class SellerDashboardPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Overview & Performance',
+                Text(
+                  context.tr('Overview & Performance'),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 16),
@@ -74,41 +75,41 @@ class SellerDashboardPage extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Quick Management Actions',
+                Text(
+                  context.tr('Quick Management Actions'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
                 ListTile(
                   leading: const Icon(Icons.list_alt, color: Colors.blue),
-                  title: const Text('Manage Seller Orders'),
-                  subtitle: const Text(
-                      'View incoming orders and update fulfillment status'),
+                  title: Text(context.tr('Manage Seller Orders')),
+                  subtitle: Text(
+                      context.tr('View incoming orders and update fulfillment status')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(AppRoutes.sellerOrders, extra: sellerId),
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.inventory, color: Colors.purple),
-                  title: const Text('Manage Products'),
-                  subtitle: const Text(
-                      'Add, edit, or remove catalog items and variants'),
+                  title: Text(context.tr('Manage Products')),
+                  subtitle: Text(
+                      context.tr('Add, edit, or remove catalog items and variants')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(AppRoutes.sellerProducts, extra: sellerId),
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.warehouse, color: Colors.orange),
-                  title: const Text('Manage Inventory & Stock'),
-                  subtitle: const Text(
-                      'Update variant quantities and stock alert thresholds'),
+                  title: Text(context.tr('Manage Inventory & Stock')),
+                  subtitle: Text(
+                      context.tr('Update variant quantities and stock alert thresholds')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(AppRoutes.sellerInventory, extra: sellerId),
                 ),
                 const SizedBox(height: 24),
                 if (analytics.topProducts.isNotEmpty) ...[
-                  const Text(
-                    'Top Selling Products',
+                  Text(
+                    context.tr('Top Selling Products'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -119,7 +120,7 @@ class SellerDashboardPage extends ConsumerWidget {
                         title: Text(p.productName,
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text('${p.totalUnitsSold} units sold'),
+                        subtitle: Text(context.tr('{totalUnitsSold} units sold', {'totalUnitsSold': '${p.totalUnitsSold}'})),
                         trailing: Text(
                             '₹${p.totalRevenueInRupees.toStringAsFixed(0)}',
                             style: const TextStyle(
@@ -133,7 +134,7 @@ class SellerDashboardPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) =>
-            Center(child: Text('Error loading seller dashboard: $err')),
+            Center(child: Text(context.tr('Error loading seller dashboard: {err}', {'err': '$err'}))),
       ),
     );
   }

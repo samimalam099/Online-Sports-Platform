@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/academy_system_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyAnnouncementsPage extends ConsumerWidget {
   final String academyId;
 
@@ -13,11 +14,11 @@ class AcademyAnnouncementsPage extends ConsumerWidget {
         ref.watch(academyAnnouncementsListProvider(academyId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Academy Announcements')),
+      appBar: AppBar(title: Text(context.tr('Academy Announcements'))),
       body: announcementsAsync.when(
         data: (list) {
           if (list.isEmpty) {
-            return const Center(child: Text('No announcements posted.'));
+            return Center(child: Text(context.tr('No announcements posted.')));
           }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -56,7 +57,7 @@ class AcademyAnnouncementsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, s) => Center(child: Text('Error: $err')),
+        error: (err, s) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../localization/app_localizations.dart';
 
 class AppMonthStrip extends StatefulWidget {
   final Set<String> selectedMonths; // e.g. {'2026-09', '2026-10'}
@@ -125,9 +126,9 @@ class _AppMonthStripState extends State<AppMonthStrip> {
               spacing: 6,
               runSpacing: 4,
               children: [
-                _buildLegendDot(Colors.grey.shade400, 'Available'),
-                _buildLegendDot(selectedBlue, 'Selected'),
-                _buildLegendDot(bookedRed, 'Closed'),
+                _buildLegendDot(Colors.grey.shade400, context.tr('Available')),
+                _buildLegendDot(selectedBlue, context.tr('Selected')),
+                _buildLegendDot(bookedRed, context.tr('Closed')),
               ],
             ),
           ],
@@ -139,13 +140,13 @@ class _AppMonthStripState extends State<AppMonthStrip> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _buildQuickFilterChip('1 Month', 1),
+              _buildQuickFilterChip(context.tr('1 Month'), 1),
               const SizedBox(width: 6),
-              _buildQuickFilterChip('3 Months', 3),
+              _buildQuickFilterChip(context.tr('3 Months'), 3),
               const SizedBox(width: 6),
-              _buildQuickFilterChip('6 Months', 6),
+              _buildQuickFilterChip(context.tr('6 Months'), 6),
               const SizedBox(width: 6),
-              _buildQuickFilterChip('1 Year', 12),
+              _buildQuickFilterChip(context.tr('1 Year'), 12),
             ],
           ),
         ),
@@ -240,7 +241,7 @@ class _AppMonthStripState extends State<AppMonthStrip> {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            isFirstMonth ? 'START' : '•',
+                            isFirstMonth ? context.tr('START') : '•',
                             style: TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.bold,

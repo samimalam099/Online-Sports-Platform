@@ -7,6 +7,7 @@ import '../../domain/entities/coach_enums.dart';
 import '../../domain/entities/coach_filter.dart';
 import '../providers/coach_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachFilterSheet extends ConsumerStatefulWidget {
   const CoachFilterSheet({super.key});
 
@@ -40,7 +41,7 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Filter Coaches',
+                Text(context.tr('Filter Coaches'),
                     style:
                         AppTypography.h2.copyWith(fontWeight: FontWeight.bold)),
                 TextButton(
@@ -49,7 +50,7 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
                       _tempFilter = const CoachFilter();
                     });
                   },
-                  child: const Text('Reset All'),
+                  child: Text(context.tr('Reset All')),
                 ),
               ],
             ),
@@ -59,9 +60,9 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
             // Verified Only Toggle
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Verified Coaches Only',
+              title: Text(context.tr('Verified Coaches Only'),
                   style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Only coaches with verified credentials'),
+              subtitle: Text(context.tr('Only coaches with verified credentials')),
               value: _tempFilter.onlyVerified,
               onChanged: (val) {
                 setState(() {
@@ -72,7 +73,7 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
             const SizedBox(height: AppSpacing.md),
 
             // Coaching Types
-            Text('Coaching Type',
+            Text(context.tr('Coaching Type'),
                 style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: AppSpacing.xs),
             Wrap(
@@ -81,7 +82,7 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
                 final selected =
                     _tempFilter.selectedCoachingTypes.contains(type);
                 return FilterChip(
-                  label: Text(type.displayName),
+                  label: Text(context.tr(type.displayName)),
                   selected: selected,
                   onSelected: (val) {
                     final current = List<CoachingType>.from(
@@ -102,7 +103,7 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
             const SizedBox(height: AppSpacing.md),
 
             // Minimum Experience
-            Text('Minimum Experience',
+            Text(context.tr('Minimum Experience'),
                 style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: AppSpacing.xs),
             Wrap(
@@ -128,7 +129,7 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
             const SizedBox(height: AppSpacing.md),
 
             // Rating
-            Text('Minimum Rating',
+            Text(context.tr('Minimum Rating'),
                 style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: AppSpacing.xs),
             Wrap(
@@ -162,7 +163,7 @@ class _CoachFilterSheetState extends ConsumerState<CoachFilterSheet> {
                   ref.read(coachFilterProvider.notifier).state = _tempFilter;
                   Navigator.pop(context);
                 },
-                child: const Text('Apply Filters',
+                child: Text(context.tr('Apply Filters'),
                     style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),

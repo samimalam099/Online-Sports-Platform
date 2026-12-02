@@ -10,6 +10,7 @@ import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 import '../providers/academy_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class JoinAcademyPage extends ConsumerStatefulWidget {
   final String academyId;
   final String? initialPlanId;
@@ -41,9 +42,9 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
 
     if (netTotal > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Paid academy enrollment is temporarily unavailable until secure server-side payment is enabled.',
+            context.tr('Paid academy enrollment is temporarily unavailable until secure server-side payment is enabled.'),
           ),
         ),
       );
@@ -60,14 +61,14 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
       final errStr = e.toString();
       if (errStr.contains('401') || errStr.contains('Unauthorized')) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please log in to enroll in this academy.'),
+          SnackBar(
+            content: Text(context.tr('Please log in to enroll in this academy.')),
           ),
         );
         context.push('/login');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Enrollment failed: $errStr')),
+          SnackBar(content: Text(context.tr('Enrollment failed: {errStr}', {'errStr': '$errStr'}))),
         );
       }
     }
@@ -114,8 +115,8 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Academy enrollment submitted successfully.'),
+      SnackBar(
+        content: Text(context.tr('Academy enrollment submitted successfully.')),
         backgroundColor: Colors.green,
         duration: Duration(seconds: 4),
       ),
@@ -142,7 +143,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academy Membership Enrollment'),
+        title: Text(context.tr('Academy Membership Enrollment')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllMd,
@@ -211,7 +212,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${academy.address}, ${academy.city} • ⭐ ${academy.rating} (${academy.reviewCount} reviews)',
+                              context.tr('{address}, {city} • ⭐ {rating} ({reviewCount} reviews)', {'address': '${academy.address}', 'city': '${academy.city}', 'rating': '${academy.rating}', 'reviewCount': '${academy.reviewCount}'}),
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodySmall
                                   .copyWith(color: AppColors.primary),
@@ -247,7 +248,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                           const Icon(Icons.sports_score_rounded, color: AppColors.primary, size: 20),
                           const SizedBox(width: 8),
                           Text(
-                            'Selected Plan & Slot',
+                            context.tr('Selected Plan & Slot'),
                             style: AppTypography.h3.copyWith(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
@@ -276,7 +277,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Practice Slot:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(context.tr('Practice Slot:'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                       Text(
                         '$_slotLabel ($_slotTime)',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
@@ -287,7 +288,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Duration:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(context.tr('Duration:'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                       Text(
                         '$_monthsCount Month(s) (${_selectedMonths.join(', ')})',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
@@ -298,9 +299,9 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Base Monthly Rate:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(context.tr('Base Monthly Rate:'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                       Text(
-                        '₹${baseMonthlyFee.toInt()}/mo',
+                        context.tr('₹{toInt}/mo', {'toInt': '${baseMonthlyFee.toInt()}'}),
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -315,7 +316,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Payment Method',
+                  context.tr('Payment Method'),
                   style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
                 ),
                 Container(
@@ -324,13 +325,13 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                     color: AppColors.primary.withAlpha(20),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.bolt_rounded, size: 14, color: AppColors.primary),
                       SizedBox(width: 4),
                       Text(
-                        '1-Tap Fast Pay',
+                        context.tr('1-Tap Fast Pay'),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -373,8 +374,8 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Playxera Wallet',
+                            Text(
+                              context.tr('Playxera Wallet'),
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             ),
                             const SizedBox(height: 2),
@@ -383,8 +384,8 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                                 final hasEnough = w.balance >= netTotal;
                                 return Text(
                                   hasEnough
-                                      ? 'Available: ₹${w.balance.toStringAsFixed(2)} (Sufficient)'
-                                      : 'Available: ₹${w.balance.toStringAsFixed(2)} (Need ₹${(netTotal - w.balance).toStringAsFixed(2)} more)',
+                                      ? context.tr('Available: ₹{toStringAsFixed} (Sufficient)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}'})
+                                      : context.tr('Available: ₹{toStringAsFixed} (Need ₹{toStringAsFixed2} more)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}', 'toStringAsFixed2': '${(netTotal - w.balance).toStringAsFixed(2)}'}),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -392,12 +393,12 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                                   ),
                                 );
                               },
-                              loading: () => const Text(
-                                'Loading balance...',
+                              loading: () => Text(
+                                context.tr('Loading balance...'),
                                 style: TextStyle(fontSize: 12),
                               ),
-                              error: (_, __) => const Text(
-                                'Wallet available',
+                              error: (_, __) => Text(
+                                context.tr('Wallet available'),
                                 style: TextStyle(fontSize: 12),
                               ),
                             ),
@@ -417,7 +418,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                             ),
                           ),
                           icon: const Icon(Icons.add_rounded, size: 14),
-                          label: const Text('Add Money',
+                          label: Text(context.tr('Add Money'),
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                         ),
                     ],
@@ -440,7 +441,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Monthly Tuition ($_monthsCount Month(s))',
+                      Text(context.tr('Monthly Tuition ({monthsCount} Month(s))', {'monthsCount': '$_monthsCount'}),
                           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                       Text('₹$grossTotal',
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
@@ -451,7 +452,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Multi-Month Discount ($discountPercent% Bundle OFF)',
+                        Text(context.tr('Multi-Month Discount ({discountPercent}% Bundle OFF)', {'discountPercent': '$discountPercent'}),
                             style: const TextStyle(fontSize: 12, color: Color(0xFF16A34A))),
                         Text('-₹$discountAmount',
                             style: const TextStyle(
@@ -462,12 +463,12 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                     ),
                   ],
                   const SizedBox(height: 6),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Taxes & Registration',
+                      Text(context.tr('Taxes & Registration'),
                           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                      Text('Included (Free)',
+                      Text(context.tr('Included (Free)'),
                           style: TextStyle(
                               fontSize: 12,
                               color: Color(0xFF16A34A),
@@ -478,7 +479,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Total Enrollment Amount',
+                      Text(context.tr('Total Enrollment Amount'),
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                       Text('₹$netTotal',
                           style: AppTypography.h2.copyWith(
@@ -527,8 +528,8 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                               const SizedBox(width: 8),
                               Text(
                                 netTotal > 0
-                                    ? 'PAID ENROLLMENT UNAVAILABLE'
-                                    : 'JOIN ACADEMY',
+                                    ? context.tr('PAID ENROLLMENT UNAVAILABLE')
+                                    : context.tr('JOIN ACADEMY'),
                                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                               ),
                             ],

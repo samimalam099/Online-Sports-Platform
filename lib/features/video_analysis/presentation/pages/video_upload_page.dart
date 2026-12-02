@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoUploadPage extends ConsumerStatefulWidget {
   const VideoUploadPage({super.key});
 
@@ -28,11 +29,11 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.video_library_outlined, color: Colors.orange),
             SizedBox(width: 8),
-            Text('AI Video Analysis'),
+            Text(ctx.tr('AI Video Analysis')),
           ],
         ),
         content: const Text(
@@ -43,7 +44,7 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
+            child: Text(ctx.tr('OK')),
           ),
         ],
       ),
@@ -54,7 +55,7 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Upload Performance Video'),
+        title: Text(context.tr('Upload Performance Video')),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -76,10 +77,10 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
                   const Icon(Icons.cloud_upload_outlined,
                       size: 48, color: Colors.green),
                   const SizedBox(height: 8),
-                  const Text('Select Practice Video File',
+                  Text(context.tr('Select Practice Video File'),
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text('Supports MP4, MOV (Max 500 MB)',
+                  Text(context.tr('Supports MP4, MOV (Max 500 MB)'),
                       style:
                           TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                 ],
@@ -88,9 +89,9 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
             const SizedBox(height: 20),
             TextField(
               controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: 'Session Title',
-                hintText: 'e.g. Off-side Cover Drive Practice',
+              decoration: InputDecoration(
+                labelText: context.tr('Session Title'),
+                hintText: context.tr('e.g. Off-side Cover Drive Practice'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -98,26 +99,26 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
             TextField(
               controller: _descController,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Description / Notes',
-                hintText: 'Focus areas, coach instructions, etc.',
+              decoration: InputDecoration(
+                labelText: context.tr('Description / Notes'),
+                hintText: context.tr('Focus areas, coach instructions, etc.'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               value: _selectedSport,
-              decoration: const InputDecoration(
-                labelText: 'Sport Type',
+              decoration: InputDecoration(
+                labelText: context.tr('Sport Type'),
                 border: OutlineInputBorder(),
               ),
-              items: const [
-                DropdownMenuItem(value: 'cricket', child: Text('Cricket')),
-                DropdownMenuItem(value: 'football', child: Text('Football')),
-                DropdownMenuItem(value: 'tennis', child: Text('Tennis')),
-                DropdownMenuItem(value: 'badminton', child: Text('Badminton')),
+              items: [
+                DropdownMenuItem(value: 'cricket', child: Text(context.tr('Cricket'))),
+                DropdownMenuItem(value: 'football', child: Text(context.tr('Football'))),
+                DropdownMenuItem(value: 'tennis', child: Text(context.tr('Tennis'))),
+                DropdownMenuItem(value: 'badminton', child: Text(context.tr('Badminton'))),
                 DropdownMenuItem(
-                    value: 'basketball', child: Text('Basketball')),
+                    value: 'basketball', child: Text(context.tr('Basketball'))),
               ],
               onChanged: (val) =>
                   setState(() => _selectedSport = val ?? 'cricket'),
@@ -125,17 +126,17 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
             const SizedBox(height: 16),
             DropdownButtonFormField<VideoVisibility>(
               value: _visibility,
-              decoration: const InputDecoration(
-                labelText: 'Default Privacy Level',
+              decoration: InputDecoration(
+                labelText: context.tr('Default Privacy Level'),
                 border: OutlineInputBorder(),
               ),
-              items: const [
+              items: [
                 DropdownMenuItem(
                     value: VideoVisibility.private,
-                    child: Text('Private (Only Me)')),
+                    child: Text(context.tr('Private (Only Me)'))),
                 DropdownMenuItem(
                     value: VideoVisibility.coachShared,
-                    child: Text('Share with Assigned Coach')),
+                    child: Text(context.tr('Share with Assigned Coach'))),
               ],
               onChanged: (val) =>
                   setState(() => _visibility = val ?? VideoVisibility.private),
@@ -146,7 +147,7 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
               const SizedBox(height: 8),
               Center(
                   child: Text(
-                      '${(_uploadProgress * 100).toStringAsFixed(0)}% Uploaded')),
+                      context.tr('{toStringAsFixed}% Uploaded', {'toStringAsFixed': '${(_uploadProgress * 100).toStringAsFixed(0)}'}))),
               const SizedBox(height: 16),
             ],
             SizedBox(
@@ -154,7 +155,7 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
               height: 48,
               child: ElevatedButton(
                 onPressed: _isUploading ? null : _startUpload,
-                child: const Text('Start Resumable Upload'),
+                child: Text(context.tr('Start Resumable Upload')),
               ),
             ),
           ],

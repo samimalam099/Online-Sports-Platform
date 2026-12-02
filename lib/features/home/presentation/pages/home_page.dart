@@ -84,8 +84,13 @@ class HomePage extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Search Results for "$query"',
-                        style: AppTypography.h3),
+                    Expanded(
+                      child: Text(
+                        context.tr('Search Results for "{query}"', {'query': query}),
+                        style: AppTypography.h3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     TextButton(
                       onPressed: () => ref
                           .read(sportSearchQueryProvider.notifier)
@@ -101,8 +106,10 @@ class HomePage extends ConsumerWidget {
                       return Center(
                         child: Padding(
                           padding: AppSpacing.insetAllLg,
-                          child: Text('No sports found matching "$query"',
-                              style: theme.textTheme.bodyMedium),
+                          child: Text(
+                            context.tr('No sports found matching "{query}"', {'query': query}),
+                            style: theme.textTheme.bodyMedium,
+                          ),
                         ),
                       );
                     }
@@ -112,7 +119,7 @@ class HomePage extends ConsumerWidget {
                       itemCount: sports.length,
                       separatorBuilder: (_, __) => AppSpacing.gapSm,
                       itemBuilder: (ctx, i) => ListTile(
-                        title: Text(sports[i].name),
+                        title: Text(ctx.tr(sports[i].name)),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => context.push('/sports/${sports[i].slug}'),
                       ),
@@ -120,7 +127,7 @@ class HomePage extends ConsumerWidget {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Text('Error: $err'),
+                  error: (err, _) => Text(context.tr('Error: {error}', {'error': '$err'})),
                 ),
               ] else ...[
 
@@ -648,7 +655,13 @@ class HomePage extends ConsumerWidget {
                                       size: 12, color: AppColors.primary),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Mapped for $primarySport • ${rec.attributes['distanceKm'] ?? '2'} km near you',
+                                    context.tr(
+                                      'Mapped for {sport} • {km} km near you',
+                                      {
+                                        'sport': context.tr(primarySport),
+                                        'km': '${rec.attributes['distanceKm'] ?? '2'}',
+                                      },
+                                    ),
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -670,7 +683,7 @@ class HomePage extends ConsumerWidget {
                       child: CircularProgressIndicator(),
                     ),
                   ),
-                  error: (err, _) => Text('Error: $err'),
+                  error: (err, _) => Text(context.tr('Error: {error}', {'error': '$err'})),
                 ),
                 const SizedBox(height: 24),
 
@@ -735,7 +748,7 @@ class HomePage extends ConsumerWidget {
                                       : Colors.blue.shade50,
                                   child: Center(
                                     child: Text(
-                                      'Map error: $err',
+                                      context.tr('Map error: {error}', {'error': '$err'}),
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: isDark
@@ -773,7 +786,10 @@ class HomePage extends ConsumerWidget {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        '${venuesAsync.valueOrNull?.length ?? 0} GROUNDS NEARBY',
+                                        context.tr(
+                                          '{count} GROUNDS NEARBY',
+                                          {'count': '${venuesAsync.valueOrNull?.length ?? 0}'},
+                                        ),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 10,
@@ -794,7 +810,7 @@ class HomePage extends ConsumerWidget {
                                   heroTag: 'home_map_expand_btn',
                                   backgroundColor: AppColors.primary,
                                   foregroundColor: Colors.white,
-                                  tooltip: 'Full Screen Map',
+                                  tooltip: context.tr('Full Screen Map'),
                                   onPressed: () =>
                                       context.push(AppRoutes.venueMap),
                                   child: const Icon(Icons.fullscreen_rounded,

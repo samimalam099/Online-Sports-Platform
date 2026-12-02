@@ -58,19 +58,19 @@ class _GroundAndAcademiesDashboardPageState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Logout'),
-        content: const Text(
-          'Are you sure you want to log out of Ground & Academies Hub?',
+        title: Text(ctx.tr('Confirm Logout')),
+        content: Text(
+          ctx.tr('Are you sure you want to log out of Ground & Academies Hub?'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Logout', style: TextStyle(color: Colors.white)),
+            child: Text(ctx.tr('Logout'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -232,81 +232,81 @@ class _GroundAndAcademiesDashboardPageState
                 }
               },
               itemBuilder: (ctx) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'booking_policy',
                   child: Row(
                     children: [
-                      Icon(Icons.policy_rounded,
+                      const Icon(Icons.policy_rounded,
                           color: AppColors.primary, size: 20),
-                      SizedBox(width: 10),
-                      Text('Booking Policy & Rules',
-                          style: TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Booking Policy & Rules'),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'settings',
                   child: Row(
                     children: [
-                      Icon(Icons.settings_rounded,
+                      const Icon(Icons.settings_rounded,
                           color: Color(0xFF4B5563), size: 20),
-                      SizedBox(width: 10),
-                      Text('Hub Settings'),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Hub Settings')),
                     ],
                   ),
                 ),
                 const PopupMenuDivider(),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'register_ground',
                   child: Row(
                     children: [
-                      Icon(Icons.stadium_rounded,
+                      const Icon(Icons.stadium_rounded,
                           color: AppColors.primary, size: 20),
-                      SizedBox(width: 10),
-                      Text('Register Sports Ground'),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Register Sports Ground')),
                     ],
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'register_academy',
                   child: Row(
                     children: [
-                      Icon(Icons.school_rounded,
+                      const Icon(Icons.school_rounded,
                           color: Colors.purple, size: 20),
-                      SizedBox(width: 10),
-                      Text('Register Sports Academy'),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Register Sports Academy')),
                     ],
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'wallet',
                   child: Row(
                     children: [
-                      Icon(Icons.account_balance_wallet_rounded,
+                      const Icon(Icons.account_balance_wallet_rounded,
                           color: AppColors.primaryGreen, size: 20),
-                      SizedBox(width: 10),
-                      Text('Wallet & Payouts'),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('wallet')),
                     ],
                   ),
                 ),
                 const PopupMenuDivider(),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'refresh',
                   child: Row(
                     children: [
-                      Icon(Icons.refresh_rounded, size: 20),
-                      SizedBox(width: 10),
-                      Text('Refresh Hub'),
+                      const Icon(Icons.refresh_rounded, size: 20),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Refresh Hub')),
                     ],
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'logout',
                   child: Row(
                     children: [
-                      Icon(Icons.logout_rounded, color: Colors.red, size: 20),
-                      SizedBox(width: 10),
-                      Text('Logout Hub', style: TextStyle(color: Colors.red)),
+                      const Icon(Icons.logout_rounded, color: Colors.red, size: 20),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Logout Hub'), style: const TextStyle(color: Colors.red)),
                     ],
                   ),
                 ),
@@ -315,14 +315,14 @@ class _GroundAndAcademiesDashboardPageState
           ],
           bottom: TabBar(
             controller: _tabController,
-            tabs: const [
+            tabs: [
               Tab(
-                icon: Icon(Icons.stadium_rounded),
-                text: 'Grounds / Turfs',
+                icon: const Icon(Icons.stadium_rounded),
+                text: context.tr('Grounds / Turfs'),
               ),
               Tab(
-                icon: Icon(Icons.school_rounded),
-                text: 'Academies',
+                icon: const Icon(Icons.school_rounded),
+                text: context.tr('academies'),
               ),
             ],
           ),
@@ -360,12 +360,12 @@ class _GroundAndAcademiesDashboardPageState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'My Sports Grounds (${grounds.length})',
+                            context.tr('My Sports Grounds ({count})', {'count': '${grounds.length}'}),
                             style: AppTypography.h3,
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Manage your turfs, courts, boundaries & hourly slots',
+                            context.tr('Manage your turfs, courts, boundaries & hourly slots'),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey.shade600,
@@ -377,7 +377,7 @@ class _GroundAndAcademiesDashboardPageState
                     ElevatedButton.icon(
                       onPressed: () => context.push(AppRoutes.groundAdd),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Add Ground'),
+                      label: Text(context.tr('Add Ground')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
@@ -432,7 +432,7 @@ class _GroundAndAcademiesDashboardPageState
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Academy & Student Admissions (${academies.length})',
+                                        context.tr('Academy & Student Admissions ({count})', {'count': '${academies.length}'}),
                                         style: TextStyle(
                                           color: Colors.purple.shade900,
                                           fontWeight: FontWeight.bold,
@@ -440,7 +440,7 @@ class _GroundAndAcademiesDashboardPageState
                                         ),
                                       ),
                                       Text(
-                                        'Tap to view registered academy batches & admitted students',
+                                        context.tr('Tap to view registered academy batches & admitted students'),
                                         style: TextStyle(
                                           color: Colors.purple.shade700,
                                           fontSize: 11,
@@ -458,19 +458,19 @@ class _GroundAndAcademiesDashboardPageState
                                     color: Colors.purple,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        'View',
-                                        style: TextStyle(
+                                        context.tr('View'),
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                      SizedBox(width: 4),
-                                      Icon(
+                                      const SizedBox(width: 4),
+                                      const Icon(
                                         Icons.arrow_forward_rounded,
                                         color: Colors.white,
                                         size: 12,
@@ -509,16 +509,16 @@ class _GroundAndAcademiesDashboardPageState
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'No Sports Grounds Registered Yet',
-                            style: TextStyle(
+                          Text(
+                            context.tr('No Sports Grounds Registered Yet'),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Register your turf, court, or stadium to enable online bookings and slot management.',
+                            context.tr('Register your turf, court, or stadium to enable online bookings and slot management.'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -529,7 +529,7 @@ class _GroundAndAcademiesDashboardPageState
                           ElevatedButton.icon(
                             onPressed: () => context.push(AppRoutes.groundAdd),
                             icon: const Icon(Icons.add_business_rounded),
-                            label: const Text('Register Your First Ground'),
+                            label: Text(context.tr('Register Your First Ground')),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               foregroundColor: Colors.white,
@@ -571,7 +571,7 @@ class _GroundAndAcademiesDashboardPageState
       error: (err, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
-          child: Text('Error loading grounds: $err'),
+          child: Text(context.tr('Error loading grounds: {error}', {'error': '$err'})),
         ),
       ),
     );
@@ -599,12 +599,12 @@ class _GroundAndAcademiesDashboardPageState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'My Sports Academies (${academies.length})',
+                            context.tr('My Sports Academies ({count})', {'count': '${academies.length}'}),
                             style: AppTypography.h3,
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Manage students, batches, programs & practice nets',
+                            context.tr('Manage students, batches, programs & practice nets'),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey.shade600,
@@ -616,7 +616,7 @@ class _GroundAndAcademiesDashboardPageState
                     ElevatedButton.icon(
                       onPressed: () => AcademyFormDialog.show(context, ref),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Add Academy'),
+                      label: Text(context.tr('Add Academy')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.purple,
                         foregroundColor: Colors.white,
@@ -671,7 +671,7 @@ class _GroundAndAcademiesDashboardPageState
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Turfs & Ground Slots (${grounds.length})',
+                                        context.tr('Turfs & Ground Slots ({count})', {'count': '${grounds.length}'}),
                                         style: TextStyle(
                                           color: Colors.blue.shade900,
                                           fontWeight: FontWeight.bold,
@@ -679,7 +679,7 @@ class _GroundAndAcademiesDashboardPageState
                                         ),
                                       ),
                                       Text(
-                                        'Tap to view turf bookings & configure slot pricing',
+                                        context.tr('Tap to view turf bookings & configure slot pricing'),
                                         style: TextStyle(
                                           color: Colors.blue.shade700,
                                           fontSize: 11,
@@ -697,19 +697,19 @@ class _GroundAndAcademiesDashboardPageState
                                     color: AppColors.primary,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        'View',
-                                        style: TextStyle(
+                                        context.tr('View'),
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                      SizedBox(width: 4),
-                                      Icon(
+                                      const SizedBox(width: 4),
+                                      const Icon(
                                         Icons.arrow_forward_rounded,
                                         color: Colors.white,
                                         size: 12,
@@ -748,16 +748,16 @@ class _GroundAndAcademiesDashboardPageState
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'No Sports Academies Registered Yet',
-                            style: TextStyle(
+                          Text(
+                            context.tr('No Sports Academies Registered Yet'),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Register your coaching academy to enroll students, organize batches and manage practice nets.',
+                            context.tr('Register your coaching academy to enroll students, organize batches and manage practice nets.'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -769,7 +769,7 @@ class _GroundAndAcademiesDashboardPageState
                             onPressed: () =>
                                 AcademyFormDialog.show(context, ref),
                             icon: const Icon(Icons.add_business_rounded),
-                            label: const Text('Register Your First Academy'),
+                            label: Text(context.tr('Register Your First Academy')),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.purple,
                               foregroundColor: Colors.white,
@@ -811,7 +811,7 @@ class _GroundAndAcademiesDashboardPageState
       error: (err, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
-          child: Text('Error loading academies: $err'),
+          child: Text(context.tr('Error loading academies: {error}', {'error': '$err'})),
         ),
       ),
     );

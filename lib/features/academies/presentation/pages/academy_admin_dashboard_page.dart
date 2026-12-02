@@ -11,6 +11,7 @@ import '../../domain/entities/academy_batch.dart';
 import '../providers/academy_management_providers.dart';
 import '../../../partner_dashboards/presentation/widgets/partner_notification_bell.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyAdminDashboardPage extends ConsumerWidget {
   const AcademyAdminDashboardPage({super.key});
 
@@ -24,7 +25,7 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academy Owner & Admin Portal'),
+        title: Text(context.tr('Academy Owner & Admin Portal')),
         actions: [
           // Live Wallet Pill (Connected to Backend)
           Consumer(
@@ -73,7 +74,7 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
               );
             },
           ),
-          const PartnerNotificationBell(title: 'Academy Notifications'),
+          PartnerNotificationBell(title: context.tr('Academy Notifications')),
           const SizedBox(width: 8),
         ],
       ),
@@ -82,7 +83,7 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Academy Performance Analytics',
+            Text(context.tr('Academy Performance Analytics'),
                 style: AppTypography.heading3),
             AppSpacing.gapSm,
             analyticsAsync.when(
@@ -113,10 +114,10 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const LinearProgressIndicator(),
-              error: (err, _) => Text('Error loading analytics: $err'),
+              error: (err, _) => Text(context.tr('Error loading analytics: {err}', {'err': '$err'})),
             ),
             AppSpacing.gapLg,
-            Text('Active Academy Batches', style: AppTypography.heading3),
+            Text(context.tr('Active Academy Batches'), style: AppTypography.heading3),
             AppSpacing.gapSm,
             batchesAsync.when(
               data: (batches) {
@@ -141,10 +142,10 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading batches: $err'),
+              error: (err, _) => Text(context.tr('Error loading batches: {err}', {'err': '$err'})),
             ),
             AppSpacing.gapLg,
-            Text('Recent Announcements', style: AppTypography.heading3),
+            Text(context.tr('Recent Announcements'), style: AppTypography.heading3),
             AppSpacing.gapSm,
             announcementsAsync.when(
               data: (anns) {
@@ -162,7 +163,7 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading announcements: $err'),
+              error: (err, _) => Text(context.tr('Error loading announcements: {err}', {'err': '$err'})),
             ),
           ],
         ),

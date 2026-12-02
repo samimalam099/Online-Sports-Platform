@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/sports_feed_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportsNewsPage extends ConsumerWidget {
   const SportsNewsPage({super.key});
 
@@ -14,7 +15,7 @@ class SportsNewsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sports News & Updates'),
+        title: Text(context.tr('Sports News & Updates')),
       ),
       body: newsAsync.when(
         data: (newsItems) {
@@ -26,7 +27,7 @@ class SportsNewsPage extends ConsumerWidget {
                   const Icon(Icons.newspaper_rounded,
                       size: 64, color: Colors.grey),
                   AppSpacing.gapMd,
-                  Text('No News Articles Found', style: AppTypography.h2),
+                  Text(context.tr('No News Articles Found'), style: AppTypography.h2),
                 ],
               ),
             );
@@ -66,7 +67,7 @@ class SportsNewsPage extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            'Source: ${news.source}',
+                            context.tr('Source: {source}', {'source': '${news.source}'}),
                             style: TextStyle(
                                 fontSize: 11, color: Colors.grey.shade600),
                           ),
@@ -78,7 +79,7 @@ class SportsNewsPage extends ConsumerWidget {
                       Text(news.summary, style: AppTypography.bodyMedium),
                       AppSpacing.gapSm,
                       Text(
-                        'Published on ${news.publishedAt.toString().substring(0, 16)}',
+                        context.tr('Published on {substring}', {'substring': '${news.publishedAt.toString().substring(0, 16)}'}),
                         style: TextStyle(
                             fontSize: 10, color: Colors.grey.shade600),
                       ),
@@ -90,7 +91,7 @@ class SportsNewsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading news: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading news: {err}', {'err': '$err'}))),
       ),
     );
   }

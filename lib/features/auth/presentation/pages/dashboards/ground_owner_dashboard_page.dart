@@ -13,6 +13,7 @@ import '../../../../notifications/presentation/providers/notification_providers.
 import '../../../../partner_dashboards/presentation/widgets/partner_notification_bell.dart';
 import '../../providers/auth_notifier.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class GroundOwnerDashboardPage extends ConsumerStatefulWidget {
   const GroundOwnerDashboardPage({super.key});
 
@@ -66,8 +67,8 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
       await remoteDS.submitForVerification(groundId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ground resubmitted for Admin Verification!'),
+          SnackBar(
+            content: Text(context.tr('Ground resubmitted for Admin Verification!')),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -76,7 +77,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to resubmit: ${e.toString()}')),
+          SnackBar(content: Text(context.tr('Failed to resubmit: {toString}', {'toString': '${e.toString()}'}))),
         );
       }
     }
@@ -103,7 +104,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
-        title: const Text('Ground Owner Dashboard'),
+        title: Text(context.tr('Ground Owner Dashboard')),
         backgroundColor: AppColors.lightSurface,
         elevation: 0,
         actions: [
@@ -154,11 +155,11 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
               );
             },
           ),
-          const PartnerNotificationBell(title: 'Ground Notifications'),
+          PartnerNotificationBell(title: context.tr('Ground Notifications')),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadMyGrounds,
-            tooltip: 'Refresh Grounds',
+            tooltip: context.tr('Refresh Grounds'),
           ),
         ],
       ),
@@ -166,7 +167,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
         backgroundColor: AppColors.primary,
         onPressed: () => _openAddGroundPage(),
         icon: const Icon(Icons.add_location_alt, color: Colors.white),
-        label: const Text('Register Ground', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: Text(context.tr('Register Ground'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       body: RefreshIndicator(
         onRefresh: _loadMyGrounds,
@@ -192,12 +193,12 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Ground Management Center',
+                      context.tr('Ground Management Center'),
                       style: AppTypography.h3.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Register sports grounds, set slot pricing, and track admin verification status.',
+                      context.tr('Register sports grounds, set slot pricing, and track admin verification status.'),
                       style: AppTypography.bodySmall.copyWith(color: Colors.white.withOpacity(0.9)),
                     ),
                   ],
@@ -223,13 +224,13 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'My Registered Grounds',
+                    context.tr('My Registered Grounds'),
                     style: AppTypography.subtitle1.copyWith(fontWeight: FontWeight.bold, fontSize: 18),
                   ),
                   TextButton.icon(
                     onPressed: () => _openAddGroundPage(),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add Ground'),
+                    label: Text(context.tr('Add Ground')),
                   ),
                 ],
               ),
@@ -251,9 +252,9 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                   ),
                   child: Column(
                     children: [
-                      Text('Failed to load grounds: $_errorMessage', style: const TextStyle(color: Colors.red)),
+                      Text(context.tr('Failed to load grounds: {errorMessage}', {'errorMessage': '$_errorMessage'}), style: const TextStyle(color: Colors.red)),
                       const SizedBox(height: 8),
-                      ElevatedButton(onPressed: _loadMyGrounds, child: const Text('Retry')),
+                      ElevatedButton(onPressed: _loadMyGrounds, child: Text(context.tr('Retry'))),
                     ],
                   ),
                 )
@@ -272,12 +273,12 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                       Icon(Icons.sports_soccer_outlined, size: 64, color: Colors.grey.shade400),
                       const SizedBox(height: 12),
                       Text(
-                        'No Grounds Registered Yet',
+                        context.tr('No Grounds Registered Yet'),
                         style: AppTypography.subtitle1.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Register your sports turf or court to start receiving online slot bookings.',
+                        context.tr('Register your sports turf or court to start receiving online slot bookings.'),
                         textAlign: TextAlign.center,
                         style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
                       ),
@@ -286,7 +287,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                         style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
                         onPressed: () => _openAddGroundPage(),
                         icon: const Icon(Icons.add_location_alt),
-                        label: const Text('Register Ground Now'),
+                        label: Text(context.tr('Register Ground Now')),
                       ),
                     ],
                   ),
@@ -480,7 +481,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                       border: Border.all(color: Colors.red.shade200),
                     ),
                     child: Text(
-                      'Rejection Reason: ${ground.rejectionReason}',
+                      context.tr('Rejection Reason: {rejectionReason}', {'rejectionReason': '${ground.rejectionReason}'}),
                       style: const TextStyle(color: Colors.red, fontSize: 12),
                     ),
                   ),
@@ -497,7 +498,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                       border: Border.all(color: Colors.purple.shade200),
                     ),
                     child: Text(
-                      'Suspension Reason: ${ground.suspensionReason}',
+                      context.tr('Suspension Reason: {suspensionReason}', {'suspensionReason': '${ground.suspensionReason}'}),
                       style: const TextStyle(color: Colors.purple, fontSize: 12),
                     ),
                   ),
@@ -508,7 +509,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '₹$pricePerHour / hr',
+                      context.tr('₹{pricePerHour} / hr', {'pricePerHour': '$pricePerHour'}),
                       style: AppTypography.subtitle1.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
                     ),
                     Row(
@@ -521,7 +522,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                             ),
                             onPressed: () => _resubmitGround(ground.id),
                             icon: const Icon(Icons.refresh, size: 16),
-                            label: const Text('Resubmit'),
+                            label: Text(context.tr('Resubmit')),
                           ),
                           const SizedBox(width: 8),
                         ],
@@ -531,7 +532,7 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
                           ),
                           onPressed: () => _openAddGroundPage(ground),
                           icon: const Icon(Icons.edit, size: 16),
-                          label: const Text('Edit'),
+                          label: Text(context.tr('Edit')),
                         ),
                       ],
                     ),

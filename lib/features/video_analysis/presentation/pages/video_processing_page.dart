@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/video_analysis_enums.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoProcessingPage extends ConsumerWidget {
   final String sessionId;
 
@@ -19,7 +20,7 @@ class VideoProcessingPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Analysis Processing'),
+        title: Text(context.tr('AI Analysis Processing')),
         automaticallyImplyLeading: false,
       ),
       body: Padding(
@@ -27,7 +28,7 @@ class VideoProcessingPage extends ConsumerWidget {
         child: jobAsync.when(
           data: (job) {
             if (job == null) {
-              return const Center(child: Text('Initializing Analysis...'));
+              return Center(child: Text(context.tr('Initializing Analysis...')));
             }
 
             final progress = job.progress;
@@ -62,7 +63,7 @@ class VideoProcessingPage extends ConsumerWidget {
                 ),
                 AppSpacing.gapLg,
                 Text(
-                  isFailed ? 'Analysis Failed' : 'Analyzing Sports Video...',
+                  isFailed ? context.tr('Analysis Failed') : context.tr('Analyzing Sports Video...'),
                   style: AppTypography.h2,
                   textAlign: TextAlign.center,
                 ),
@@ -71,7 +72,7 @@ class VideoProcessingPage extends ConsumerWidget {
                   isFailed
                       ? (job.errorCode ??
                           'Insufficient video quality or format error.')
-                      : 'Running Computer Vision pose keypoint extraction and AI performance interpretation pipeline.',
+                      : context.tr('Running Computer Vision pose keypoint extraction and AI performance interpretation pipeline.'),
                   style: AppTypography.caption,
                   textAlign: TextAlign.center,
                 ),
@@ -91,7 +92,7 @@ class VideoProcessingPage extends ConsumerWidget {
                   ),
                   AppSpacing.gapSm,
                   Text(
-                    '${(progress * 100).toStringAsFixed(0)}% Completed',
+                    context.tr('{toStringAsFixed}% Completed', {'toStringAsFixed': '${(progress * 100).toStringAsFixed(0)}'}),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -101,22 +102,22 @@ class VideoProcessingPage extends ConsumerWidget {
                   AppSpacing.gapLg,
                   // Pipeline Steps
                   _buildStepTile(
-                    title: '1. Video Ingestion & Frame Sampling',
+                    title: context.tr('1. Video Ingestion & Frame Sampling'),
                     isDone: progress >= 0.15,
                     isActive: progress < 0.15,
                   ),
                   _buildStepTile(
-                    title: '2. Pose & Keypoint Biomechanics Extraction',
+                    title: context.tr('2. Pose & Keypoint Biomechanics Extraction'),
                     isDone: progress >= 0.45,
                     isActive: progress >= 0.15 && progress < 0.45,
                   ),
                   _buildStepTile(
-                    title: '3. Technical Metric & AI Interpretation',
+                    title: context.tr('3. Technical Metric & AI Interpretation'),
                     isDone: progress >= 0.80,
                     isActive: progress >= 0.45 && progress < 0.80,
                   ),
                   _buildStepTile(
-                    title: '4. Final Performance Report Generation',
+                    title: context.tr('4. Final Performance Report Generation'),
                     isDone: progress >= 1.0,
                     isActive: progress >= 0.80 && progress < 1.0,
                   ),
@@ -126,14 +127,14 @@ class VideoProcessingPage extends ConsumerWidget {
                   AppSpacing.gapLg,
                   ElevatedButton(
                     onPressed: () => context.go(AppRoutes.videoAnalysis),
-                    child: const Text('Return to Home'),
+                    child: Text(context.tr('Return to Home')),
                   ),
                 ],
               ],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text('Error: $err')),
+          error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
         ),
       ),
     );

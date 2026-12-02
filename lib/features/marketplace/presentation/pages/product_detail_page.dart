@@ -14,6 +14,7 @@ import '../providers/marketplace_providers.dart';
 import '../widgets/quantity_stepper_widget.dart';
 import '../widgets/variant_selector_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ProductDetailPage extends ConsumerStatefulWidget {
   final String productId;
 
@@ -76,8 +77,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Select Delivery Location',
+                      Text(
+                        ctx.tr('Select Delivery Location'),
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
@@ -99,15 +100,15 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       ),
                       child: const Icon(Icons.my_location_rounded, color: Colors.green),
                     ),
-                    title: const Text(
-                      'Use current location',
+                    title: Text(
+                      ctx.tr('Use current location'),
                       style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
                     ),
-                    subtitle: const Text('Auto-detect your location using GPS', style: TextStyle(fontSize: 11)),
+                    subtitle: Text(ctx.tr('Auto-detect your location using GPS'), style: TextStyle(fontSize: 11)),
                     onTap: () async {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Detecting your GPS location...'), duration: Duration(seconds: 1)),
+                        SnackBar(content: Text(ctx.tr('Detecting your GPS location...')), duration: Duration(seconds: 1)),
                       );
                       try {
                         final loc = await AppLocationServiceImpl().getCurrentLocation();
@@ -138,8 +139,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       ),
                       child: const Icon(Icons.add_location_alt_outlined, color: AppColors.primary),
                     ),
-                    title: const Text(
-                      'Add a new address',
+                    title: Text(
+                      ctx.tr('Add a new address'),
                       style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
                     ),
                     onTap: () {
@@ -149,16 +150,16 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                   ),
                   const Divider(),
 
-                  const Text(
-                    'Saved Addresses',
+                  Text(
+                    ctx.tr('Saved Addresses'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.grey),
                   ),
                   const SizedBox(height: 8),
 
                   if (_savedAddresses.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: Text('No addresses saved yet. Tap "Add a new address" above.')),
+                      child: Center(child: Text(ctx.tr('No addresses saved yet. Tap "Add a new address" above.'))),
                     )
                   else
                     Expanded(
@@ -230,7 +231,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          'Phone: ${addr.phone}',
+                                          ctx.tr('Phone: {phone}', {'phone': '${addr.phone}'}),
                                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                                         ),
                                         if (isSelected) ...[
@@ -256,7 +257,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                                 context.push(AppRoutes.checkout);
                                               }
                                             },
-                                            child: const Text('Deliver here'),
+                                            child: Text(ctx.tr('Deliver here')),
                                           ),
                                         ],
                                       ],
@@ -324,7 +325,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            editAddress == null ? 'Set Delivery Address' : 'Edit Delivery Address',
+                            editAddress == null ? ctx.tr('Set Delivery Address') : ctx.tr('Edit Delivery Address'),
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           IconButton(
@@ -340,9 +341,9 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       TextFormField(
                         controller: nameCtrl,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Full Name *',
-                          hintText: 'Enter recipient name',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Full Name *'),
+                          hintText: ctx.tr('Enter recipient name'),
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                           isDense: true,
@@ -362,8 +363,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                               keyboardType: TextInputType.phone,
                               maxLength: 10,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: '10-Digit Mobile *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('10-Digit Mobile *'),
                                 prefixText: '+91 ',
                                 border: OutlineInputBorder(),
                                 counterText: '',
@@ -385,8 +386,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                               keyboardType: TextInputType.number,
                               maxLength: 6,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: 'Pincode *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Pincode *'),
                                 border: OutlineInputBorder(),
                                 counterText: '',
                                 isDense: true,
@@ -406,9 +407,9 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       // Flat, House No, Building
                       TextFormField(
                         controller: addr1Ctrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Flat, House No., Building, Apartment *',
-                          hintText: 'e.g. Flat 304, Green Heights',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Flat, House No., Building, Apartment *'),
+                          hintText: ctx.tr('e.g. Flat 304, Green Heights'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -419,9 +420,9 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       // Area, Street, Sector
                       TextFormField(
                         controller: addr2Ctrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Area, Colony, Street, Sector *',
-                          hintText: 'e.g. 100ft Road, Indiranagar',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Area, Colony, Street, Sector *'),
+                          hintText: ctx.tr('e.g. 100ft Road, Indiranagar'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -432,9 +433,9 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       // Landmark (Optional)
                       TextFormField(
                         controller: landmarkCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Landmark (Optional for delivery driver)',
-                          hintText: 'e.g. Near Apollo Pharmacy, Behind City Mall',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Landmark (Optional for delivery driver)'),
+                          hintText: ctx.tr('e.g. Near Apollo Pharmacy, Behind City Mall'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -449,8 +450,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                             child: TextFormField(
                               controller: cityCtrl,
                               textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                labelText: 'Town / City *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Town / City *'),
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -462,8 +463,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                             child: TextFormField(
                               controller: stateCtrl,
                               textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                labelText: 'State *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('State *'),
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -475,8 +476,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       const SizedBox(height: 14),
 
                       // Address Type (Home vs Work)
-                      const Text(
-                        'Address Type',
+                      Text(
+                        ctx.tr('Address Type'),
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       const SizedBox(height: 6),
@@ -485,12 +486,12 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                         runSpacing: 8,
                         children: [
                           ChoiceChip(
-                            label: const Row(
+                            label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.home_outlined, size: 16),
                                 SizedBox(width: 4),
-                                Text('Home (All day)'),
+                                Text(ctx.tr('Home (All day)')),
                               ],
                             ),
                             selected: addressType == 'HOME',
@@ -499,12 +500,12 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                             },
                           ),
                           ChoiceChip(
-                            label: const Row(
+                            label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.work_outline, size: 16),
                                 SizedBox(width: 4),
-                                Text('Work (10 AM - 5 PM)'),
+                                Text(ctx.tr('Work (10 AM - 5 PM)')),
                               ],
                             ),
                             selected: addressType == 'WORK',
@@ -569,8 +570,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
 
                                       navigator.pop();
                                       messenger.showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Address saved! Proceeding to Payment...'),
+                                        SnackBar(
+                                          content: Text(ctx.tr('Address saved! Proceeding to Payment...')),
                                           backgroundColor: Colors.green,
                                           duration: Duration(seconds: 2),
                                         ),
@@ -584,7 +585,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                     setFormState(() => isSaving = false);
                                     messenger.showSnackBar(
                                       SnackBar(
-                                        content: Text('Failed to save address: $e'),
+                                        content: Text(ctx.tr('Failed to save address: {e}', {'e': '$e'})),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
@@ -596,8 +597,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                   height: 20,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Text(
-                                  'SAVE AND DELIVER HERE',
+                              : Text(
+                                  ctx.tr('SAVE AND DELIVER HERE'),
                                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                                 ),
                         ),
@@ -624,13 +625,13 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Write a Review'),
+              title: Text(context.tr('Write a Review')),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Your Rating:'),
+                    Text(context.tr('Your Rating:')),
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -654,9 +655,9 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                     TextField(
                       controller: commentController,
                       maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Your Experience',
-                        hintText: 'Share feedback about the quality and performance...',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Your Experience'),
+                        hintText: context.tr('Share feedback about the quality and performance...'),
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -666,7 +667,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: Text(context.tr('Cancel')),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -684,11 +685,11 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                     ref.invalidate(productDetailsProvider(productId));
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Review posted successfully!')),
+                        SnackBar(content: Text(context.tr('Review posted successfully!'))),
                       );
                     }
                   },
-                  child: const Text('Submit Review'),
+                  child: Text(context.tr('Submit Review')),
                 ),
               ],
             );
@@ -711,7 +712,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Product Details'),
+        title: Text(context.tr('Product Details')),
         actions: [
           IconButton(
             icon: Icon(
@@ -735,7 +736,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
       body: productAsync.when(
         data: (product) {
           if (product == null) {
-            return const Center(child: Text('Product not found.'));
+            return Center(child: Text(context.tr('Product not found.')));
           }
 
           final sellerAsync = ref.watch(sellerProvider(product.sellerId));
@@ -878,7 +879,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '(${product.reviewCount} Ratings)',
+                            context.tr('({reviewCount} Ratings)', {'reviewCount': '${product.reviewCount}'}),
                             style: AppTypography.caption,
                           ),
                           const Spacer(),
@@ -891,7 +892,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              product.stockStatus == StockStatus.inStock ? 'In Stock' : 'Out of Stock',
+                              product.stockStatus == StockStatus.inStock ? context.tr('In Stock') : context.tr('Out of Stock'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -936,7 +937,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                '${product.discountPercentage}% OFF',
+                                context.tr('{discountPercentage}% OFF', {'discountPercentage': '${product.discountPercentage}'}),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -947,8 +948,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                           ],
                         ],
                       ),
-                      const Text(
-                        'Inclusive of all taxes. Free shipping on orders above ₹999.',
+                      Text(
+                        context.tr('Inclusive of all taxes. Free shipping on orders above ₹999.'),
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                       AppSpacing.gapLg,
@@ -970,7 +971,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       // Quantity Selector
                       Row(
                         children: [
-                          const Text('Quantity:', style: TextStyle(fontWeight: FontWeight.bold)),
+                          Text(context.tr('Quantity:'), style: TextStyle(fontWeight: FontWeight.bold)),
                           const SizedBox(width: 16),
                           QuantityStepperWidget(
                             quantity: _quantity,
@@ -1005,14 +1006,14 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                       Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
-                                            'Deliver to:',
+                                          Text(
+                                            context.tr('Deliver to:'),
                                             style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.bold),
                                           ),
                                           Text(
                                             _deliveryAddress != null
                                                 ? '${_deliveryAddress!.name} - ${_deliveryAddress!.postalCode}'
-                                                : 'Set Delivery Location',
+                                                : context.tr('Set Delivery Location'),
                                             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                                           ),
                                         ],
@@ -1029,7 +1030,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                     ),
                                     onPressed: () => _showAddressSelectionModal(context),
-                                    child: Text(_deliveryAddress != null ? 'CHANGE' : 'SELECT / ADD'),
+                                    child: Text(_deliveryAddress != null ? context.tr('CHANGE') : context.tr('SELECT / ADD')),
                                   ),
                                 ],
                               ),
@@ -1062,7 +1063,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            'Contact: ${_deliveryAddress!.phone}',
+                                            context.tr('Contact: {phone}', {'phone': '${_deliveryAddress!.phone}'}),
                                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                                           ),
                                         ],
@@ -1081,13 +1082,13 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(color: Colors.orange.withAlpha(40)),
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       children: [
                                         Icon(Icons.add_location_alt_outlined, color: Colors.orange, size: 18),
                                         SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
-                                            'Tap here to add delivery address & GPS location for the delivery person.',
+                                            context.tr('Tap here to add delivery address & GPS location for the delivery person.'),
                                             style: TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.w500),
                                           ),
                                         ),
@@ -1103,7 +1104,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      'Fast delivery in 3-4 days • Free delivery above ₹999 • Cash on Delivery available',
+                                      context.tr('Fast delivery in 3-4 days • Free delivery above ₹999 • Cash on Delivery available'),
                                       style: TextStyle(fontSize: 11, color: Colors.green.shade800, fontWeight: FontWeight.w600),
                                     ),
                                   ),
@@ -1121,24 +1122,24 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                           Expanded(
                             child: _buildTrustBadge(
                               icon: Icons.assignment_return_outlined,
-                              title: '7 Days Return',
-                              subtitle: 'Easy replacements',
+                              title: context.tr('7 Days Return'),
+                              subtitle: context.tr('Easy replacements'),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildTrustBadge(
                               icon: Icons.verified_user_outlined,
-                              title: '100% Genuine',
-                              subtitle: 'Direct from brand',
+                              title: context.tr('100% Genuine'),
+                              subtitle: context.tr('Direct from brand'),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildTrustBadge(
                               icon: Icons.security_outlined,
-                              title: 'Warranty',
-                              subtitle: 'Brand supported',
+                              title: context.tr('Warranty'),
+                              subtitle: context.tr('Brand supported'),
                             ),
                           ),
                         ],
@@ -1146,14 +1147,14 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       AppSpacing.gapLg,
 
                       // Description
-                      Text('Product Description', style: AppTypography.h3),
+                      Text(context.tr('Product Description'), style: AppTypography.h3),
                       AppSpacing.gapSm,
                       Text(product.description, style: AppTypography.bodyMedium),
                       AppSpacing.gapLg,
 
                       // Specifications Table
                       if (product.specifications.isNotEmpty) ...[
-                        Text('Specifications & Details', style: AppTypography.h3),
+                        Text(context.tr('Specifications & Details'), style: AppTypography.h3),
                         AppSpacing.gapSm,
                         Card(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1205,7 +1206,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                               ),
                               title: Text(seller.name, style: AppTypography.h3),
                               subtitle: Text(
-                                'Rating: ${seller.rating} ★ (${seller.reviewCount} orders)',
+                                context.tr('Rating: {rating} ★ ({reviewCount} orders)', {'rating': '${seller.rating}', 'reviewCount': '${seller.reviewCount}'}),
                                 style: AppTypography.caption,
                               ),
                               trailing: const Icon(Icons.chevron_right_rounded),
@@ -1226,10 +1227,10 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Customer Reviews', style: AppTypography.h3),
+                          Text(context.tr('Customer Reviews'), style: AppTypography.h3),
                           TextButton.icon(
                             icon: const Icon(Icons.rate_review_outlined, size: 18),
-                            label: const Text('Write Review'),
+                            label: Text(context.tr('Write Review')),
                             onPressed: () => _showAddReviewDialog(context, product.id),
                           ),
                         ],
@@ -1238,7 +1239,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                       reviewsAsync.when(
                         data: (reviews) {
                           if (reviews.isEmpty) {
-                            return const Text('No reviews yet. Be the first to review this product!');
+                            return Text(context.tr('No reviews yet. Be the first to review this product!'));
                           }
                           return Column(
                             children: reviews.map((r) {
@@ -1268,8 +1269,8 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                                         ],
                                       ),
                                       if (r.isVerifiedPurchase)
-                                        const Text(
-                                          'Verified Purchase',
+                                        Text(
+                                          context.tr('Verified Purchase'),
                                           style: TextStyle(fontSize: 10, color: Colors.green),
                                         ),
                                       AppSpacing.gapXs,
@@ -1310,7 +1311,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         icon: const Icon(Icons.add_shopping_cart_rounded),
-                        label: const Text('Add to Cart'),
+                        label: Text(context.tr('Add to Cart')),
                         onPressed: () {
                           ref.read(cartNotifierProvider.notifier).addToCart(
                                 productId: product.id,
@@ -1319,7 +1320,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                               );
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Added ${product.name} to Cart'),
+                              content: Text(context.tr('Added {name} to Cart', {'name': '${product.name}'})),
                               duration: const Duration(seconds: 1),
                             ),
                           );
@@ -1333,12 +1334,12 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         icon: const Icon(Icons.flash_on_rounded),
-                        label: const Text('Buy Now'),
+                        label: Text(context.tr('Buy Now')),
                         onPressed: () async {
                           if (_deliveryAddress == null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please select or add your delivery address/location first.'),
+                              SnackBar(
+                                content: Text(context.tr('Please select or add your delivery address/location first.')),
                                 backgroundColor: AppColors.primary,
                               ),
                             );
@@ -1364,7 +1365,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/place_type.dart';
 import '../providers/sports_place_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class RadiusSelectorChip extends ConsumerWidget {
   const RadiusSelectorChip({super.key});
 
@@ -104,7 +105,7 @@ class MapListSegmentControl extends ConsumerWidget {
           _buildSegmentButton(
             context,
             ref,
-            title: 'Map',
+            title: context.tr('Map'),
             icon: Icons.map_rounded,
             isSelected: mode == MapDisplayMode.map,
             targetMode: MapDisplayMode.map,
@@ -112,7 +113,7 @@ class MapListSegmentControl extends ConsumerWidget {
           _buildSegmentButton(
             context,
             ref,
-            title: 'List',
+            title: context.tr('List'),
             icon: Icons.format_list_bulleted_rounded,
             isSelected: mode == MapDisplayMode.list,
             targetMode: MapDisplayMode.list,
@@ -190,7 +191,7 @@ class FacilityTypeFilterChips extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
               visualDensity: VisualDensity.compact,
-              label: Text(type.displayName),
+              label: Text(context.tr(type.displayName)),
               selected: isSelected,
               selectedColor: AppColors.primary,
               checkmarkColor: Colors.white,
@@ -240,7 +241,7 @@ class SportFilterChips extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 6),
             child: ChoiceChip(
               visualDensity: VisualDensity.compact,
-              label: Text(sport == 'all' ? 'All Sports' : sport),
+              label: Text(sport == 'all' ? context.tr('All Sports') : sport),
               selected: isSelected,
               selectedColor: AppColors.primary,
               checkmarkColor: Colors.white,

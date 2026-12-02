@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ReturnRequestPage extends ConsumerStatefulWidget {
   final String orderId;
   final String orderItemId;
@@ -34,8 +35,8 @@ class _ReturnRequestPageState extends ConsumerState<ReturnRequestPage> {
     final reason = _reasonController.text.trim();
     if (reason.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Please enter a reason for your return request.')),
+        SnackBar(
+            content: Text(context.tr('Please enter a reason for your return request.'))),
       );
       return;
     }
@@ -54,15 +55,15 @@ class _ReturnRequestPageState extends ConsumerState<ReturnRequestPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Return request submitted successfully.')),
+          SnackBar(
+              content: Text(context.tr('Return request submitted successfully.'))),
         );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to submit return: $e')),
+          SnackBar(content: Text(context.tr('Failed to submit return: {e}', {'e': '$e'}))),
         );
       }
     } finally {
@@ -74,7 +75,7 @@ class _ReturnRequestPageState extends ConsumerState<ReturnRequestPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Request Return'),
+        title: Text(context.tr('Request Return')),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -87,11 +88,11 @@ class _ReturnRequestPageState extends ConsumerState<ReturnRequestPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Order ID: ${widget.orderId}',
+                    Text(context.tr('Order ID: {orderId}', {'orderId': '${widget.orderId}'}),
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
                     Text(
-                        'Refund Amount: ₹${(widget.itemPriceInPaise / 100).toStringAsFixed(2)}',
+                        context.tr('Refund Amount: ₹{toStringAsFixed}', {'toStringAsFixed': '${(widget.itemPriceInPaise / 100).toStringAsFixed(2)}'}),
                         style: const TextStyle(
                             color: Colors.green, fontWeight: FontWeight.bold)),
                   ],
@@ -99,17 +100,17 @@ class _ReturnRequestPageState extends ConsumerState<ReturnRequestPage> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Reason for Return',
+            Text(
+              context.tr('Reason for Return'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _reasonController,
               maxLines: 4,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText:
-                    'e.g. Defective item, wrong size received, or damaged packaging.',
+                    context.tr('e.g. Defective item, wrong size received, or damaged packaging.'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -121,7 +122,7 @@ class _ReturnRequestPageState extends ConsumerState<ReturnRequestPage> {
                 onPressed: _isSubmitting ? null : _submitReturn,
                 child: _isSubmitting
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Submit Return Request'),
+                    : Text(context.tr('Submit Return Request')),
               ),
             ),
           ],

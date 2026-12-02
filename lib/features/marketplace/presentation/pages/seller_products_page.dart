@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SellerProductsPage extends ConsumerWidget {
   final String sellerId;
 
@@ -16,15 +17,15 @@ class SellerProductsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Products'),
+        title: Text(context.tr('My Products')),
       ),
       body: productsAsync.when(
         data: (products) {
           final sellerProds =
               products.where((p) => p.sellerId == sellerId).toList();
           if (sellerProds.isEmpty) {
-            return const Center(
-                child: Text('No products found for this seller account.'));
+            return Center(
+                child: Text(context.tr('No products found for this seller account.')));
           }
 
           return ListView.builder(
@@ -37,7 +38,7 @@ class SellerProductsPage extends ConsumerWidget {
                   title: Text(product.name,
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
-                      'Brand: ${product.brand} | ₹${product.priceInRupees.toStringAsFixed(0)}'),
+                      context.tr('Brand: {brand} | ₹{toStringAsFixed}', {'brand': '${product.brand}', 'toStringAsFixed': '${product.priceInRupees.toStringAsFixed(0)}'})),
                   trailing: Chip(
                     label: Text(
                       product.status.name.toUpperCase(),
@@ -53,7 +54,7 @@ class SellerProductsPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) =>
-            Center(child: Text('Error loading products: $err')),
+            Center(child: Text(context.tr('Error loading products: {err}', {'err': '$err'}))),
       ),
     );
   }

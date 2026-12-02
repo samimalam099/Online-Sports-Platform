@@ -9,6 +9,7 @@ import '../../../grounds/domain/entities/time_slot.dart';
 import '../../domain/entities/coach_enums.dart';
 import '../providers/coach_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachBookPage extends ConsumerStatefulWidget {
   final String coachId;
 
@@ -51,12 +52,12 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Book Coaching Sessions'),
+        title: Text(context.tr('Book Coaching Sessions')),
       ),
       body: coachAsync.when(
         data: (coach) {
           if (coach == null) {
-            return const Center(child: Text('Coach not found.'));
+            return Center(child: Text(context.tr('Coach not found.')));
           }
 
           // Find pricing plan for selected type or fallback
@@ -143,7 +144,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Step 1: Select Format',
+                    Text(context.tr('Step 1: Select Format'),
                         style: AppTypography.h3
                             .copyWith(fontWeight: FontWeight.bold)),
                     Container(
@@ -154,7 +155,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${selectedTypes.length} Selected',
+                        context.tr('{length} Selected', {'length': '${selectedTypes.length}'}),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -173,7 +174,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
 
                     return FilterChip(
                       showCheckmark: isSelected,
-                      label: Text(type.displayName),
+                      label: Text(context.tr(type.displayName)),
                       selected: isSelected,
                       selectedColor: AppColors.primary,
                       backgroundColor: theme.cardTheme.color,
@@ -221,13 +222,13 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Available Practice Slots',
+                          Text(context.tr('Available Practice Slots'),
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.h3
                                   .copyWith(fontWeight: FontWeight.bold)),
                           if (selectedSlots.isNotEmpty)
                             Text(
-                              '${selectedSlots.length} slot(s) selected',
+                              context.tr('{length} slot(s) selected', {'length': '${selectedSlots.length}'}),
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 11,
@@ -254,10 +255,10 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                 availabilityAsync.when(
                   data: (slots) {
                     if (slots.isEmpty) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.symmetric(vertical: 24.0),
                         child: Center(
-                          child: Text('No slots available for selected month.'),
+                          child: Text(context.tr('No slots available for selected month.')),
                         ),
                       );
                     }
@@ -349,8 +350,8 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                                 const SizedBox(height: 2),
                                 Text(
                                   isBooked
-                                      ? 'BOOKED'
-                                      : '₹${(slot.priceInPaise / 100).toInt()}/mo',
+                                      ? context.tr('BOOKED')
+                                      : context.tr('₹{toInt}/mo', {'toInt': '${(slot.priceInPaise / 100).toInt()}'}),
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: isBooked
@@ -370,7 +371,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                     padding: EdgeInsets.all(24),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                  error: (err, __) => Text('Error loading slots: $err'),
+                  error: (err, __) => Text(context.tr('Error loading slots: {err}', {'err': '$err'})),
                 ),
                 const SizedBox(height: 22),
 
@@ -378,15 +379,15 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                 if (selectedTypes.any((t) =>
                     t == CoachingType.homeVisit ||
                     t == CoachingType.academy)) ...[
-                  Text('Location Details / Address Notes',
+                  Text(context.tr('Location Details / Address Notes'),
                       style: AppTypography.h3
                           .copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: AppSpacing.xs),
                   TextField(
                     controller: _locationNotesController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText:
-                          'Enter full residential address or preferred court area...',
+                          context.tr('Enter full residential address or preferred court area...'),
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -407,7 +408,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Coaching Fee ($monthsCount Month(s) - $slotsCount Slot(s))',
+                          Text(context.tr('Coaching Fee ({monthsCount} Month(s) - {slotsCount} Slot(s))', {'monthsCount': '$monthsCount', 'slotsCount': '$slotsCount'}),
                               style: const TextStyle(
                                   fontSize: 13,
                                   color: AppColors.textSecondary)),
@@ -422,7 +423,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                                'Multi-Month Discount ($discountPercent% Bundle OFF)',
+                                context.tr('Multi-Month Discount ({discountPercent}% Bundle OFF)', {'discountPercent': '$discountPercent'}),
                                 style: const TextStyle(
                                     fontSize: 12, color: Color(0xFF16A34A))),
                             Text('-₹$discountAmount',
@@ -434,14 +435,14 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                         ),
                       ],
                       const SizedBox(height: 6),
-                      const Row(
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Taxes & Platform Fees',
+                          Text(context.tr('Taxes & Platform Fees'),
                               style: TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary)),
-                          Text('Included',
+                          Text(context.tr('Included'),
                               style: TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF16A34A),
@@ -452,7 +453,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Estimated Month-Wise Total',
+                          Text(context.tr('Estimated Month-Wise Total'),
                               style: TextStyle(
                                   fontSize: 13, fontWeight: FontWeight.bold)),
                           Text('₹$netTotal',
@@ -521,8 +522,8 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                                 strokeWidth: 2, color: Colors.white))
                         : Text(
                             selectedSlots.isEmpty
-                                ? 'Select at least 1 Practice Slot'
-                                : 'PROCEED TO SUMMARY ($monthsCount Month(s) - ₹$netTotal)',
+                                ? context.tr('Select at least 1 Practice Slot')
+                                : context.tr('PROCEED TO SUMMARY ({monthsCount} Month(s) - ₹{netTotal})', {'monthsCount': '$monthsCount', 'netTotal': '$netTotal'}),
                             style: const TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 15)),
                   ),
@@ -532,7 +533,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, __) => Center(child: Text('Error: $err')),
+        error: (err, __) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

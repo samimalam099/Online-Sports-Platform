@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/sports_goal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportsGoalsWidget extends StatelessWidget {
   final List<SportsGoal> goals;
 
@@ -25,7 +26,7 @@ class SportsGoalsWidget extends StatelessWidget {
               const Icon(Icons.flag_rounded, color: AppColors.primary),
               AppSpacing.gapSm,
               Text(
-                'Sports Goals',
+                context.tr('Sports Goals'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -34,7 +35,7 @@ class SportsGoalsWidget extends StatelessWidget {
           ),
           AppSpacing.gapMd,
           if (goals.isEmpty)
-            const Text('No goals selected.')
+            Text(context.tr('No goals selected.'))
           else
             Wrap(
               spacing: 8,

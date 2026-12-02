@@ -4,6 +4,7 @@ import '../providers/academy_system_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../domain/entities/attendance_record.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyAttendancePage extends ConsumerWidget {
   const MyAttendancePage({super.key});
 
@@ -14,7 +15,7 @@ class MyAttendancePage extends ConsumerWidget {
         ref.watch(playerAttendanceRecordsProvider(currentUserId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Attendance Dashboard')),
+      appBar: AppBar(title: Text(context.tr('My Attendance Dashboard'))),
       body: attendanceAsync.when(
         data: (records) {
           final total = records.length;
@@ -41,7 +42,7 @@ class MyAttendancePage extends ConsumerWidget {
               ),
               Expanded(
                 child: records.isEmpty
-                    ? const Center(child: Text('No attendance records logged.'))
+                    ? Center(child: Text(context.tr('No attendance records logged.')))
                     : ListView.builder(
                         padding: const EdgeInsets.all(16),
                         itemCount: records.length,
@@ -56,7 +57,7 @@ class MyAttendancePage extends ConsumerWidget {
                                   ? Colors.green
                                   : Colors.red,
                             ),
-                            title: Text('Session: ${r.sessionId}'),
+                            title: Text(context.tr('Session: {sessionId}', {'sessionId': '${r.sessionId}'})),
                             subtitle: Text(
                                 'Marked by ${r.markedBy} on ${r.markedAt.toString().split(" ")[0]}'),
                             trailing: Text(
@@ -76,7 +77,7 @@ class MyAttendancePage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

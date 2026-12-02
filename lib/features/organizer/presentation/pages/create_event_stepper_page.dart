@@ -20,6 +20,7 @@ import '../../../tournaments/domain/entities/tournament_organizer.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../../../core/constants/indian_cities.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CreateEventStepperPage extends ConsumerStatefulWidget {
   const CreateEventStepperPage({super.key});
 
@@ -201,8 +202,8 @@ class _CreateEventStepperPageState
           _selectedImageFile = File(file.path);
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('📸 Tournament front image selected! Uploading to server...'),
+          SnackBar(
+            content: Text(context.tr('📸 Tournament front image selected! Uploading to server...')),
             backgroundColor: AppColors.primaryGreen,
             duration: Duration(seconds: 2),
           ),
@@ -218,8 +219,8 @@ class _CreateEventStepperPageState
               _bannerUrlController.text = uploadedUrl;
             });
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('✅ Tournament banner uploaded successfully!'),
+              SnackBar(
+                content: Text(context.tr('✅ Tournament banner uploaded successfully!')),
                 backgroundColor: AppColors.primaryGreen,
                 duration: Duration(seconds: 2),
               ),
@@ -235,7 +236,7 @@ class _CreateEventStepperPageState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to pick photo: $e'),
+            content: Text(context.tr('Failed to pick photo: {e}', {'e': '$e'})),
             backgroundColor: AppColors.error,
           ),
         );
@@ -255,8 +256,8 @@ class _CreateEventStepperPageState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Select Tournament Front Image',
+              Text(
+                ctx.tr('Select Tournament Front Image'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
               const SizedBox(height: 12),
@@ -266,7 +267,7 @@ class _CreateEventStepperPageState
                   decoration: BoxDecoration(color: AppColors.primary.withAlpha(25), shape: BoxShape.circle),
                   child: const Icon(Icons.photo_library_rounded, color: AppColors.primary),
                 ),
-                title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(ctx.tr('Choose from Gallery'), style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickTournamentImage(ImageSource.gallery);
@@ -278,7 +279,7 @@ class _CreateEventStepperPageState
                   decoration: BoxDecoration(color: AppColors.primaryGreen.withAlpha(25), shape: BoxShape.circle),
                   child: const Icon(Icons.camera_alt_rounded, color: AppColors.primaryGreen),
                 ),
-                title: const Text('Take a Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(ctx.tr('Take a Photo with Camera'), style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickTournamentImage(ImageSource.camera);
@@ -291,7 +292,7 @@ class _CreateEventStepperPageState
                     decoration: BoxDecoration(color: Colors.red.withAlpha(25), shape: BoxShape.circle),
                     child: const Icon(Icons.delete_outline_rounded, color: Colors.red),
                   ),
-                  title: const Text('Remove Image', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+                  title: Text(ctx.tr('Remove Image'), style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() {
@@ -446,8 +447,8 @@ class _CreateEventStepperPageState
         SnackBar(
           content: Text(
             isDraft
-                ? 'Event draft saved successfully!'
-                : 'Tournament "${event.name}" published successfully!',
+                ? context.tr('Event draft saved successfully!')
+                : context.tr('Tournament "{name}" published successfully!', {'name': '${event.name}'}),
           ),
           backgroundColor: AppColors.primaryGreen,
         ),
@@ -460,7 +461,7 @@ class _CreateEventStepperPageState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to publish tournament: $e'),
+          content: Text(context.tr('Failed to publish tournament: {e}', {'e': '$e'})),
           backgroundColor: Colors.red,
         ),
       );
@@ -475,7 +476,7 @@ class _CreateEventStepperPageState
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back to Organizer Dashboard',
+          tooltip: context.tr('Back to Organizer Dashboard'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -484,12 +485,12 @@ class _CreateEventStepperPageState
             }
           },
         ),
-        title: const Text('Create Tournament / Event'),
+        title: Text(context.tr('Create Tournament / Event')),
         actions: [
           TextButton.icon(
             onPressed: () => _saveEvent(isDraft: true),
             icon: const Icon(Icons.save_as_outlined, size: 16),
-            label: const Text('Save Draft'),
+            label: Text(context.tr('Save Draft')),
           ),
           const SizedBox(width: 8),
         ],
@@ -528,42 +529,42 @@ class _CreateEventStepperPageState
         steps: [
           // Step 1: Basic Information
           Step(
-            title: const Text('Basic Info'),
+            title: Text(context.tr('Basic Info')),
             isActive: _currentStep >= 0,
             content: _buildStep1BasicInfo(isDark),
           ),
 
           // Step 2: Select Sport/Game
           Step(
-            title: const Text('Sport'),
+            title: Text(context.tr('Sport')),
             isActive: _currentStep >= 1,
             content: _buildStep2SelectSport(isDark),
           ),
 
           // Step 3: Format & Custom Game
           Step(
-            title: const Text('Format'),
+            title: Text(context.tr('Format')),
             isActive: _currentStep >= 2,
             content: _buildStep3FormatAndCustom(isDark),
           ),
 
           // Step 4: Tournament & Registration Config
           Step(
-            title: const Text('Settings'),
+            title: Text(context.tr('Settings')),
             isActive: _currentStep >= 3,
             content: _buildStep4TournamentSettings(isDark),
           ),
 
           // Step 5: Rules & Regulations
           Step(
-            title: const Text('Rules'),
+            title: Text(context.tr('Rules')),
             isActive: _currentStep >= 4,
             content: _buildStep5Rules(isDark),
           ),
 
           // Step 6: Preview & Publish
           Step(
-            title: const Text('Preview'),
+            title: Text(context.tr('Preview')),
             isActive: _currentStep >= 5,
             content: _buildStep6Preview(isDark),
           ),
@@ -579,14 +580,14 @@ class _CreateEventStepperPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Step 1: Event Basic Information', style: AppTypography.h3),
+          Text(context.tr('Step 1: Event Basic Information'), style: AppTypography.h3),
           const SizedBox(height: 16),
 
           TextFormField(
             controller: _eventNameController,
-            decoration: const InputDecoration(
-              labelText: 'Event / Tournament Name *',
-              hintText: 'e.g. Jaipur Cricket Premier League 2026',
+            decoration: InputDecoration(
+              labelText: context.tr('Event / Tournament Name *'),
+              hintText: context.tr('e.g. Jaipur Cricket Premier League 2026'),
               prefixIcon: Icon(Icons.emoji_events_outlined),
             ),
             validator: (val) {
@@ -601,10 +602,10 @@ class _CreateEventStepperPageState
           TextFormField(
             controller: _eventDescController,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Event Description *',
+            decoration: InputDecoration(
+              labelText: context.tr('Event Description *'),
               hintText:
-                  'Describe tournament format, prize pool, and eligibility criteria...',
+                  context.tr('Describe tournament format, prize pool, and eligibility criteria...'),
               prefixIcon: Icon(Icons.description_outlined),
             ),
             validator: (val) {
@@ -618,9 +619,9 @@ class _CreateEventStepperPageState
 
           TextFormField(
             controller: _orgNameController,
-            decoration: const InputDecoration(
-              labelText: 'Organizer / Organization Name *',
-              hintText: 'e.g. Jaipur Sports Association',
+            decoration: InputDecoration(
+              labelText: context.tr('Organizer / Organization Name *'),
+              hintText: context.tr('e.g. Jaipur Sports Association'),
               prefixIcon: Icon(Icons.business_outlined),
             ),
             validator: (val) {
@@ -634,8 +635,8 @@ class _CreateEventStepperPageState
 
           LocationAutocompleteField(
             controller: _venueController,
-            labelText: 'Venue / Stadium Name *',
-            hintText: 'Enter venue or ground name (e.g. SKIT, SMS Stadium)',
+            labelText: context.tr('Venue / Stadium Name *'),
+            hintText: context.tr('Enter venue or ground name (e.g. SKIT, SMS Stadium)'),
             prefixIcon: const Icon(Icons.location_on_outlined),
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
@@ -685,9 +686,9 @@ class _CreateEventStepperPageState
                         return TextFormField(
                           controller: controller,
                           focusNode: focusNode,
-                          decoration: const InputDecoration(
-                            labelText: 'City / District *',
-                            hintText: 'e.g. Jaipur, Delhi, Mumbai',
+                          decoration: InputDecoration(
+                            labelText: context.tr('City / District *'),
+                            hintText: context.tr('e.g. Jaipur, Delhi, Mumbai'),
                             prefixIcon: Icon(Icons.location_city_outlined),
                           ),
                           validator: (val) {
@@ -763,9 +764,9 @@ class _CreateEventStepperPageState
                         return TextFormField(
                           controller: controller,
                           focusNode: focusNode,
-                          decoration: const InputDecoration(
-                            labelText: 'State *',
-                            hintText: 'e.g. Rajasthan, Maharashtra',
+                          decoration: InputDecoration(
+                            labelText: context.tr('State *'),
+                            hintText: context.tr('e.g. Rajasthan, Maharashtra'),
                             prefixIcon: Icon(Icons.map_outlined),
                           ),
                           validator: (val) {
@@ -830,7 +831,7 @@ class _CreateEventStepperPageState
                   }),
                   icon: const Icon(Icons.timer_outlined, size: 16),
                   label: Text(
-                      'Reg Start: ${_registrationStart.day}/${_registrationStart.month}'),
+                      context.tr('Reg Start: {day}/{month}', {'day': '${_registrationStart.day}', 'month': '${_registrationStart.month}'})),
                 ),
               ),
               const SizedBox(width: 10),
@@ -841,7 +842,7 @@ class _CreateEventStepperPageState
                   }),
                   icon: const Icon(Icons.timer_off_outlined, size: 16),
                   label: Text(
-                      'Reg End: ${_registrationEnd.day}/${_registrationEnd.month}'),
+                      context.tr('Reg End: {day}/{month}', {'day': '${_registrationEnd.day}', 'month': '${_registrationEnd.month}'})),
                 ),
               ),
             ],
@@ -858,7 +859,7 @@ class _CreateEventStepperPageState
                   }),
                   icon: const Icon(Icons.calendar_month_outlined, size: 16),
                   label: Text(
-                      'Start: ${_startDate.day}/${_startDate.month}/${_startDate.year}'),
+                      context.tr('Start: {day}/{month}/{year}', {'day': '${_startDate.day}', 'month': '${_startDate.month}', 'year': '${_startDate.year}'})),
                 ),
               ),
               const SizedBox(width: 10),
@@ -869,7 +870,7 @@ class _CreateEventStepperPageState
                   }),
                   icon: const Icon(Icons.event_available_outlined, size: 16),
                   label: Text(
-                      'End: ${_endDate.day}/${_endDate.month}/${_endDate.year}'),
+                      context.tr('End: {day}/{month}/{year}', {'day': '${_endDate.day}', 'month': '${_endDate.month}', 'year': '${_endDate.year}'})),
                 ),
               ),
             ],
@@ -884,9 +885,9 @@ class _CreateEventStepperPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Step 2: Select Sport / Game', style: AppTypography.h3),
+        Text(context.tr('Step 2: Select Sport / Game'), style: AppTypography.h3),
         const SizedBox(height: 6),
-        const Text('Choose the primary sport or select Other / Custom Game.'),
+        Text(context.tr('Choose the primary sport or select Other / Custom Game.')),
         const SizedBox(height: 16),
         GridView.builder(
           shrinkWrap: true,
@@ -951,7 +952,7 @@ class _CreateEventStepperPageState
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            sport.name,
+                            ctx.tr(sport.name),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
@@ -959,7 +960,7 @@ class _CreateEventStepperPageState
                             ),
                           ),
                           Text(
-                            sport.isTeamSport ? 'Team Sport' : 'Individual',
+                            sport.isTeamSport ? ctx.tr('Team Sport') : ctx.tr('Individual'),
                             style: const TextStyle(
                                 fontSize: 10, color: Colors.grey),
                           ),
@@ -998,8 +999,8 @@ class _CreateEventStepperPageState
             Expanded(
               child: Text(
                 isCustomGame
-                    ? 'Step 3: Custom Game Configuration'
-                    : 'Step 3: Select ${_selectedSport.name} Format',
+                    ? context.tr('Step 3: Custom Game Configuration')
+                    : context.tr('Step 3: Select {name} Format', {'name': '${_selectedSport.name}'}),
                 style: AppTypography.h3,
               ),
             ),
@@ -1007,7 +1008,7 @@ class _CreateEventStepperPageState
         ),
         const SizedBox(height: 16),
         if (!isCustomGame) ...[
-          const Text('Available Sport Formats:'),
+          Text(context.tr('Available Sport Formats:')),
           const SizedBox(height: 12),
           Wrap(
             spacing: 10,
@@ -1015,7 +1016,7 @@ class _CreateEventStepperPageState
             children: _selectedSport.formats.map((fmt) {
               final isSelected = _selectedFormat.id == fmt.id;
               return ChoiceChip(
-                label: Text(fmt.name),
+                label: Text(context.tr(fmt.name)),
                 selected: isSelected,
                 selectedColor: AppColors.primary,
                 labelStyle: TextStyle(
@@ -1056,18 +1057,18 @@ class _CreateEventStepperPageState
               children: [
                 TextFormField(
                   controller: _customGameNameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Custom Game Name *',
-                    hintText: 'e.g. Dodgeball, Ultimate Frisbee, Carrom',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Custom Game Name *'),
+                    hintText: context.tr('e.g. Dodgeball, Ultimate Frisbee, Carrom'),
                     prefixIcon: Icon(Icons.sports_esports_outlined),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _customGameDescController,
-                  decoration: const InputDecoration(
-                    labelText: 'Game Description',
-                    hintText: 'Brief description of custom game...',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Game Description'),
+                    hintText: context.tr('Brief description of custom game...'),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1077,8 +1078,8 @@ class _CreateEventStepperPageState
                       child: TextFormField(
                         controller: _customPlayersCountController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Players per Side',
+                        decoration: InputDecoration(
+                          labelText: context.tr('Players per Side'),
                           prefixIcon: Icon(Icons.person_outline),
                         ),
                       ),
@@ -1087,9 +1088,9 @@ class _CreateEventStepperPageState
                     Expanded(
                       child: TextFormField(
                         controller: _customDurationController,
-                        decoration: const InputDecoration(
-                          labelText: 'Match Duration',
-                          hintText: 'e.g. 30 mins',
+                        decoration: InputDecoration(
+                          labelText: context.tr('Match Duration'),
+                          hintText: context.tr('e.g. 30 mins'),
                           prefixIcon: Icon(Icons.timer_outlined),
                         ),
                       ),
@@ -1098,7 +1099,7 @@ class _CreateEventStepperPageState
                 ),
                 const SizedBox(height: 12),
                 SwitchListTile(
-                  title: const Text('Is Team-based Game?'),
+                  title: Text(context.tr('Is Team-based Game?')),
                   value: _customIsTeamBased,
                   onChanged: (val) {
                     setState(() {
@@ -1109,9 +1110,9 @@ class _CreateEventStepperPageState
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _customScoringController,
-                  decoration: const InputDecoration(
-                    labelText: 'Scoring System',
-                    hintText: 'e.g. Points to 21, Goals, Round Wins',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Scoring System'),
+                    hintText: context.tr('e.g. Points to 21, Goals, Round Wins'),
                   ),
                 ),
               ],
@@ -1129,15 +1130,15 @@ class _CreateEventStepperPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Step 4: Tournament & Registration Settings',
+        Text(context.tr('Step 4: Tournament & Registration Settings'),
             style: AppTypography.h3),
         const SizedBox(height: 16),
 
         // Tournament Format Dropdown
         DropdownButtonFormField<String>(
           value: _tournamentType,
-          decoration: const InputDecoration(
-            labelText: 'Tournament Structure / Type *',
+          decoration: InputDecoration(
+            labelText: context.tr('Tournament Structure / Type *'),
             prefixIcon: Icon(Icons.account_tree_outlined),
           ),
           items: _tournamentTypes.map((t) {
@@ -1157,8 +1158,8 @@ class _CreateEventStepperPageState
                 child: TextFormField(
                   controller: _maxTeamsController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Max Teams *',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Max Teams *'),
                     prefixIcon: Icon(Icons.groups_outlined),
                   ),
                 ),
@@ -1168,8 +1169,8 @@ class _CreateEventStepperPageState
                 child: TextFormField(
                   controller: _playersPerTeamController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Playing XI / Team Size',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Playing XI / Team Size'),
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                 ),
@@ -1183,8 +1184,8 @@ class _CreateEventStepperPageState
                 child: TextFormField(
                   controller: _maxSquadSizeController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Max Squad Roster',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Max Squad Roster'),
                     prefixIcon: Icon(Icons.assignment_ind_outlined),
                   ),
                 ),
@@ -1194,8 +1195,8 @@ class _CreateEventStepperPageState
                 child: TextFormField(
                   controller: _substitutesController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Substitutes Allowed',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Substitutes Allowed'),
                     prefixIcon: Icon(Icons.people_outline),
                   ),
                 ),
@@ -1206,8 +1207,8 @@ class _CreateEventStepperPageState
           TextFormField(
             controller: _maxPlayersController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Maximum Individual Participants *',
+            decoration: InputDecoration(
+              labelText: context.tr('Maximum Individual Participants *'),
               hintText: 'e.g. 64',
               prefixIcon: Icon(Icons.person_search_outlined),
             ),
@@ -1217,9 +1218,9 @@ class _CreateEventStepperPageState
 
         // Registration Fee Settings
         SwitchListTile(
-          title: const Text('Free Registration Event?'),
+          title: Text(context.tr('Free Registration Event?')),
           subtitle:
-              const Text('No entry fee will be collected from participants.'),
+              Text(context.tr('No entry fee will be collected from participants.')),
           value: _isFreeEvent,
           onChanged: (val) {
             setState(() => _isFreeEvent = val);
@@ -1230,8 +1231,8 @@ class _CreateEventStepperPageState
           TextFormField(
             controller: _registrationFeeController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Registration Fee per Team/Player (₹) *',
+            decoration: InputDecoration(
+              labelText: context.tr('Registration Fee per Team/Player (₹) *'),
               prefixIcon: Icon(Icons.currency_rupee_rounded),
             ),
           ),
@@ -1239,9 +1240,9 @@ class _CreateEventStepperPageState
         const SizedBox(height: 12),
 
         SwitchListTile(
-          title: const Text('Require Organizer Approval for Registration?'),
+          title: Text(context.tr('Require Organizer Approval for Registration?')),
           subtitle:
-              const Text('Review team roster details before accepting entry.'),
+              Text(context.tr('Review team roster details before accepting entry.')),
           value: _isApprovalRequired,
           onChanged: (val) {
             setState(() => _isApprovalRequired = val);
@@ -1260,7 +1261,7 @@ class _CreateEventStepperPageState
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text('Step 5: Event Rules & Regulations',
+              child: Text(context.tr('Step 5: Event Rules & Regulations'),
                   style: AppTypography.h3),
             ),
             TextButton.icon(
@@ -1270,21 +1271,21 @@ class _CreateEventStepperPageState
                 });
               },
               icon: const Icon(Icons.restore_rounded, size: 16),
-              label: const Text('Reset Defaults'),
+              label: Text(context.tr('Reset Defaults')),
             ),
           ],
         ),
         const SizedBox(height: 8),
         Text(
-            'Default rules loaded for ${_selectedSport.name} (${_selectedFormat.name}). Customize as needed.'),
+            context.tr('Default rules loaded for {name} ({name2}). Customize as needed.', {'name': '${_selectedSport.name}', 'name2': '${_selectedFormat.name}'})),
         const SizedBox(height: 14),
         Row(
           children: [
             Expanded(
               child: TextField(
                 controller: _newRuleController,
-                decoration: const InputDecoration(
-                  hintText: 'Add custom rule...',
+                decoration: InputDecoration(
+                  hintText: context.tr('Add custom rule...'),
                   prefixIcon: Icon(Icons.add_task_rounded),
                 ),
               ),
@@ -1299,7 +1300,7 @@ class _CreateEventStepperPageState
                   });
                 }
               },
-              child: const Text('Add Rule'),
+              child: Text(context.tr('Add Rule')),
             ),
           ],
         ),
@@ -1344,7 +1345,7 @@ class _CreateEventStepperPageState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Step 6: Event Summary & Preview', style: AppTypography.h3),
+        Text(context.tr('Step 6: Event Summary & Preview'), style: AppTypography.h3),
         // Tournament Front Image Card & Upload Button
         Card(
           elevation: 2,
@@ -1357,12 +1358,12 @@ class _CreateEventStepperPageState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.image_outlined, color: AppColors.primary, size: 20),
                         SizedBox(width: 8),
                         Text(
-                          'Tournament Front Image / Poster',
+                          context.tr('Tournament Front Image / Poster'),
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                         ),
                       ],
@@ -1376,8 +1377,8 @@ class _CreateEventStepperPageState
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Add a front cover banner, flyer, or poster for your tournament. Players will see this on the platform browse page.',
+                Text(
+                  context.tr('Add a front cover banner, flyer, or poster for your tournament. Players will see this on the platform browse page.'),
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 14),
@@ -1436,7 +1437,7 @@ class _CreateEventStepperPageState
                         child: OutlinedButton.icon(
                           onPressed: () => _showImageSourcePicker(context),
                           icon: const Icon(Icons.change_circle_outlined, size: 18),
-                          label: const Text('Change Image'),
+                          label: Text(context.tr('Change Image')),
                         ),
                       ),
                     ],
@@ -1470,8 +1471,8 @@ class _CreateEventStepperPageState
                                 color: AppColors.primary, size: 28),
                           ),
                           const SizedBox(height: 10),
-                          const Text(
-                            '+ Add Tournament Front Image',
+                          Text(
+                            context.tr('+ Add Tournament Front Image'),
                             style: TextStyle(
                               color: AppColors.primary,
                               fontWeight: FontWeight.bold,
@@ -1480,7 +1481,7 @@ class _CreateEventStepperPageState
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Camera or Gallery (JPG, PNG, WebP)',
+                            context.tr('Camera or Gallery (JPG, PNG, WebP)'),
                             style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
                           ),
                         ],
@@ -1510,7 +1511,7 @@ class _CreateEventStepperPageState
                     Expanded(
                       child: Text(
                         _eventNameController.text.isEmpty
-                            ? 'Jaipur Championship 2026'
+                            ? context.tr('Jaipur Championship 2026')
                             : _eventNameController.text,
                         style: const TextStyle(
                             fontSize: 18, fontWeight: FontWeight.bold),
@@ -1527,7 +1528,7 @@ class _CreateEventStepperPageState
                 const SizedBox(height: 8),
                 Text(
                   _eventDescController.text.isEmpty
-                      ? 'No description provided.'
+                      ? context.tr('No description provided.')
                       : _eventDescController.text,
                   style: const TextStyle(fontSize: 13, color: Colors.grey),
                 ),
@@ -1589,8 +1590,8 @@ class _CreateEventStepperPageState
                     Expanded(
                       child: Text(
                         _isFreeEvent
-                            ? 'FREE ENTRY'
-                            : '₹${_registrationFeeController.text} Registration Fee',
+                            ? context.tr('FREE ENTRY')
+                            : context.tr('₹{text} Registration Fee', {'text': '${_registrationFeeController.text}'}),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -1603,15 +1604,15 @@ class _CreateEventStepperPageState
         const SizedBox(height: 20),
         DropdownButtonFormField<String>(
           value: _eventStatus,
-          decoration: const InputDecoration(
-            labelText: 'Publish Status *',
+          decoration: InputDecoration(
+            labelText: context.tr('Publish Status *'),
             prefixIcon: Icon(Icons.publish_rounded),
           ),
-          items: const [
+          items: [
             DropdownMenuItem(
-                value: 'Registration Open', child: Text('Registration Open')),
-            DropdownMenuItem(value: 'Published', child: Text('Published')),
-            DropdownMenuItem(value: 'Draft', child: Text('Save as Draft')),
+                value: 'Registration Open', child: Text(context.tr('Registration Open'))),
+            DropdownMenuItem(value: 'Published', child: Text(context.tr('Published'))),
+            DropdownMenuItem(value: 'Draft', child: Text(context.tr('Save as Draft'))),
           ],
           onChanged: (val) {
             if (val != null) setState(() => _eventStatus = val);
@@ -1625,13 +1626,13 @@ class _CreateEventStepperPageState
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Publish Event?'),
+        title: Text(ctx.tr('Publish Event?')),
         content: Text(
-            'Are you sure you want to publish "${_eventNameController.text}" to PlayXera sports platform?'),
+            ctx.tr('Are you sure you want to publish "{text}" to PlayXera sports platform?', {'text': '${_eventNameController.text}'})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Edit Details'),
+            child: Text(ctx.tr('Edit Details')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -1639,7 +1640,7 @@ class _CreateEventStepperPageState
               Navigator.pop(ctx);
               _saveEvent(isDraft: false);
             },
-            child: const Text('Publish Event',
+            child: Text(ctx.tr('Publish Event'),
                 style: TextStyle(color: Colors.white)),
           ),
         ],

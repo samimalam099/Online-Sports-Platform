@@ -14,6 +14,7 @@ import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
 import '../../../../core/constants/indian_cities.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CreateTournamentPage extends ConsumerStatefulWidget {
   const CreateTournamentPage({super.key});
 
@@ -79,8 +80,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('📸 Uploading tournament image to server...'),
+          SnackBar(
+            content: Text(context.tr('📸 Uploading tournament image to server...')),
             backgroundColor: Colors.blue,
             duration: Duration(seconds: 1),
           ),
@@ -96,8 +97,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Tournament image uploaded successfully!'),
+          SnackBar(
+            content: Text(context.tr('✅ Tournament image uploaded successfully!')),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),
@@ -107,7 +108,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
       if (!mounted) return;
       setState(() => _isUploadingImage = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Image upload failed: $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text(context.tr('Image upload failed: {e}', {'e': '$e'})), backgroundColor: Colors.red),
       );
     }
   }
@@ -170,7 +171,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
           logo: (_uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty)
               ? _uploadedImageUrl!
               : '🏆',
-          description: 'Official verified tournament organizer',
+          description: context.tr('Official verified tournament organizer'),
           isVerified: true,
           rating: 4.8,
           tournamentsOrganized: 5,
@@ -184,15 +185,15 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Tournament published successfully!'),
+        SnackBar(
+            content: Text(context.tr('Tournament published successfully!')),
             backgroundColor: Colors.green),
       );
       context.pop();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text(context.tr('Error: {e}', {'e': '$e'})), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -202,7 +203,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Tournament')),
+      appBar: AppBar(title: Text(context.tr('Create Tournament'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -212,9 +213,9 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Tournament Name *',
-                  hintText: 'e.g. Jaipur District Cricket Trophy',
+                decoration: InputDecoration(
+                  labelText: context.tr('Tournament Name *'),
+                  hintText: context.tr('e.g. Jaipur District Cricket Trophy'),
                   border: OutlineInputBorder(),
                 ),
                 validator: (val) =>
@@ -223,8 +224,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 value: _selectedSportId,
-                decoration: const InputDecoration(
-                  labelText: 'Sport *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Sport *'),
                   border: OutlineInputBorder(),
                 ),
                 items: _sports.map((s) {
@@ -262,8 +263,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               const SizedBox(height: 16),
               DropdownButtonFormField<TournamentLevel>(
                 value: _selectedLevel,
-                decoration: const InputDecoration(
-                  labelText: 'Tournament Level *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Tournament Level *'),
                   border: OutlineInputBorder(),
                 ),
                 items: TournamentLevel.values.map((lvl) {
@@ -279,8 +280,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               const SizedBox(height: 16),
               DropdownButtonFormField<ParticipantType>(
                 value: _selectedParticipantType,
-                decoration: const InputDecoration(
-                  labelText: 'Participant Category *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Participant Category *'),
                   border: OutlineInputBorder(),
                 ),
                 items: ParticipantType.values.map((pt) {
@@ -298,8 +299,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               const SizedBox(height: 16),
               DropdownButtonFormField<TournamentType>(
                 value: _selectedTournamentType,
-                decoration: const InputDecoration(
-                  labelText: 'Match Format *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Match Format *'),
                   border: OutlineInputBorder(),
                 ),
                 items: TournamentType.values.map((tt) {
@@ -340,8 +341,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                             return TextFormField(
                               controller: controller,
                               focusNode: focusNode,
-                              decoration: const InputDecoration(
-                                labelText: 'City',
+                              decoration: InputDecoration(
+                                labelText: context.tr('City'),
                                 border: OutlineInputBorder(),
                                 prefixIcon: Icon(Icons.location_city_outlined),
                               ),
@@ -411,8 +412,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                             return TextFormField(
                               controller: controller,
                               focusNode: focusNode,
-                              decoration: const InputDecoration(
-                                labelText: 'State',
+                              decoration: InputDecoration(
+                                labelText: context.tr('State'),
                                 border: OutlineInputBorder(),
                                 prefixIcon: Icon(Icons.map_outlined),
                               ),
@@ -467,8 +468,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                     child: TextFormField(
                       controller: _entryFeeController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Entry Fee (₹)',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Entry Fee (₹)'),
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -478,8 +479,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                     child: TextFormField(
                       controller: _maxTeamsController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Max Participants',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Max Participants'),
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -489,8 +490,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _prizePoolController,
-                decoration: const InputDecoration(
-                  labelText: 'Prize Pool & Trophies',
+                decoration: InputDecoration(
+                  labelText: context.tr('Prize Pool & Trophies'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -498,8 +499,8 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               TextFormField(
                 controller: _descriptionController,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Description & Tournament Rules',
+                decoration: InputDecoration(
+                  labelText: context.tr('Description & Tournament Rules'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -520,12 +521,12 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Icon(Icons.image, size: 20, color: Colors.indigo),
                               SizedBox(width: 8),
                               Text(
-                                'Tournament Front Image / Banner',
+                                context.tr('Tournament Front Image / Banner'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
@@ -573,13 +574,13 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                         const SizedBox(height: 8),
                       ],
                       if (_isUploadingImage)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
                           child: Row(
                             children: [
                               SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                               SizedBox(width: 8),
-                              Text('Uploading image...', style: TextStyle(fontSize: 12)),
+                              Text(context.tr('Uploading image...'), style: TextStyle(fontSize: 12)),
                             ],
                           ),
                         )
@@ -590,14 +591,14 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                               child: OutlinedButton.icon(
                                 onPressed: () => _pickTournamentImage(ImageSource.gallery),
                                 icon: const Icon(Icons.photo_library, size: 18),
-                                label: Text(_uploadedImageUrl != null ? 'Change Image' : 'Pick from Gallery'),
+                                label: Text(_uploadedImageUrl != null ? context.tr('Change Image') : context.tr('Pick from Gallery')),
                               ),
                             ),
                             const SizedBox(width: 8),
                             OutlinedButton.icon(
                               onPressed: () => _pickTournamentImage(ImageSource.camera),
                               icon: const Icon(Icons.camera_alt, size: 18),
-                              label: const Text('Camera'),
+                              label: Text(context.tr('Camera')),
                             ),
                           ],
                         ),
@@ -617,7 +618,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                   ),
                   child: _isSubmitting
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Publish Tournament',
+                      : Text(context.tr('Publish Tournament'),
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.bold)),
                 ),

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/ai_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AiVoiceModalSheet extends ConsumerStatefulWidget {
   final Function(String text) onSpeechRecognized;
 
@@ -64,11 +65,11 @@ class _AiVoiceModalSheetState extends ConsumerState<AiVoiceModalSheet> {
             ),
           ),
           AppSpacing.gapLg,
-          Text('Voice Assistant', style: AppTypography.h2),
+          Text(context.tr('Voice Assistant'), style: AppTypography.h2),
           AppSpacing.gapSm,
           Text(
             _recognizedText.isEmpty
-                ? 'Listening... Speak your sports question now.'
+                ? context.tr('Listening... Speak your sports question now.')
                 : _recognizedText,
             style: AppTypography.h3.copyWith(
               color: _recognizedText.isEmpty
@@ -103,11 +104,11 @@ class _AiVoiceModalSheetState extends ConsumerState<AiVoiceModalSheet> {
                   ref.read(voiceInputProvider.notifier).stopListening();
                   Navigator.pop(context);
                 },
-                child: const Text('Cancel'),
+                child: Text(context.tr('Cancel')),
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.send_rounded, size: 16),
-                label: const Text('Send Question'),
+                label: Text(context.tr('Send Question')),
                 onPressed: _recognizedText.trim().isEmpty
                     ? null
                     : () {

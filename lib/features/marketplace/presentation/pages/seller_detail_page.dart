@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/marketplace_providers.dart';
 import '../widgets/product_card.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SellerDetailPage extends ConsumerWidget {
   final String sellerId;
 
@@ -19,12 +20,12 @@ class SellerDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Seller Store Profile'),
+        title: Text(context.tr('Seller Store Profile')),
       ),
       body: sellerAsync.when(
         data: (seller) {
           if (seller == null) {
-            return const Center(child: Text('Seller store not found.'));
+            return Center(child: Text(context.tr('Seller store not found.')));
           }
 
           final sellerProductsAsync = ref.watch(productListProvider);
@@ -72,8 +73,8 @@ class SellerDetailPage extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         seller.isVerified
-                            ? '✓ Verified Partner Store'
-                            : 'Seller Store',
+                            ? context.tr('✓ Verified Partner Store')
+                            : context.tr('Seller Store'),
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.blue,
@@ -94,7 +95,7 @@ class SellerDetailPage extends ConsumerWidget {
                               color: Colors.amber, size: 18),
                           const SizedBox(width: 4),
                           Text(
-                            '${seller.rating} (${seller.reviewCount} Reviews)',
+                            context.tr('{rating} ({reviewCount} Reviews)', {'rating': '${seller.rating}', 'reviewCount': '${seller.reviewCount}'}),
                             style: AppTypography.bodyMedium
                                 .copyWith(fontWeight: FontWeight.bold),
                           ),
@@ -105,7 +106,7 @@ class SellerDetailPage extends ConsumerWidget {
                 ),
                 AppSpacing.gapLg,
 
-                Text('Products from this Seller', style: AppTypography.h2),
+                Text(context.tr('Products from this Seller'), style: AppTypography.h2),
                 AppSpacing.gapSm,
 
                 sellerProductsAsync.when(
@@ -114,7 +115,7 @@ class SellerDetailPage extends ConsumerWidget {
                         products.where((p) => p.sellerId == sellerId).toList();
 
                     if (sellerProds.isEmpty) {
-                      return const Text('No active products from this seller.');
+                      return Text(context.tr('No active products from this seller.'));
                     }
 
                     return GridView.builder(
@@ -143,14 +144,14 @@ class SellerDetailPage extends ConsumerWidget {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Text('Error loading products: $err'),
+                  error: (err, _) => Text(context.tr('Error loading products: {err}', {'err': '$err'})),
                 ),
               ],
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading seller: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading seller: {err}', {'err': '$err'}))),
       ),
     );
   }

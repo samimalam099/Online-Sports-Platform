@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/widgets/app_card.dart';
 
@@ -82,7 +83,7 @@ class _SportPerformanceProfileSectionState
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Performance Profile',
+                    context.tr('Performance Profile'),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -91,7 +92,7 @@ class _SportPerformanceProfileSectionState
               ),
               IconButton(
                 icon: const Icon(Icons.refresh_rounded, size: 20),
-                tooltip: 'Refresh',
+                tooltip: context.tr('Refresh'),
                 onPressed: () {
                   ref.invalidate(playerPerformanceOverviewProvider(_selectedSportId));
                   ref.invalidate(playerGoalsRemoteProvider);
@@ -108,7 +109,7 @@ class _SportPerformanceProfileSectionState
             error: (err, _) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'Could not load performance stats: $err',
+                context.tr('Could not load performance stats: {error}', {'error': '$err'}),
                 style: const TextStyle(color: Colors.red, fontSize: 12),
               ),
             ),
@@ -134,7 +135,7 @@ class _SportPerformanceProfileSectionState
                       child: Row(
                         children: [
                           ChoiceChip(
-                            label: const Text('All Sports'),
+                            label: Text(context.tr('All Sports')),
                             selected: _selectedSportId == null,
                             onSelected: (selected) {
                               if (selected) {
@@ -151,7 +152,7 @@ class _SportPerformanceProfileSectionState
                             return Padding(
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
-                                label: Text(sName),
+                                label: Text(context.tr(sName)),
                                 selected: isSel,
                                 onSelected: (selected) {
                                   setState(() {
@@ -178,21 +179,21 @@ class _SportPerformanceProfileSectionState
                     children: [
                       _buildMetricTile(
                         context,
-                        label: 'Matches',
+                        label: context.tr('matches'),
                         value: '$totalMatches',
                         icon: Icons.sports_score_rounded,
                         color: AppColors.primary,
                       ),
                       _buildMetricTile(
                         context,
-                        label: 'Wins',
+                        label: context.tr('Wins'),
                         value: '$wins',
                         icon: Icons.emoji_events_rounded,
                         color: Colors.amber.shade700,
                       ),
                       _buildMetricTile(
                         context,
-                        label: 'Win Rate',
+                        label: context.tr('Win Rate'),
                         value: '$winRate%',
                         icon: Icons.trending_up_rounded,
                         color: AppColors.primaryGreen,
@@ -223,13 +224,13 @@ class _SportPerformanceProfileSectionState
               child: const Icon(Icons.sports_rounded, size: 40, color: AppColors.primaryGreen),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'No Official Matches Recorded Yet',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            Text(
+              context.tr('No Official Matches Recorded Yet'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
             const SizedBox(height: 6),
             Text(
-              'Your official performance profile, career averages, win rates, and verified badges will automatically calculate and appear here after your first completed match is finalized by an organizer.',
+              context.tr('Your official performance profile, career averages, win rates, and verified badges will automatically calculate and appear here after your first completed match is finalized by an organizer.'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
             ),

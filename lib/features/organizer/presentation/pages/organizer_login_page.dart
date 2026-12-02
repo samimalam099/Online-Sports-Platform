@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/organizer_auth_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OrganizerLoginPage extends ConsumerStatefulWidget {
   const OrganizerLoginPage({super.key});
 
@@ -41,8 +42,8 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Successfully authenticated as Organizer!'),
+        SnackBar(
+          content: Text(context.tr('Successfully authenticated as Organizer!')),
           backgroundColor: AppColors.primaryGreen,
         ),
       );
@@ -57,7 +58,7 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('PlayXera Sign In'),
+        title: Text(context.tr('PlayXera Sign In')),
       ),
       body: SafeArea(
         child: Center(
@@ -88,13 +89,13 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Organizer Sign In',
+                            context.tr('Organizer Sign In'),
                             style: AppTypography.h2,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Access your PlayXera sports management control center.',
+                            context.tr('Access your PlayXera sports management control center.'),
                             style: AppTypography.bodySmall.copyWith(
                               color: isDark
                                   ? AppColors.darkTextMuted
@@ -126,9 +127,9 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
                     // Email / Mobile Field
                     TextFormField(
                       controller: _emailMobileController,
-                      decoration: const InputDecoration(
-                        labelText: 'Email or Mobile Number *',
-                        hintText: 'organizer@playxera.com or 9876543210',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Email or Mobile Number *'),
+                        hintText: context.tr('organizer@playxera.com or 9876543210'),
                         prefixIcon: Icon(Icons.person_outline_rounded),
                       ),
                       validator: (val) {
@@ -145,7 +146,7 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Password *',
+                        labelText: context.tr('Password *'),
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -184,16 +185,16 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
                               },
                               activeColor: AppColors.primary,
                             ),
-                            const Text(
-                              'Remember Me',
+                            Text(
+                              context.tr('Remember Me'),
                               style: TextStyle(fontSize: 13),
                             ),
                           ],
                         ),
                         TextButton(
                           onPressed: () => context.push(AppRoutes.organizerForgotPassword),
-                          child: const Text(
-                            'Forgot Password?',
+                          child: Text(
+                            context.tr('Forgot Password?'),
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColors.primary,
@@ -222,8 +223,8 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Login to Dashboard',
+                          : Text(
+                              context.tr('Login to Dashboard'),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -239,7 +240,7 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'NEW TO PLAYXERA?',
+                            context.tr('NEW TO PLAYXERA?'),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -261,8 +262,8 @@ class _OrganizerLoginPageState extends ConsumerState<OrganizerLoginPage> {
                       ),
                       onPressed: () => context.go(AppRoutes.organizerSignup),
                       icon: const Icon(Icons.person_add_outlined, size: 18),
-                      label: const Text(
-                        'Create New Organizer Account',
+                      label: Text(
+                        context.tr('Create New Organizer Account'),
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),

@@ -6,6 +6,7 @@ import '../../../../core/utils/ground_booking_price_calculator.dart';
 import '../../domain/entities/ground_booking.dart';
 import '../../domain/entities/ground_enums.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundBookingCard extends StatelessWidget {
   final GroundBooking booking;
   final VoidCallback onTap;
@@ -136,7 +137,7 @@ class GroundBookingCard extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: onCancel,
-                    child: const Text('Cancel Booking',
+                    child: Text(context.tr('Cancel Booking'),
                         style: TextStyle(color: Colors.red)),
                   ),
                 ),

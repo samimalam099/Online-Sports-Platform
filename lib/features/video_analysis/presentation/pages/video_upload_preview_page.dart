@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/video_analysis_providers.dart';
 import '../widgets/video_player_preview_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoUploadPreviewPage extends ConsumerStatefulWidget {
   const VideoUploadPreviewPage({super.key});
 
@@ -36,17 +37,17 @@ class _VideoUploadPreviewPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Upload & Preview Video'),
+        title: Text(context.tr('Upload & Preview Video')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Step 1: Choose Video File', style: AppTypography.h2),
+            Text(context.tr('Step 1: Choose Video File'), style: AppTypography.h2),
             AppSpacing.gapXs,
             Text(
-              'Supported formats: MP4, MOV, WebM. Max size: 100MB.',
+              context.tr('Supported formats: MP4, MOV, WebM. Max size: 100MB.'),
               style: AppTypography.caption,
             ),
             AppSpacing.gapMd,
@@ -62,7 +63,7 @@ class _VideoUploadPreviewPageState
                             borderRadius: BorderRadius.circular(12)),
                       ),
                       icon: const Icon(Icons.photo_library_rounded, size: 28),
-                      label: const Text('Gallery'),
+                      label: Text(context.tr('Gallery')),
                       onPressed: _selectMockVideo,
                     ),
                   ),
@@ -75,7 +76,7 @@ class _VideoUploadPreviewPageState
                             borderRadius: BorderRadius.circular(12)),
                       ),
                       icon: const Icon(Icons.folder_open_rounded, size: 28),
-                      label: const Text('File Picker'),
+                      label: Text(context.tr('File Picker')),
                       onPressed: _selectMockVideo,
                     ),
                   ),
@@ -95,13 +96,13 @@ class _VideoUploadPreviewPageState
                       const Icon(Icons.cloud_upload_outlined,
                           size: 48, color: AppColors.primary),
                       AppSpacing.gapSm,
-                      const Text(
-                        'No video selected yet',
+                      Text(
+                        context.tr('No video selected yet'),
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       AppSpacing.gapXs,
                       Text(
-                        'Tap Gallery or File Picker to choose your sports performance clip.',
+                        context.tr('Tap Gallery or File Picker to choose your sports performance clip.'),
                         style: AppTypography.caption,
                         textAlign: TextAlign.center,
                       ),
@@ -129,7 +130,7 @@ class _VideoUploadPreviewPageState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('File Name:', style: AppTypography.caption),
+                          Text(context.tr('File Name:'), style: AppTypography.caption),
                           Text(videoState.fileName ?? 'video.mp4',
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
@@ -139,8 +140,8 @@ class _VideoUploadPreviewPageState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Format / MIME:', style: AppTypography.caption),
-                          Text(videoState.mimeType ?? 'video/mp4',
+                          Text(context.tr('Format / MIME:'), style: AppTypography.caption),
+                          Text(videoState.mimeType ?? context.tr('video/mp4'),
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
                         ],
@@ -149,8 +150,8 @@ class _VideoUploadPreviewPageState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Duration:', style: AppTypography.caption),
-                          Text('${videoState.durationSeconds} seconds',
+                          Text(context.tr('Duration:'), style: AppTypography.caption),
+                          Text(context.tr('{durationSeconds} seconds', {'durationSeconds': '${videoState.durationSeconds}'}),
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
                         ],
@@ -169,7 +170,7 @@ class _VideoUploadPreviewPageState
                       ref.read(selectedVideoStateProvider.notifier).state =
                           null;
                     },
-                    child: const Text('Change Video'),
+                    child: Text(context.tr('Change Video')),
                   ),
                   AppSpacing.gapMd,
                   Expanded(
@@ -177,7 +178,7 @@ class _VideoUploadPreviewPageState
                       onPressed: () {
                         context.push(AppRoutes.videoAnalysisSelectSport);
                       },
-                      child: const Text('Continue to Sport Selection'),
+                      child: Text(context.tr('Continue to Sport Selection')),
                     ),
                   ),
                 ],

@@ -7,6 +7,7 @@ import '../../domain/entities/marketplace_enums.dart';
 import '../../domain/entities/marketplace_order.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OrderDetailPage extends ConsumerWidget {
   final String orderId;
 
@@ -18,12 +19,12 @@ class OrderDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Order Details'),
+        title: Text(context.tr('Order Details')),
       ),
       body: orderAsync.when(
         data: (order) {
           if (order == null) {
-            return const Center(child: Text('Order record not found.'));
+            return Center(child: Text(context.tr('Order record not found.')));
           }
 
           final isCancellable =
@@ -55,7 +56,7 @@ class OrderDetailPage extends ConsumerWidget {
                               style: AppTypography.h2
                                   .copyWith(color: AppColors.primary)),
                           Text(
-                            'Placed on ${order.createdAt.toString().substring(0, 10)}',
+                            context.tr('Placed on {substring}', {'substring': '${order.createdAt.toString().substring(0, 10)}'}),
                             style: AppTypography.caption,
                           ),
                         ],
@@ -88,13 +89,13 @@ class OrderDetailPage extends ConsumerWidget {
                 AppSpacing.gapLg,
 
                 // Status Timeline
-                Text('Order Status Timeline', style: AppTypography.h3),
+                Text(context.tr('Order Status Timeline'), style: AppTypography.h3),
                 AppSpacing.gapSm,
                 _buildTimeline(order.orderStatus),
                 AppSpacing.gapLg,
 
                 // Order Items (Historical Snapshot)
-                Text('Items Ordered (${order.items.length})',
+                Text(context.tr('Items Ordered ({length})', {'length': '${order.items.length}'}),
                     style: AppTypography.h3),
                 AppSpacing.gapSm,
                 ...order.items.map((item) {
@@ -127,7 +128,7 @@ class OrderDetailPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Shipping Address', style: AppTypography.h3),
+                        Text(context.tr('Shipping Address'), style: AppTypography.h3),
                         AppSpacing.gapXs,
                         Text(order.shippingAddress.name,
                             style: AppTypography.bodyMedium),
@@ -137,7 +138,7 @@ class OrderDetailPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Payment Status',
+                            Text(context.tr('Payment Status'),
                                 style: AppTypography.caption),
                             Text(
                               order.paymentStatus.name.toUpperCase(),
@@ -151,7 +152,7 @@ class OrderDetailPage extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Total Amount Paid', style: AppTypography.h3),
+                            Text(context.tr('Total Amount Paid'), style: AppTypography.h3),
                             Text(
                               '₹${order.totalInRupees.toStringAsFixed(0)}',
                               style: AppTypography.h3
@@ -175,7 +176,7 @@ class OrderDetailPage extends ConsumerWidget {
                         side: const BorderSide(color: AppColors.error),
                       ),
                       icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('Cancel Order'),
+                      label: Text(context.tr('Cancel Order')),
                       onPressed: () {
                         _showCancellationDialog(context, ref, order.id);
                       },
@@ -194,7 +195,7 @@ class OrderDetailPage extends ConsumerWidget {
                         side: const BorderSide(color: AppColors.primary),
                       ),
                       icon: const Icon(Icons.assignment_return_outlined),
-                      label: const Text('Request Return or Replacement'),
+                      label: Text(context.tr('Request Return or Replacement')),
                       onPressed: () {
                         _showReturnDialog(context, ref, order);
                       },
@@ -207,7 +208,7 @@ class OrderDetailPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading order: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading order: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -278,18 +279,18 @@ class OrderDetailPage extends ConsumerWidget {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Cancel Marketplace Order'),
+          title: Text(context.tr('Cancel Marketplace Order')),
           content: TextField(
             controller: reasonController,
-            decoration: const InputDecoration(
-              hintText: 'Enter reason for cancellation...',
+            decoration: InputDecoration(
+              hintText: context.tr('Enter reason for cancellation...'),
               border: OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Back'),
+              child: Text(context.tr('Back')),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -306,7 +307,7 @@ class OrderDetailPage extends ConsumerWidget {
                 ref.invalidate(orderDetailProvider(orderId));
                 ref.invalidate(marketplaceOrdersProvider(null));
               },
-              child: const Text('Confirm Cancel'),
+              child: Text(context.tr('Confirm Cancel')),
             ),
           ],
         );
@@ -325,19 +326,19 @@ class OrderDetailPage extends ConsumerWidget {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: const Text('Return / Replacement Request'),
+              title: Text(context.tr('Return / Replacement Request')),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     RadioListTile<String>(
-                      title: const Text('Return & Refund to Wallet'),
+                      title: Text(context.tr('Return & Refund to Wallet')),
                       value: 'RETURN',
                       groupValue: returnType,
                       onChanged: (val) => setState(() => returnType = val!),
                     ),
                     RadioListTile<String>(
-                      title: const Text('Replacement with Same Item'),
+                      title: Text(context.tr('Replacement with Same Item')),
                       value: 'REPLACEMENT',
                       groupValue: returnType,
                       onChanged: (val) => setState(() => returnType = val!),
@@ -346,9 +347,9 @@ class OrderDetailPage extends ConsumerWidget {
                     TextField(
                       controller: reasonController,
                       maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Reason for return',
-                        hintText: 'e.g. Size mismatch, defective seam...',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Reason for return'),
+                        hintText: context.tr('e.g. Size mismatch, defective seam...'),
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -358,7 +359,7 @@ class OrderDetailPage extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: Text(context.tr('Cancel')),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -375,14 +376,14 @@ class OrderDetailPage extends ConsumerWidget {
                     ref.invalidate(marketplaceOrdersProvider(null));
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Return request submitted for admin review.'),
+                        SnackBar(
+                          content: Text(context.tr('Return request submitted for admin review.')),
                           backgroundColor: Colors.green,
                         ),
                       );
                     }
                   },
-                  child: const Text('Submit Request'),
+                  child: Text(context.tr('Submit Request')),
                 ),
               ],
             );

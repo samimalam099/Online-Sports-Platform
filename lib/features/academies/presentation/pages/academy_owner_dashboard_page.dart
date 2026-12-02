@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyOwnerDashboardPage extends ConsumerWidget {
   const AcademyOwnerDashboardPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Academy Owner & Admin Dashboard')),
+      appBar: AppBar(title: Text(context.tr('Academy Owner & Admin Dashboard'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -24,29 +25,29 @@ class AcademyOwnerDashboardPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 20),
-          const Text('Management Actions',
+          Text(context.tr('Management Actions'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.group, color: Colors.blue),
-            title: const Text('Manage Batches & Capacity'),
-            subtitle: const Text('Configure age groups, coaches & seats'),
+            title: Text(context.tr('Manage Batches & Capacity')),
+            subtitle: Text(context.tr('Configure age groups, coaches & seats')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {},
           ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.card_membership, color: Colors.purple),
-            title: const Text('Manage Membership Plans'),
-            subtitle: const Text('Monthly, Quarterly & Annual pricing'),
+            title: Text(context.tr('Manage Membership Plans')),
+            subtitle: Text(context.tr('Monthly, Quarterly & Annual pricing')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {},
           ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.campaign, color: Colors.amber),
-            title: const Text('Create Announcement'),
-            subtitle: const Text('Broadcast notices to all members'),
+            title: Text(context.tr('Create Announcement')),
+            subtitle: Text(context.tr('Broadcast notices to all members')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {},
           ),

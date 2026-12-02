@@ -6,6 +6,7 @@ import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/domain/entities/time_slot.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundSlotsModal {
   static final Map<String, TimeSlot> _groundSlotOverrides = {};
   static final Map<String, double> _groundBasePriceOverrides = {};
@@ -43,7 +44,7 @@ class GroundSlotsModal {
                       children: [
                         Expanded(
                           child: Text(
-                            '${venue.name} - Slot Availability Inspector',
+                            context.tr('{name} - Slot Availability Inspector', {'name': '${venue.name}'}),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -74,9 +75,9 @@ class GroundSlotsModal {
                             color: AppColors.primary,
                           ),
                           const SizedBox(width: 8),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Owner View: Inspect live player bookings or modify slot prices.',
+                              context.tr('Owner View: Inspect live player bookings or modify slot prices.'),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: AppColors.primary,
@@ -104,8 +105,8 @@ class GroundSlotsModal {
                               setSheetState,
                             ),
                             icon: const Icon(Icons.edit_rounded, size: 14),
-                            label: const Text(
-                              'Edit Timing & Price',
+                            label: Text(
+                              context.tr('Edit Timing & Price'),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -118,8 +119,8 @@ class GroundSlotsModal {
                     const SizedBox(height: 14),
 
                     // Date selector
-                    const Text(
-                      'Select Date:',
+                    Text(
+                      context.tr('Select Date:'),
                       style:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
@@ -189,10 +190,10 @@ class GroundSlotsModal {
                             [];
 
                         if (slots.isEmpty) {
-                          return const Padding(
+                          return Padding(
                             padding: EdgeInsets.all(20.0),
                             child: Text(
-                              'No slot data available for selected date.',
+                              context.tr('No slot data available for selected date.'),
                             ),
                           );
                         }
@@ -204,7 +205,7 @@ class GroundSlotsModal {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Time Slots (${slots.length})',
+                                  context.tr('Time Slots ({length})', {'length': '${slots.length}'}),
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
@@ -221,8 +222,8 @@ class GroundSlotsModal {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    const Text(
-                                      'Available',
+                                    Text(
+                                      context.tr('Available'),
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: Colors.green,
@@ -239,7 +240,7 @@ class GroundSlotsModal {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Booked',
+                                      context.tr('Booked'),
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: Colors.red.shade700,

@@ -12,6 +12,7 @@ import '../../domain/entities/academy_entity.dart';
 import '../providers/favorite_academies_provider.dart';
 import '../../../../core/utils/image_url_helper.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyCard extends ConsumerWidget {
   final AcademyEntity academy;
 
@@ -101,7 +102,7 @@ class AcademyCard extends ConsumerWidget {
                   color: AppColors.warning, size: 18),
               AppSpacing.gapXs,
               Text(
-                '${academy.rating} (${academy.reviewCount} reviews)',
+                context.tr('{rating} ({reviewCount} reviews)', {'rating': '${academy.rating}', 'reviewCount': '${academy.reviewCount}'}),
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -161,13 +162,13 @@ class AcademyCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Starts from',
+                    context.tr('Starts from'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: AppColors.darkTextMuted,
                     ),
                   ),
                   Text(
-                    '₹${academy.startingPrice.toInt()}/month',
+                    context.tr('₹{toInt}/month', {'toInt': '${academy.startingPrice.toInt()}'}),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
@@ -188,7 +189,7 @@ class AcademyCard extends ConsumerWidget {
                       );
                     },
                     icon: const Icon(Icons.directions, size: 15),
-                    label: const Text('Directions'),
+                    label: Text(context.tr('Directions')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       side: const BorderSide(color: AppColors.primary),
@@ -201,7 +202,7 @@ class AcademyCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   AppButton(
-                    text: 'View',
+                    text: context.tr('View'),
                     variant: AppButtonVariant.primary,
                     onPressed: () => context.push('/academy/${academy.id}'),
                   ),

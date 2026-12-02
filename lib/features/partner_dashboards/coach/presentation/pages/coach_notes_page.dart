@@ -6,6 +6,7 @@ import '../../domain/entities/coach_session_note.dart';
 import '../../../presentation/providers/partner_providers.dart';
 import '../../../../auth/presentation/providers/auth_notifier.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CoachNotesPage extends ConsumerWidget {
   const CoachNotesPage({super.key});
 
@@ -16,17 +17,17 @@ class CoachNotesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Private Session Notes'),
+        title: Text(context.tr('Private Session Notes')),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddNoteDialog(context, ref, coachId),
         icon: const Icon(Icons.edit_note_rounded),
-        label: const Text('Add Note'),
+        label: Text(context.tr('Add Note')),
       ),
       body: notesAsync.when(
         data: (notes) {
           if (notes.isEmpty) {
-            return const Center(child: Text('No session notes recorded yet.'));
+            return Center(child: Text(context.tr('No session notes recorded yet.')));
           }
 
           return ListView.builder(
@@ -44,7 +45,7 @@ class CoachNotesPage extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Player ID: ${n.playerId}',
+                          Text(context.tr('Player ID: {playerId}', {'playerId': '${n.playerId}'}),
                               style: AppTypography.h3),
                           Text(n.createdAt.toString().substring(0, 10),
                               style: AppTypography.caption),
@@ -68,7 +69,7 @@ class CoachNotesPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading notes: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading notes: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -80,19 +81,19 @@ class CoachNotesPage extends ConsumerWidget {
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          title: const Text('Add Private Session Note'),
+          title: Text(context.tr('Add Private Session Note')),
           content: TextField(
             controller: noteCtrl,
             maxLines: 3,
-            decoration: const InputDecoration(
-              hintText: 'Enter observation, technique focus, or drills...',
+            decoration: InputDecoration(
+              hintText: context.tr('Enter observation, technique focus, or drills...'),
               border: OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel')),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -111,7 +112,7 @@ class CoachNotesPage extends ConsumerWidget {
                     .createNote(note);
                 if (dialogCtx.mounted) Navigator.pop(dialogCtx);
               },
-              child: const Text('Save Note'),
+              child: Text(context.tr('Save Note')),
             ),
           ],
         );

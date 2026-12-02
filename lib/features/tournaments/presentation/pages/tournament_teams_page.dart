@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/navigation_utils.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentTeamsPage extends ConsumerWidget {
   final String tournamentId;
 
@@ -20,12 +21,12 @@ class TournamentTeamsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: AppRoutes.tournaments),
-        title: const Text('Registered Teams & Players'),
+        title: Text(context.tr('Registered Teams & Players')),
       ),
       body: teamsAsync.when(
         data: (teams) {
           if (teams.isEmpty) {
-            return const Center(child: Text('No teams registered yet.'));
+            return Center(child: Text(context.tr('No teams registered yet.')));
           }
 
           return ListView.separated(
@@ -65,7 +66,7 @@ class TournamentTeamsPage extends ConsumerWidget {
                       ],
                     ),
                     subtitle: Text(
-                      'Captain: ${team.captainName} • ${team.city}, ${team.state}',
+                      context.tr('Captain: {captainName} • {city}, {state}', {'captainName': '${team.captainName}', 'city': '${team.city}', 'state': '${team.state}'}),
                       style: AppTypography.caption,
                     ),
                     children: [
@@ -77,7 +78,7 @@ class TournamentTeamsPage extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Registered Players (${team.players.length})',
+                              context.tr('Registered Players ({length})', {'length': '${team.players.length}'}),
                               style: AppTypography.bodySmall.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.primary,
@@ -90,8 +91,8 @@ class TournamentTeamsPage extends ConsumerWidget {
                                 color: Colors.green.withAlpha(20),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Text(
-                                'Approved',
+                              child: Text(
+                                context.tr('Approved'),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -103,9 +104,9 @@ class TournamentTeamsPage extends ConsumerWidget {
                         ),
                       ),
                       if (team.players.isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(16.0),
-                          child: Text('No player profiles attached.'),
+                          child: Text(context.tr('No player profiles attached.')),
                         )
                       else
                         ListView.separated(
@@ -171,7 +172,7 @@ class TournamentTeamsPage extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      '${player.age} yrs',
+                                      context.tr('{age} yrs', {'age': '${player.age}'}),
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: Colors.grey.shade800,
@@ -186,7 +187,7 @@ class TournamentTeamsPage extends ConsumerWidget {
                                 children: [
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Role: ${player.position} (${player.skillLevel})',
+                                    context.tr('Role: {position} ({skillLevel})', {'position': '${player.position}', 'skillLevel': '${player.skillLevel}'}),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: theme.textTheme.bodyMedium?.color,
@@ -234,7 +235,7 @@ class TournamentTeamsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PaymentHistoryPage extends ConsumerWidget {
   const PaymentHistoryPage({super.key});
 
@@ -16,16 +17,16 @@ class PaymentHistoryPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Payment & Transaction History'),
+        title: Text(context.tr('Payment & Transaction History')),
         actions: [
           IconButton(
             icon: const Icon(Icons.account_balance_wallet_rounded),
-            tooltip: 'My Wallet',
+            tooltip: context.tr('My Wallet'),
             onPressed: () => context.push('/wallet'),
           ),
           IconButton(
             icon: const Icon(Icons.card_membership_rounded),
-            tooltip: 'Subscriptions',
+            tooltip: context.tr('Subscriptions'),
             onPressed: () => context.push('/subscriptions'),
           ),
         ],
@@ -54,7 +55,7 @@ class PaymentHistoryPage extends ConsumerWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('SPORTS PLATFORM WALLET',
+                          Text(context.tr('SPORTS PLATFORM WALLET'),
                               style: AppTypography.caption.copyWith(
                                   color: Colors.white70,
                                   fontWeight: FontWeight.bold)),
@@ -69,26 +70,26 @@ class PaymentHistoryPage extends ConsumerWidget {
                             backgroundColor: Colors.white,
                             foregroundColor: AppColors.primary),
                         onPressed: () => context.push('/wallet'),
-                        child: const Text('Manage Wallet'),
+                        child: Text(context.tr('Manage Wallet')),
                       ),
                     ],
                   ),
                 ),
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (err, _) => Text('Error loading wallet: $err'),
+              error: (err, _) => Text(context.tr('Error loading wallet: {err}', {'err': '$err'})),
             ),
 
             AppSpacing.gapLg,
 
-            Text('Recent Transactions', style: AppTypography.heading3),
+            Text(context.tr('Recent Transactions'), style: AppTypography.heading3),
             AppSpacing.gapSm,
 
             historyAsync.when(
               data: (txns) {
                 if (txns.isEmpty) {
-                  return const Center(
-                      child: Text('No payment transactions found.'));
+                  return Center(
+                      child: Text(context.tr('No payment transactions found.')));
                 }
 
                 return Column(
@@ -120,7 +121,7 @@ class PaymentHistoryPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading transactions: $err'),
+              error: (err, _) => Text(context.tr('Error loading transactions: {err}', {'err': '$err'})),
             ),
           ],
         ),

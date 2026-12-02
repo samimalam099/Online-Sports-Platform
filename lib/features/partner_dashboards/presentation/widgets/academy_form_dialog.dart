@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/image_url_helper.dart';
 import '../../../academies/data/models/academy_model.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
@@ -523,7 +524,7 @@ class AcademyFormDialog {
                         final isSelected = selectedSports.contains(sport);
                         return FilterChip(
                           label:
-                              Text(sport, style: const TextStyle(fontSize: 11)),
+                              Text(context.tr(sport), style: const TextStyle(fontSize: 11)),
                           selected: isSelected,
                           selectedColor: Colors.purple.withAlpha(30),
                           checkmarkColor: Colors.purple,

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/language_selector_modal.dart';
+import '../../../../core/localization/locale_provider.dart';
 import '../../../academies/domain/entities/cancellation_policy.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../../grounds/domain/entities/sports_venue.dart';
@@ -31,7 +34,6 @@ class _GroundAndAcademyBookingPolicyModalState
     extends ConsumerState<GroundAndAcademyBookingPolicyModal>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  bool _isHindi = false;
   bool _isLoading = true;
   bool _isAccepting = false;
 
@@ -113,8 +115,8 @@ class _GroundAndAcademyBookingPolicyModalState
           _isAccepting = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Policy terms accepted and recorded with backend!'),
+          SnackBar(
+            content: Text(context.tr('✅ Policy terms accepted and recorded with backend!')),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -123,7 +125,7 @@ class _GroundAndAcademyBookingPolicyModalState
       if (mounted) {
         setState(() => _isAccepting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to record acceptance: $e')),
+          SnackBar(content: Text(context.tr('Failed to record acceptance: {error}', {'error': '$e'}))),
         );
       }
     }
@@ -182,6 +184,8 @@ class _GroundAndAcademyBookingPolicyModalState
   Widget build(BuildContext context) {
     final groundsAsync = ref.watch(myGroundsNotifierProvider);
     final academiesAsync = ref.watch(myAcademiesNotifierProvider);
+    final currentLang = ref.watch(currentLanguageProvider);
+    final isHindi = currentLang.code == 'hi';
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.90,
@@ -225,18 +229,16 @@ class _GroundAndAcademyBookingPolicyModalState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Ground & Academy Policy',
-                        style: TextStyle(
+                      Text(
+                        context.tr('Ground & Academy Policy'),
+                        style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
                           color: AppColors.textPrimary,
                         ),
                       ),
                       Text(
-                        _isHindi
-                            ? 'बुकिंग नियम, स्लॉट शर्तें और कैंसलेशन स्लैब्स'
-                            : 'Official Booking Rules, Slot Terms & Slabs',
+                        context.tr('Official Booking Rules, Slot Terms & Slabs'),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: Colors.grey.shade600,
@@ -245,9 +247,9 @@ class _GroundAndAcademyBookingPolicyModalState
                     ],
                   ),
                 ),
-                // Hindi/English Toggle Pill
+                // Multi-Language Selector Pill
                 InkWell(
-                  onTap: () => setState(() => _isHindi = !_isHindi),
+                  onTap: () => showLanguageSelectorModal(context, ref),
                   borderRadius: BorderRadius.circular(20),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -255,35 +257,23 @@ class _GroundAndAcademyBookingPolicyModalState
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: _isHindi
-                          ? AppColors.primaryGreen.withAlpha(25)
-                          : Colors.grey.shade100,
+                      color: AppColors.primary.withAlpha(20),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: _isHindi
-                            ? AppColors.primaryGreen
-                            : Colors.grey.shade300,
+                        color: AppColors.primary.withAlpha(60),
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.translate_rounded,
-                          size: 13,
-                          color: _isHindi
-                              ? AppColors.primaryGreen
-                              : Colors.grey.shade700,
-                        ),
+                        Text(currentLang.flag, style: const TextStyle(fontSize: 12)),
                         const SizedBox(width: 4),
                         Text(
-                          _isHindi ? 'हिंदी' : 'EN',
-                          style: TextStyle(
+                          currentLang.code.toUpperCase(),
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: _isHindi
-                                ? AppColors.primaryGreen
-                                : Colors.grey.shade800,
+                            color: AppColors.primary,
                           ),
                         ),
                       ],
@@ -310,16 +300,16 @@ class _GroundAndAcademyBookingPolicyModalState
             indicatorWeight: 3,
             labelStyle:
                 const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            tabs: const [
+            tabs: [
               Tab(
-                  icon: Icon(Icons.stadium_rounded, size: 18),
-                  text: 'Grounds & Turfs'),
+                  icon: const Icon(Icons.stadium_rounded, size: 18),
+                  text: context.tr('Grounds & Turfs')),
               Tab(
-                  icon: Icon(Icons.school_rounded, size: 18),
-                  text: 'Academies'),
+                  icon: const Icon(Icons.school_rounded, size: 18),
+                  text: context.tr('academies')),
               Tab(
-                  icon: Icon(Icons.tune_rounded, size: 18),
-                  text: 'Custom Rules'),
+                  icon: const Icon(Icons.tune_rounded, size: 18),
+                  text: context.tr('Custom Rules')),
             ],
           ),
           const Divider(height: 1),
@@ -331,7 +321,7 @@ class _GroundAndAcademyBookingPolicyModalState
                 : TabBarView(
                     controller: _tabController,
                     children: [
-                      _buildGroundsTab(),
+                      _buildGroundsTab(isHindi),
                       _buildAcademiesTab(),
                       _buildCustomRulesTab(groundsAsync, academiesAsync),
                     ],
@@ -345,7 +335,7 @@ class _GroundAndAcademyBookingPolicyModalState
     );
   }
 
-  Widget _buildGroundsTab() {
+  Widget _buildGroundsTab(bool isHindi) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -372,23 +362,21 @@ class _GroundAndAcademyBookingPolicyModalState
                     const Icon(Icons.verified_user_rounded,
                         color: AppColors.primaryGreen, size: 18),
                     const SizedBox(width: 8),
-                    Text(
-                      _isHindi
-                          ? 'मानक ग्राउंड बुकिंग नीति (RBI व उपभोक्ता सुरक्षा)'
-                          : 'Standard Ground Booking Policy (RBI Protected)',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                    Expanded(
+                      child: Text(
+                        context.tr('Standard Ground Booking Policy (RBI Protected)'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  _isHindi
-                      ? 'प्लेक्सेरा पर सभी टर्फ, बॉक्स क्रिकेट व स्पोर्ट्स ग्राउंड्स निम्नलिखित लाइव नियमों के तहत संचालित होते हैं:'
-                      : 'All turfs, box cricket pitches, and outdoor sports venues operate under these synchronized rules:',
+                  context.tr('All turfs, box cricket pitches, and outdoor sports venues operate under these synchronized rules:'),
                   style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
                 ),
               ],
@@ -400,42 +388,26 @@ class _GroundAndAcademyBookingPolicyModalState
           _buildRuleTile(
             icon: Icons.timer_outlined,
             color: Colors.blue,
-            title: _isHindi
-                ? '1. 10-मिनट अस्थायी स्लॉट होल्ड'
-                : '1. 10-Minute Temporary Hold',
-            desc: _isHindi
-                ? 'जब यूजर स्लॉट चुनता है, तो भुगतान पूरा करने के लिए 10 मिनट का रिज़र्वेशन होल्ड टाइमर शुरू होता है। समय समाप्त होने पर स्लॉट पुनः उपलब्ध हो जाता है।'
-                : 'Selected time slots are held securely for 10 minutes to finish UPI/card payment. If incomplete, the slot auto-releases.',
+            title: context.tr('1. 10-Minute Temporary Hold'),
+            desc: context.tr('Selected time slots are held securely for 10 minutes to finish UPI/card payment. If incomplete, the slot auto-releases.'),
           ),
           _buildRuleTile(
             icon: Icons.qr_code_scanner_rounded,
             color: Colors.purple,
-            title: _isHindi
-                ? '2. डिजिटल क्यूआर चेक-इन अनिवार्य'
-                : '2. Digital QR Code Check-In',
-            desc: _isHindi
-                ? 'उपयोगकर्ता को ग्राउंड रिसेप्शन पर अपनी डिजिटल बुकिंग पास का क्यूआर कोड दिखाना होगा। खिलाड़ी को स्लॉट से 10 मिनट पहले पहुंचना होगा।'
-                : 'Players must arrive at the venue 10 minutes prior and scan their in-app QR Booking Pass at reception.',
+            title: context.tr('2. Digital QR Code Check-In'),
+            desc: context.tr('Players must arrive at the venue 10 minutes prior and scan their in-app QR Booking Pass at reception.'),
           ),
           _buildRuleTile(
             icon: Icons.percent_rounded,
             color: Colors.teal,
-            title: _isHindi
-                ? '3. पारदर्शी कैंसलेशन स्लैब्स (100% / 50% / 0%)'
-                : '3. Transparent Cancellation Tiers',
-            desc: _isHindi
-                ? '• 24+ घंटे पहले: 100% पूरा रिफंड\n• 12 से 24 घंटे पहले: 50% रिफंड\n• 12 घंटे से कम: 0% रिफंड\n• यदि मालिक कैंसल करे: 100% रिफंड तत्काल।'
-                : '• >= 24 hours prior: 100% full refund\n• 12 to 24 hours prior: 50% refund\n• < 12 hours prior: 0% standard refund\n• Owner cancellation: 100% full refund guaranteed.',
+            title: context.tr('3. Transparent Cancellation Tiers'),
+            desc: context.tr('• >= 24 hours prior: 100% full refund\n• 12 to 24 hours prior: 50% refund\n• < 12 hours prior: 0% standard refund\n• Owner cancellation: 100% full refund guaranteed.'),
           ),
           _buildRuleTile(
             icon: Icons.sports_tennis_rounded,
             color: Colors.orange,
-            title: _isHindi
-                ? '4. उचित जूते व खेल आचरण'
-                : '4. Footwear & Equipment Rules',
-            desc: _isHindi
-                ? 'सिंथेटिक टर्फ पर मेटल स्पाइक्स पूरी तरह प्रतिबंधित हैं। केवल टर्फ या नॉन-मार्किंग शूज मान्य हैं।'
-                : 'Rubber turf shoes or non-marking studs only. Metal spikes are strictly prohibited on synthetic grass.',
+            title: context.tr('4. Footwear & Equipment Rules'),
+            desc: context.tr('Rubber turf shoes or non-marking studs only. Metal spikes are strictly prohibited on synthetic grass.'),
           ),
 
           if (_bookingPolicy != null) ...[
@@ -454,7 +426,7 @@ class _GroundAndAcademyBookingPolicyModalState
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Platform Hold Policy: ${_bookingPolicy!.summary}',
+                      '${context.tr('Platform Hold Policy')}: ${context.tr('policy_summary_booking')}',
                       style:
                           const TextStyle(fontSize: 11, color: Colors.black87),
                     ),
@@ -467,9 +439,9 @@ class _GroundAndAcademyBookingPolicyModalState
           const SizedBox(height: 16),
           // Backend Raw Markdown Section
           if (_groundPolicy?.content != null) ...[
-            const Text(
-              'Official Policy Text (Live from Backend)',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+            Text(
+              context.tr('Official Policy Text (Live from Backend)'),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Container(
@@ -480,7 +452,7 @@ class _GroundAndAcademyBookingPolicyModalState
                 border: Border.all(color: Colors.grey.shade200),
               ),
               child: Text(
-                _isHindi && _groundPolicy!.contentHindi != null
+                isHindi && _groundPolicy!.contentHindi != null
                     ? _groundPolicy!.contentHindi!
                     : _groundPolicy!.content,
                 style: const TextStyle(
@@ -516,9 +488,7 @@ class _GroundAndAcademyBookingPolicyModalState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _isHindi
-                            ? 'स्पोर्ट्स अकादमी प्रवेश व बैच नियम'
-                            : 'Sports Academy Admissions & Batch Rules',
+                        context.tr('Sports Academy Admissions & Batch Rules'),
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -527,9 +497,7 @@ class _GroundAndAcademyBookingPolicyModalState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        _isHindi
-                            ? 'छात्रों, अभिभावकों एवं अकादमी संचालकों के लिए सत्यापित नीति:'
-                            : 'Verified standards for students, parents, and academy directors:',
+                        context.tr('Verified standards for students, parents, and academy directors:'),
                         style: TextStyle(
                             fontSize: 11, color: Colors.grey.shade700),
                       ),
@@ -543,32 +511,20 @@ class _GroundAndAcademyBookingPolicyModalState
           _buildRuleTile(
             icon: Icons.how_to_reg_rounded,
             color: Colors.purple,
-            title: _isHindi
-                ? '1. बैच नामांकन व रद्दीकरण खिड़की'
-                : '1. Batch Enrollment & Cancellation Window',
-            desc: _isHindi
-                ? 'बैच शुरू होने से कम से कम 24 घंटे पहले रद्द करने पर 100% शुल्क वापस योग्य है। बैच प्रारंभ के बाद स्थानांतरण 7 दिनों के भीतर अनुमत है।'
-                : 'Full 100% refund eligible if cancelled 24 hours prior to batch start date. Batch transfers permitted within first 7 days.',
+            title: context.tr('1. Batch Enrollment & Cancellation Window'),
+            desc: context.tr('Full 100% refund eligible if cancelled 24 hours prior to batch start date. Batch transfers permitted within first 7 days.'),
           ),
           _buildRuleTile(
             icon: Icons.person_pin_rounded,
             color: Colors.indigo,
-            title: _isHindi
-                ? '2. कोच प्रमाणन व सुरक्षा मानक'
-                : '2. Certified Coaches & Athlete Safety',
-            desc: _isHindi
-                ? 'सभी अकादमी प्रशिक्षक प्रमाणित होने चाहिए। परिसर में प्राथमिक चिकित्सा किट और आपातकालीन संपर्क उपलब्ध रहना अनिवार्य है।'
-                : 'All academy sessions must be conducted by verified coaches. First aid kits and emergency contacts must be on site.',
+            title: context.tr('2. Certified Coaches & Athlete Safety'),
+            desc: context.tr('All academy sessions must be conducted by verified coaches. First aid kits and emergency contacts must be on site.'),
           ),
           _buildRuleTile(
             icon: Icons.calendar_month_rounded,
             color: Colors.green,
-            title: _isHindi
-                ? '3. उपस्थिति व सत्र पुनर्निर्धारण'
-                : '3. Attendance & Makeup Sessions',
-            desc: _isHindi
-                ? 'मौसम या अप्रत्याशित कारणों से रद्द सत्रों का बैकअप सत्र 30 दिनों के भीतर आयोजित किया जाना चाहिए।'
-                : 'Sessions cancelled due to weather or technical faults must offer replacement makeup classes within 30 days.',
+            title: context.tr('3. Attendance & Makeup Sessions'),
+            desc: context.tr('Sessions cancelled due to weather or technical faults must offer replacement makeup classes within 30 days.'),
           ),
           if (_refundPolicy != null) ...[
             const SizedBox(height: 12),
@@ -587,7 +543,7 @@ class _GroundAndAcademyBookingPolicyModalState
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Statutory Refund Policy: ${_refundPolicy!.summary}',
+                      '${context.tr('Statutory Refund Policy')}: ${context.tr('policy_summary_refund')}',
                       style:
                           const TextStyle(fontSize: 11, color: Colors.black87),
                     ),
@@ -611,16 +567,12 @@ class _GroundAndAcademyBookingPolicyModalState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isHindi
-                ? 'अपने वेन्यू के लिए कस्टम कैंसलेशन नियम सेट करें'
-                : 'Customize Venue-Specific Cancellation Policy',
+            context.tr('Customize Venue-Specific Cancellation Policy'),
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
-            _isHindi
-                ? 'नीचे दिए गए अपने ग्राउंड या अकादमी को चुनें और उसके नियम अपडेट करें (बैकएंड से तुरंत कनेक्ट होगा):'
-                : 'Select your registered ground or academy to view and update its real-time policy:',
+            context.tr('Select your registered ground or academy to view and update its real-time policy:'),
             style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
           ),
           const SizedBox(height: 16),
@@ -629,16 +581,16 @@ class _GroundAndAcademyBookingPolicyModalState
           groundsAsync.when(
             data: (grounds) {
               if (grounds.isEmpty) {
-                return const Text(
-                    'No grounds registered under this partner account.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey));
+                return Text(
+                    context.tr('No grounds registered under this partner account.'),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey));
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Sports Ground:',
+                  Text('${context.tr('Select Sports Ground')}:',
                       style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<SportsVenue>(
                     value: _selectedGround ?? grounds.first,
@@ -674,7 +626,7 @@ class _GroundAndAcademyBookingPolicyModalState
               );
             },
             loading: () => const LinearProgressIndicator(),
-            error: (err, _) => Text('Error loading grounds: $err'),
+            error: (err, _) => Text(context.tr('Error loading grounds: {error}', {'error': '$err'})),
           ),
 
           const SizedBox(height: 24),
@@ -685,17 +637,17 @@ class _GroundAndAcademyBookingPolicyModalState
           academiesAsync.when(
             data: (academies) {
               if (academies.isEmpty) {
-                return const Text(
-                  'No academies registered under this partner account.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                return Text(
+                  context.tr('No academies registered under this partner account.'),
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
                 );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Sports Academy:',
+                  Text('${context.tr('Select Sports Academy')}:',
                       style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<dynamic>(
                     value: _selectedAcademy ?? academies.first,
@@ -762,7 +714,7 @@ class _GroundAndAcademyBookingPolicyModalState
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${venue.name} Policy Settings',
+                  context.tr('{name} Policy Settings', {'name': venue.name}),
                   style: const TextStyle(
                       fontWeight: FontWeight.bold, fontSize: 13),
                 ),
@@ -775,10 +727,10 @@ class _GroundAndAcademyBookingPolicyModalState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Minimum Cancellation Window:',
-                  style: TextStyle(fontSize: 12)),
+              Text('${context.tr('Minimum Cancellation Window')}:',
+                  style: const TextStyle(fontSize: 12)),
               Text(
-                '${_venuePolicy!.minimumCancellationHours} Hours Before Slot',
+                context.tr('{hours} Hours Before Slot', {'hours': '${_venuePolicy!.minimumCancellationHours}'}),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -795,7 +747,7 @@ class _GroundAndAcademyBookingPolicyModalState
             min: 1,
             max: 48,
             divisions: 47,
-            label: '${_venuePolicy!.minimumCancellationHours} hrs',
+            label: context.tr('{minimumCancellationHours} hrs', {'minimumCancellationHours': '${_venuePolicy!.minimumCancellationHours}'}),
             onChanged: (val) {
               setState(() {
                 _venuePolicy = VenueCancellationPolicy(
@@ -815,8 +767,8 @@ class _GroundAndAcademyBookingPolicyModalState
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('Allow Player Cancellations',
-                style: TextStyle(fontSize: 12.5)),
+            title: Text(context.tr('Allow Player Cancellations'),
+                style: const TextStyle(fontSize: 12.5)),
             value: _venuePolicy!.allowCancellation,
             onChanged: (val) {
               setState(() {
@@ -838,8 +790,8 @@ class _GroundAndAcademyBookingPolicyModalState
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('Allow Slot Rescheduling',
-                style: TextStyle(fontSize: 12.5)),
+            title: Text(context.tr('Allow Slot Rescheduling'),
+                style: const TextStyle(fontSize: 12.5)),
             value: _venuePolicy!.allowReschedule,
             onChanged: (val) {
               setState(() {
@@ -881,9 +833,9 @@ class _GroundAndAcademyBookingPolicyModalState
                         if (mounted) {
                           setState(() => _isSavingVenuePolicy = false);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  '✅ Venue booking policy saved to backend!'),
+                            SnackBar(
+                              content: Text(context.tr(
+                                  '✅ Venue booking policy saved to backend!')),
                               backgroundColor: AppColors.primaryGreen,
                             ),
                           );
@@ -892,7 +844,7 @@ class _GroundAndAcademyBookingPolicyModalState
                         if (mounted) {
                           setState(() => _isSavingVenuePolicy = false);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to update: $e')),
+                            SnackBar(content: Text(context.tr('Failed to update: {error}', {'error': '$e'}))),
                           );
                         }
                       }
@@ -905,8 +857,8 @@ class _GroundAndAcademyBookingPolicyModalState
                           strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.cloud_upload_rounded, size: 16),
               label: Text(_isSavingVenuePolicy
-                  ? 'Saving to Backend...'
-                  : 'Save Policy to Backend'),
+                  ? context.tr('Saving to Backend...')
+                  : context.tr('Save Policy to Backend')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -943,7 +895,7 @@ class _GroundAndAcademyBookingPolicyModalState
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '$acadName Admission Rules',
+                  context.tr('{name} Admission Rules', {'name': '$acadName'}),
                   style: const TextStyle(
                       fontWeight: FontWeight.bold, fontSize: 13),
                 ),
@@ -954,10 +906,10 @@ class _GroundAndAcademyBookingPolicyModalState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Full Refund Cancellation Window:',
-                  style: TextStyle(fontSize: 12)),
+              Text('${context.tr('Full Refund Cancellation Window')}:',
+                  style: const TextStyle(fontSize: 12)),
               Text(
-                '${_academyPolicy!.cancellationWindowHours} Hours Prior',
+                context.tr('{hours} Hours Prior', {'hours': '${_academyPolicy!.cancellationWindowHours}'}),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -975,7 +927,7 @@ class _GroundAndAcademyBookingPolicyModalState
             max: 72,
             divisions: 22,
             activeColor: Colors.purple,
-            label: '${_academyPolicy!.cancellationWindowHours} hrs',
+            label: context.tr('{cancellationWindowHours} hrs', {'cancellationWindowHours': '${_academyPolicy!.cancellationWindowHours}'}),
             onChanged: (val) {
               setState(() {
                 _academyPolicy = CancellationPolicy(
@@ -1013,9 +965,9 @@ class _GroundAndAcademyBookingPolicyModalState
                         if (mounted) {
                           setState(() => _isSavingAcademyPolicy = false);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  '✅ Academy admission policy saved to backend!'),
+                            SnackBar(
+                              content: Text(context.tr(
+                                  '✅ Academy admission policy saved to backend!')),
                               backgroundColor: Colors.purple,
                             ),
                           );
@@ -1024,7 +976,7 @@ class _GroundAndAcademyBookingPolicyModalState
                         if (mounted) {
                           setState(() => _isSavingAcademyPolicy = false);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to update: $e')),
+                            SnackBar(content: Text(context.tr('Failed to update: {error}', {'error': '$e'}))),
                           );
                         }
                       }
@@ -1037,8 +989,8 @@ class _GroundAndAcademyBookingPolicyModalState
                           strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.cloud_upload_rounded, size: 16),
               label: Text(_isSavingAcademyPolicy
-                  ? 'Saving to Backend...'
-                  : 'Save Academy Policy to Backend'),
+                  ? context.tr('Saving to Backend...')
+                  : context.tr('Save Academy Policy to Backend')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.purple,
                 foregroundColor: Colors.white,
@@ -1149,12 +1101,8 @@ class _GroundAndAcademyBookingPolicyModalState
                       const SizedBox(width: 6),
                       Text(
                         _hasAcceptedLatest
-                            ? (_isHindi
-                                ? 'नीति स्वीकृत (v1.0)'
-                                : 'Policy Accepted (v1.0)')
-                            : (_isHindi
-                                ? 'स्वीकृति लंबित'
-                                : 'Acceptance Pending'),
+                            ? context.tr('Policy Accepted (v1.0)')
+                            : context.tr('Acceptance Pending'),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,
@@ -1166,9 +1114,7 @@ class _GroundAndAcademyBookingPolicyModalState
                     ],
                   ),
                   Text(
-                    _isHindi
-                        ? 'कानूनी व वित्तीय नियमों का अनुपालन'
-                        : 'Compliant with Indian IT & Escrow Rules',
+                    context.tr('Compliant with Indian IT & Escrow Rules'),
                     style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
                   ),
                 ],
@@ -1189,7 +1135,7 @@ class _GroundAndAcademyBookingPolicyModalState
                       )
                     : const Icon(Icons.check_circle_rounded, size: 16),
                 label: Text(
-                  _isHindi ? 'स्वीकार करें' : 'Accept Terms',
+                  context.tr('Accept Terms'),
                   style: const TextStyle(fontSize: 12),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -1212,13 +1158,13 @@ class _GroundAndAcademyBookingPolicyModalState
                   border:
                       Border.all(color: AppColors.primaryGreen.withAlpha(60)),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.check, size: 14, color: AppColors.primaryGreen),
-                    SizedBox(width: 4),
+                    const Icon(Icons.check, size: 14, color: AppColors.primaryGreen),
+                    const SizedBox(width: 4),
                     Text(
-                      'Verified Partner',
-                      style: TextStyle(
+                      context.tr('Verified Partner'),
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primaryGreen,

@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentRegistrationConfirmationPage extends StatelessWidget {
   final String tournamentId;
   final String regId;
@@ -42,14 +43,14 @@ class TournamentRegistrationConfirmationPage extends StatelessWidget {
               AppSpacing.gapLg,
 
               Text(
-                'Registration Confirmed!',
+                context.tr('Registration Confirmed!'),
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               AppSpacing.gapSm,
               Text(
-                'Your entry has been officially registered.',
+                context.tr('Your entry has been officially registered.'),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: AppColors.lightTextMuted),
                 textAlign: TextAlign.center,
@@ -60,7 +61,7 @@ class TournamentRegistrationConfirmationPage extends StatelessWidget {
               AppCard(
                 child: Column(
                   children: [
-                    Text('REGISTRATION ID', style: AppTypography.caption),
+                    Text(context.tr('REGISTRATION ID'), style: AppTypography.caption),
                     AppSpacing.gapXs,
                     SelectableText(
                       regId,
@@ -77,7 +78,7 @@ class TournamentRegistrationConfirmationPage extends StatelessWidget {
                             const Icon(Icons.verified_rounded,
                                 color: Colors.green),
                             AppSpacing.gapXs,
-                            Text('Payment Verified',
+                            Text(context.tr('Payment Verified'),
                                 style: AppTypography.caption),
                           ],
                         ),
@@ -86,7 +87,7 @@ class TournamentRegistrationConfirmationPage extends StatelessWidget {
                             const Icon(Icons.calendar_month_rounded,
                                 color: AppColors.primary),
                             AppSpacing.gapXs,
-                            Text('Fixtures Set', style: AppTypography.caption),
+                            Text(context.tr('Fixtures Set'), style: AppTypography.caption),
                           ],
                         ),
                       ],
@@ -107,8 +108,8 @@ class TournamentRegistrationConfirmationPage extends StatelessWidget {
                   onPressed: () {
                     context.go('/tournament/$tournamentId');
                   },
-                  child: const Text(
-                    'View Tournament Details',
+                  child: Text(
+                    context.tr('View Tournament Details'),
                     style: TextStyle(
                       color: AppColors.darkBackground,
                       fontWeight: FontWeight.bold,
@@ -121,7 +122,7 @@ class TournamentRegistrationConfirmationPage extends StatelessWidget {
                 onPressed: () {
                   context.go('/tournaments');
                 },
-                child: const Text('Back to Tournaments'),
+                child: Text(context.tr('Back to Tournaments')),
               ),
             ],
           ),

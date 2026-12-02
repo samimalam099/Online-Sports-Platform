@@ -11,6 +11,7 @@ import '../providers/tournament_providers.dart';
 import '../widgets/tournament_card.dart';
 import '../widgets/tournament_filter_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentsPage extends ConsumerWidget {
   const TournamentsPage({super.key});
 
@@ -25,7 +26,7 @@ class TournamentsPage extends ConsumerWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -34,7 +35,7 @@ class TournamentsPage extends ConsumerWidget {
             }
           },
         ),
-        title: const Text('All Matches & Tournaments'),
+        title: Text(context.tr('All Matches & Tournaments')),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -55,7 +56,7 @@ class TournamentsPage extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'All Matches & Tournaments',
+                      context.tr('All Matches & Tournaments'),
                       style: theme.textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                       overflow: TextOverflow.ellipsis,
@@ -104,12 +105,12 @@ class TournamentsPage extends ConsumerWidget {
                   border: Border.all(color: AppColors.primary.withAlpha(40)),
                 ),
                 child: Row(
-                  children: const [
+                  children: [
                     Icon(Icons.workspace_premium_rounded, color: AppColors.primary, size: 18),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Matches & Leagues View: View live scores, fixtures, standings & leaderboards.',
+                        context.tr('Matches & Leagues View: View live scores, fixtures, standings & leaderboards.'),
                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -119,7 +120,7 @@ class TournamentsPage extends ConsumerWidget {
               AppSpacing.gapMd,
 
               SearchBarWidget(
-                hintText: 'Search tournament, sport or organizer...',
+                hintText: context.tr('Search tournament, sport or organizer...'),
                 onChanged: (val) {
                   ref.read(tournamentSearchQueryProvider.notifier).state = val;
                 },
@@ -135,7 +136,7 @@ class TournamentsPage extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 8.0),
                       child: ChoiceChip(
-                        label: const Text('All Levels'),
+                        label: Text(context.tr('All Levels')),
                         selected: selectedLevel == null,
                         onSelected: (selected) {
                           if (selected) {
@@ -177,12 +178,12 @@ class TournamentsPage extends ConsumerWidget {
                                 size: 64, color: AppColors.lightTextMuted),
                             AppSpacing.gapMd,
                             Text(
-                              'No tournaments found',
+                              context.tr('No tournaments found'),
                               style: theme.textTheme.titleMedium,
                             ),
                             AppSpacing.gapXs,
                             Text(
-                              'Try adjusting your search query or filter options.',
+                              context.tr('Try adjusting your search query or filter options.'),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: AppColors.lightTextMuted,
                               ),
@@ -218,14 +219,14 @@ class TournamentsPage extends ConsumerWidget {
                         const Icon(Icons.wifi_off_rounded,
                             size: 48, color: AppColors.lightTextMuted),
                         AppSpacing.gapSm,
-                        const Text(
-                          'Unable to connect to server',
+                        Text(
+                          context.tr('Unable to connect to server'),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         AppSpacing.gapXs,
                         TextButton.icon(
                           icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Tap to retry'),
+                          label: Text(context.tr('Tap to retry')),
                           onPressed: () => ref.refresh(tournamentsListProvider),
                         ),
                       ],

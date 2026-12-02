@@ -9,6 +9,7 @@ import '../../../sports/presentation/utils/sport_image_resolver.dart';
 import '../../domain/entities/tournament.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentDetailPage extends ConsumerStatefulWidget {
   final String tournamentId;
 
@@ -74,7 +75,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                res['message']?.toString() ?? 'Entry fee paid successfully via PlayXera Wallet!'),
+                res['message']?.toString() ?? context.tr('Entry fee paid successfully via PlayXera Wallet!')),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -84,7 +85,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Payment failed: $e'),
+            content: Text(context.tr('Payment failed: {e}', {'e': '$e'})),
             backgroundColor: Colors.red,
           ),
         );
@@ -105,8 +106,8 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
       data: (tourn) {
         if (tourn == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Tournament')),
-            body: const Center(child: Text('Tournament not found.')),
+            appBar: AppBar(title: Text(context.tr('Tournament'))),
+            body: Center(child: Text(context.tr('Tournament not found.'))),
           );
         }
 
@@ -135,7 +136,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                     actions: [
                       IconButton(
                         icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                        tooltip: 'Refresh details',
+                        tooltip: context.tr('Refresh details'),
                         onPressed: () {
                           ref.invalidate(tournamentDetailsProvider(widget.tournamentId));
                           ref.invalidate(tournamentRegistrationsProvider(widget.tournamentId));
@@ -156,22 +157,22 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(isFollowed
-                                  ? 'Unfollowed tournament.'
-                                  : 'Following tournament announcements!'),
+                                  ? context.tr('Unfollowed tournament.')
+                                  : context.tr('Following tournament announcements!')),
                             ),
                           );
                         },
                       ),
                     ],
-                    bottom: const TabBar(
+                    bottom: TabBar(
                       isScrollable: true,
                       indicatorColor: AppColors.primary,
                       tabs: [
-                        Tab(text: 'Overview'),
-                        Tab(text: 'Teams'),
-                        Tab(text: 'Fixtures & Scores'),
-                        Tab(text: 'Points Table'),
-                        Tab(text: 'My Team & Wallet'),
+                        Tab(text: context.tr('Overview')),
+                        Tab(text: context.tr('Teams')),
+                        Tab(text: context.tr('Fixtures & Scores')),
+                        Tab(text: context.tr('Points Table')),
+                        Tab(text: context.tr('My Team & Wallet')),
                       ],
                     ),
                   ),
@@ -211,7 +212,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                         ),
                         label: Text(
                           tourn.isRegistrationFull
-                              ? 'Registration Full'
+                              ? context.tr('Registration Full')
                               : (!tourn.isRegistrationOpen
                                   ? 'Registration Closed'
                                   : 'Register Team'),
@@ -231,7 +232,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                           foregroundColor: Colors.white,
                         ),
                         icon: const Icon(Icons.sports_soccer_rounded),
-                        label: const Text('Live Scores'),
+                        label: Text(context.tr('Live Scores')),
                         onPressed: () {
                           context.push('/tournament/${widget.tournamentId}/fixtures');
                         },
@@ -249,7 +250,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
       ),
       error: (err, _) => Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text('Error: $err')),
+        body: Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }
@@ -297,7 +298,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                           ],
                         ),
                         Text(
-                          'Organized ${tourn.organizer.tournamentsOrganized} Tournaments',
+                          context.tr('Organized {tournamentsOrganized} Tournaments', {'tournamentsOrganized': '${tourn.organizer.tournamentsOrganized}'}),
                           style: AppTypography.caption.copyWith(
                             color: AppColors.lightTextMuted,
                           ),
@@ -311,12 +312,12 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
           ),
           AppSpacing.gapMd,
 
-          Text('About Tournament', style: AppTypography.h2),
+          Text(context.tr('About Tournament'), style: AppTypography.h2),
           AppSpacing.gapSm,
           Text(tourn.description, style: theme.textTheme.bodyMedium),
           AppSpacing.gapLg,
 
-          Text('Tournament Rules', style: AppTypography.h2),
+          Text(context.tr('Tournament Rules'), style: AppTypography.h2),
           AppSpacing.gapSm,
           Container(
             width: double.infinity,
@@ -328,14 +329,14 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
             child: Text(
               tourn.rulesSummary.isNotEmpty
                   ? tourn.rulesSummary
-                  : 'Standard official tournament rules apply.',
+                  : context.tr('Standard official tournament rules apply.'),
               style: theme.textTheme.bodyMedium,
             ),
           ),
           AppSpacing.gapLg,
 
           if (tourn.announcements.isNotEmpty) ...[
-            Text('Announcements', style: AppTypography.h2),
+            Text(context.tr('Announcements'), style: AppTypography.h2),
             AppSpacing.gapSm,
             ListView.separated(
               shrinkWrap: true,
@@ -383,9 +384,9 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
               children: [
                 const Icon(Icons.groups_outlined, size: 48, color: Colors.grey),
                 AppSpacing.gapMd,
-                const Text('No official approved teams yet.'),
+                Text(context.tr('No official approved teams yet.')),
                 AppSpacing.gapSm,
-                const Text('Organizer approval is required to appear here.',
+                Text(context.tr('Organizer approval is required to appear here.'),
                     style: TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
@@ -411,7 +412,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                 ),
                 title: Text(teamName,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('${members.length} Registered Players'),
+                subtitle: Text(context.tr('{length} Registered Players', {'length': '${members.length}'})),
                 trailing: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -419,8 +420,8 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                     color: AppColors.primaryGreen.withAlpha(30),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
-                    'APPROVED',
+                  child: Text(
+                    context.tr('APPROVED'),
                     style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -433,7 +434,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Error loading teams: $err')),
+      error: (err, _) => Center(child: Text(context.tr('Error loading teams: {err}', {'err': '$err'}))),
     );
   }
 
@@ -450,12 +451,12 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
               children: [
                 const Icon(Icons.table_chart_outlined, size: 48, color: Colors.grey),
                 AppSpacing.gapMd,
-                const Text('Fixtures have not been generated yet.'),
+                Text(context.tr('Fixtures have not been generated yet.')),
                 AppSpacing.gapSm,
                 ElevatedButton.icon(
                   onPressed: () => context.push('/tournament/${widget.tournamentId}/fixtures'),
                   icon: const Icon(Icons.sports_soccer_rounded),
-                  label: const Text('View Match Center'),
+                  label: Text(context.tr('View Match Center')),
                 ),
               ],
             ),
@@ -479,18 +480,18 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                   children: [
                     const Icon(Icons.leaderboard_rounded, color: AppColors.primary),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Points Table & Standings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('Check team rankings, points, and score records', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                          Text(context.tr('Points Table & Standings'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text(context.tr('Check team rankings, points, and score records'), style: TextStyle(fontSize: 11, color: Colors.grey)),
                         ],
                       ),
                     ),
                     TextButton(
                       onPressed: () => DefaultTabController.of(context).animateTo(3),
-                      child: const Text('View Table →', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text(context.tr('View Table →'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                   ],
                 ),
@@ -500,12 +501,12 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
-                title: Text('${m.teamAName} vs ${m.teamBName}',
+                title: Text(context.tr('{teamAName} vs {teamBName}', {'teamAName': '${m.teamAName}', 'teamBName': '${m.teamBName}'}),
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('${m.scheduledDate} ${m.startTime} • ${m.venueName}'),
                 trailing: ElevatedButton(
                   onPressed: () => context.push('/matches/${m.id}/score'),
-                  child: const Text('Score'),
+                  child: Text(context.tr('Score')),
                 ),
               ),
             );
@@ -513,7 +514,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Error: $err')),
+      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
     );
   }
 
@@ -540,10 +541,10 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                       const Icon(Icons.leaderboard_outlined,
                           size: 56, color: Colors.grey),
                       AppSpacing.gapMd,
-                      Text('No Standings Available', style: AppTypography.h3),
+                      Text(context.tr('No Standings Available'), style: AppTypography.h3),
                       AppSpacing.gapSm,
-                      const Text(
-                        'Points table will update as matches are scored and organizer updates standings.',
+                      Text(
+                        context.tr('Points table will update as matches are scored and organizer updates standings.'),
                         style: TextStyle(color: Colors.grey, fontSize: 13),
                         textAlign: TextAlign.center,
                       ),
@@ -565,14 +566,14 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Tournament Standings', style: AppTypography.h3),
+                    Text(context.tr('Tournament Standings'), style: AppTypography.h3),
                     TextButton.icon(
                       onPressed: () {
                         ref.invalidate(tournamentStandingsProvider(widget.tournamentId));
                         ref.invalidate(pointsTableProvider(widget.tournamentId));
                       },
                       icon: const Icon(Icons.refresh_rounded, size: 16),
-                      label: const Text('Refresh', style: TextStyle(fontSize: 12)),
+                      label: Text(context.tr('Refresh'), style: TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
@@ -596,14 +597,14 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                       decoration: BoxDecoration(
                         color: AppColors.primary.withAlpha(isDark ? 40 : 20),
                       ),
-                      children: const [
+                      children: [
                         Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('#', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4), child: Text('Team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4), child: Text(context.tr('Team'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
                         Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('P', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
                         Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('W', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
                         Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('L', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('NRR', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
-                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text('PTS', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.primaryGreen))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text(context.tr('NRR'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 10))),
+                        Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: Text(context.tr('PTS'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppColors.primaryGreen))),
                       ],
                     ),
                     ...standings.asMap().entries.map((entry) {
@@ -667,10 +668,10 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Error loading standings: $err'),
+              Text(context.tr('Error loading standings: {err}', {'err': '$err'})),
               TextButton(
                 onPressed: () => ref.invalidate(tournamentStandingsProvider(widget.tournamentId)),
-                child: const Text('Retry'),
+                child: Text(context.tr('Retry')),
               ),
             ],
           ),
@@ -710,14 +711,14 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                   AppSpacing.gapMd,
                   Text(
                     isFull
-                        ? 'Registration Full'
+                        ? context.tr('Registration Full')
                         : (!isRegOpen ? 'Registration Closed' : 'Register Your Team'),
                     style: AppTypography.h2,
                   ),
                   AppSpacing.gapSm,
                   Text(
                     isFull
-                        ? 'This tournament has reached its maximum capacity (${tourn.maxTeams} teams). No further registrations are accepted.'
+                        ? context.tr('This tournament has reached its maximum capacity ({maxTeams} teams). No further registrations are accepted.', {'maxTeams': '${tourn.maxTeams}'})
                         : (!isRegOpen
                             ? 'Team registration for this tournament is currently closed.'
                             : 'As Captain, select registered PlayXera users, create your roster, and submit for Organizer Approval.'),
@@ -735,7 +736,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                     icon: Icon(isRegOpen ? Icons.group_add_rounded : Icons.block_rounded),
                     label: Text(
                       isFull
-                          ? 'Registration Full'
+                          ? context.tr('Registration Full')
                           : (!isRegOpen
                               ? 'Registration Closed'
                               : 'Start Captain Team Registration'),
@@ -827,7 +828,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                             AppSpacing.gapSm,
                             Expanded(
                               child: Text(
-                                'Rejection Reason: $rejectionReason',
+                                context.tr('Rejection Reason: {rejectionReason}', {'rejectionReason': '$rejectionReason'}),
                                 style: const TextStyle(
                                     fontSize: 13,
                                     color: Colors.red,
@@ -847,7 +848,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Entry Fee',
+                            Text(context.tr('Entry Fee'),
                                 style: TextStyle(
                                     fontSize: 12, color: Colors.grey)),
                             Text('₹${tourn.entryFee}', style: AppTypography.h2),
@@ -863,7 +864,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            'PAYMENT: $paymentStatus',
+                            context.tr('PAYMENT: {paymentStatus}', {'paymentStatus': '$paymentStatus'}),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -893,7 +894,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                                       strokeWidth: 2, color: Colors.white),
                                 )
                               : const Icon(Icons.account_balance_wallet_rounded),
-                          label: const Text('Pay Entry Fee via PlayXera Wallet'),
+                          label: Text(context.tr('Pay Entry Fee via PlayXera Wallet')),
                           onPressed: _isProcessingPayment
                               ? null
                               : () => _handleWalletPayment(regId),
@@ -908,7 +909,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text('Error: $err')),
+      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
     ),
     );
   }

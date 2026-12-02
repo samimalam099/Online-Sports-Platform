@@ -10,6 +10,7 @@ import '../widgets/search_bar_widget.dart';
 import '../widgets/sport_card_widget.dart';
 import '../widgets/sport_chip_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportsPage extends ConsumerWidget {
   const SportsPage({super.key});
 
@@ -21,7 +22,7 @@ class SportsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Discover Sports'),
+        title: Text(context.tr('Discover Sports')),
       ),
       body: SafeArea(
         child: Padding(
@@ -30,8 +31,8 @@ class SportsPage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Search Bar
-              const SearchBarWidget(
-                hintText: 'Search by sport name or category...',
+              SearchBarWidget(
+                hintText: context.tr('Search by sport name or category...'),
               ),
               AppSpacing.gapMd,
 
@@ -70,11 +71,11 @@ class SportsPage extends ConsumerWidget {
                             const Icon(Icons.search_off_rounded,
                                 size: 64, color: Colors.grey),
                             AppSpacing.gapMd,
-                            Text('No sports found',
+                            Text(context.tr('No sports found'),
                                 style: theme.textTheme.titleMedium),
                             AppSpacing.gapXs,
                             Text(
-                                'Try searching with a different term or clear filters.',
+                                context.tr('Try searching with a different term or clear filters.'),
                                 style: theme.textTheme.bodyMedium),
                           ],
                         ),
@@ -88,7 +89,7 @@ class SportsPage extends ConsumerWidget {
                     );
                   },
                   loading: () =>
-                      const AppLoading(message: 'Searching sports...'),
+                      AppLoading(message: context.tr('Searching sports...')),
                   error: (err, _) => AppErrorView(message: err.toString()),
                 ),
               ),

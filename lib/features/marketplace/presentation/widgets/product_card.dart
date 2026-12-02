@@ -7,6 +7,7 @@ import '../../domain/entities/marketplace_enums.dart';
 import '../../domain/entities/product.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ProductCard extends ConsumerWidget {
   final Product product;
   final VoidCallback onTap;
@@ -70,7 +71,7 @@ class ProductCard extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            '${product.discountPercentage}% OFF',
+                            context.tr('{discountPercentage}% OFF', {'discountPercentage': '${product.discountPercentage}'}),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -206,8 +207,8 @@ class ProductCard extends ConsumerWidget {
                 children: [
                   Text(
                     product.stockStatus == StockStatus.inStock
-                        ? 'In Stock'
-                        : 'Out of Stock',
+                        ? context.tr('In Stock')
+                        : context.tr('Out of Stock'),
                     style: TextStyle(
                       fontSize: 10,
                       color: product.stockStatus == StockStatus.inStock
@@ -227,7 +228,7 @@ class ProductCard extends ConsumerWidget {
                           );
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Added ${product.name} to Cart'),
+                          content: Text(context.tr('Added {name} to Cart', {'name': '${product.name}'})),
                           duration: const Duration(seconds: 1),
                         ),
                       );

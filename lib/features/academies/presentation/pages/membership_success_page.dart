@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MembershipSuccessPage extends StatelessWidget {
   final String? membershipId;
 
@@ -21,7 +22,7 @@ class MembershipSuccessPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Enrollment Confirmed'),
+        title: Text(context.tr('Enrollment Confirmed')),
         centerTitle: true,
         automaticallyImplyLeading: false,
       ),
@@ -52,7 +53,7 @@ class MembershipSuccessPage extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                'Enrollment Confirmed!',
+                context.tr('Enrollment Confirmed!'),
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurface,
@@ -61,7 +62,7 @@ class MembershipSuccessPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Your academy membership has been successfully registered and verified.',
+                context.tr('Your academy membership has been successfully registered and verified.'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.grey[600],
                 ),
@@ -84,7 +85,7 @@ class MembershipSuccessPage extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'ENROLLMENT RECEIPT',
+                            context.tr('ENROLLMENT RECEIPT'),
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               letterSpacing: 1.1,
@@ -101,7 +102,7 @@ class MembershipSuccessPage extends StatelessWidget {
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: Colors.green.shade300),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
@@ -111,7 +112,7 @@ class MembershipSuccessPage extends StatelessWidget {
                                 ),
                                 SizedBox(width: 4),
                                 Text(
-                                  'ACTIVE',
+                                  context.tr('ACTIVE'),
                                   style: TextStyle(
                                     color: Colors.green,
                                     fontSize: 11,
@@ -130,7 +131,7 @@ class MembershipSuccessPage extends StatelessWidget {
                       _buildDetailRow(
                         context,
                         icon: Icons.tag_rounded,
-                        label: 'Reference ID',
+                        label: context.tr('Reference ID'),
                         value: refId,
                         isBold: true,
                       ),
@@ -138,21 +139,21 @@ class MembershipSuccessPage extends StatelessWidget {
                       _buildDetailRow(
                         context,
                         icon: Icons.calendar_today_rounded,
-                        label: 'Date',
+                        label: context.tr('Date'),
                         value: formattedDate,
                       ),
                       const SizedBox(height: 14),
                       _buildDetailRow(
                         context,
                         icon: Icons.shield_outlined,
-                        label: 'Gateway Status',
+                        label: context.tr('Gateway Status'),
                         value: 'Backend Verified',
                       ),
                       const SizedBox(height: 14),
                       _buildDetailRow(
                         context,
                         icon: Icons.payment_rounded,
-                        label: 'Registration',
+                        label: context.tr('Registration'),
                         value: 'Confirmed',
                       ),
                     ],
@@ -181,7 +182,7 @@ class MembershipSuccessPage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'You can view active memberships, batches, and training schedules in My Academies.',
+                        context.tr('You can view active memberships, batches, and training schedules in My Academies.'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurface.withOpacity(0.8),
                           height: 1.35,
@@ -207,8 +208,8 @@ class MembershipSuccessPage extends StatelessWidget {
                     elevation: 2,
                   ),
                   onPressed: () => context.go(AppRoutes.myMemberships),
-                  label: const Text(
-                    'Go to My Academies',
+                  label: Text(
+                    context.tr('Go to My Academies'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -228,8 +229,8 @@ class MembershipSuccessPage extends StatelessWidget {
                     side: BorderSide(color: Colors.grey.shade400),
                   ),
                   onPressed: () => context.go(AppRoutes.academies),
-                  label: const Text(
-                    'Browse More Academies',
+                  label: Text(
+                    context.tr('Browse More Academies'),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,

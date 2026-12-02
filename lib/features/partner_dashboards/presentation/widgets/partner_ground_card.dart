@@ -10,6 +10,7 @@ import 'ground_bookings_modal.dart';
 import 'ground_slots_modal.dart';
 import 'ground_and_academy_booking_policy_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PartnerGroundCard extends ConsumerWidget {
   final SportsVenue venue;
 
@@ -178,8 +179,8 @@ class PartnerGroundCard extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Playing Area',
+                              Text(
+                                context.tr('Playing Area'),
                                 style:
                                     TextStyle(fontSize: 10, color: Colors.grey),
                               ),
@@ -212,11 +213,11 @@ class PartnerGroundCard extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Row(
+                        Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Hourly Rate',
+                              context.tr('Hourly Rate'),
                               style:
                                   TextStyle(fontSize: 10, color: Colors.grey),
                             ),
@@ -226,7 +227,7 @@ class PartnerGroundCard extends ConsumerWidget {
                           ],
                         ),
                         Text(
-                          '₹$priceRupees / hr',
+                          context.tr('₹{priceRupees} / hr', {'priceRupees': '$priceRupees'}),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -263,7 +264,7 @@ class PartnerGroundCard extends ConsumerWidget {
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Icon(
                               Icons.info_outline_rounded,
@@ -272,7 +273,7 @@ class PartnerGroundCard extends ConsumerWidget {
                             ),
                             SizedBox(width: 6),
                             Text(
-                              'Live Slot Status:',
+                              context.tr('Live Slot Status:'),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -293,8 +294,8 @@ class PartnerGroundCard extends ConsumerWidget {
                                 color: Colors.green.shade100,
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
-                                '🟢 Available',
+                              child: Text(
+                                context.tr('🟢 Available'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -315,8 +316,8 @@ class PartnerGroundCard extends ConsumerWidget {
                               ),
                               child: Text(
                                 bookingsCount > 0
-                                    ? '🔴 $bookingsCount Booked'
-                                    : '⚪ 0 Booked',
+                                    ? context.tr('🔴 {bookingsCount} Booked', {'bookingsCount': '$bookingsCount'})
+                                    : context.tr('⚪ 0 Booked'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -348,21 +349,21 @@ class PartnerGroundCard extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: Colors.grey.shade200),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.shield_outlined,
                         size: 14, color: AppColors.primaryGreen),
                     SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Booking Policy: 100% (>=24h) • 50% (12-24h) • RBI Protected',
+                        context.tr('Booking Policy: 100% (>=24h) • 50% (12-24h) • RBI Protected'),
                         style: TextStyle(fontSize: 10.5, color: Colors.black87),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     SizedBox(width: 4),
                     Text(
-                      'View / Edit',
+                      context.tr('View / Edit'),
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
@@ -391,8 +392,8 @@ class PartnerGroundCard extends ConsumerWidget {
                               .submitForVerification(venue.id);
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Resubmitted for verification'),
+                              SnackBar(
+                                content: Text(context.tr('Resubmitted for verification')),
                               ),
                             );
                           }
@@ -402,14 +403,14 @@ class PartnerGroundCard extends ConsumerWidget {
                         } catch (e) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Failed: $e')),
+                              SnackBar(content: Text(context.tr('Failed: {e}', {'e': '$e'}))),
                             );
                           }
                         }
                       },
                       icon: const Icon(Icons.upload_file_rounded, size: 14),
-                      label: const Text(
-                        'Resubmit',
+                      label: Text(
+                        context.tr('Resubmit'),
                         style: TextStyle(fontSize: 11),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -426,7 +427,7 @@ class PartnerGroundCard extends ConsumerWidget {
                     onPressed: () =>
                         context.push('/grounds/${venue.id}/edit', extra: venue),
                     icon: const Icon(Icons.edit_rounded, size: 14),
-                    label: const Text('Edit', style: TextStyle(fontSize: 11)),
+                    label: Text(context.tr('Edit'), style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       side: const BorderSide(color: AppColors.primary),
@@ -442,7 +443,7 @@ class PartnerGroundCard extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => GroundSlotsModal.show(context, ref, venue),
                     icon: const Icon(Icons.calendar_month_rounded, size: 14),
-                    label: const Text('Slots', style: TextStyle(fontSize: 11)),
+                    label: Text(context.tr('Slots'), style: TextStyle(fontSize: 11)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       side: const BorderSide(color: AppColors.primary),
@@ -460,7 +461,7 @@ class PartnerGroundCard extends ConsumerWidget {
                         GroundBookingsModal.show(context, ref, venue),
                     icon: const Icon(Icons.list_alt_rounded, size: 14),
                     label:
-                        const Text('Bookings', style: TextStyle(fontSize: 11)),
+                        Text(context.tr('Bookings'), style: TextStyle(fontSize: 11)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,

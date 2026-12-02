@@ -5,6 +5,7 @@ import '../../domain/entities/marketplace_enums.dart';
 import '../../domain/entities/seller_order.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SellerOrdersPage extends ConsumerStatefulWidget {
   final String sellerId;
 
@@ -27,11 +28,11 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.local_shipping_outlined, color: AppColors.primary),
             SizedBox(width: 8),
-            Text('Dispatch & Ship Order', style: TextStyle(fontSize: 16)),
+            Text(ctx.tr('Dispatch & Ship Order'), style: TextStyle(fontSize: 16)),
           ],
         ),
         content: Column(
@@ -39,18 +40,18 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
           children: [
             TextField(
               controller: courierController,
-              decoration: const InputDecoration(
-                labelText: 'Courier Partner Name',
-                hintText: 'e.g. BlueDart, Delhivery, DTDC',
+              decoration: InputDecoration(
+                labelText: ctx.tr('Courier Partner Name'),
+                hintText: ctx.tr('e.g. BlueDart, Delhivery, DTDC'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: trackingController,
-              decoration: const InputDecoration(
-                labelText: 'AWB / Tracking Number',
-                hintText: 'e.g. TRK98321049',
+              decoration: InputDecoration(
+                labelText: ctx.tr('AWB / Tracking Number'),
+                hintText: ctx.tr('e.g. TRK98321049'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -59,7 +60,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -72,7 +73,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                 tracking: trackingController.text.trim(),
               );
             },
-            child: const Text('Dispatch Order', style: TextStyle(color: Colors.white)),
+            child: Text(ctx.tr('Dispatch Order'), style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -100,7 +101,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Order status updated to ${status.name.toUpperCase()}'),
+            content: Text(context.tr('Order status updated to {toUpperCase}', {'toUpperCase': '${status.name.toUpperCase()}'})),
             backgroundColor: Colors.green,
           ),
         );
@@ -109,7 +110,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update status: $e'),
+            content: Text(context.tr('Failed to update status: {e}', {'e': '$e'})),
             backgroundColor: Colors.red,
           ),
         );
@@ -123,11 +124,11 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Seller Fulfillment & Orders'),
+        title: Text(context.tr('Seller Fulfillment & Orders')),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
+            tooltip: context.tr('Refresh'),
             onPressed: () {
               ref.invalidate(sellerOrdersProvider(widget.sellerId));
               ref.invalidate(sellerDashboardAnalyticsProvider(widget.sellerId));
@@ -144,10 +145,10 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                 children: [
                   Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.shade400),
                   const SizedBox(height: 12),
-                  const Text('No orders received yet for this seller.',
+                  Text(context.tr('No orders received yet for this seller.'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey)),
                   const SizedBox(height: 4),
-                  const Text('Incoming orders will appear here for packing & dispatch.',
+                  Text(context.tr('Incoming orders will appear here for packing & dispatch.'),
                       style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
@@ -203,11 +204,11 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Order #${sOrder.orderId.length > 12 ? sOrder.orderId.substring(0, 12) : sOrder.orderId}',
+                                  context.tr('Order #{orderId}', {'orderId': '${sOrder.orderId.length > 12 ? sOrder.orderId.substring(0, 12) : sOrder.orderId}'}),
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                 ),
                                 Text(
-                                  'Placed on ${sOrder.createdAt.toString().substring(0, 16)}',
+                                  context.tr('Placed on {substring}', {'substring': '${sOrder.createdAt.toString().substring(0, 16)}'}),
                                   style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                                 ),
                               ],
@@ -230,7 +231,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                       const Divider(height: 20),
 
                       // Item list
-                      Text('Assigned Items (${sOrder.items.length}):',
+                      Text(context.tr('Assigned Items ({length}):', {'length': '${sOrder.items.length}'}),
                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                       const SizedBox(height: 6),
                       ...sOrder.items.map((i) => Padding(
@@ -264,11 +265,11 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Gross Sale: ₹${sOrder.subtotalInRupees.toStringAsFixed(0)}  •  Fee (2%): ₹${sOrder.commissionInRupees.toStringAsFixed(0)}',
+                                context.tr('Gross Sale: ₹{toStringAsFixed}  •  Fee (2%): ₹{toStringAsFixed2}', {'toStringAsFixed': '${sOrder.subtotalInRupees.toStringAsFixed(0)}', 'toStringAsFixed2': '${sOrder.commissionInRupees.toStringAsFixed(0)}'}),
                                 style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
                               ),
                               Text(
-                                'Seller Net Payout: ₹${sOrder.netAmountInRupees.toStringAsFixed(0)}',
+                                context.tr('Seller Net Payout: ₹{toStringAsFixed}', {'toStringAsFixed': '${sOrder.netAmountInRupees.toStringAsFixed(0)}'}),
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.green),
                               ),
                             ],
@@ -292,7 +293,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                   ),
                                   icon: const Icon(Icons.inventory_2_outlined, size: 16),
-                                  label: const Text('Mark Packed', style: TextStyle(fontSize: 12)),
+                                  label: Text(context.tr('Mark Packed'), style: TextStyle(fontSize: 12)),
                                   onPressed: () => _updateStatus(sOrder, MarketplaceOrderStatus.processing),
                                 ),
                               ),
@@ -307,7 +308,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                   ),
                                   icon: const Icon(Icons.local_shipping_outlined, size: 16),
-                                  label: const Text('Dispatch / Ship', style: TextStyle(fontSize: 12)),
+                                  label: Text(context.tr('Dispatch / Ship'), style: TextStyle(fontSize: 12)),
                                   onPressed: () => _showDispatchDialog(context, sOrder),
                                 ),
                               ),
@@ -321,7 +322,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
                                     padding: const EdgeInsets.symmetric(vertical: 10),
                                   ),
                                   icon: const Icon(Icons.check_circle_outline, size: 16),
-                                  label: const Text('Confirm Delivery', style: TextStyle(fontSize: 12)),
+                                  label: Text(context.tr('Confirm Delivery'), style: TextStyle(fontSize: 12)),
                                   onPressed: () => _updateStatus(sOrder, MarketplaceOrderStatus.delivered),
                                 ),
                               ),
@@ -335,7 +336,7 @@ class _SellerOrdersPageState extends ConsumerState<SellerOrdersPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error loading seller orders: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error loading seller orders: {err}', {'err': '$err'}))),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/widgets/app_month_strip.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyPracticeSlotsWidget extends ConsumerStatefulWidget {
   final String academyId;
   final double baseMonthlyFee;
@@ -121,13 +122,13 @@ class _AcademyPracticeSlotsWidgetState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Available Practice Slots',
+                  Text(context.tr('Available Practice Slots'),
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.h3
                           .copyWith(fontWeight: FontWeight.bold)),
                   if (_selectedSlotId != null)
-                    const Text(
-                      'Practice timing selected',
+                    Text(
+                      context.tr('Practice timing selected'),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
@@ -149,7 +150,7 @@ class _AcademyPracticeSlotsWidgetState
                 ),
                 onPressed: () => _showEditAcademySlotDialog(),
                 icon: const Icon(Icons.edit_rounded, size: 14),
-                label: const Text('Edit Timing & Fee', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                label: Text(context.tr('Edit Timing & Fee'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
               ),
               const SizedBox(width: 6),
             ],
@@ -234,20 +235,20 @@ class _AcademyPracticeSlotsWidgetState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isBooked ? 'Player Booking Details:' : 'Slot Availability:',
+                            isBooked ? ctx.tr('Player Booking Details:') : ctx.tr('Slot Availability:'),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                           ),
                           const SizedBox(height: 8),
                           Text('• Timing: ${slot['time']}'),
-                          Text(isBooked ? '• Status: BOOKED / FULL 🔴' : '• Status: AVAILABLE FOR PLAYER BOOKING 🟢'),
+                          Text(isBooked ? ctx.tr('• Status: BOOKED / FULL 🔴') : ctx.tr('• Status: AVAILABLE FOR PLAYER BOOKING 🟢')),
                           if (isBooked) ...[
                             const SizedBox(height: 4),
                             Text('• Student: ${(slot['studentName'] ?? 'Enrolled Member')}'),
-                            const Text('• Plan: Active Monthly Practice Membership'),
+                            Text(ctx.tr('• Plan: Active Monthly Practice Membership')),
                           ] else ...[
                             const SizedBox(height: 4),
                             Text('• Fee: ₹${((slot['fee'] as num?)?.toInt() ?? widget.baseMonthlyFee.toInt())} / month'),
-                            const Text('• Note: Players can join this practice batch online.'),
+                            Text(ctx.tr('• Note: Players can join this practice batch online.')),
                           ],
                         ],
                       ),
@@ -262,11 +263,11 @@ class _AcademyPracticeSlotsWidgetState
                             _showEditAcademySlotDialog(slot);
                           },
                           icon: const Icon(Icons.edit_rounded, size: 14),
-                          label: const Text('Edit This Slot & Fee', style: TextStyle(fontSize: 12)),
+                          label: Text(ctx.tr('Edit This Slot & Fee'), style: TextStyle(fontSize: 12)),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Close'),
+                          child: Text(ctx.tr('Close')),
                         ),
                       ],
                     ),
@@ -299,7 +300,7 @@ class _AcademyPracticeSlotsWidgetState
                     const SizedBox(height: 3),
                     Text(
                       isBooked
-                          ? 'BOOKED'
+                          ? context.tr('BOOKED')
                           : '₹${((slot['fee'] as num?)?.toInt() ?? widget.baseMonthlyFee.toInt())}/mo',
                       style: TextStyle(
                         fontSize: 9,
@@ -325,13 +326,13 @@ class _AcademyPracticeSlotsWidgetState
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: Colors.purple.withAlpha(40), width: 1),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(Icons.shield_outlined, color: Colors.purple, size: 20),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Owner View: Tap any slot to inspect player bookings. Booking actions are disabled for owners.',
+                    context.tr('Owner View: Tap any slot to inspect player bookings. Booking actions are disabled for owners.'),
                     style: TextStyle(
                       fontSize: 11,
                       color: Colors.purple,
@@ -357,7 +358,7 @@ class _AcademyPracticeSlotsWidgetState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$monthsCount Month(s) Practice Plan',
+                      context.tr('{monthsCount} Month(s) Practice Plan', {'monthsCount': '$monthsCount'}),
                       style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.bold),
                     ),
@@ -400,7 +401,7 @@ class _AcademyPracticeSlotsWidgetState
                     );
                   },
                   icon: const Icon(Icons.school_rounded, size: 16),
-                  label: const Text('Join Academy',
+                  label: Text(context.tr('Join Academy'),
                       style:
                           TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                 ),
@@ -431,7 +432,7 @@ class _AcademyPracticeSlotsWidgetState
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  slot != null ? 'Edit ${slot['label']}' : 'Edit Practice Slots & Fee',
+                  slot != null ? 'Edit ${slot['label']}' : context.tr('Edit Practice Slots & Fee'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -441,16 +442,16 @@ class _AcademyPracticeSlotsWidgetState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Modify practice session timing and monthly membership fee:',
+              Text(
+                context.tr('Modify practice session timing and monthly membership fee:'),
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Batch / Slot Name',
-                  hintText: 'Morning Practice Batch',
+                decoration: InputDecoration(
+                  labelText: context.tr('Batch / Slot Name'),
+                  hintText: context.tr('Morning Practice Batch'),
                   prefixIcon: Icon(Icons.label_outline_rounded, size: 18),
                   border: OutlineInputBorder(),
                 ),
@@ -458,9 +459,9 @@ class _AcademyPracticeSlotsWidgetState
               const SizedBox(height: 12),
               TextField(
                 controller: timeCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Slot Timing',
-                  hintText: '06:00 AM - 08:00 AM',
+                decoration: InputDecoration(
+                  labelText: context.tr('Slot Timing'),
+                  hintText: context.tr('06:00 AM - 08:00 AM'),
                   prefixIcon: Icon(Icons.access_time_rounded, size: 18),
                   border: OutlineInputBorder(),
                 ),
@@ -469,8 +470,8 @@ class _AcademyPracticeSlotsWidgetState
               TextField(
                 controller: feeCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Monthly Fee (₹/month)',
+                decoration: InputDecoration(
+                  labelText: context.tr('Monthly Fee (₹/month)'),
                   hintText: '2500',
                   prefixIcon: Icon(Icons.currency_rupee_rounded, size: 18),
                   border: OutlineInputBorder(),
@@ -481,7 +482,7 @@ class _AcademyPracticeSlotsWidgetState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel')),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -518,14 +519,14 @@ class _AcademyPracticeSlotsWidgetState
                 final messenger = ScaffoldMessenger.of(context);
                 if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                 messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Academy practice slots & monthly fee updated successfully!'),
+                  SnackBar(
+                    content: Text(context.tr('Academy practice slots & monthly fee updated successfully!')),
                     backgroundColor: Colors.green,
                   ),
                 );
               },
               icon: const Icon(Icons.save_rounded, size: 16),
-              label: const Text('Save Changes'),
+              label: Text(context.tr('Save Changes')),
             ),
           ],
         ),

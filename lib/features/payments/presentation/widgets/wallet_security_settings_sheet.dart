@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../data/services/wallet_security_service.dart';
 import '../providers/payment_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletSecuritySettingsSheet {
   static void show(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
@@ -71,14 +72,14 @@ class WalletSecuritySettingsSheet {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Wallet PIN Security',
+                            ctx.tr('Wallet PIN Security'),
                             style: AppTypography.heading2,
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Hardware-encrypted PIN protection for withdrawals and high-value wallet debits.',
+                      Text(
+                        ctx.tr('Hardware-encrypted PIN protection for withdrawals and high-value wallet debits.'),
                         style: TextStyle(fontSize: 12, color: Colors.grey),
                       ),
                       const SizedBox(height: 20),
@@ -92,13 +93,13 @@ class WalletSecuritySettingsSheet {
                               isPinSet ? AppColors.primaryGreen : Colors.grey,
                         ),
                         title: Text(
-                          isPinSet ? '4-Digit PIN Configured' : 'No PIN Set',
+                          isPinSet ? ctx.tr('4-Digit PIN Configured') : ctx.tr('No PIN Set'),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
                           isPinSet
-                              ? 'Your wallet is protected on this device'
-                              : 'Set a PIN to secure your wallet funds',
+                              ? ctx.tr('Your wallet is protected on this device')
+                              : ctx.tr('Set a PIN to secure your wallet funds'),
                           style: const TextStyle(fontSize: 12),
                         ),
                         trailing: OutlinedButton(
@@ -108,22 +109,22 @@ class WalletSecuritySettingsSheet {
                               setModalState(() {});
                             }
                           },
-                          child: Text(isPinSet ? 'Change PIN' : 'Set PIN'),
+                          child: Text(isPinSet ? ctx.tr('Change PIN') : ctx.tr('Set PIN')),
                         ),
                       ),
                       if (isPinSet) ...[
                         const Divider(height: 24),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Require PIN for Withdrawals',
+                          title: Text(
+                            ctx.tr('Require PIN for Withdrawals'),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          subtitle: const Text(
-                            'Requires 4-digit PIN authorization for bank payouts',
+                          subtitle: Text(
+                            ctx.tr('Requires 4-digit PIN authorization for bank payouts'),
                             style: TextStyle(fontSize: 11),
                           ),
                           value: requireWithdraw,
@@ -134,15 +135,15 @@ class WalletSecuritySettingsSheet {
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Require PIN for Large Spends (> ₹1,000)',
+                          title: Text(
+                            ctx.tr('Require PIN for Large Spends (> ₹1,000)'),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          subtitle: const Text(
-                            'Requires authorization for booking payments over ₹1,000',
+                          subtitle: Text(
+                            ctx.tr('Requires authorization for booking payments over ₹1,000'),
                             style: TextStyle(fontSize: 11),
                           ),
                           value: requireHighValue,
@@ -161,7 +162,7 @@ class WalletSecuritySettingsSheet {
                             setModalState(() {});
                           },
                           icon: const Icon(Icons.delete_outline, size: 18),
-                          label: const Text('Remove Security PIN'),
+                          label: Text(ctx.tr('Remove Security PIN')),
                         ),
                       ],
                     ],
@@ -192,7 +193,7 @@ class WalletSecuritySettingsSheet {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: Text(
-            isChanging && !isResetMode ? 'Change 4-Digit Wallet PIN' : 'Set 4-Digit Wallet PIN',
+            isChanging && !isResetMode ? ctx.tr('Change 4-Digit Wallet PIN') : ctx.tr('Set 4-Digit Wallet PIN'),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           content: SingleChildScrollView(
@@ -201,8 +202,8 @@ class WalletSecuritySettingsSheet {
               children: [
                 Text(
                   isChanging && !isResetMode
-                      ? 'Enter your current PIN and choose a new 4-digit PIN.'
-                      : 'Choose a 4-digit security PIN to authorize transactions.',
+                      ? ctx.tr('Enter your current PIN and choose a new 4-digit PIN.')
+                      : ctx.tr('Choose a 4-digit security PIN to authorize transactions.'),
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 16),
@@ -220,7 +221,7 @@ class WalletSecuritySettingsSheet {
                     ),
                     decoration: InputDecoration(
                       counterText: '',
-                      labelText: 'Current 4-Digit PIN',
+                      labelText: ctx.tr('Current 4-Digit PIN'),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -241,7 +242,7 @@ class WalletSecuritySettingsSheet {
                   ),
                   decoration: InputDecoration(
                     counterText: '',
-                    labelText: isChanging && !isResetMode ? 'New 4-Digit PIN' : 'Enter 4-Digit PIN',
+                    labelText: isChanging && !isResetMode ? ctx.tr('New 4-Digit PIN') : ctx.tr('Enter 4-Digit PIN'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -261,7 +262,7 @@ class WalletSecuritySettingsSheet {
                   ),
                   decoration: InputDecoration(
                     counterText: '',
-                    labelText: isChanging && !isResetMode ? 'Confirm New PIN' : 'Confirm 4-Digit PIN',
+                    labelText: isChanging && !isResetMode ? ctx.tr('Confirm New PIN') : ctx.tr('Confirm 4-Digit PIN'),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -277,7 +278,7 @@ class WalletSecuritySettingsSheet {
                           isResetMode = true;
                         });
                       },
-                      child: const Text('Forgot PIN? Reset PIN', style: TextStyle(fontSize: 12)),
+                      child: Text(ctx.tr('Forgot PIN? Reset PIN'), style: TextStyle(fontSize: 12)),
                     ),
                   ),
                 ],
@@ -287,7 +288,7 @@ class WalletSecuritySettingsSheet {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(ctx.tr('Cancel')),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -301,8 +302,8 @@ class WalletSecuritySettingsSheet {
 
                 if (isChanging && !isResetMode && oldPin.length != 4) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Please enter your 4-digit current PIN'),
+                    SnackBar(
+                      content: Text(ctx.tr('Please enter your 4-digit current PIN')),
                       backgroundColor: AppColors.error,
                     ),
                   );
@@ -311,8 +312,8 @@ class WalletSecuritySettingsSheet {
 
                 if (p1.length != 4 || p1 != p2) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('PINs do not match or are not 4 digits'),
+                    SnackBar(
+                      content: Text(ctx.tr('PINs do not match or are not 4 digits')),
                       backgroundColor: AppColors.error,
                     ),
                   );
@@ -329,8 +330,8 @@ class WalletSecuritySettingsSheet {
                   if (ctx.mounted) Navigator.pop(ctx, true);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Wallet PIN configured successfully! 🔒'),
+                      SnackBar(
+                        content: Text(ctx.tr('Wallet PIN configured successfully! 🔒')),
                         backgroundColor: AppColors.primaryGreen,
                       ),
                     );
@@ -349,7 +350,7 @@ class WalletSecuritySettingsSheet {
                   }
                 }
               },
-              child: const Text('Save PIN'),
+              child: Text(ctx.tr('Save PIN')),
             ),
           ],
         ),

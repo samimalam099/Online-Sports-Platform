@@ -5,6 +5,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/achievement.dart';
 import '../providers/sports_profile_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AchievementsWidget extends ConsumerWidget {
   final List<Achievement> achievements;
 
@@ -71,7 +72,7 @@ class AchievementsWidget extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'MY ACHIEVEMENTS & BADGES',
+                        context.tr('MY ACHIEVEMENTS & BADGES'),
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -86,8 +87,8 @@ class AchievementsWidget extends ConsumerWidget {
               ElevatedButton.icon(
                 onPressed: () => _showAddAchievementModal(context, ref),
                 icon: const Icon(Icons.add_rounded, size: 14),
-                label: const Text(
-                  'Add',
+                label: Text(
+                  context.tr('Add'),
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -110,7 +111,7 @@ class AchievementsWidget extends ConsumerWidget {
                   border: Border.all(color: AppColors.primary, width: 1),
                 ),
                 child: Text(
-                  '${unlockedList.length} Unlocked',
+                  context.tr('{length} Unlocked', {'length': '${unlockedList.length}'}),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -128,28 +129,28 @@ class AchievementsWidget extends ConsumerWidget {
             child: Row(
               children: [
                 _buildSummaryBadge(
-                  label: 'Verified',
+                  label: context.tr('Verified'),
                   count: '$verifiedCount',
                   color: const Color(0xFF16A34A),
                   icon: Icons.verified_rounded,
                 ),
                 const SizedBox(width: 8),
                 _buildSummaryBadge(
-                  label: 'Legendary',
+                  label: context.tr('Legendary'),
                   count: '$legendaryCount',
                   color: const Color(0xFFD97706),
                   icon: Icons.military_tech_rounded,
                 ),
                 const SizedBox(width: 8),
                 _buildSummaryBadge(
-                  label: 'Epic',
+                  label: context.tr('Epic'),
                   count: '$epicCount',
                   color: const Color(0xFF9333EA),
                   icon: Icons.workspace_premium_rounded,
                 ),
                 const SizedBox(width: 8),
                 _buildSummaryBadge(
-                  label: 'In Progress',
+                  label: context.tr('In Progress'),
                   count: '${lockedList.length}',
                   color: AppColors.textSecondary,
                   icon: Icons.timelapse_rounded,
@@ -228,7 +229,7 @@ class AchievementsWidget extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Achievement Unlocked!',
+                          context.tr('Achievement Unlocked!'),
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -256,8 +257,8 @@ class AchievementsWidget extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text(
-                      'CLAIM NOW',
+                    child: Text(
+                      context.tr('CLAIM NOW'),
                       style: TextStyle(
                           fontSize: 11, fontWeight: FontWeight.bold),
                     ),
@@ -270,7 +271,7 @@ class AchievementsWidget extends ConsumerWidget {
 
           // Section 1: Unlocked Achievements
           Text(
-            'UNLOCKED ACHIEVEMENTS (${unlockedList.length})',
+            context.tr('UNLOCKED ACHIEVEMENTS ({length})', {'length': '${unlockedList.length}'}),
             style: theme.textTheme.labelLarge?.copyWith(
               color: AppColors.textSecondary,
               fontWeight: FontWeight.bold,
@@ -283,7 +284,7 @@ class AchievementsWidget extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 12.0),
               child: Center(
                 child: Text(
-                  'No unlocked achievements in this filter.',
+                  context.tr('No unlocked achievements in this filter.'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -306,7 +307,7 @@ class AchievementsWidget extends ConsumerWidget {
 
           // Section 2: Locked Achievements with Progress
           Text(
-            'CAREER PROGRESS & GOALS (${lockedList.length})',
+            context.tr('CAREER PROGRESS & GOALS ({length})', {'length': '${lockedList.length}'}),
             style: theme.textTheme.labelLarge?.copyWith(
               color: AppColors.textSecondary,
               fontWeight: FontWeight.bold,
@@ -319,7 +320,7 @@ class AchievementsWidget extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 12.0),
               child: Center(
                 child: Text(
-                  'No active progress goals in this filter.',
+                  context.tr('No active progress goals in this filter.'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -504,7 +505,7 @@ class AchievementsWidget extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'ID: ${ach.uniqueReferenceId}',
+                            context.tr('ID: {uniqueReferenceId}', {'uniqueReferenceId': '${ach.uniqueReferenceId}'}),
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10,
@@ -532,7 +533,7 @@ class AchievementsWidget extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                 ),
-                child: const Text('CLAIM',
+                child: Text(context.tr('CLAIM'),
                     style:
                         TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
               )
@@ -614,7 +615,7 @@ class AchievementsWidget extends ConsumerWidget {
             children: [
               Flexible(
                 child: Text(
-                  'Progress: ${ach.currentProgress} / ${ach.targetProgress} ${ach.progressUnit}',
+                  context.tr('Progress: {currentProgress} / {targetProgress} {progressUnit}', {'currentProgress': '${ach.currentProgress}', 'targetProgress': '${ach.targetProgress}', 'progressUnit': '${ach.progressUnit}'}),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,
@@ -626,7 +627,7 @@ class AchievementsWidget extends ConsumerWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  '🔥 Only ${ach.targetProgress - ach.currentProgress} ${ach.progressUnit} away!',
+                  context.tr('🔥 Only {currentProgress} {progressUnit} away!', {'currentProgress': '${ach.targetProgress - ach.currentProgress}', 'progressUnit': '${ach.progressUnit}'}),
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
                   style: TextStyle(
@@ -647,11 +648,11 @@ class AchievementsWidget extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
             Text('🎉', style: TextStyle(fontSize: 28)),
             SizedBox(width: 8),
-            Text('Achievement Unlocked!'),
+            Text(ctx.tr('Achievement Unlocked!')),
           ],
         ),
         content: Column(
@@ -674,17 +675,17 @@ class AchievementsWidget extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Sport: ${ach.sportName}',
+                  Text(ctx.tr('Sport: {sportName}', {'sportName': '${ach.sportName}'}),
                       style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w600)),
                   if (ach.matchOrTournamentName != null)
-                    Text('Match: ${ach.matchOrTournamentName}',
+                    Text(ctx.tr('Match: {matchOrTournamentName}', {'matchOrTournamentName': '${ach.matchOrTournamentName}'}),
                         style: const TextStyle(fontSize: 12)),
                   if (ach.relevantStats != null)
-                    Text('Stats: ${ach.relevantStats}',
+                    Text(ctx.tr('Stats: {relevantStats}', {'relevantStats': '${ach.relevantStats}'}),
                         style: const TextStyle(
                             fontSize: 12, color: AppColors.primary)),
-                  Text('Status: ${ach.verificationStatus.label}',
+                  Text(ctx.tr('Status: {label}', {'label': '${ach.verificationStatus.label}'}),
                       style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF16A34A),
@@ -697,7 +698,7 @@ class AchievementsWidget extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Later'),
+            child: Text(ctx.tr('Later')),
           ),
           ElevatedButton(
             onPressed: () {
@@ -711,7 +712,7 @@ class AchievementsWidget extends ConsumerWidget {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                      '✓ Claimed ${ach.title}! Verified badge added to profile.'),
+                      ctx.tr('✓ Claimed {title}! Verified badge added to profile.', {'title': '${ach.title}'})),
                   backgroundColor: const Color(0xFF16A34A),
                 ),
               );
@@ -720,7 +721,7 @@ class AchievementsWidget extends ConsumerWidget {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
-            child: const Text('CLAIM & VERIFY'),
+            child: Text(ctx.tr('CLAIM & VERIFY')),
           ),
         ],
       ),
@@ -764,7 +765,7 @@ class AchievementsWidget extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'PLAYXERA OFFICIAL VERIFIED RECORD',
+                ctx.tr('PLAYXERA OFFICIAL VERIFIED RECORD'),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -806,7 +807,7 @@ class AchievementsWidget extends ConsumerWidget {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.share_rounded, size: 18),
-                  label: const Text('SHARE DIGITAL CERTIFICATE'),
+                  label: Text(ctx.tr('SHARE DIGITAL CERTIFICATE')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -947,7 +948,7 @@ class AchievementsWidget extends ConsumerWidget {
                               const Icon(Icons.stars_rounded, color: AppColors.warning, size: 24),
                               const SizedBox(width: 8),
                               Text(
-                                'Add Sports Achievement',
+                                context.tr('Add Sports Achievement'),
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -964,8 +965,8 @@ class AchievementsWidget extends ConsumerWidget {
                       const SizedBox(height: 8),
 
                       // Select Game / Sport
-                      const Text(
-                        'Select Sport / Game',
+                      Text(
+                        context.tr('Select Sport / Game'),
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       const SizedBox(height: 8),
@@ -1005,8 +1006,8 @@ class AchievementsWidget extends ConsumerWidget {
                       TextField(
                         controller: titleController,
                         decoration: InputDecoration(
-                          labelText: 'Achievement Title *',
-                          hintText: 'e.g. Hat-trick, 100th Goal, Man of the Match',
+                          labelText: context.tr('Achievement Title *'),
+                          hintText: context.tr('e.g. Hat-trick, 100th Goal, Man of the Match'),
                           prefixIcon: const Icon(Icons.emoji_events_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -1018,8 +1019,8 @@ class AchievementsWidget extends ConsumerWidget {
                         controller: descriptionController,
                         maxLines: 2,
                         decoration: InputDecoration(
-                          labelText: 'Description / Details *',
-                          hintText: 'e.g. Scored 102* off 45 balls in League Finals',
+                          labelText: context.tr('Description / Details *'),
+                          hintText: context.tr('e.g. Scored 102* off 45 balls in League Finals'),
                           prefixIcon: const Icon(Icons.notes_rounded),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -1030,8 +1031,8 @@ class AchievementsWidget extends ConsumerWidget {
                       TextField(
                         controller: tournamentController,
                         decoration: InputDecoration(
-                          labelText: 'Tournament / Match Name (Optional)',
-                          hintText: 'e.g. District Premier League 2026',
+                          labelText: context.tr('Tournament / Match Name (Optional)'),
+                          hintText: context.tr('e.g. District Premier League 2026'),
                           prefixIcon: const Icon(Icons.military_tech_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -1042,8 +1043,8 @@ class AchievementsWidget extends ConsumerWidget {
                       TextField(
                         controller: statsController,
                         decoration: InputDecoration(
-                          labelText: 'Key Performance Stats (Optional)',
-                          hintText: 'e.g. 102 Runs, 8 Sixes or 5 Goals, 2 Assists',
+                          labelText: context.tr('Key Performance Stats (Optional)'),
+                          hintText: context.tr('e.g. 102 Runs, 8 Sixes or 5 Goals, 2 Assists'),
                           prefixIcon: const Icon(Icons.analytics_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -1051,8 +1052,8 @@ class AchievementsWidget extends ConsumerWidget {
                       const SizedBox(height: 16),
 
                       // Badge Rarity
-                      const Text(
-                        'Badge Rarity Level',
+                      Text(
+                        context.tr('Badge Rarity Level'),
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       const SizedBox(height: 8),
@@ -1090,13 +1091,13 @@ class AchievementsWidget extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isUnlocked ? 'Unlocked & Verified Badge' : 'Career Goal (In Progress)',
+                                isUnlocked ? context.tr('Unlocked & Verified Badge') : context.tr('Career Goal (In Progress)'),
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                               ),
                               Text(
                                 isUnlocked
-                                    ? 'Will show as earned verified badge'
-                                    : 'Will track progress towards goal',
+                                    ? context.tr('Will show as earned verified badge')
+                                    : context.tr('Will track progress towards goal'),
                                 style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                               ),
                             ],
@@ -1118,8 +1119,8 @@ class AchievementsWidget extends ConsumerWidget {
                             Expanded(
                               child: TextField(
                                 keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Current Progress',
+                                decoration: InputDecoration(
+                                  labelText: context.tr('Current Progress'),
                                   border: OutlineInputBorder(),
                                 ),
                                 onChanged: (val) => currentProgress = int.tryParse(val) ?? 0,
@@ -1129,8 +1130,8 @@ class AchievementsWidget extends ConsumerWidget {
                             Expanded(
                               child: TextField(
                                 keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Target Progress',
+                                decoration: InputDecoration(
+                                  labelText: context.tr('Target Progress'),
                                   border: OutlineInputBorder(),
                                 ),
                                 onChanged: (val) => targetProgress = int.tryParse(val) ?? 10,
@@ -1151,8 +1152,8 @@ class AchievementsWidget extends ConsumerWidget {
 
                             if (title.isEmpty || desc.isEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Please enter Title and Description'),
+                                SnackBar(
+                                  content: Text(context.tr('Please enter Title and Description')),
                                   backgroundColor: Colors.redAccent,
                                 ),
                               );
@@ -1197,7 +1198,7 @@ class AchievementsWidget extends ConsumerWidget {
 
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('✓ Added new ${sportCat.label} achievement: "$title"!'),
+                                content: Text(context.tr('✓ Added new {label} achievement: "{title}"!', {'label': '${sportCat.label}', 'title': '$title'})),
                                 backgroundColor: const Color(0xFF16A34A),
                               ),
                             );
@@ -1207,7 +1208,7 @@ class AchievementsWidget extends ConsumerWidget {
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          child: const Text('SAVE ACHIEVEMENT', style: TextStyle(fontWeight: FontWeight.bold)),
+                          child: Text(context.tr('SAVE ACHIEVEMENT'), style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ),
                     ],
@@ -1315,7 +1316,7 @@ class AchievementsWidget extends ConsumerWidget {
                   Text(cat.icon, style: const TextStyle(fontSize: 16)),
                   const SizedBox(width: 6),
                   Text(
-                    '${cat.label.toUpperCase()} MILESTONES & CAREER STATS',
+                    context.tr('{toUpperCase} MILESTONES & CAREER STATS', {'toUpperCase': '${cat.label.toUpperCase()}'}),
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
@@ -1330,11 +1331,11 @@ class AchievementsWidget extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   child: Row(
-                    children: const [
+                    children: [
                       Icon(Icons.edit_note_rounded, size: 16, color: AppColors.primary),
                       SizedBox(width: 2),
                       Text(
-                        'Edit Stats',
+                        context.tr('Edit Stats'),
                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
                       ),
                     ],
@@ -1396,7 +1397,7 @@ class AchievementsWidget extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Edit $sportName Career Stats',
+                      ctx.tr('Edit {sportName} Career Stats', {'sportName': '$sportName'}),
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     IconButton(
@@ -1439,7 +1440,7 @@ class AchievementsWidget extends ConsumerWidget {
                       Navigator.of(ctx).pop();
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('✓ $sportName stats updated!'),
+                          content: Text(ctx.tr('✓ {sportName} stats updated!', {'sportName': '$sportName'})),
                           backgroundColor: const Color(0xFF16A34A),
                         ),
                       );
@@ -1449,7 +1450,7 @@ class AchievementsWidget extends ConsumerWidget {
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('UPDATE STATS', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: Text(ctx.tr('UPDATE STATS'), style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],

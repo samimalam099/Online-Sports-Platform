@@ -9,6 +9,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../academies/presentation/providers/academy_management_providers.dart';
 import '../../domain/entities/coach_availability.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachManagementDashboardPage extends ConsumerWidget {
   const CoachManagementDashboardPage({super.key});
 
@@ -23,7 +24,7 @@ class CoachManagementDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Coach Operations & Attendance Portal'),
+        title: Text(context.tr('Coach Operations & Attendance Portal')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
@@ -50,7 +51,7 @@ class CoachManagementDashboardPage extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
-                              Text('COACH SURESH KUMAR',
+                              Text(context.tr('COACH SURESH KUMAR'),
                                   style: AppTypography.subtitle1
                                       .copyWith(color: Colors.white)),
                               AppSpacing.gapXs,
@@ -58,7 +59,7 @@ class CoachManagementDashboardPage extends ConsumerWidget {
                                   color: Colors.blueAccent, size: 18),
                             ],
                           ),
-                          Text('Head Coach • Apex Sports Academy',
+                          Text(context.tr('Head Coach • Apex Sports Academy'),
                               style: AppTypography.caption
                                   .copyWith(color: Colors.white70)),
                         ],
@@ -68,12 +69,12 @@ class CoachManagementDashboardPage extends ConsumerWidget {
                 ),
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (err, _) => Text('Error loading coach header: $err'),
+              error: (err, _) => Text(context.tr('Error loading coach header: {err}', {'err': '$err'})),
             ),
 
             AppSpacing.gapLg,
 
-            Text('Attendance Marking Quick Action',
+            Text(context.tr('Attendance Marking Quick Action'),
                 style: AppTypography.heading3),
             AppSpacing.gapSm,
 
@@ -81,20 +82,20 @@ class CoachManagementDashboardPage extends ConsumerWidget {
               child: ListTile(
                 leading: const Icon(Icons.fact_check_rounded,
                     color: AppColors.primary),
-                title: const Text('Batch Session Attendance'),
-                subtitle: const Text('Manage your coaching sessions and record live attendance'),
+                title: Text(context.tr('Batch Session Attendance')),
+                subtitle: Text(context.tr('Manage your coaching sessions and record live attendance')),
                 trailing: ElevatedButton(
                   onPressed: () {
                     context.push('/academies');
                   },
-                  child: const Text('View Batches'),
+                  child: Text(context.tr('View Batches')),
                 ),
               ),
             ),
 
             AppSpacing.gapLg,
 
-            Text('Weekly Availability Schedule', style: AppTypography.heading3),
+            Text(context.tr('Weekly Availability Schedule'), style: AppTypography.heading3),
             AppSpacing.gapSm,
 
             availabilityAsync.when(
@@ -117,7 +118,7 @@ class CoachManagementDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading availability: $err'),
+              error: (err, _) => Text(context.tr('Error loading availability: {err}', {'err': '$err'})),
             ),
           ],
         ),

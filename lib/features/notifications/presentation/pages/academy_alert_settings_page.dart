@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/notification_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyAlertSettingsPage extends ConsumerWidget {
   const AcademyAlertSettingsPage({super.key});
 
@@ -10,16 +11,16 @@ class AcademyAlertSettingsPage extends ConsumerWidget {
     final prefsAsync = ref.watch(notificationPreferenceStateProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Academy & Membership Alert Settings')),
+      appBar: AppBar(title: Text(context.tr('Academy & Membership Alert Settings'))),
       body: prefsAsync.when(
         data: (prefs) {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
               SwitchListTile(
-                title: const Text('Enable Academy & Membership Alerts'),
-                subtitle: const Text(
-                    'Batch announcements and membership expiry reminders'),
+                title: Text(context.tr('Enable Academy & Membership Alerts')),
+                subtitle: Text(
+                    context.tr('Batch announcements and membership expiry reminders')),
                 value: prefs.academyAlerts,
                 onChanged: (val) async {
                   final repo = ref.read(notificationRepositoryProvider);
@@ -32,7 +33,7 @@ class AcademyAlertSettingsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

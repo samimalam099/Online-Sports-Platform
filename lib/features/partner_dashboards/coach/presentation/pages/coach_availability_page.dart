@@ -6,6 +6,7 @@ import '../../../../../app/theme/app_typography.dart';
 import '../../../presentation/providers/partner_providers.dart';
 import '../../../../auth/presentation/providers/auth_notifier.dart';
 
+import '../../../../../core/localization/app_localizations.dart';
 class CoachAvailabilityPage extends ConsumerWidget {
   const CoachAvailabilityPage({super.key});
 
@@ -16,13 +17,13 @@ class CoachAvailabilityPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Manage Coach Availability'),
+        title: Text(context.tr('Manage Coach Availability')),
       ),
       body: availAsync.when(
         data: (availabilities) {
           if (availabilities.isEmpty) {
-            return const Center(
-                child: Text('No recurring availability configured.'));
+            return Center(
+                child: Text(context.tr('No recurring availability configured.')));
           }
 
           return ListView.builder(
@@ -41,7 +42,7 @@ class CoachAvailabilityPage extends ConsumerWidget {
                   ),
                   title: Text(dayName, style: AppTypography.h3),
                   subtitle: Text(
-                      'Working Hours: ${a.startTime} - ${a.endTime} (${a.timezone})',
+                      context.tr('Working Hours: {startTime} - {endTime} ({timezone})', {'startTime': '${a.startTime}', 'endTime': '${a.endTime}', 'timezone': '${a.timezone}'}),
                       style: AppTypography.caption),
                   trailing: Switch(
                     value: true,
@@ -50,7 +51,7 @@ class CoachAvailabilityPage extends ConsumerWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                             content:
-                                Text('Availability updated for $dayName.')),
+                                Text(context.tr('Availability updated for {dayName}.', {'dayName': '$dayName'}))),
                       );
                     },
                   ),
@@ -61,7 +62,7 @@ class CoachAvailabilityPage extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) =>
-            Center(child: Text('Error loading availability: $err')),
+            Center(child: Text(context.tr('Error loading availability: {err}', {'err': '$err'}))),
       ),
     );
   }

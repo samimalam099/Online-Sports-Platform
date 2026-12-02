@@ -9,6 +9,7 @@ import '../../domain/entities/coach_enums.dart';
 import '../providers/coach_providers.dart';
 import '../widgets/report_coach_dialog.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachDetailPage extends ConsumerWidget {
   final String coachId;
 
@@ -24,7 +25,7 @@ class CoachDetailPage extends ConsumerWidget {
       body: coachAsync.when(
         data: (coach) {
           if (coach == null) {
-            return const Center(child: Text('Coach profile not found.'));
+            return Center(child: Text(context.tr('Coach profile not found.')));
           }
 
           final isFav = favorites.contains(coach.id);
@@ -53,13 +54,13 @@ class CoachDetailPage extends ConsumerWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                             content:
-                                Text('Sharing profile link for ${coach.name}')),
+                                Text(context.tr('Sharing profile link for {name}', {'name': '${coach.name}'}))),
                       );
                     },
                   ),
                   IconButton(
                     icon: const Icon(Icons.flag_outlined),
-                    tooltip: 'Report Profile',
+                    tooltip: context.tr('Report Profile'),
                     onPressed: () {
                       showDialog(
                         context: context,
@@ -126,8 +127,8 @@ class CoachDetailPage extends ConsumerWidget {
                                       color: AppColors.primary,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Text(
-                                      '✓ VERIFIED',
+                                    child: Text(
+                                      context.tr('✓ VERIFIED'),
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
@@ -175,14 +176,14 @@ class CoachDetailPage extends ConsumerWidget {
                       const Divider(height: AppSpacing.lg),
 
                       // About & Philosophy
-                      Text('About Coach',
+                      Text(context.tr('About Coach'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
                       Text(coach.bio, style: AppTypography.bodyMedium),
                       const SizedBox(height: AppSpacing.md),
 
-                      Text('Coaching Philosophy',
+                      Text(context.tr('Coaching Philosophy'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -205,7 +206,7 @@ class CoachDetailPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.lg),
 
                       // Qualifications
-                      Text('Qualifications & Certifications',
+                      Text(context.tr('Qualifications & Certifications'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -229,7 +230,7 @@ class CoachDetailPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
 
                       // Experience History
-                      Text('Coaching Experience',
+                      Text(context.tr('Coaching Experience'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -247,7 +248,7 @@ class CoachDetailPage extends ConsumerWidget {
 
                       // Academy Associations
                       if (coach.academyAssociations.isNotEmpty) ...[
-                        Text('Academy Associations',
+                        Text(context.tr('Academy Associations'),
                             style: AppTypography.h3
                                 .copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: AppSpacing.xs),
@@ -260,7 +261,7 @@ class CoachDetailPage extends ConsumerWidget {
                       ],
 
                       // Specializations & Languages
-                      Text('Specializations',
+                      Text(context.tr('Specializations'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -273,7 +274,7 @@ class CoachDetailPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.md),
 
-                      Text('Languages Spoken',
+                      Text(context.tr('Languages Spoken'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -282,7 +283,7 @@ class CoachDetailPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.lg),
 
                       // Pricing Plans Overview
-                      Text('Pricing Plans',
+                      Text(context.tr('Pricing Plans'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -306,7 +307,7 @@ class CoachDetailPage extends ConsumerWidget {
                                           style: const TextStyle(
                                               fontWeight: FontWeight.bold)),
                                       Text(
-                                          '${plan.durationInMinutes} mins • ${plan.description}',
+                                          context.tr('{durationInMinutes} mins • {description}', {'durationInMinutes': '${plan.durationInMinutes}', 'description': '${plan.description}'}),
                                           style: AppTypography.caption,
                                           overflow: TextOverflow.ellipsis),
                                     ],
@@ -325,7 +326,7 @@ class CoachDetailPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.lg),
 
                       // Reviews & Ratings Breakdown
-                      Text('Ratings & Reviews',
+                      Text(context.tr('Ratings & Reviews'),
                           style: AppTypography.h3
                               .copyWith(fontWeight: FontWeight.bold)),
                       const SizedBox(height: AppSpacing.xs),
@@ -383,7 +384,7 @@ class CoachDetailPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
       bottomSheet: coachAsync.asData?.value == null
           ? null
@@ -406,7 +407,7 @@ class CoachDetailPage extends ConsumerWidget {
                   onPressed: () {
                     context.push('/coach/$coachId/book');
                   },
-                  child: const Text('Book Coach Now',
+                  child: Text(context.tr('Book Coach Now'),
                       style:
                           TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 ),

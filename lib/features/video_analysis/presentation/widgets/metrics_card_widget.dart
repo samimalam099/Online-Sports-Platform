@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/performance_metric.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MetricsCardWidget extends StatelessWidget {
   final PerformanceMetric metric;
 
@@ -45,7 +46,7 @@ class MetricsCardWidget extends StatelessWidget {
             ),
             AppSpacing.gapXs,
             Text(
-              'Category: ${metric.category}',
+              context.tr('Category: {category}', {'category': '${metric.category}'}),
               style: AppTypography.caption,
             ),
             AppSpacing.gapSm,
@@ -63,7 +64,7 @@ class MetricsCardWidget extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'CV Confidence: ${(metric.confidence * 100).toStringAsFixed(0)}% (${metric.confidenceLevel.name})',
+                  context.tr('CV Confidence: {toStringAsFixed}% ({name})', {'toStringAsFixed': '${(metric.confidence * 100).toStringAsFixed(0)}', 'name': '${metric.confidenceLevel.name}'}),
                   style: TextStyle(
                     fontSize: 11,
                     color: Colors.grey.shade600,

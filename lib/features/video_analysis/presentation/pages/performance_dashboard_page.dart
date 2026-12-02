@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PerformanceDashboardPage extends ConsumerWidget {
   final String playerId;
 
@@ -17,11 +18,11 @@ class PerformanceDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Performance Intelligence'),
+        title: Text(context.tr('Performance Intelligence')),
         actions: [
           IconButton(
             icon: const Icon(Icons.history),
-            tooltip: 'Performance History',
+            tooltip: context.tr('Performance History'),
             onPressed: () =>
                 Navigator.pushNamed(context, '/performance/history'),
           ),
@@ -52,13 +53,13 @@ class PerformanceDashboardPage extends ConsumerWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Rahul Sharma',
+                            Text(
+                              context.tr('Rahul Sharma'),
                               style: TextStyle(
                                   fontSize: 18, fontWeight: FontWeight.bold),
                             ),
                             Text(
-                              'Cricket & Football Performance Profile',
+                              context.tr('Cricket & Football Performance Profile'),
                               style: TextStyle(
                                   color: Colors.grey.shade600, fontSize: 12),
                             ),
@@ -82,19 +83,19 @@ class PerformanceDashboardPage extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // Performance Trends Section
-            const Text(
-              'Performance Metric Trends',
+            Text(
+              context.tr('Performance Metric Trends'),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             snapshotsAsync.when(
               data: (snapshots) {
                 if (snapshots.isEmpty) {
-                  return const Card(
+                  return Card(
                     child: Padding(
                       padding: EdgeInsets.all(16.0),
                       child: Text(
-                          'No historical performance snapshots recorded yet.'),
+                          context.tr('No historical performance snapshots recorded yet.')),
                     ),
                   );
                 }
@@ -123,7 +124,7 @@ class PerformanceDashboardPage extends ConsumerWidget {
                                     style: const TextStyle(color: Colors.grey),
                                   ),
                                   Text(
-                                    '${s.value.toStringAsFixed(1)} pt',
+                                    context.tr('{toStringAsFixed} pt', {'toStringAsFixed': '${s.value.toStringAsFixed(1)}'}),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: Colors.green,
@@ -134,7 +135,7 @@ class PerformanceDashboardPage extends ConsumerWidget {
                             )),
                         const Divider(),
                         Text(
-                          'AI Trend Insight: "Your recent videos show consistent improvement in bat swing timing over the past 3 sessions."',
+                          context.tr('AI Trend Insight: "Your recent videos show consistent improvement in bat swing timing over the past 3 sessions."'),
                           style: TextStyle(
                             fontStyle: FontStyle.italic,
                             fontSize: 12,
@@ -147,7 +148,7 @@ class PerformanceDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, s) => Text('Error loading metrics: $err'),
+              error: (err, s) => Text(context.tr('Error loading metrics: {err}', {'err': '$err'})),
             ),
             const SizedBox(height: 24),
 
@@ -159,7 +160,7 @@ class PerformanceDashboardPage extends ConsumerWidget {
                     onPressed: () =>
                         Navigator.pushNamed(context, '/videos/upload'),
                     icon: const Icon(Icons.upload_file),
-                    label: const Text('Upload Video'),
+                    label: Text(context.tr('Upload Video')),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -167,7 +168,7 @@ class PerformanceDashboardPage extends ConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.pushNamed(context, '/videos'),
                     icon: const Icon(Icons.video_library),
-                    label: const Text('My Videos'),
+                    label: Text(context.tr('My Videos')),
                   ),
                 ),
               ],
@@ -175,15 +176,15 @@ class PerformanceDashboardPage extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // Recent Analysis List
-            const Text(
-              'Recent Analysis Sessions',
+            Text(
+              context.tr('Recent Analysis Sessions'),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             videosAsync.when(
               data: (videos) {
                 if (videos.isEmpty) {
-                  return const Center(child: Text('No videos uploaded yet.'));
+                  return Center(child: Text(context.tr('No videos uploaded yet.')));
                 }
 
                 return ListView.builder(
@@ -210,7 +211,7 @@ class PerformanceDashboardPage extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, s) => Text('Error loading videos: $err'),
+              error: (err, s) => Text(context.tr('Error loading videos: {err}', {'err': '$err'})),
             ),
           ],
         ),

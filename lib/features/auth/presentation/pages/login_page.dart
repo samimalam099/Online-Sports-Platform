@@ -1,12 +1,16 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/locale_provider.dart';
 import '../../domain/entities/user_role.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
+import '../widgets/google_sign_in_web_button.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
@@ -19,12 +23,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _emailLoginInProgress = false;
 
   final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
 
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) {
+      ref.read(authNotifierProvider.notifier).ensureGoogleSignInInitialized();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(authNotifierProvider.notifier).resetError();
     });
@@ -77,8 +85,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
       if (email.isEmpty || password.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Both Email Address and Password are required.'),
+          SnackBar(
+            content: Text(context.tr('Both Email Address and Password are required.')),
             backgroundColor: AppColors.error,
           ),
         );
@@ -87,36 +95,41 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
       if (!_emailRegex.hasMatch(email)) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please enter a valid Gmail / Email address (e.g. user@gmail.com)'),
+          SnackBar(
+            content: Text(context.tr('Please enter a valid Gmail / Email address (e.g. user@gmail.com)')),
             backgroundColor: AppColors.error,
           ),
         );
         return;
       }
 
-      final success = await ref.read(authNotifierProvider.notifier).loginWithEmail(
-            email: email.toLowerCase(),
-            password: password,
-          );
+      _emailLoginInProgress = true;
+      try {
+        final success = await ref.read(authNotifierProvider.notifier).loginWithEmail(
+              email: email.toLowerCase(),
+              password: password,
+            );
 
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Login successful! Welcome back to Playxera.'),
-            backgroundColor: AppColors.primaryGreen,
-          ),
-        );
-        _navigateToUserDashboard();
-      } else if (mounted) {
-        final authState = ref.read(authNotifierProvider);
-        final errText = authState is AuthError ? authState.message : 'Invalid Email Address or Password. Access Denied.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errText),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        if (success && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.tr('Login successful! Welcome back to Playxera.')),
+              backgroundColor: AppColors.primaryGreen,
+            ),
+          );
+          _navigateToUserDashboard();
+        } else if (mounted) {
+          final authState = ref.read(authNotifierProvider);
+          final errText = authState is AuthError ? authState.message : 'Invalid Email Address or Password. Access Denied.';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errText),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      } finally {
+        _emailLoginInProgress = false;
       }
   }
 
@@ -125,13 +138,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Reset Password'),
-        content: const Text(
-            'Enter your registered email address to receive password reset instructions.'),
+        title: Text(ctx.tr('Reset Password')),
+        content: Text(
+            ctx.tr('Enter your registered email address to receive password reset instructions.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(ctx.tr('Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -140,13 +153,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             onPressed: () {
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Password reset link sent to your email!'),
+                SnackBar(
+                  content: Text(ctx.tr('Password reset link sent to your email!')),
                   backgroundColor: AppColors.primaryGreen,
                 ),
               );
             },
-            child: const Text('Send Link', style: TextStyle(color: Colors.white)),
+            child: Text(ctx.tr('Send Link'), style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -158,6 +171,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final authState = ref.watch(authNotifierProvider);
     final isLoading = authState is Authenticating;
+    final currentLocale = ref.watch(localeProvider);
+
+    if (kIsWeb) {
+      ref.listen<AuthState>(authNotifierProvider, (prev, next) {
+        if (_emailLoginInProgress || !mounted) return;
+        if (next is Authenticated) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.tr('Google Sign-In successful! Welcome to Playxera.')),
+              backgroundColor: AppColors.primaryGreen,
+            ),
+          );
+          _navigateToUserDashboard();
+        } else if (prev is Authenticating && next is AuthError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(next.message),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      });
+    }
 
     const brandNavy = Color(0xFF003D68);
     const bgCream = Color(0xFFFAF7F0);
@@ -204,7 +240,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
                   // Welcome Title
                   Text(
-                    'Welcome',
+                    context.tr('Welcome'),
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w900,
@@ -266,7 +302,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         return null;
                       },
                       decoration: InputDecoration(
-                        hintText: 'Email Address (e.g. user@gmail.com) *',
+                        hintText: context.tr('Email Address (e.g. user@gmail.com) *'),
                         hintStyle: TextStyle(
                           color: isDark ? Colors.white54 : Colors.grey.shade500,
                           fontSize: 14,
@@ -302,7 +338,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         return null;
                       },
                       decoration: InputDecoration(
-                        hintText: 'Password *',
+                        hintText: context.tr('Password *'),
                         hintStyle: TextStyle(
                           color: isDark ? Colors.white54 : Colors.grey.shade500,
                           fontSize: 14,
@@ -346,7 +382,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       child: GestureDetector(
                         onTap: _handleForgotPassword,
                         child: Text(
-                          'Forgot Password?',
+                          context.tr('Forgot Password?'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -378,8 +414,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               context.push(AppRoutes.signUp);
                             },
                             icon: const Icon(Icons.person_add_alt_1_rounded, size: 18, color: brandNavy),
-                            label: const Text(
-                              'SIGN UP',
+                            label: Text(
+                              context.tr('SIGN UP'),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -414,13 +450,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Row(
+                                : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Icon(Icons.login_rounded, size: 18, color: Colors.white),
                                       SizedBox(width: 6),
                                       Text(
-                                        'LOG IN',
+                                        context.tr('LOG IN'),
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,
@@ -445,7 +481,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
-                          'OR',
+                          context.tr('OR'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -459,11 +495,28 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
                   const SizedBox(height: 24),
 
-                  // Google Login Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: ElevatedButton(
+                  // Google Login Button (official GIS button on Web; native Sign-In button on mobile)
+                  if (kIsWeb)
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final targetWidth =
+                            constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
+                        return Center(
+                          child: SizedBox(
+                            height: 48,
+                            child: buildGoogleSignInWebButton(
+                              minimumWidth: targetWidth.clamp(200.0, 400.0),
+                              locale: currentLocale.languageCode,
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         elevation: 1.5,
@@ -480,8 +533,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         if (!mounted) return;
                         if (success) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Google Sign-In successful! Welcome to Playxera.'),
+                            SnackBar(
+                              content: Text(context.tr('Google Sign-In successful! Welcome to Playxera.')),
                               backgroundColor: AppColors.primaryGreen,
                             ),
                           );
@@ -523,9 +576,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               ),
                             ),
                           ),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Continue with Google',
+                              context.tr('Continue with Google'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 15,

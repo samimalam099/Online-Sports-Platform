@@ -11,6 +11,7 @@ import '../providers/marketplace_providers.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_filter_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ProductListPage extends ConsumerWidget {
   const ProductListPage({super.key});
 
@@ -22,11 +23,11 @@ class ProductListPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('All Products'),
+        title: Text(context.tr('All Products')),
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_rounded),
-            tooltip: 'Filter',
+            tooltip: context.tr('Filter'),
             onPressed: () {
               showModalBottomSheet(
                 context: context,
@@ -56,7 +57,7 @@ class ProductListPage extends ConsumerWidget {
                         if (filter.sportId != null)
                           Chip(
                             label:
-                                Text('Sport: ${filter.sportId!.toUpperCase()}'),
+                                Text(context.tr('Sport: {toUpperCase}', {'toUpperCase': '${filter.sportId!.toUpperCase()}'})),
                             onDeleted: () {
                               ref.read(productFilterProvider.notifier).state =
                                   filter.copyWith(sportId: null);
@@ -64,7 +65,7 @@ class ProductListPage extends ConsumerWidget {
                           ),
                         if (filter.categoryId != null)
                           Chip(
-                            label: const Text('Category Active'),
+                            label: Text(context.tr('Category Active')),
                             onDeleted: () {
                               ref.read(productFilterProvider.notifier).state =
                                   filter.copyWith(categoryId: null);
@@ -72,7 +73,7 @@ class ProductListPage extends ConsumerWidget {
                           ),
                         if (filter.stockOnly)
                           Chip(
-                            label: const Text('In-Stock'),
+                            label: Text(context.tr('In-Stock')),
                             onDeleted: () {
                               ref.read(productFilterProvider.notifier).state =
                                   filter.copyWith(stockOnly: false);
@@ -87,26 +88,26 @@ class ProductListPage extends ConsumerWidget {
                   icon:
                       const Icon(Icons.sort_rounded, color: AppColors.primary),
                   underline: const SizedBox(),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: ProductSortOption.recommended,
                       child:
-                          Text('Recommended', style: TextStyle(fontSize: 12)),
+                          Text(context.tr('Recommended'), style: TextStyle(fontSize: 12)),
                     ),
                     DropdownMenuItem(
                       value: ProductSortOption.priceLowToHigh,
-                      child: Text('Price: Low to High',
+                      child: Text(context.tr('Price: Low to High'),
                           style: TextStyle(fontSize: 12)),
                     ),
                     DropdownMenuItem(
                       value: ProductSortOption.priceHighToLow,
-                      child: Text('Price: High to Low',
+                      child: Text(context.tr('Price: High to Low'),
                           style: TextStyle(fontSize: 12)),
                     ),
                     DropdownMenuItem(
                       value: ProductSortOption.highestRated,
                       child:
-                          Text('Highest Rated', style: TextStyle(fontSize: 12)),
+                          Text(context.tr('Highest Rated'), style: TextStyle(fontSize: 12)),
                     ),
                   ],
                   onChanged: (val) {
@@ -126,9 +127,9 @@ class ProductListPage extends ConsumerWidget {
               data: (products) {
                 if (products.isEmpty) {
                   return AppEmptyView(
-                    title: 'No Products Found',
+                    title: context.tr('No Products Found'),
                     subtitle:
-                        'No sports products match your active search or filters.',
+                        context.tr('No sports products match your active search or filters.'),
                     icon: Icons.inventory_2_outlined,
                     actionText: 'Clear All Filters',
                     onAction: () {
@@ -163,7 +164,7 @@ class ProductListPage extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
             ),
           ),
         ],

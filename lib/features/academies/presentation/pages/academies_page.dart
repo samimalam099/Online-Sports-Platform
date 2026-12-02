@@ -14,6 +14,7 @@ import '../providers/academy_providers.dart';
 import '../widgets/academy_card.dart';
 import '../widgets/academy_filter_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademiesPage extends ConsumerWidget {
   const AcademiesPage({super.key});
 
@@ -53,10 +54,10 @@ class AcademiesPage extends ConsumerWidget {
     final priceRange = ref.watch(academyPriceRangeFilterProvider);
 
     final sortLabel = currentSorts.isEmpty
-        ? 'Sort'
+        ? context.tr('Sort')
         : currentSorts.length == 1
-            ? currentSorts.first.displayName
-            : '${currentSorts.first.displayName} (+${currentSorts.length - 1})';
+            ? context.tr(currentSorts.first.displayName)
+            : '${context.tr(currentSorts.first.displayName)} (+${currentSorts.length - 1})';
 
     final hasActiveFilters =
         verifiedOnly || minRating != null || priceRange != null;
@@ -65,7 +66,7 @@ class AcademiesPage extends ConsumerWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -74,7 +75,7 @@ class AcademiesPage extends ConsumerWidget {
             }
           },
         ),
-        title: const Text('Find Academies'),
+        title: Text(context.tr('Find Academies')),
       ),
       body: SafeArea(
         child: Padding(
@@ -84,7 +85,7 @@ class AcademiesPage extends ConsumerWidget {
             children: [
               // Search Bar
               SearchBarWidget(
-                hintText: 'Search academy name or sport...',
+                hintText: context.tr('Search academy name or sport...'),
                 onChanged: (val) {
                   ref.read(academySearchQueryProvider.notifier).state = val;
                 },
@@ -99,7 +100,7 @@ class AcademiesPage extends ConsumerWidget {
                     children: [
                       OutlinedButton.icon(
                         icon: const Icon(Icons.filter_list_rounded, size: 18),
-                        label: const Text('Filters'),
+                        label: Text(context.tr('Filters')),
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(
                             color: hasActiveFilters
@@ -188,7 +189,7 @@ class AcademiesPage extends ConsumerWidget {
                       padding: const EdgeInsets.only(right: 6),
                       child: FilterChip(
                         showCheckmark: isSelected && normSport != 'all',
-                        label: Text(sport == 'all' ? 'All Sports' : sport),
+                        label: Text(sport == 'all' ? context.tr('All Sports') : sport),
                         selected: isSelected,
                         selectedColor: AppColors.primary,
                         backgroundColor: theme.cardTheme.color,
@@ -231,9 +232,9 @@ class AcademiesPage extends ConsumerWidget {
                         return SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           child: AppEmptyView(
-                            title: 'No Academies Found',
+                            title: context.tr('No Academies Found'),
                             subtitle:
-                                'No sports academies match your active search or filters.',
+                                context.tr('No sports academies match your active search or filters.'),
                             icon: Icons.school_outlined,
                             actionText: 'Clear All Filters',
                             onAction: () {
@@ -263,7 +264,7 @@ class AcademiesPage extends ConsumerWidget {
                       );
                     },
                     loading: () =>
-                        const AppLoading(message: 'Searching academies...'),
+                        AppLoading(message: context.tr('Searching academies...')),
                     error: (err, _) => SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       child: AppErrorView(message: err.toString()),
@@ -307,7 +308,7 @@ class AcademiesPage extends ConsumerWidget {
                                 color: AppColors.primary),
                             const SizedBox(width: 8),
                             Text(
-                              'Sort Academies',
+                              context.tr('Sort Academies'),
                               style: Theme.of(context)
                                   .textTheme
                                   .titleMedium
@@ -324,13 +325,13 @@ class AcademiesPage extends ConsumerWidget {
                               tempSelected.add(AcademySortOption.recommended);
                             });
                           },
-                          child: const Text('Reset'),
+                          child: Text(context.tr('Reset')),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Select one or multiple options (e.g. Recommended + Nearest + High Rating)',
+                      context.tr('Select one or multiple options (e.g. Recommended + Nearest + High Rating)'),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -342,7 +343,7 @@ class AcademiesPage extends ConsumerWidget {
                         value: isChecked,
                         activeColor: AppColors.primary,
                         title: Text(
-                          option.displayName,
+                          context.tr(option.displayName),
                           style: TextStyle(
                             fontWeight: isChecked
                                 ? FontWeight.bold
@@ -380,7 +381,7 @@ class AcademiesPage extends ConsumerWidget {
                           Navigator.of(ctx).pop();
                         },
                         child: Text(
-                          'APPLY SORTING (${tempSelected.length})',
+                          context.tr('APPLY SORTING ({length})', {'length': '${tempSelected.length}'}),
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,

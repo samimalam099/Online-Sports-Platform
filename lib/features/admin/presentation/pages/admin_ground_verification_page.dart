@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AdminGroundVerificationPage extends ConsumerStatefulWidget {
   const AdminGroundVerificationPage({super.key});
 
@@ -58,7 +59,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('"${venue.name}" has been approved & verified!'),
+            content: Text(context.tr('"{name}" has been approved & verified!', {'name': '${venue.name}'})),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -67,7 +68,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to verify: ${e.toString()}')),
+          SnackBar(content: Text(context.tr('Failed to verify: {toString}', {'toString': '${e.toString()}'}))),
         );
       }
     }
@@ -78,29 +79,29 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Reject "${venue.name}"'),
+        title: Text(ctx.tr('Reject "{name}"', {'name': '${venue.name}'})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Enter reason for rejecting this ground registration:'),
+            Text(ctx.tr('Enter reason for rejecting this ground registration:')),
             const SizedBox(height: 8),
             TextField(
               controller: reasonController,
               maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'e.g. Incomplete address, improper pitch photos, etc.',
+              decoration: InputDecoration(
+                hintText: ctx.tr('e.g. Incomplete address, improper pitch photos, etc.'),
                 border: OutlineInputBorder(),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ctx.tr('Cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Reject Registration'),
+            child: Text(ctx.tr('Reject Registration')),
           ),
         ],
       ),
@@ -113,14 +114,14 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
         await remoteDS.rejectGround(venue.id, reason.isNotEmpty ? reason : 'Criteria not met.');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('"${venue.name}" registration rejected.')),
+            SnackBar(content: Text(context.tr('"{name}" registration rejected.', {'name': '${venue.name}'}))),
           );
           _loadVerificationRequests();
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to reject: ${e.toString()}')),
+            SnackBar(content: Text(context.tr('Failed to reject: {toString}', {'toString': '${e.toString()}'}))),
           );
         }
       }
@@ -132,29 +133,29 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Suspend "${venue.name}"'),
+        title: Text(ctx.tr('Suspend "{name}"', {'name': '${venue.name}'})),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Enter reason for suspending this ground listing:'),
+            Text(ctx.tr('Enter reason for suspending this ground listing:')),
             const SizedBox(height: 8),
             TextField(
               controller: reasonController,
               maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'e.g., Owner compliance issue or complaint.',
+              decoration: InputDecoration(
+                hintText: ctx.tr('e.g., Owner compliance issue or complaint.'),
                 border: OutlineInputBorder(),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ctx.tr('Cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.purple),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Suspend Listing'),
+            child: Text(ctx.tr('Suspend Listing')),
           ),
         ],
       ),
@@ -167,14 +168,14 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
         await remoteDS.suspendGround(venue.id, reason.isNotEmpty ? reason : 'Admin suspension.');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('"${venue.name}" suspended.')),
+            SnackBar(content: Text(context.tr('"{name}" suspended.', {'name': '${venue.name}'}))),
           );
           _loadVerificationRequests();
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to suspend: ${e.toString()}')),
+            SnackBar(content: Text(context.tr('Failed to suspend: {toString}', {'toString': '${e.toString()}'}))),
           );
         }
       }
@@ -188,7 +189,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('"${venue.name}" restored and set to VERIFIED!'),
+            content: Text(context.tr('"{name}" restored and set to VERIFIED!', {'name': '${venue.name}'})),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -197,7 +198,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to restore: ${e.toString()}')),
+          SnackBar(content: Text(context.tr('Failed to restore: {toString}', {'toString': '${e.toString()}'}))),
         );
       }
     }
@@ -207,14 +208,14 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete "${venue.name}"?'),
-        content: const Text('Are you sure you want to permanently delete this ground from the backend platform? This action cannot be undone.'),
+        title: Text(ctx.tr('Delete "{name}"?', {'name': '${venue.name}'})),
+        content: Text(ctx.tr('Are you sure you want to permanently delete this ground from the backend platform? This action cannot be undone.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(ctx.tr('Cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Permanently Delete', style: TextStyle(color: Colors.white)),
+            child: Text(ctx.tr('Permanently Delete'), style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -226,14 +227,14 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
         await remoteDS.deleteGround(venue.id);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('"${venue.name}" deleted successfully.')),
+            SnackBar(content: Text(context.tr('"{name}" deleted successfully.', {'name': '${venue.name}'}))),
           );
           _loadVerificationRequests();
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to delete: ${e.toString()}')),
+            SnackBar(content: Text(context.tr('Failed to delete: {toString}', {'toString': '${e.toString()}'}))),
           );
         }
       }
@@ -245,14 +246,14 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       appBar: AppBar(
-        title: const Text('Ground Verification Requests'),
+        title: Text(context.tr('Ground Verification Requests')),
         backgroundColor: AppColors.surface,
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadVerificationRequests,
-            tooltip: 'Refresh Requests',
+            tooltip: context.tr('Refresh Requests'),
           ),
         ],
       ),
@@ -289,11 +290,11 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text('Error: $_errorMessage', style: const TextStyle(color: Colors.red)),
+                            Text(context.tr('Error: {errorMessage}', {'errorMessage': '$_errorMessage'}), style: const TextStyle(color: Colors.red)),
                             const SizedBox(height: 8),
                             ElevatedButton(
                               onPressed: _loadVerificationRequests,
-                              child: const Text('Retry'),
+                              child: Text(context.tr('Retry')),
                             ),
                           ],
                         ),
@@ -306,7 +307,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                                 Icon(Icons.verified_outlined, size: 64, color: Colors.grey.shade400),
                                 const SizedBox(height: 12),
                                 Text(
-                                  'No requests found for this filter.',
+                                  context.tr('No requests found for this filter.'),
                                   style: AppTypography.subtitle1.copyWith(color: AppColors.textSecondary),
                                 ),
                               ],
@@ -443,7 +444,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        '${venue.formattedAddress} (GPS: ${venue.latitude.toStringAsFixed(4)}, ${venue.longitude.toStringAsFixed(4)})',
+                        context.tr('{formattedAddress} (GPS: {toStringAsFixed}, {toStringAsFixed2})', {'formattedAddress': '${venue.formattedAddress}', 'toStringAsFixed': '${venue.latitude.toStringAsFixed(4)}', 'toStringAsFixed2': '${venue.longitude.toStringAsFixed(4)}'}),
                         style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
                       ),
                     ),
@@ -454,7 +455,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                   children: [
                     const Icon(Icons.phone_outlined, size: 14, color: AppColors.textSecondary),
                     const SizedBox(width: 4),
-                    Text('Contact: ${venue.contactPhone}', style: AppTypography.bodySmall),
+                    Text(context.tr('Contact: {contactPhone}', {'contactPhone': '${venue.contactPhone}'}), style: AppTypography.bodySmall),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -481,11 +482,11 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
 
                 if (venue.rejectionReason != null && venue.rejectionReason!.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text('Rejection Note: ${venue.rejectionReason}', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                  Text(context.tr('Rejection Note: {rejectionReason}', {'rejectionReason': '${venue.rejectionReason}'}), style: const TextStyle(color: Colors.red, fontSize: 12)),
                 ],
                 if (venue.suspensionReason != null && venue.suspensionReason!.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text('Suspension Note: ${venue.suspensionReason}', style: const TextStyle(color: Colors.purple, fontSize: 12)),
+                  Text(context.tr('Suspension Note: {suspensionReason}', {'suspensionReason': '${venue.suspensionReason}'}), style: const TextStyle(color: Colors.purple, fontSize: 12)),
                 ],
 
                 const Divider(height: 20),
@@ -493,7 +494,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('₹$hourlyRate / hr', style: AppTypography.subtitle1.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                    Text(context.tr('₹{hourlyRate} / hr', {'hourlyRate': '$hourlyRate'}), style: AppTypography.subtitle1.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
 
                     Row(
                       children: [
@@ -505,7 +506,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                             ),
                             onPressed: () => _verifyGround(venue),
                             icon: const Icon(Icons.check_circle, size: 16),
-                            label: const Text('Approve'),
+                            label: Text(context.tr('Approve')),
                           ),
                         if (status == 'PENDING_VERIFICATION') ...[
                           const SizedBox(width: 8),
@@ -516,7 +517,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                             ),
                             onPressed: () => _rejectGround(venue),
                             icon: const Icon(Icons.cancel, size: 16),
-                            label: const Text('Reject'),
+                            label: Text(context.tr('Reject')),
                           ),
                         ],
                         if (status == 'VERIFIED') ...[
@@ -527,7 +528,7 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                             ),
                             onPressed: () => _suspendGround(venue),
                             icon: const Icon(Icons.block, size: 16),
-                            label: const Text('Suspend'),
+                            label: Text(context.tr('Suspend')),
                           ),
                         ],
                         if (status == 'SUSPENDED' || status == 'REJECTED') ...[
@@ -538,12 +539,12 @@ class _AdminGroundVerificationPageState extends ConsumerState<AdminGroundVerific
                             ),
                             onPressed: () => _restoreGround(venue),
                             icon: const Icon(Icons.restore, size: 16),
-                            label: const Text('Restore / Approve'),
+                            label: Text(context.tr('Restore / Approve')),
                           ),
                         ],
                         const SizedBox(width: 8),
                         IconButton(
-                          tooltip: 'Delete Ground',
+                          tooltip: context.tr('Delete Ground'),
                           icon: const Icon(Icons.delete_forever_rounded, color: Colors.red),
                           onPressed: () => _deleteGround(venue),
                         ),

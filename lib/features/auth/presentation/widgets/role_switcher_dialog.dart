@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../domain/entities/user_role.dart';
 import '../providers/auth_notifier.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class RoleSwitcherDialog extends ConsumerWidget {
   const RoleSwitcherDialog({super.key});
 
@@ -39,7 +40,7 @@ class RoleSwitcherDialog extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Switch Active Role',
+                  context.tr('Switch Active Role'),
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -52,7 +53,7 @@ class RoleSwitcherDialog extends ConsumerWidget {
             ),
             AppSpacing.gapSm,
             Text(
-              'Your account has ${user.roles.length} roles assigned. Switch active context:',
+              context.tr('Your account has {length} roles assigned. Switch active context:', {'length': '${user.roles.length}'}),
               style: theme.textTheme.bodyMedium,
             ),
             AppSpacing.gapMd,
@@ -83,14 +84,14 @@ class RoleSwitcherDialog extends ConsumerWidget {
                         isCurrent ? AppColors.primary : AppColors.darkTextMuted,
                   ),
                   title: Text(
-                    role.displayName,
+                    context.tr(role.displayName),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight:
                           isCurrent ? FontWeight.bold : FontWeight.normal,
                       color: isCurrent ? AppColors.primary : null,
                     ),
                   ),
-                  subtitle: Text(role.description,
+                  subtitle: Text(context.tr(role.description),
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                   onTap: () {
                     ref

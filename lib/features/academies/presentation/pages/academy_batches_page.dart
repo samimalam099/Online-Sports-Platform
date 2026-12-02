@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/academy_system_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AcademyBatchesPage extends ConsumerWidget {
   final String academyId;
 
@@ -13,12 +14,12 @@ class AcademyBatchesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academy Training Batches'),
+        title: Text(context.tr('Academy Training Batches')),
       ),
       body: batchesAsync.when(
         data: (batches) {
           if (batches.isEmpty) {
-            return const Center(child: Text('No active batches available.'));
+            return Center(child: Text(context.tr('No active batches available.')));
           }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -49,8 +50,8 @@ class AcademyBatchesPage extends ConsumerWidget {
                             ),
                             child: Text(
                               b.isFull
-                                  ? 'FULL'
-                                  : '${b.availableSeats} Seats Left',
+                                  ? context.tr('FULL')
+                                  : context.tr('{availableSeats} Seats Left', {'availableSeats': '${b.availableSeats}'}),
                               style: TextStyle(
                                 color: b.isFull
                                     ? Colors.red.shade800
@@ -64,10 +65,10 @@ class AcademyBatchesPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                          'Sport: ${b.sportName} • Level: ${b.level} • Age: ${b.ageGroup}'),
+                          context.tr('Sport: {sportName} • Level: {level} • Age: {ageGroup}', {'sportName': '${b.sportName}', 'level': '${b.level}', 'ageGroup': '${b.ageGroup}'})),
                       Text('Days: ${b.daysOfWeek.join(", ")}'),
-                      Text('Time: ${b.startTime} - ${b.endTime}'),
-                      if (b.coachName != null) Text('Coach: ${b.coachName}'),
+                      Text(context.tr('Time: {startTime} - {endTime}', {'startTime': '${b.startTime}', 'endTime': '${b.endTime}'})),
+                      if (b.coachName != null) Text(context.tr('Coach: {coachName}', {'coachName': '${b.coachName}'})),
                       const SizedBox(height: 8),
                       Text('₹${b.price.toStringAsFixed(0)} / ${b.pricePeriod}',
                           style: const TextStyle(
@@ -80,7 +81,7 @@ class AcademyBatchesPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
+        error: (err, stack) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

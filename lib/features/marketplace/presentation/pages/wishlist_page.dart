@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/marketplace_providers.dart';
 import '../widgets/product_card.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WishlistPage extends ConsumerWidget {
   const WishlistPage({super.key});
 
@@ -16,7 +17,7 @@ class WishlistPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Wishlist'),
+        title: Text(context.tr('My Wishlist')),
       ),
       body: wishlistAsync.when(
         data: (items) {
@@ -28,10 +29,10 @@ class WishlistPage extends ConsumerWidget {
                   const Icon(Icons.favorite_border_rounded,
                       size: 64, color: Colors.grey),
                   AppSpacing.gapMd,
-                  Text('Your Wishlist is Empty', style: AppTypography.h2),
+                  Text(context.tr('Your Wishlist is Empty'), style: AppTypography.h2),
                   AppSpacing.gapXs,
                   Text(
-                    'Tap the heart icon on any product to save it for later.',
+                    context.tr('Tap the heart icon on any product to save it for later.'),
                     style: AppTypography.caption,
                   ),
                 ],
@@ -62,7 +63,7 @@ class WishlistPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

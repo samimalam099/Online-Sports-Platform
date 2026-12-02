@@ -295,7 +295,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                               ),
                               AppSpacing.gapMd,
                               Text(
-                                'No matches found',
+                                context.tr('no_matches_found'),
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: isDark ? Colors.white : AppColors.darkText,
@@ -303,7 +303,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                               ),
                               AppSpacing.gapXs,
                               Text(
-                                'There are currently no matches matching your active filters.',
+                                context.tr('There are currently no matches matching your active filters.'),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: isDark
                                       ? AppColors.darkTextSecondary
@@ -341,9 +341,9 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                                     setState(() {});
                                   },
                                   icon: const Icon(Icons.refresh_rounded, size: 16),
-                                  label: const Text(
-                                    'Reset Filters',
-                                    style: TextStyle(fontSize: 12),
+                                  label: Text(
+                                    context.tr('reset_filters'),
+                                    style: const TextStyle(fontSize: 12),
                                   ),
                                 ),
                             ],
@@ -377,12 +377,12 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                           const Icon(Icons.error_outline_rounded,
                               size: 40, color: Color(0xFFDC2626)),
                           AppSpacing.gapSm,
-                          Text('Failed to load matches: $err',
+                          Text(context.tr('Failed to load matches: {error}', {'error': '$err'}),
                               textAlign: TextAlign.center),
                           AppSpacing.gapSm,
                           ElevatedButton(
                             onPressed: () => ref.invalidate(matchesListProvider),
-                            child: const Text('Retry'),
+                            child: Text(context.tr('retry')),
                           ),
                         ],
                       ),

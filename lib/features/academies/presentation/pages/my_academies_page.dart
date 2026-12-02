@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_loading.dart';
 import '../providers/booking_providers.dart';
 import '../widgets/digital_membership_card.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class MyAcademiesPage extends ConsumerWidget {
   const MyAcademiesPage({super.key});
 
@@ -19,7 +20,7 @@ class MyAcademiesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Academies'),
+        title: Text(context.tr('My Academies')),
       ),
       body: SafeArea(
         child: Padding(
@@ -28,8 +29,8 @@ class MyAcademiesPage extends ConsumerWidget {
             data: (memberships) {
               if (memberships.isEmpty) {
                 return AppEmptyView(
-                  title: 'No Active Enrollments',
-                  subtitle: 'Explore available sports academies and practice sessions.',
+                  title: context.tr('No Active Enrollments'),
+                  subtitle: context.tr('Explore available sports academies and practice sessions.'),
                   icon: Icons.school_outlined,
                   actionText: 'Browse Academies',
                   onAction: () => context.push('/academies'),
@@ -51,7 +52,7 @@ class MyAcademiesPage extends ConsumerWidget {
                             child: OutlinedButton.icon(
                               icon: const Icon(Icons.fitness_center_rounded,
                                   size: 18),
-                              label: const Text('Book Extra Training'),
+                              label: Text(ctx.tr('Book Extra Training')),
                               onPressed: () => context.push(
                                   '/academy/${mem.academyId}/book-session'),
                             ),
@@ -59,7 +60,7 @@ class MyAcademiesPage extends ConsumerWidget {
                           AppSpacing.gapSm,
                           Expanded(
                             child: AppButton(
-                              text: 'View Profile',
+                              text: ctx.tr('View Profile'),
                               variant: AppButtonVariant.outlined,
                               onPressed: () =>
                                   context.push('/academy/${mem.academyId}'),
@@ -73,7 +74,7 @@ class MyAcademiesPage extends ConsumerWidget {
               );
             },
             loading: () =>
-                const AppLoading(message: 'Loading active memberships...'),
+                AppLoading(message: context.tr('Loading active memberships...')),
             error: (err, _) => AppErrorView(message: err.toString()),
           ),
         ),

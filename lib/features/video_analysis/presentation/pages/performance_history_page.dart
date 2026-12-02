@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PerformanceHistoryPage extends ConsumerWidget {
   final String playerId;
 
@@ -16,14 +17,14 @@ class PerformanceHistoryPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Performance Snapshots & History'),
+        title: Text(context.tr('Performance Snapshots & History')),
       ),
       body: snapshotsAsync.when(
         data: (snapshots) {
           if (snapshots.isEmpty) {
-            return const Center(
+            return Center(
                 child:
-                    Text('No historical performance snapshots recorded yet.'));
+                    Text(context.tr('No historical performance snapshots recorded yet.')));
           }
 
           return ListView.builder(
@@ -37,7 +38,7 @@ class PerformanceHistoryPage extends ConsumerWidget {
                   title: Text(snapshot.metric,
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
-                      'Recorded on ${snapshot.createdAt.day}/${snapshot.createdAt.month}/${snapshot.createdAt.year}'),
+                      context.tr('Recorded on {day}/{month}/{year}', {'day': '${snapshot.createdAt.day}', 'month': '${snapshot.createdAt.month}', 'year': '${snapshot.createdAt.year}'})),
                   trailing: Text(
                     snapshot.value.toStringAsFixed(1),
                     style: const TextStyle(
@@ -51,7 +52,7 @@ class PerformanceHistoryPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, s) => Center(child: Text('Error loading history: $err')),
+        error: (err, s) => Center(child: Text(context.tr('Error loading history: {err}', {'err': '$err'}))),
       ),
     );
   }

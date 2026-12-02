@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/product_filter.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ProductFilterSheet extends ConsumerStatefulWidget {
   const ProductFilterSheet({super.key});
 
@@ -40,21 +41,21 @@ class _ProductFilterSheetState extends ConsumerState<ProductFilterSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Filter Products', style: AppTypography.h2),
+              Text(context.tr('Filter Products'), style: AppTypography.h2),
               TextButton(
                 onPressed: () {
                   setState(() {
                     _tempFilter = const ProductFilter();
                   });
                 },
-                child: const Text('Reset All'),
+                child: Text(context.tr('Reset All')),
               ),
             ],
           ),
           AppSpacing.gapMd,
 
           // Sport Selector
-          Text('Sport', style: AppTypography.h3),
+          Text(context.tr('Sport'), style: AppTypography.h3),
           AppSpacing.gapXs,
           Wrap(
             spacing: 8,
@@ -68,7 +69,7 @@ class _ProductFilterSheetState extends ConsumerState<ProductFilterSheet> {
             ].map((sportId) {
               final isSelected = _tempFilter.sportId == sportId;
               return ChoiceChip(
-                label: Text(sportId.toUpperCase()),
+                label: Text(context.tr(sportId).toUpperCase()),
                 selected: isSelected,
                 selectedColor: AppColors.primary,
                 labelStyle: TextStyle(
@@ -88,7 +89,7 @@ class _ProductFilterSheetState extends ConsumerState<ProductFilterSheet> {
           AppSpacing.gapMd,
 
           // Category Selector
-          Text('Category', style: AppTypography.h3),
+          Text(context.tr('Category'), style: AppTypography.h3),
           AppSpacing.gapXs,
           categoriesAsync.when(
             data: (cats) {
@@ -100,7 +101,7 @@ class _ProductFilterSheetState extends ConsumerState<ProductFilterSheet> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8.0),
                       child: FilterChip(
-                        label: Text(cat.name),
+                        label: Text(context.tr(cat.name)),
                         selected: isSelected,
                         selectedColor: AppColors.primary,
                         labelStyle: TextStyle(
@@ -127,7 +128,7 @@ class _ProductFilterSheetState extends ConsumerState<ProductFilterSheet> {
 
           // Toggles
           CheckboxListTile(
-            title: const Text('In-Stock Products Only'),
+            title: Text(context.tr('In-Stock Products Only')),
             value: _tempFilter.stockOnly,
             onChanged: (val) {
               setState(() {
@@ -136,7 +137,7 @@ class _ProductFilterSheetState extends ConsumerState<ProductFilterSheet> {
             },
           ),
           CheckboxListTile(
-            title: const Text('Discounted Offers Only'),
+            title: Text(context.tr('Discounted Offers Only')),
             value: _tempFilter.discountOnly,
             onChanged: (val) {
               setState(() {
@@ -153,7 +154,7 @@ class _ProductFilterSheetState extends ConsumerState<ProductFilterSheet> {
                 ref.read(productFilterProvider.notifier).state = _tempFilter;
                 Navigator.pop(context);
               },
-              child: const Text('Apply Filters'),
+              child: Text(context.tr('Apply Filters')),
             ),
           ),
         ],

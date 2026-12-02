@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../domain/entities/operating_hours.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class OperatingHoursWidget extends StatelessWidget {
   final List<OperatingHours> hours;
 
@@ -37,7 +38,7 @@ class OperatingHoursWidget extends StatelessWidget {
                 ),
                 Text(
                   item.isClosed
-                      ? 'Closed'
+                      ? context.tr('Closed')
                       : '${item.openingTime} – ${item.closingTime}',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: item.isClosed ? AppColors.error : AppColors.primary,

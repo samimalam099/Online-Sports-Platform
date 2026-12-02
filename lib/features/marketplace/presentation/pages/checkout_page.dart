@@ -10,6 +10,7 @@ import '../providers/marketplace_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CheckoutPage extends ConsumerStatefulWidget {
   const CheckoutPage({super.key});
 
@@ -92,8 +93,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Select Delivery Address',
+                      Text(
+                        ctx.tr('Select Delivery Address'),
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
@@ -113,8 +114,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       ),
                       child: const Icon(Icons.add, color: AppColors.primary),
                     ),
-                    title: const Text(
-                      'Add a new address',
+                    title: Text(
+                      ctx.tr('Add a new address'),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
@@ -127,9 +128,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   ),
                   const Divider(),
                   if (_savedAddresses.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: Text('No addresses saved yet.')),
+                      child: Center(child: Text(ctx.tr('No addresses saved yet.'))),
                     )
                   else
                     Expanded(
@@ -207,7 +208,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          'Phone: ${addr.phone}',
+                                          ctx.tr('Phone: {phone}', {'phone': '${addr.phone}'}),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w600,
                                             fontSize: 13,
@@ -224,7 +225,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                             ),
                                             onPressed: () => Navigator.pop(ctx),
-                                            child: const Text('Deliver to this address'),
+                                            child: Text(ctx.tr('Deliver to this address')),
                                           ),
                                         ],
                                       ],
@@ -236,14 +237,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       final confirm = await showDialog<bool>(
                                         context: context,
                                         builder: (c) => AlertDialog(
-                                          title: const Text('Delete Address?'),
-                                          content: const Text('Are you sure you want to remove this delivery address?'),
+                                          title: Text(c.tr('Delete Address?')),
+                                          content: Text(c.tr('Are you sure you want to remove this delivery address?')),
                                           actions: [
-                                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                                            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.tr('Cancel'))),
                                             ElevatedButton(
                                               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
                                               onPressed: () => Navigator.pop(c, true),
-                                              child: const Text('Delete'),
+                                              child: Text(c.tr('Delete')),
                                             ),
                                           ],
                                         ),
@@ -320,7 +321,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            editAddress == null ? 'Add Delivery Address' : 'Edit Delivery Address',
+                            editAddress == null ? ctx.tr('Add Delivery Address') : ctx.tr('Edit Delivery Address'),
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           IconButton(
@@ -336,9 +337,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       TextFormField(
                         controller: nameCtrl,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Full Name *',
-                          hintText: 'Enter your full name',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Full Name *'),
+                          hintText: ctx.tr('Enter your full name'),
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                           isDense: true,
@@ -358,8 +359,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               keyboardType: TextInputType.phone,
                               maxLength: 10,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: '10-Digit Mobile *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('10-Digit Mobile *'),
                                 prefixText: '+91 ',
                                 border: OutlineInputBorder(),
                                 counterText: '',
@@ -381,8 +382,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               keyboardType: TextInputType.number,
                               maxLength: 6,
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: 'Pincode *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Pincode *'),
                                 border: OutlineInputBorder(),
                                 counterText: '',
                                 isDense: true,
@@ -402,9 +403,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       // Flat, House No, Building
                       TextFormField(
                         controller: addr1Ctrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Flat, House No., Building, Apartment *',
-                          hintText: 'e.g. Flat 304, Green Heights',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Flat, House No., Building, Apartment *'),
+                          hintText: ctx.tr('e.g. Flat 304, Green Heights'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -415,9 +416,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       // Area, Street, Sector
                       TextFormField(
                         controller: addr2Ctrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Area, Colony, Street, Sector *',
-                          hintText: 'e.g. 100ft Road, Indiranagar',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Area, Colony, Street, Sector *'),
+                          hintText: ctx.tr('e.g. 100ft Road, Indiranagar'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -428,9 +429,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       // Landmark (Optional)
                       TextFormField(
                         controller: landmarkCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Landmark (Optional)',
-                          hintText: 'e.g. Near Apollo Pharmacy, Behind City Mall',
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('Landmark (Optional)'),
+                          hintText: ctx.tr('e.g. Near Apollo Pharmacy, Behind City Mall'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -445,8 +446,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             child: TextFormField(
                               controller: cityCtrl,
                               textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                labelText: 'Town / City *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Town / City *'),
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -458,8 +459,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             child: TextFormField(
                               controller: stateCtrl,
                               textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                labelText: 'State *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('State *'),
                                 border: OutlineInputBorder(),
                                 isDense: true,
                               ),
@@ -471,8 +472,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       const SizedBox(height: 14),
 
                       // Address Type (Home vs Work)
-                      const Text(
-                        'Address Type',
+                      Text(
+                        ctx.tr('Address Type'),
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       const SizedBox(height: 6),
@@ -481,12 +482,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         runSpacing: 8,
                         children: [
                           ChoiceChip(
-                            label: const Row(
+                            label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.home_outlined, size: 16),
                                 SizedBox(width: 4),
-                                Text('Home (All day)'),
+                                Text(ctx.tr('Home (All day)')),
                               ],
                             ),
                             selected: addressType == 'HOME',
@@ -495,12 +496,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             },
                           ),
                           ChoiceChip(
-                            label: const Row(
+                            label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.work_outline, size: 16),
                                 SizedBox(width: 4),
-                                Text('Work (10 AM - 5 PM)'),
+                                Text(ctx.tr('Work (10 AM - 5 PM)')),
                               ],
                             ),
                             selected: addressType == 'WORK',
@@ -557,8 +558,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       ref.read(checkoutNotifierProvider.notifier).selectAddress(saved);
                                       navigator.pop();
                                       messenger.showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Delivery address saved successfully!'),
+                                        SnackBar(
+                                          content: Text(ctx.tr('Delivery address saved successfully!')),
                                           backgroundColor: Colors.green,
                                         ),
                                       );
@@ -567,7 +568,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     setFormState(() => isSaving = false);
                                     messenger.showSnackBar(
                                       SnackBar(
-                                        content: Text('Failed to save address: $e'),
+                                        content: Text(ctx.tr('Failed to save address: {e}', {'e': '$e'})),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
@@ -579,8 +580,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                   height: 20,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Text(
-                                  'SAVE AND DELIVER HERE',
+                              : Text(
+                                  ctx.tr('SAVE AND DELIVER HERE'),
                                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                                 ),
                         ),
@@ -615,7 +616,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Coupon PLAY10 applied! Saved ₹${(discount / 100).toStringAsFixed(0)}'),
+          content: Text(context.tr('Coupon PLAY10 applied! Saved ₹{toStringAsFixed}', {'toStringAsFixed': '${(discount / 100).toStringAsFixed(0)}'})),
           backgroundColor: Colors.green,
         ),
       );
@@ -626,8 +627,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         _isApplyingCoupon = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Coupon PLAYXERA applied! Saved ₹100'),
+        SnackBar(
+          content: Text(context.tr('Coupon PLAYXERA applied! Saved ₹100')),
           backgroundColor: Colors.green,
         ),
       );
@@ -640,7 +641,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Coupon FIRSTSPORTS applied! Saved ₹${(discount / 100).toStringAsFixed(0)}'),
+          content: Text(context.tr('Coupon FIRSTSPORTS applied! Saved ₹{toStringAsFixed}', {'toStringAsFixed': '${(discount / 100).toStringAsFixed(0)}'})),
           backgroundColor: Colors.green,
         ),
       );
@@ -667,7 +668,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        title: const Text('Order Summary & Checkout'),
+        title: Text(context.tr('Order Summary & Checkout')),
         elevation: 1,
       ),
       body: cartAsync.when(
@@ -679,11 +680,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 children: [
                   Icon(Icons.remove_shopping_cart_outlined, size: 72, color: Colors.grey.shade400),
                   const SizedBox(height: 16),
-                  const Text('Your cart is empty', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(context.tr('Your cart is empty'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   ElevatedButton(
                     onPressed: () => context.pop(),
-                    child: const Text('Explore Sports Gear'),
+                    child: Text(context.tr('Explore Sports Gear')),
                   ),
                 ],
               ),
@@ -733,11 +734,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            _buildStepItem(number: '1', title: 'Address', isActive: true, isDone: _selectedAddress != null),
+                            _buildStepItem(number: '1', title: context.tr('Address'), isActive: true, isDone: _selectedAddress != null),
                             Container(width: 32, height: 1.5, color: Colors.grey.shade300),
-                            _buildStepItem(number: '2', title: 'Summary', isActive: true, isDone: true),
+                            _buildStepItem(number: '2', title: context.tr('Summary'), isActive: true, isDone: true),
                             Container(width: 32, height: 1.5, color: Colors.grey.shade300),
-                            _buildStepItem(number: '3', title: 'Payment', isActive: true, isDone: false),
+                            _buildStepItem(number: '3', title: context.tr('Payment'), isActive: true, isDone: false),
                           ],
                         ),
                       ),
@@ -788,8 +789,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                   children: [
                                     const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 20),
                                     const SizedBox(width: 6),
-                                    const Text(
-                                      'Deliver to:',
+                                    Text(
+                                      context.tr('Deliver to:'),
                                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                     ),
                                     if (_selectedAddress != null) ...[
@@ -828,7 +829,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                       _showAddressSelectorSheet(context);
                                     }
                                   },
-                                  child: Text(_selectedAddress == null ? 'ADD ADDRESS' : 'CHANGE'),
+                                  child: Text(_selectedAddress == null ? context.tr('ADD ADDRESS') : context.tr('CHANGE')),
                                 ),
                               ],
                             ),
@@ -859,7 +860,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Mobile: ${_selectedAddress!.phone}',
+                                context.tr('Mobile: {phone}', {'phone': '${_selectedAddress!.phone}'}),
                                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                               ),
                             ] else ...[
@@ -867,9 +868,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                 children: [
                                   Icon(Icons.warning_amber_rounded, color: Colors.orange.shade800, size: 20),
                                   const SizedBox(width: 8),
-                                  const Expanded(
+                                  Expanded(
                                     child: Text(
-                                      'No address selected. Please add your delivery address.',
+                                      context.tr('No address selected. Please add your delivery address.'),
                                       style: TextStyle(color: Colors.black87, fontSize: 13),
                                     ),
                                   ),
@@ -880,7 +881,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
                                   icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-                                  label: const Text('Add Delivery Address'),
+                                  label: Text(context.tr('Add Delivery Address')),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.white,
@@ -911,15 +912,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Order Items (${cartItems.length})',
+                                  context.tr('Order Items ({length})', {'length': '${cartItems.length}'}),
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                 ),
-                                const Row(
+                                Row(
                                   children: [
                                     Icon(Icons.local_shipping_outlined, color: Colors.green, size: 16),
                                     SizedBox(width: 4),
                                     Text(
-                                      'Delivery in 3-5 days',
+                                      context.tr('Delivery in 3-5 days'),
                                       style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.bold),
                                     ),
                                   ],
@@ -964,7 +965,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                           const SizedBox(height: 4),
                                           if (item.variantSnapshot != null)
                                             Text(
-                                              'Size/Option: ${item.variantSnapshot!.name}',
+                                              context.tr('Size/Option: {name}', {'name': '${item.variantSnapshot!.name}'}),
                                               style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                                             ),
                                           const SizedBox(height: 4),
@@ -998,7 +999,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
                                                 child: Text(
-                                                  'Qty: ${item.quantity}',
+                                                  context.tr('Qty: {quantity}', {'quantity': '${item.quantity}'}),
                                                   style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
                                                 ),
                                               ),
@@ -1029,12 +1030,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.local_offer_outlined, color: AppColors.primary, size: 20),
                                 SizedBox(width: 6),
                                 Text(
-                                  'Coupons & Offers',
+                                  context.tr('Coupons & Offers'),
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                 ),
                               ],
@@ -1047,7 +1048,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     controller: _couponController,
                                     textCapitalization: TextCapitalization.characters,
                                     decoration: InputDecoration(
-                                      hintText: 'Enter promo code (e.g. PLAY10)',
+                                      hintText: context.tr('Enter promo code (e.g. PLAY10)'),
                                       isDense: true,
                                       border: const OutlineInputBorder(),
                                       errorText: _couponError,
@@ -1068,7 +1069,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                           height: 16,
                                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                         )
-                                      : const Text('APPLY'),
+                                      : Text(context.tr('APPLY')),
                                 ),
                               ],
                             ),
@@ -1085,7 +1086,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     const Icon(Icons.check_circle, color: Colors.green, size: 16),
                                     const SizedBox(width: 6),
                                     Text(
-                                      'Coupon "$_appliedCoupon" applied: Saved ₹${(_couponDiscountInPaise / 100).toStringAsFixed(0)}!',
+                                      context.tr('Coupon "{appliedCoupon}" applied: Saved ₹{toStringAsFixed}!', {'appliedCoupon': '$_appliedCoupon', 'toStringAsFixed': '${(_couponDiscountInPaise / 100).toStringAsFixed(0)}'}),
                                       style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12),
                                     ),
                                     const Spacer(),
@@ -1097,7 +1098,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                           _couponController.clear();
                                         });
                                       },
-                                      child: const Text('Remove', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
+                                      child: Text(context.tr('Remove'), style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
                                     ),
                                   ],
                                 ),
@@ -1121,12 +1122,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.payment_rounded, color: AppColors.primary, size: 20),
                                 SizedBox(width: 6),
                                 Text(
-                                  'Payment Options',
+                                  context.tr('Payment Options'),
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                 ),
                               ],
@@ -1137,9 +1138,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             _buildPaymentTile(
                               value: 'COD',
                               icon: Icons.payments_outlined,
-                              title: 'Cash on Delivery (COD)',
-                              subtitle: 'Pay via cash or UPI to delivery agent at your door',
-                              badgeText: 'POPULAR',
+                              title: context.tr('Cash on Delivery (COD)'),
+                              subtitle: context.tr('Pay via cash or UPI to delivery agent at your door'),
+                              badgeText: context.tr('POPULAR'),
                               badgeColor: Colors.blue,
                             ),
 
@@ -1147,10 +1148,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             _buildPaymentTile(
                               value: 'WALLET',
                               icon: Icons.account_balance_wallet_rounded,
-                              title: 'Playxera Wallet',
+                              title: context.tr('Playxera Wallet'),
                               subtitle: walletBalanceInRupees >= (totalBeforeWalletPaise / 100)
-                                  ? 'Sufficient balance. Instant 1-click order confirmation.'
-                                  : 'Balance: ₹${walletBalanceInRupees.toStringAsFixed(0)}. Need ₹${(totalBeforeWalletPaise / 100).toStringAsFixed(0)}.',
+                                  ? context.tr('Sufficient balance. Instant 1-click order confirmation.')
+                                  : context.tr('Balance: ₹{toStringAsFixed}. Need ₹{toStringAsFixed2}.', {'toStringAsFixed': '${walletBalanceInRupees.toStringAsFixed(0)}', 'toStringAsFixed2': '${(totalBeforeWalletPaise / 100).toStringAsFixed(0)}'}),
                               badgeText: '₹${walletBalanceInRupees.toStringAsFixed(0)}',
                               badgeColor: walletBalanceInRupees >= (totalBeforeWalletPaise / 100) ? Colors.green : Colors.orange,
                             ),
@@ -1159,16 +1160,16 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             _buildPaymentTile(
                               value: 'UPI',
                               icon: Icons.qr_code_2_rounded,
-                              title: 'UPI (GPay, PhonePe, Paytm, BHIM)',
-                              subtitle: 'Fast and secure payment directly from your bank',
+                              title: context.tr('UPI (GPay, PhonePe, Paytm, BHIM)'),
+                              subtitle: context.tr('Fast and secure payment directly from your bank'),
                             ),
 
                             // Option: Cards
                             _buildPaymentTile(
                               value: 'CARD',
                               icon: Icons.credit_card_rounded,
-                              title: 'Credit / Debit / ATM Card',
-                              subtitle: 'Visa, MasterCard, RuPay, Maestro',
+                              title: context.tr('Credit / Debit / ATM Card'),
+                              subtitle: context.tr('Visa, MasterCard, RuPay, Maestro'),
                             ),
                           ],
                         ),
@@ -1188,15 +1189,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'PRICE DETAILS',
+                            Text(
+                              context.tr('PRICE DETAILS'),
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.grey),
                             ),
                             const Divider(height: 20),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Price (${cartItems.length} items)', style: const TextStyle(fontSize: 14)),
+                                Text(context.tr('Price ({length} items)', {'length': '${cartItems.length}'}), style: const TextStyle(fontSize: 14)),
                                 Text('₹${(originalSubtotalPaise / 100.0).toStringAsFixed(0)}', style: const TextStyle(fontSize: 14)),
                               ],
                             ),
@@ -1205,7 +1206,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Product Discount', style: TextStyle(fontSize: 14)),
+                                  Text(context.tr('Product Discount'), style: TextStyle(fontSize: 14)),
                                   Text(
                                     '-₹${((originalSubtotalPaise - subtotalPaise) / 100.0).toStringAsFixed(0)}',
                                     style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14),
@@ -1217,9 +1218,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Delivery Charges', style: TextStyle(fontSize: 14)),
+                                Text(context.tr('Delivery Charges'), style: TextStyle(fontSize: 14)),
                                 Text(
-                                  deliveryFeePaise == 0 ? 'FREE' : '₹${(deliveryFeePaise / 100.0).toStringAsFixed(0)}',
+                                  deliveryFeePaise == 0 ? context.tr('FREE') : '₹${(deliveryFeePaise / 100.0).toStringAsFixed(0)}',
                                   style: TextStyle(
                                     color: deliveryFeePaise == 0 ? Colors.green : Colors.black,
                                     fontWeight: deliveryFeePaise == 0 ? FontWeight.bold : FontWeight.normal,
@@ -1232,7 +1233,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Taxes & GST (5%)', style: TextStyle(fontSize: 14)),
+                                Text(context.tr('Taxes & GST (5%)'), style: TextStyle(fontSize: 14)),
                                 Text('₹${(taxPaise / 100.0).toStringAsFixed(0)}', style: const TextStyle(fontSize: 14)),
                               ],
                             ),
@@ -1241,7 +1242,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('Coupon Discount ($_appliedCoupon)', style: const TextStyle(color: Colors.green, fontSize: 14)),
+                                  Text(context.tr('Coupon Discount ({appliedCoupon})', {'appliedCoupon': '$_appliedCoupon'}), style: const TextStyle(color: Colors.green, fontSize: 14)),
                                   Text(
                                     '-₹${(_couponDiscountInPaise / 100.0).toStringAsFixed(0)}',
                                     style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14),
@@ -1254,7 +1255,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Wallet Balance Applied', style: TextStyle(color: AppColors.primary, fontSize: 14)),
+                                  Text(context.tr('Wallet Balance Applied'), style: TextStyle(color: AppColors.primary, fontSize: 14)),
                                   Text(
                                     '-₹${(walletDeductionPaise / 100.0).toStringAsFixed(0)}',
                                     style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 14),
@@ -1266,8 +1267,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Total Amount',
+                                Text(
+                                  context.tr('Total Amount'),
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                 ),
                                 Text(
@@ -1290,7 +1291,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  'You will save ₹${(totalSavingsPaise / 100.0).toStringAsFixed(0)} on this order!',
+                                  context.tr('You will save ₹{toStringAsFixed} on this order!', {'toStringAsFixed': '${(totalSavingsPaise / 100.0).toStringAsFixed(0)}'}),
                                   style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 13),
                                   textAlign: TextAlign.center,
                                 ),
@@ -1336,7 +1337,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             ),
                           ),
                           Text(
-                            _selectedPaymentMethod == 'COD' ? 'Pay on Delivery' : 'Pay Online',
+                            _selectedPaymentMethod == 'COD' ? context.tr('Pay on Delivery') : context.tr('Pay Online'),
                             style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                           ),
                         ],
@@ -1357,8 +1358,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     // 1. Validation: Ensure address exists
                                     if (_selectedAddress == null) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Please add or select a delivery address to proceed!'),
+                                        SnackBar(
+                                          content: Text(context.tr('Please add or select a delivery address to proceed!')),
                                           backgroundColor: AppColors.error,
                                         ),
                                       );
@@ -1370,8 +1371,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     if (_selectedPaymentMethod == 'WALLET' &&
                                         walletBalanceInRupees < (totalBeforeWalletPaise / 100)) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Insufficient wallet balance. Please select COD, UPI or Card.'),
+                                        SnackBar(
+                                          content: Text(context.tr('Insufficient wallet balance. Please select COD, UPI or Card.')),
                                           backgroundColor: AppColors.error,
                                         ),
                                       );
@@ -1419,7 +1420,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                     child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
                                   )
                                 : Text(
-                                    _selectedPaymentMethod == 'COD' ? 'PLACE ORDER (COD)' : 'CONTINUE & PAY',
+                                    _selectedPaymentMethod == 'COD' ? context.tr('PLACE ORDER (COD)') : context.tr('CONTINUE & PAY'),
                                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                                   ),
                           ),
@@ -1433,7 +1434,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

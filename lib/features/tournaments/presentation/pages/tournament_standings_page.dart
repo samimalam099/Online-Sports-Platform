@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/tournament_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentStandingsPage extends ConsumerWidget {
   final String tournamentId;
 
@@ -16,12 +17,12 @@ class TournamentStandingsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Points Table & Standings'),
+        title: Text(context.tr('Points Table & Standings')),
       ),
       body: pointsTableAsync.when(
         data: (table) {
           if (table.entries.isEmpty) {
-            return const Center(child: Text('Standings not updated yet.'));
+            return Center(child: Text(context.tr('Standings not updated yet.')));
           }
 
           return SingleChildScrollView(
@@ -54,7 +55,7 @@ class TournamentStandingsPage extends ConsumerWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(8.0),
-                          child: Text('Team',
+                          child: Text(context.tr('Team'),
                               style: AppTypography.bodyMedium
                                   .copyWith(fontWeight: FontWeight.bold)),
                         ),
@@ -74,15 +75,15 @@ class TournamentStandingsPage extends ConsumerWidget {
                           padding: EdgeInsets.all(8.0),
                           child: Text('D', textAlign: TextAlign.center),
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(8.0),
-                          child: Text('NRR/GD',
+                          child: Text(context.tr('NRR/GD'),
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 11)),
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(8.0),
-                          child: Text('PTS',
+                          child: Text(context.tr('PTS'),
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
@@ -160,7 +161,7 @@ class TournamentStandingsPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
       ),
     );
   }

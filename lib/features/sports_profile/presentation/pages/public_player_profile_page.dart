@@ -10,6 +10,7 @@ import '../widgets/achievements_widget.dart';
 import '../widgets/interest_visualizer_widget.dart';
 import '../widgets/sports_stats_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PublicPlayerProfilePage extends ConsumerWidget {
   final String playerId;
 
@@ -29,7 +30,7 @@ class PublicPlayerProfilePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Public Player Profile'),
+        title: Text(context.tr('Public Player Profile')),
       ),
       body: profileAsync.when(
         data: (profile) {
@@ -64,7 +65,7 @@ class PublicPlayerProfilePage extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Player Profile',
+                              context.tr('Player Profile'),
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -79,7 +80,7 @@ class PublicPlayerProfilePage extends ConsumerWidget {
                             ),
                             AppSpacing.gapXs,
                             Text(
-                              'Verified Athlete Profile',
+                              context.tr('Verified Athlete Profile'),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: AppColors.secondary,
                               ),
@@ -99,7 +100,7 @@ class PublicPlayerProfilePage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Sports & Skill Levels',
+                          context.tr('Sports & Skill Levels'),
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -148,7 +149,7 @@ class PublicPlayerProfilePage extends ConsumerWidget {
             ),
           );
         },
-        loading: () => const AppLoading(message: 'Loading player profile...'),
+        loading: () => AppLoading(message: context.tr('Loading player profile...')),
         error: (err, _) => AppErrorView(message: err.toString()),
       ),
     );

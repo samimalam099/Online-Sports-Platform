@@ -4,6 +4,7 @@ import '../../domain/entities/marketplace_enums.dart';
 import '../../domain/entities/shipment.dart';
 import '../providers/marketplace_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ShipmentTrackingPage extends ConsumerWidget {
   final String trackingNumber;
 
@@ -18,7 +19,7 @@ class ShipmentTrackingPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Shipment Tracking'),
+        title: Text(context.tr('Shipment Tracking')),
       ),
       body: FutureBuilder<Shipment?>(
         future: shippingService.trackShipment(trackingNumber),
@@ -29,7 +30,7 @@ class ShipmentTrackingPage extends ConsumerWidget {
 
           final shipment = snapshot.data;
           if (shipment == null) {
-            return const Center(child: Text('Tracking information not found.'));
+            return Center(child: Text(context.tr('Tracking information not found.')));
           }
 
           return SingleChildScrollView(
@@ -65,12 +66,12 @@ class ShipmentTrackingPage extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text('Tracking Number: ${shipment.trackingNumber}',
+                        Text(context.tr('Tracking Number: {trackingNumber}', {'trackingNumber': '${shipment.trackingNumber}'}),
                             style: const TextStyle(color: Colors.grey)),
                         if (shipment.estimatedDelivery != null) ...[
                           const SizedBox(height: 4),
                           Text(
-                            'Estimated Delivery: ${shipment.estimatedDelivery!.day}/${shipment.estimatedDelivery!.month}/${shipment.estimatedDelivery!.year}',
+                            context.tr('Estimated Delivery: {day}/{month}/{year}', {'day': '${shipment.estimatedDelivery!.day}', 'month': '${shipment.estimatedDelivery!.month}', 'year': '${shipment.estimatedDelivery!.year}'}),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: Colors.green),
@@ -81,8 +82,8 @@ class ShipmentTrackingPage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Tracking Timeline',
+                Text(
+                  context.tr('Tracking Timeline'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 16),

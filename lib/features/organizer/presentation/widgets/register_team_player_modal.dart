@@ -6,6 +6,7 @@ import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../providers/organizer_dashboard_provider.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class RegisterTeamPlayerModal extends ConsumerStatefulWidget {
   final OrganizerEventItem event;
 
@@ -301,7 +302,7 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-              'Maximum squad limit reached for ${widget.event.sport} (${_sportRequirement.totalSquadCount} players max).'),
+              context.tr('Maximum squad limit reached for {sport} ({totalSquadCount} players max).', {'sport': '${widget.event.sport}', 'totalSquadCount': '${_sportRequirement.totalSquadCount}'})),
           backgroundColor: Colors.orange,
         ),
       );
@@ -344,7 +345,7 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                'Team "$teamName" registered with $squadSize players!'),
+                context.tr('Team "{teamName}" registered with {squadSize} players!', {'teamName': '$teamName', 'squadSize': '$squadSize'})),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -355,7 +356,7 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Team "$teamName" registration submitted!'),
+            content: Text(context.tr('Team "{teamName}" registration submitted!', {'teamName': '$teamName'})),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -395,7 +396,7 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                'Player "$playerName" registered as $_soloSelectedRole!'),
+                context.tr('Player "{playerName}" registered as {soloSelectedRole}!', {'playerName': '$playerName', 'soloSelectedRole': '$_soloSelectedRole'})),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -406,7 +407,7 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Player "$playerName" registration submitted!'),
+            content: Text(context.tr('Player "{playerName}" registration submitted!', {'playerName': '$playerName'})),
             backgroundColor: AppColors.primaryGreen,
           ),
         );
@@ -464,8 +465,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Sport Specialist Registration',
+                      Text(
+                        context.tr('Sport Specialist Registration'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -509,8 +510,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                 Expanded(
                   child: Text(
                     isTeamSport
-                        ? '${widget.event.sport}: Select Official Specialist Roles (${_sportRequirement.playingCount} Playing + ${_sportRequirement.totalSquadCount - _sportRequirement.playingCount} Subs)'
-                        : '${widget.event.sport}: Select Individual Specialist Role',
+                        ? context.tr('{sport}: Select Official Specialist Roles ({playingCount} Playing + {playingCount2} Subs)', {'sport': '${widget.event.sport}', 'playingCount': '${_sportRequirement.playingCount}', 'playingCount2': '${_sportRequirement.totalSquadCount - _sportRequirement.playingCount}'})
+                        : context.tr('{sport}: Select Individual Specialist Role', {'sport': '${widget.event.sport}'}),
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -522,8 +523,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
           TabBar(
             controller: _tabController,
             tabs: [
-              Tab(text: isTeamSport ? '👥 Full Squad Registration' : '👥 Pair Squad Registration'),
-              const Tab(text: '👤 Individual Solo Entry'),
+              Tab(text: isTeamSport ? context.tr('👥 Full Squad Registration') : context.tr('👥 Pair Squad Registration')),
+              Tab(text: context.tr('👤 Individual Solo Entry')),
             ],
           ),
 
@@ -549,14 +550,14 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Team & Official Specialist Roles', style: AppTypography.h3),
+            Text(context.tr('Team & Official Specialist Roles'), style: AppTypography.h3),
             const SizedBox(height: 14),
 
             TextFormField(
               controller: _teamNameController,
-              decoration: const InputDecoration(
-                labelText: 'Team / Club Name *',
-                hintText: 'e.g. Jaipur Strikers XI',
+              decoration: InputDecoration(
+                labelText: context.tr('Team / Club Name *'),
+                hintText: context.tr('e.g. Jaipur Strikers XI'),
                 prefixIcon: Icon(Icons.groups_outlined),
               ),
               validator: (val) =>
@@ -569,8 +570,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                 Expanded(
                   child: TextFormField(
                     controller: _captainNameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Captain Name *',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Captain Name *'),
                       prefixIcon: Icon(Icons.person_outline),
                     ),
                     validator: (val) =>
@@ -582,8 +583,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                   child: TextFormField(
                     controller: _captainPhoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Captain Phone *',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Captain Phone *'),
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     validator: (val) =>
@@ -599,14 +600,14 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Squad Players Info (${_playerNamesControllers.length}/${_sportRequirement.totalSquadCount} Players)',
+                  context.tr('Squad Players Info ({length}/{totalSquadCount} Players)', {'length': '${_playerNamesControllers.length}', 'totalSquadCount': '${_sportRequirement.totalSquadCount}'}),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 if (_playerNamesControllers.length < _sportRequirement.totalSquadCount)
                   TextButton.icon(
                     onPressed: _addMorePlayerField,
                     icon: const Icon(Icons.person_add_alt_1_outlined, size: 16),
-                    label: const Text('+ Add Substitute', style: TextStyle(fontSize: 11)),
+                    label: Text(context.tr('+ Add Substitute'), style: TextStyle(fontSize: 11)),
                   ),
               ],
             ),
@@ -649,8 +650,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                           const SizedBox(width: 8),
                           Text(
                             isPlayingXI
-                                ? 'Player ${index + 1} (${widget.event.sport} Playing XI)'
-                                : 'Player ${index + 1} (Substitute)',
+                                ? ctx.tr('Player {index} ({sport} Playing XI)', {'index': '${index + 1}', 'sport': '${widget.event.sport}'})
+                                : ctx.tr('Player {index} (Substitute)', {'index': '${index + 1}'}),
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
@@ -668,8 +669,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                             child: TextFormField(
                               controller: _playerNamesControllers[index],
                               style: const TextStyle(fontSize: 12),
-                              decoration: const InputDecoration(
-                                labelText: 'Full Name *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Full Name *'),
                                 prefixIcon: Icon(Icons.person_pin_outlined, size: 16),
                                 contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 isDense: true,
@@ -688,8 +689,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                                 fontSize: 11,
                                 color: isDark ? Colors.white : Colors.black,
                               ),
-                              decoration: const InputDecoration(
-                                labelText: 'Specialty / Role *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Specialty / Role *'),
                                 prefixIcon: Icon(Icons.sports_rounded, size: 16),
                                 contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                 isDense: true,
@@ -724,8 +725,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                               controller: _playerAgesControllers[index],
                               keyboardType: TextInputType.number,
                               style: const TextStyle(fontSize: 12),
-                              decoration: const InputDecoration(
-                                labelText: 'Age *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Age *'),
                                 prefixIcon: Icon(Icons.cake_outlined, size: 16),
                                 contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 isDense: true,
@@ -739,8 +740,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                               controller: _playerPhonesControllers[index],
                               keyboardType: TextInputType.phone,
                               style: const TextStyle(fontSize: 12),
-                              decoration: const InputDecoration(
-                                labelText: 'Mobile Phone No *',
+                              decoration: InputDecoration(
+                                labelText: ctx.tr('Mobile Phone No *'),
                                 prefixIcon: Icon(Icons.phone_outlined, size: 16),
                                 contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 isDense: true,
@@ -777,8 +778,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                     : const Icon(Icons.check_circle_outline),
                 label: Text(
                   _isSubmitting
-                      ? 'Submitting Registration...'
-                      : 'Register Team & ${_playerNamesControllers.length} Specialized Players',
+                      ? context.tr('Submitting Registration...')
+                      : context.tr('Register Team & {length} Specialized Players', {'length': '${_playerNamesControllers.length}'}),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -797,14 +798,14 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Register Solo Player Details', style: AppTypography.h3),
+            Text(context.tr('Register Solo Player Details'), style: AppTypography.h3),
             const SizedBox(height: 14),
 
             TextFormField(
               controller: _soloPlayerNameController,
-              decoration: const InputDecoration(
-                labelText: 'Player Full Name *',
-                hintText: 'e.g. Suresh Kumar',
+              decoration: InputDecoration(
+                labelText: context.tr('Player Full Name *'),
+                hintText: context.tr('e.g. Suresh Kumar'),
                 prefixIcon: Icon(Icons.person_pin_outlined),
               ),
               validator: (val) =>
@@ -818,8 +819,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                   child: TextFormField(
                     controller: _soloPlayerPhoneController,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Mobile Phone No *',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Mobile Phone No *'),
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     validator: (val) =>
@@ -831,8 +832,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                   child: TextFormField(
                     controller: _soloPlayerAgeController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Age *',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Age *'),
                       prefixIcon: Icon(Icons.cake_outlined),
                     ),
                   ),
@@ -849,7 +850,7 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                 color: isDark ? Colors.white : Colors.black,
               ),
               decoration: InputDecoration(
-                labelText: 'Specialty / Role (${widget.event.sport}) *',
+                labelText: context.tr('Specialty / Role ({sport}) *', {'sport': '${widget.event.sport}'}),
                 prefixIcon: const Icon(Icons.sports_rounded),
               ),
               items: _sportRequirement.officialRoles
@@ -868,9 +869,9 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
 
             TextFormField(
               controller: _soloTeamAssignController,
-              decoration: const InputDecoration(
-                labelText: 'Assigned Team / Free Agent Pool',
-                hintText: 'e.g. Jaipur Strikers XI or Free Agent',
+              decoration: InputDecoration(
+                labelText: context.tr('Assigned Team / Free Agent Pool'),
+                hintText: context.tr('e.g. Jaipur Strikers XI or Free Agent'),
                 prefixIcon: Icon(Icons.group_add_outlined),
               ),
             ),
@@ -897,8 +898,8 @@ class _RegisterTeamPlayerModalState extends ConsumerState<RegisterTeamPlayerModa
                     : const Icon(Icons.person_add_rounded),
                 label: Text(
                   _isSubmitting
-                      ? 'Submitting Details...'
-                      : 'Submit ${widget.event.sport} Player Details',
+                      ? context.tr('Submitting Details...')
+                      : context.tr('Submit {sport} Player Details', {'sport': '${widget.event.sport}'}),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

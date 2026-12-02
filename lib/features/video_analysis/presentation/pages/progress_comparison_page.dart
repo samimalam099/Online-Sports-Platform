@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/progress_comparison.dart';
 import '../providers/video_analysis_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ProgressComparisonPage extends ConsumerStatefulWidget {
   const ProgressComparisonPage({super.key});
 
@@ -28,17 +29,17 @@ class _ProgressComparisonPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Player Progress Comparison'),
+        title: Text(context.tr('Player Progress Comparison')),
       ),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllLg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Technical Progress Trends', style: AppTypography.h2),
+            Text(context.tr('Technical Progress Trends'), style: AppTypography.h2),
             AppSpacing.gapXs,
             Text(
-              'Compare technical metrics across multiple video sessions over time.',
+              context.tr('Compare technical metrics across multiple video sessions over time.'),
               style: AppTypography.caption,
             ),
             AppSpacing.gapMd,
@@ -48,17 +49,17 @@ class _ProgressComparisonPageState
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    decoration: const InputDecoration(
-                      labelText: 'Sport',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Sport'),
                       border: OutlineInputBorder(),
                     ),
                     value: _selectedSportId,
-                    items: const [
-                      DropdownMenuItem(value: 'tennis', child: Text('Tennis')),
+                    items: [
+                      DropdownMenuItem(value: 'tennis', child: Text(context.tr('Tennis'))),
                       DropdownMenuItem(
-                          value: 'cricket', child: Text('Cricket')),
+                          value: 'cricket', child: Text(context.tr('Cricket'))),
                       DropdownMenuItem(
-                          value: 'football', child: Text('Football')),
+                          value: 'football', child: Text(context.tr('Football'))),
                     ],
                     onChanged: (val) => setState(() => _selectedSportId = val!),
                   ),
@@ -66,18 +67,18 @@ class _ProgressComparisonPageState
                 AppSpacing.gapMd,
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    decoration: const InputDecoration(
-                      labelText: 'Analysis Type',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Analysis Type'),
                       border: OutlineInputBorder(),
                     ),
                     value: _selectedAnalysisType,
-                    items: const [
-                      DropdownMenuItem(value: 'serve', child: Text('Serve')),
+                    items: [
+                      DropdownMenuItem(value: 'serve', child: Text(context.tr('Serve'))),
                       DropdownMenuItem(
-                          value: 'forehand', child: Text('Forehand')),
+                          value: 'forehand', child: Text(context.tr('Forehand'))),
                       DropdownMenuItem(
                           value: 'batting_technique',
-                          child: Text('Batting Tech')),
+                          child: Text(context.tr('Batting Tech'))),
                     ],
                     onChanged: (val) =>
                         setState(() => _selectedAnalysisType = val!),
@@ -111,7 +112,7 @@ class _ProgressComparisonPageState
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Overall Trend: ${comparison.overallTrend.name.toUpperCase()}',
+                                  context.tr('Overall Trend: {toUpperCase}', {'toUpperCase': '${comparison.overallTrend.name.toUpperCase()}'}),
                                   style: AppTypography.h3
                                       .copyWith(color: Colors.green.shade900),
                                 ),
@@ -130,7 +131,7 @@ class _ProgressComparisonPageState
                     ),
                     AppSpacing.gapLg,
 
-                    Text('Metric Trends Across Sessions',
+                    Text(context.tr('Metric Trends Across Sessions'),
                         style: AppTypography.h2),
                     AppSpacing.gapMd,
 
@@ -181,7 +182,7 @@ class _ProgressComparisonPageState
                               // Visual Trend Bar
                               Row(
                                 children: [
-                                  Text('Attempt Progression: ',
+                                  Text(context.tr('Attempt Progression: '),
                                       style: AppTypography.caption),
                                   Expanded(
                                     child: Text(
@@ -205,7 +206,7 @@ class _ProgressComparisonPageState
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
             ),
           ],
         ),

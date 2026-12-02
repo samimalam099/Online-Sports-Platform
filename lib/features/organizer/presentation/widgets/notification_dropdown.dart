@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 
 class NotificationDropdown extends StatelessWidget {
@@ -19,7 +20,7 @@ class NotificationDropdown extends StatelessWidget {
     final unreadCount = notifications.where((n) => !n.isRead).length;
 
     return PopupMenuButton<String>(
-      tooltip: 'Notifications',
+      tooltip: context.tr('notifications'),
       offset: const Offset(0, 48),
       onSelected: (val) {
         context.push(AppRoutes.notifications);
@@ -58,16 +59,16 @@ class NotificationDropdown extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Notifications',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                Text(
+                  ctx.tr('notifications'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 if (notifications.isNotEmpty)
                   InkWell(
                     onTap: onClearAll,
-                    child: const Text(
-                      'Clear all',
-                      style: TextStyle(fontSize: 12, color: AppColors.primary),
+                    child: Text(
+                      ctx.tr('Clear all'),
+                      style: const TextStyle(fontSize: 12, color: AppColors.primary),
                     ),
                   ),
               ],
@@ -76,9 +77,9 @@ class NotificationDropdown extends StatelessWidget {
         ),
         const PopupMenuDivider(),
         if (notifications.isEmpty)
-          const PopupMenuItem(
+          PopupMenuItem(
             enabled: false,
-            child: Text('No new notifications', style: TextStyle(fontSize: 12)),
+            child: Text(ctx.tr('No new notifications'), style: const TextStyle(fontSize: 12)),
           )
         else
           ...notifications.map((n) {
@@ -124,12 +125,12 @@ class NotificationDropdown extends StatelessWidget {
             );
           }),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'view_all',
           child: Center(
             child: Text(
-              'View All Notifications →',
-              style: TextStyle(
+              ctx.tr('View All Notifications →'),
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
                 color: AppColors.primary,

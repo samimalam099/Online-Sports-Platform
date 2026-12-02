@@ -12,6 +12,7 @@ import '../../domain/entities/sport_category.dart';
 import '../providers/sports_providers.dart';
 import '../utils/sport_image_resolver.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportDiscoveryPage extends ConsumerWidget {
   final String sportId;
 
@@ -25,7 +26,11 @@ class SportDiscoveryPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-            '${sportId[0].toUpperCase()}${sportId.substring(1)} Discovery'),
+          context.tr(
+            '{sport} Discovery',
+            {'sport': sportId.replaceAll('-', ' ').replaceAll('_', ' ')},
+          ),
+        ),
       ),
       body: SafeArea(
         child: allSportsAsync.when(
@@ -105,7 +110,7 @@ class SportDiscoveryPage extends ConsumerWidget {
                                       const Icon(Icons.stars_rounded, size: 14, color: Colors.amber),
                                       const SizedBox(width: 4),
                                       Text(
-                                        highlightBadge,
+                                        context.tr(highlightBadge),
                                         style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
@@ -124,7 +129,7 @@ class SportDiscoveryPage extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      sport.name,
+                                      context.tr(sport.name),
                                       style: theme.textTheme.headlineMedium?.copyWith(
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white,
@@ -141,7 +146,7 @@ class SportDiscoveryPage extends ConsumerWidget {
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(
-                                            c.displayName,
+                                            context.tr(c.displayName),
                                             style: const TextStyle(
                                               fontSize: 10,
                                               fontWeight: FontWeight.bold,
@@ -162,8 +167,8 @@ class SportDiscoveryPage extends ConsumerWidget {
                           padding: const EdgeInsets.all(14.0),
                           child: Text(
                             sport.description.isNotEmpty
-                                ? sport.description
-                                : 'Discover ${sport.name.toLowerCase()} academies, grounds, coaches, matches and tournaments near you.',
+                                ? context.tr(sport.description)
+                                : context.tr('Discover {sport} academies, grounds, coaches, matches and tournaments near you.', {'sport': sport.name}),
                             style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
                           ),
                         ),
@@ -173,7 +178,7 @@ class SportDiscoveryPage extends ConsumerWidget {
                   AppSpacing.gapLg,
 
                   Text(
-                    'Explore ${sport.name} Ecosystem',
+                    context.tr('Explore {sport} Ecosystem', {'sport': sport.name}),
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -184,10 +189,10 @@ class SportDiscoveryPage extends ConsumerWidget {
                   _buildDiscoveryCard(
                     context,
                     icon: Icons.school_rounded,
-                    title: '${sport.name} Academies',
+                    title: context.tr('{sport} Academies', {'sport': sport.name}),
                     subtitle:
-                        'Find top-rated ${sport.name.toLowerCase()} academies & training batches near you.',
-                    buttonText: 'Explore Academies',
+                        context.tr('Find top-rated {sport} academies & training batches near you.', {'sport': sport.name}),
+                    buttonText: context.tr('Explore Academies'),
                     onTap: () => context.push(AppRoutes.academies),
                   ),
                   AppSpacing.gapMd,
@@ -196,10 +201,10 @@ class SportDiscoveryPage extends ConsumerWidget {
                   _buildDiscoveryCard(
                     context,
                     icon: Icons.stadium_rounded,
-                    title: '${sport.name} Grounds & Courts',
+                    title: context.tr('{sport} Grounds & Courts', {'sport': sport.name}),
                     subtitle:
-                        'Book indoor & outdoor ${sport.name.toLowerCase()} courts, turfs and practice nets.',
-                    buttonText: 'Explore Grounds',
+                        context.tr('Book indoor & outdoor {sport} courts, turfs and practice nets.', {'sport': sport.name}),
+                    buttonText: context.tr('Explore Grounds'),
                     onTap: () => context.push(AppRoutes.grounds),
                   ),
                   AppSpacing.gapMd,
@@ -208,10 +213,10 @@ class SportDiscoveryPage extends ConsumerWidget {
                   _buildDiscoveryCard(
                     context,
                     icon: Icons.sports_rounded,
-                    title: '${sport.name} Coaches',
+                    title: context.tr('{sport} Coaches', {'sport': sport.name}),
                     subtitle:
-                        'Hire verified ${sport.name.toLowerCase()} personal coaches and trainers.',
-                    buttonText: 'Find Coaches',
+                        context.tr('Hire verified {sport} personal coaches and trainers.', {'sport': sport.name}),
+                    buttonText: context.tr('Find Coaches'),
                     onTap: () => context.push(AppRoutes.coaches),
                   ),
                   AppSpacing.gapMd,
@@ -220,10 +225,10 @@ class SportDiscoveryPage extends ConsumerWidget {
                   _buildDiscoveryCard(
                     context,
                     icon: Icons.groups_rounded,
-                    title: 'Local Matches',
+                    title: context.tr('Local Matches'),
                     subtitle:
-                        'Discover & join local pickup ${sport.name.toLowerCase()} matches in your city.',
-                    buttonText: 'Find Matches',
+                        context.tr('Discover & join local pickup {sport} matches in your city.', {'sport': sport.name}),
+                    buttonText: context.tr('Find Matches'),
                     onTap: () => context.push(AppRoutes.matches),
                   ),
                   AppSpacing.gapMd,
@@ -232,18 +237,18 @@ class SportDiscoveryPage extends ConsumerWidget {
                   _buildDiscoveryCard(
                     context,
                     icon: Icons.emoji_events_rounded,
-                    title: '${sport.name} Tournaments',
+                    title: context.tr('{sport} Tournaments', {'sport': sport.name}),
                     subtitle:
-                        'Participate in local & national ${sport.name.toLowerCase()} tournaments.',
-                    buttonText: 'Explore Tournaments',
+                        context.tr('Participate in local & national {sport} tournaments.', {'sport': sport.name}),
+                    buttonText: context.tr('Explore Tournaments'),
                     onTap: () => context.push(AppRoutes.tournaments),
                   ),
                 ],
               ),
             );
           },
-          loading: () => const AppLoading(message: 'Loading sport details...'),
-          error: (err, _) => Center(child: Text('Error: $err')),
+          loading: () => AppLoading(message: context.tr('Loading sport details...')),
+          error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
         ),
       ),
     );

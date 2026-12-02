@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class RegistrationDetailsModal extends StatelessWidget {
   final PendingActionItem item;
   final VoidCallback? onApprove;
@@ -112,7 +113,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    item.isApproved ? 'APPROVED ✓' : 'PENDING APPROVAL',
+                    item.isApproved ? context.tr('APPROVED ✓') : context.tr('PENDING APPROVAL'),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -132,8 +133,8 @@ class RegistrationDetailsModal extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Section 1: Captain & Contact Info
-                    const Text(
-                      'Registration & Captain Overview',
+                    Text(
+                      context.tr('Registration & Captain Overview'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -154,13 +155,13 @@ class RegistrationDetailsModal extends StatelessWidget {
                         children: [
                           _buildDetailRow(
                             icon: Icons.person_rounded,
-                            label: 'Captain Name',
+                            label: context.tr('Captain Name'),
                             value: item.captainName ?? 'Not specified',
                           ),
                           const Divider(height: 16),
                           _buildDetailRow(
                             icon: Icons.phone_rounded,
-                            label: 'Captain Contact Phone',
+                            label: context.tr('Captain Contact Phone'),
                             value: item.captainMobile?.isNotEmpty == true
                                 ? item.captainMobile!
                                 : 'Contact Available',
@@ -168,7 +169,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                           const Divider(height: 16),
                           _buildDetailRow(
                             icon: Icons.pin_drop_rounded,
-                            label: 'Home Location / City',
+                            label: context.tr('Home Location / City'),
                             value: item.title.contains(':')
                                 ? item.title.split(':').last.trim()
                                 : 'Registered Squad',
@@ -176,7 +177,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                           const Divider(height: 16),
                           _buildDetailRow(
                             icon: Icons.receipt_long_rounded,
-                            label: 'Registration ID',
+                            label: context.tr('Registration ID'),
                             value: item.id,
                           ),
                         ],
@@ -189,7 +190,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Team Members & Roster (${roster.length} Players)',
+                          context.tr('Team Members & Roster ({length} Players)', {'length': '${roster.length}'}),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -200,7 +201,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                           Chip(
                             avatar: const Icon(Icons.verified_user_rounded,
                                 size: 14, color: Colors.green),
-                            label: const Text('Verified Roster',
+                            label: Text(context.tr('Verified Roster'),
                                 style: TextStyle(fontSize: 10)),
                             backgroundColor: Colors.green.withAlpha(20),
                           ),
@@ -218,18 +219,18 @@ class RegistrationDetailsModal extends StatelessWidget {
                               : const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Column(
+                        child: Column(
                           children: [
                             Icon(Icons.badge_outlined, size: 36, color: Colors.grey),
                             SizedBox(height: 8),
                             Text(
-                              'Standard Team Squad Registration',
+                              context.tr('Standard Team Squad Registration'),
                               style: TextStyle(
                                   fontSize: 13, fontWeight: FontWeight.bold),
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'Captain registered team squad for event participation.',
+                              context.tr('Captain registered team squad for event participation.'),
                               style: TextStyle(fontSize: 11, color: Colors.grey),
                             ),
                           ],
@@ -354,7 +355,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                           onReject!();
                         },
                         icon: const Icon(Icons.cancel_outlined, size: 18),
-                        label: const Text('Reject Team'),
+                        label: Text(context.tr('Reject Team')),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -373,7 +374,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                           onApprove!();
                         },
                         icon: const Icon(Icons.check_circle_rounded, size: 18),
-                        label: const Text('Approve Team Registration'),
+                        label: Text(context.tr('Approve Team Registration')),
                       ),
                     ),
                 ],
@@ -383,7 +384,7 @@ class RegistrationDetailsModal extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Close Details'),
+                  child: Text(context.tr('Close Details')),
                 ),
               ),
           ],

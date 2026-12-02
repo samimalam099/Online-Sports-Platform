@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/player_performance_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoAnalysisDetailPage extends ConsumerStatefulWidget {
   final String videoId;
 
@@ -33,16 +34,16 @@ class _VideoAnalysisDetailPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Video Performance Analysis'),
+        title: Text(context.tr('AI Video Performance Analysis')),
         actions: [
           IconButton(
             icon: const Icon(Icons.security_rounded),
-            tooltip: 'Privacy Settings',
+            tooltip: context.tr('Privacy Settings'),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
+                SnackBar(
                     content:
-                        Text('Privacy: Shared only with authorized coaches.')),
+                        Text(context.tr('Privacy: Shared only with authorized coaches.'))),
               );
             },
           ),
@@ -51,8 +52,8 @@ class _VideoAnalysisDetailPageState
       body: analysisAsync.when(
         data: (analysis) {
           if (analysis == null) {
-            return const Center(
-                child: Text('No analysis found for this video.'));
+            return Center(
+                child: Text(context.tr('No analysis found for this video.')));
           }
 
           return SingleChildScrollView(
@@ -77,7 +78,7 @@ class _VideoAnalysisDetailPageState
                         bottom: 8,
                         left: 12,
                         child: Text(
-                          'Pose Landmark Overlay Active',
+                          context.tr('Pose Landmark Overlay Active'),
                           style: AppTypography.caption.copyWith(
                             color: Colors.greenAccent,
                             fontWeight: FontWeight.bold,
@@ -91,7 +92,7 @@ class _VideoAnalysisDetailPageState
                 AppSpacing.gapLg,
 
                 // AI Summary Section
-                Text('AI Performance Observation',
+                Text(context.tr('AI Performance Observation'),
                     style: AppTypography.heading3),
                 AppSpacing.gapSm,
                 Card(
@@ -104,7 +105,7 @@ class _VideoAnalysisDetailPageState
                 AppSpacing.gapLg,
 
                 // Detected Metrics
-                Text('Detected Skill Metrics', style: AppTypography.heading3),
+                Text(context.tr('Detected Skill Metrics'), style: AppTypography.heading3),
                 AppSpacing.gapSm,
                 Wrap(
                   spacing: 8,
@@ -120,7 +121,7 @@ class _VideoAnalysisDetailPageState
                 AppSpacing.gapLg,
 
                 // Key Moments Timeline
-                Text('Key Video Moments', style: AppTypography.heading3),
+                Text(context.tr('Key Video Moments'), style: AppTypography.heading3),
                 AppSpacing.gapSm,
 
                 ...analysis.moments.map((moment) {
@@ -141,7 +142,7 @@ class _VideoAnalysisDetailPageState
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content: Text(
-                                    'Jumping video to ${moment.timestampSeconds}s')),
+                                    context.tr('Jumping video to {timestampSeconds}s', {'timestampSeconds': '${moment.timestampSeconds}'}))),
                           );
                         },
                       ),
@@ -152,7 +153,7 @@ class _VideoAnalysisDetailPageState
                 AppSpacing.gapLg,
 
                 // Coach Feedback Section
-                Text('Coach Feedback & Reviews', style: AppTypography.heading3),
+                Text(context.tr('Coach Feedback & Reviews'), style: AppTypography.heading3),
                 AppSpacing.gapSm,
 
                 ...analysis.coachReviews.map((review) {
@@ -189,7 +190,7 @@ class _VideoAnalysisDetailPageState
                 TextField(
                   controller: _commentController,
                   decoration: InputDecoration(
-                    hintText: 'Add authorized coach comment...',
+                    hintText: context.tr('Add authorized coach comment...'),
                     suffixIcon: IconButton(
                       icon: const Icon(Icons.send_rounded,
                           color: AppColors.primary),
@@ -217,7 +218,7 @@ class _VideoAnalysisDetailPageState
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading analysis: $err')),
+        error: (err, _) => Center(child: Text(context.tr('Error loading analysis: {err}', {'err': '$err'}))),
       ),
     );
   }

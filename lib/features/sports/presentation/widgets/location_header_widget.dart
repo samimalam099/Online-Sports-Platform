@@ -8,6 +8,7 @@ import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../providers/location_provider.dart';
 import 'package:sports_platform/features/sports/presentation/widgets/location_selector_sheet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LocationHeaderWidget extends ConsumerWidget {
   const LocationHeaderWidget({super.key});
 
@@ -47,7 +48,7 @@ class LocationHeaderWidget extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Location',
+                          context.tr('Location'),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: AppColors.darkTextMuted,
                           ),
@@ -76,7 +77,7 @@ class LocationHeaderWidget extends ConsumerWidget {
         // Wallet Button
         IconButton(
           icon: const Icon(Icons.account_balance_wallet_outlined, size: 24),
-          tooltip: 'Wallet',
+          tooltip: context.tr('Wallet'),
           onPressed: () => context.push(AppRoutes.wallet),
         ),
 

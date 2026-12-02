@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
 import 'wallet_ui_helpers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletWithdrawalsHistorySheet {
   static void show(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
@@ -51,7 +52,7 @@ class WalletWithdrawalsHistorySheet {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Withdrawals Tracker',
+                            ctx.tr('Withdrawals Tracker'),
                             style: AppTypography.heading2,
                           ),
                         ],
@@ -63,8 +64,8 @@ class WalletWithdrawalsHistorySheet {
                       ),
                     ],
                   ),
-                  const Text(
-                    'Track the live status of your bank payout requests',
+                  Text(
+                    ctx.tr('Track the live status of your bank payout requests'),
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
@@ -85,16 +86,16 @@ class WalletWithdrawalsHistorySheet {
                                     color: Colors.grey.withAlpha(120),
                                   ),
                                   const SizedBox(height: 12),
-                                  const Text(
-                                    'No withdrawal requests yet',
+                                  Text(
+                                    ctx.tr('No withdrawal requests yet'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  const Text(
-                                    'When you request a payout from your wallet balance, tracking will appear here.',
+                                  Text(
+                                    ctx.tr('When you request a payout from your wallet balance, tracking will appear here.'),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 12,
@@ -224,7 +225,7 @@ class WalletWithdrawalsHistorySheet {
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
-                                        'Reason: ${w.failureReason}',
+                                        c.tr('Reason: {failureReason}', {'failureReason': '${w.failureReason}'}),
                                         style: const TextStyle(
                                           fontSize: 11,
                                           color: AppColors.error,
@@ -241,7 +242,7 @@ class WalletWithdrawalsHistorySheet {
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
                       error: (err, _) => Center(
-                        child: Text('Failed to load withdrawals: $err'),
+                        child: Text(ctx.tr('Failed to load withdrawals: {err}', {'err': '$err'})),
                       ),
                     ),
                   ),

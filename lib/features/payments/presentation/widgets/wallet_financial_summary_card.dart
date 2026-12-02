@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/user_wallet.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class WalletFinancialSummaryCard extends StatelessWidget {
   final UserWallet wallet;
   final bool isDark;
@@ -29,7 +30,7 @@ class WalletFinancialSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'LIFETIME WALLET ACTIVITY',
+            context.tr('LIFETIME WALLET ACTIVITY'),
             style: AppTypography.caption.copyWith(
               fontWeight: FontWeight.bold,
               color: isDark

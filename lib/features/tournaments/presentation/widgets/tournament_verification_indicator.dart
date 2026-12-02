@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../domain/entities/tournament_enums.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class TournamentVerificationIndicator extends StatelessWidget {
   final TournamentVerificationStatus status;
 
@@ -25,7 +26,7 @@ class TournamentVerificationIndicator extends StatelessWidget {
           Icon(Icons.verified, size: 14, color: Colors.blue.shade700),
           const SizedBox(width: 4),
           Text(
-            'Official Verified',
+            context.tr('Official Verified'),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,

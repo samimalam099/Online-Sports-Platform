@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/utils/admission_price_calculator.dart';
 import '../../../../core/widgets/app_card.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class AdmissionSummaryCard extends StatelessWidget {
   final int basePaise;
   final int platformFeePaise;
@@ -27,7 +28,7 @@ class AdmissionSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Fee Summary Breakdown',
+            context.tr('Fee Summary Breakdown'),
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -48,7 +49,7 @@ class AdmissionSummaryCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Total Amount Payable',
+                context.tr('Total Amount Payable'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),

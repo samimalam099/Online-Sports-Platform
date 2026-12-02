@@ -12,6 +12,7 @@ import '../widgets/scoring/live_squad_scorecard_tables.dart';
 import '../widgets/scoring/match_scoring_header_desk.dart';
 import '../widgets/scoring/multi_sport_scoring_panels.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LiveMatchScoringPage extends ConsumerStatefulWidget {
   final String matchId;
   const LiveMatchScoringPage({super.key, required this.matchId});
@@ -595,7 +596,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '⚠️ Complete Over! Allotted $_maxOvers overs limit has been reached for this innings.',
+              context.tr('⚠️ Complete Over! Allotted {maxOvers} overs limit has been reached for this innings.', {'maxOvers': '$_maxOvers'}),
             ),
             backgroundColor: Colors.orange.shade900,
             duration: const Duration(seconds: 3),
@@ -654,7 +655,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(res['message']?.toString() ?? 'Complete Over! Over limit reached.'),
+            content: Text(res['message']?.toString() ?? context.tr('Complete Over! Over limit reached.')),
             backgroundColor: Colors.orange.shade900,
           ),
         );
@@ -739,7 +740,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Scoring event ($eventType +$eventValue) published!'),
+          content: Text(context.tr('Scoring event ({eventType} +{eventValue}) published!', {'eventType': '$eventType', 'eventValue': '$eventValue'})),
           backgroundColor: AppColors.primaryGreen,
           duration: const Duration(seconds: 1),
         ),
@@ -748,7 +749,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to publish score: $e'),
+          content: Text(context.tr('Failed to publish score: {e}', {'e': '$e'})),
           backgroundColor: Colors.red,
         ),
       );
@@ -768,7 +769,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   Future<void> _undoLastEvent() async {
     if (_lastEventId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No recent scoring event to undo')),
+        SnackBar(content: Text(context.tr('No recent scoring event to undo'))),
       );
       return;
     }
@@ -785,15 +786,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       await _loadScorecard();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Last scoring action successfully undone!'),
+        SnackBar(
+          content: Text(context.tr('Last scoring action successfully undone!')),
           backgroundColor: Colors.orange,
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Undo failed: $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text(context.tr('Undo failed: {e}', {'e': '$e'})), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -1005,7 +1006,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                '🚨 WICKET! $dismissedName out ($wicketType). Choose next batter.'),
+                context.tr('🚨 WICKET! {dismissedName} out ({wicketType}). Choose next batter.', {'dismissedName': '$dismissedName', 'wicketType': '$wicketType'})),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 4),
           ),
@@ -1069,15 +1070,15 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                 children: [
                   const Icon(Icons.sports_cricket, color: AppColors.primary),
                   const SizedBox(width: 8),
-                  const Text('Choose Batting & Bowling', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(ctx.tr('Choose Batting & Bowling'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ],
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Select which team will BAT first. The other team will automatically BOWL.',
+                  Text(
+                    ctx.tr('Select which team will BAT first. The other team will automatically BOWL.'),
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
@@ -1093,7 +1094,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     child: RadioListTile<String>(
                       title: Text(_homeTeamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                       subtitle: Text(
-                        selectedBattingId == _homeTeamId ? '🏏 BATTING (Bowling: $_awayTeamName)' : '🥎 BOWLING',
+                        selectedBattingId == _homeTeamId ? ctx.tr('🏏 BATTING (Bowling: {awayTeamName})', {'awayTeamName': '$_awayTeamName'}) : ctx.tr('🥎 BOWLING'),
                         style: TextStyle(fontSize: 11, color: selectedBattingId == _homeTeamId ? AppColors.primary : Colors.grey),
                       ),
                       value: _homeTeamId,
@@ -1116,7 +1117,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     child: RadioListTile<String>(
                       title: Text(_awayTeamName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                       subtitle: Text(
-                        selectedBattingId == _awayTeamId ? '🏏 BATTING (Bowling: $_homeTeamName)' : '🥎 BOWLING',
+                        selectedBattingId == _awayTeamId ? ctx.tr('🏏 BATTING (Bowling: {homeTeamName})', {'homeTeamName': '$_homeTeamName'}) : ctx.tr('🥎 BOWLING'),
                         style: TextStyle(fontSize: 11, color: selectedBattingId == _awayTeamId ? AppColors.primary : Colors.grey),
                       ),
                       value: _awayTeamId,
@@ -1140,7 +1141,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Active setup: $selectedBattingName Batting, $selectedBowlingName Bowling',
+                            ctx.tr('Active setup: {selectedBattingName} Batting, {selectedBowlingName} Bowling', {'selectedBattingName': '$selectedBattingName', 'selectedBowlingName': '$selectedBowlingName'}),
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.blue),
                           ),
                         ),
@@ -1152,7 +1153,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogCtx),
-                  child: const Text('Cancel'),
+                  child: Text(ctx.tr('Cancel')),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
@@ -1184,14 +1185,14 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('✅ Set: $selectedBattingName Batting • $selectedBowlingName Bowling'),
+                          content: Text(ctx.tr('✅ Set: {selectedBattingName} Batting • {selectedBowlingName} Bowling', {'selectedBattingName': '$selectedBattingName', 'selectedBowlingName': '$selectedBowlingName'})),
                           backgroundColor: AppColors.primaryGreen,
                         ),
                       );
                     }
                   },
                   icon: const Icon(Icons.check, size: 16),
-                  label: const Text('Confirm Choice'),
+                  label: Text(ctx.tr('Confirm Choice')),
                 ),
               ],
             );
@@ -1245,9 +1246,9 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Match finalized: $resultText'),
+                content: Text(context.tr('Match finalized: {resultText}', {'resultText': '$resultText'})),
                 action: SnackBarAction(
-                  label: 'View Performance',
+                  label: context.tr('View Performance'),
                   onPressed: () {
                     CricketPlayerSelectionSheets.openMatchPerformanceSheet(
                       context: context,
@@ -1264,7 +1265,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
           if (mounted) {
             setState(() => _isSaving = false);
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Failed to update result: $e')),
+              SnackBar(content: Text(context.tr('Failed to update result: {e}', {'e': '$e'}))),
             );
           }
         }
@@ -1289,10 +1290,10 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isOrganizer ? 'Playxera Scoring Desk' : 'Match Center'),
+        title: Text(isOrganizer ? context.tr('Playxera Scoring Desk') : context.tr('Match Center')),
         actions: [
           IconButton(
-            tooltip: 'View Official Performances',
+            tooltip: context.tr('View Official Performances'),
             icon: const Icon(Icons.analytics_outlined),
             onPressed: () {
               CricketPlayerSelectionSheets.openMatchPerformanceSheet(

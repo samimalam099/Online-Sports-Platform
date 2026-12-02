@@ -9,6 +9,7 @@ import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
 import '../widgets/role_card_widget.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class RoleSelectionPage extends ConsumerStatefulWidget {
   final Map<String, dynamic>? profileData;
 
@@ -38,8 +39,8 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
         _selectedRoles.add(UserRole.organizer);
         if (hadOtherRoles && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Tournament Organizer is an exclusive role. Other roles were deselected.'),
+            SnackBar(
+              content: Text(context.tr('Tournament Organizer is an exclusive role. Other roles were deselected.')),
               duration: Duration(seconds: 2),
             ),
           );
@@ -51,8 +52,8 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
           _selectedRoles.remove(UserRole.organizer);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Switched to Multi-Role mode. Organizer role deselected.'),
+              SnackBar(
+                content: Text(context.tr('Switched to Multi-Role mode. Organizer role deselected.')),
                 duration: Duration(seconds: 2),
               ),
             );
@@ -128,7 +129,7 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Roles'),
+        title: Text(context.tr('Select Roles')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -137,14 +138,14 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'How will you use Sports Platform?',
+                context.tr('How will you use Sports Platform?'),
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
               AppSpacing.gapXs,
               Text(
-                'Select your roles. Note: "Tournament Organizer" is an exclusive role and cannot be combined with other roles. All other roles can be multi-selected together.',
+                context.tr('Select your roles. Note: "Tournament Organizer" is an exclusive role and cannot be combined with other roles. All other roles can be multi-selected together.'),
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.gapLg,
@@ -167,7 +168,7 @@ class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
               AppSpacing.gapXl,
               AppButton(
                 width: double.infinity,
-                text: 'Complete & Go to Dashboard',
+                text: context.tr('Complete & Go to Dashboard'),
                 isLoading: isLoading,
                 onPressed: _handleComplete,
               ),

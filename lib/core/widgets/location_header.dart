@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../features/payments/presentation/providers/payment_providers.dart';
+import '../localization/app_localizations.dart';
 import '../localization/language_selector_modal.dart';
 import '../localization/locale_provider.dart';
 
@@ -140,7 +141,7 @@ class LocationHeader extends StatelessWidget {
             IconButton(
               onPressed: () => context.push(AppRoutes.notifications),
               icon: const Icon(Icons.notifications_outlined, size: 24),
-              tooltip: 'Notifications',
+              tooltip: context.tr('Notifications'),
             ),
             if (unreadNotificationCount > 0)
               Positioned(

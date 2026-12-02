@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/coach_booking_price_calculator.dart';
 import '../../domain/entities/coach.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachCard extends StatelessWidget {
   final Coach coach;
   final String? distanceText;
@@ -100,14 +101,14 @@ class CoachCard extends StatelessWidget {
                                   color: AppColors.primary.withOpacity(0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.verified,
                                         size: 12, color: AppColors.primary),
                                     SizedBox(width: 3),
                                     Text(
-                                      'Verified',
+                                      context.tr('Verified'),
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
@@ -147,7 +148,7 @@ class CoachCard extends StatelessWidget {
                                     .copyWith(color: AppColors.textSecondary),
                               ),
                               const SizedBox(width: 6),
-                              Text('•  ${coach.experienceYears}+ yrs exp',
+                              Text(context.tr('•  {experienceYears}+ yrs exp', {'experienceYears': '${coach.experienceYears}'}),
                                   style: AppTypography.caption),
                             ],
                           ),
@@ -232,7 +233,7 @@ class CoachCard extends StatelessWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text('View Profile',
+                        child: Text(context.tr('View Profile'),
                             style: TextStyle(fontSize: 12)),
                       ),
                     ],

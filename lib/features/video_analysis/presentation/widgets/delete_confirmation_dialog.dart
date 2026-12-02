@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class DeleteConfirmationDialog extends StatelessWidget {
   final String title;
   final String message;
@@ -28,7 +29,7 @@ class DeleteConfirmationDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -39,7 +40,7 @@ class DeleteConfirmationDialog extends StatelessWidget {
             Navigator.pop(context);
             onConfirm();
           },
-          child: const Text('Delete'),
+          child: Text(context.tr('Delete')),
         ),
       ],
     );

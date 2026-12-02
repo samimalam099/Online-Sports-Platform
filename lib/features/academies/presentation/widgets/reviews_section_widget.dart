@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../domain/entities/academy_review.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class ReviewsSectionWidget extends StatelessWidget {
   final double rating;
   final int reviewCount;
@@ -47,7 +48,7 @@ class ReviewsSectionWidget extends StatelessWidget {
                     }),
                   ),
                   Text(
-                    '$reviewCount reviews',
+                    context.tr('{reviewCount} reviews', {'reviewCount': '$reviewCount'}),
                     style: theme.textTheme.labelSmall,
                   ),
                 ],
@@ -72,7 +73,7 @@ class ReviewsSectionWidget extends StatelessWidget {
 
         // Reviews List
         if (reviews.isEmpty)
-          const Text('No reviews yet. Be the first to leave a review!')
+          Text(context.tr('No reviews yet. Be the first to leave a review!'))
         else
           ListView.separated(
             shrinkWrap: true,
@@ -121,8 +122,8 @@ class ReviewsSectionWidget extends StatelessWidget {
                                         color: AppColors.success.withAlpha(20),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
-                                      child: const Text(
-                                        'Verified Student',
+                                      child: Text(
+                                        ctx.tr('Verified Student'),
                                         style: TextStyle(
                                           fontSize: 9,
                                           fontWeight: FontWeight.bold,
@@ -149,7 +150,7 @@ class ReviewsSectionWidget extends StatelessWidget {
                         ],
                       ),
                       Text(
-                        '5d ago',
+                        ctx.tr('5d ago'),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

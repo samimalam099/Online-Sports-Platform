@@ -8,6 +8,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../providers/sports_feed_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class SportsFeedPage extends ConsumerStatefulWidget {
   const SportsFeedPage({super.key});
 
@@ -27,7 +28,7 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -36,16 +37,16 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
             }
           },
         ),
-        title: const Text('Personalized Sports Feed'),
+        title: Text(context.tr('Personalized Sports Feed')),
         actions: [
           IconButton(
             icon: const Icon(Icons.bookmark_outline_rounded),
-            tooltip: 'Followed Entities',
+            tooltip: context.tr('Followed Entities'),
             onPressed: () => context.push(AppRoutes.followedEntities),
           ),
           IconButton(
             icon: const Icon(Icons.newspaper_rounded),
-            tooltip: 'Sports News',
+            tooltip: context.tr('Sports News'),
             onPressed: () => context.push(AppRoutes.sportsNews),
           ),
         ],
@@ -62,7 +63,7 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
                     color: AppColors.primary, size: 20),
                 AppSpacing.gapSm,
                 Text(
-                  'Local Discovery: Bengaluru, India',
+                  context.tr('Local Discovery: Bengaluru, India'),
                   style: AppTypography.bodyMedium
                       .copyWith(fontWeight: FontWeight.bold),
                 ),
@@ -78,7 +79,7 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('All Sports'),
+                  label: Text(context.tr('All Sports')),
                   selected: _selectedSportId == null,
                   onSelected: (selected) {
                     if (selected) setState(() => _selectedSportId = null);
@@ -86,7 +87,7 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Cricket'),
+                  label: Text(context.tr('Cricket')),
                   selected: _selectedSportId == 'cricket',
                   onSelected: (selected) {
                     if (selected) setState(() => _selectedSportId = 'cricket');
@@ -94,7 +95,7 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Badminton'),
+                  label: Text(context.tr('Badminton')),
                   selected: _selectedSportId == 'badminton',
                   onSelected: (selected) {
                     if (selected)
@@ -103,7 +104,7 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Tennis'),
+                  label: Text(context.tr('Tennis')),
                   selected: _selectedSportId == 'tennis',
                   onSelected: (selected) {
                     if (selected) setState(() => _selectedSportId = 'tennis');
@@ -125,10 +126,10 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
                         const Icon(Icons.dynamic_feed_rounded,
                             size: 64, color: Colors.grey),
                         AppSpacing.gapMd,
-                        Text('No Feed Updates', style: AppTypography.h2),
+                        Text(context.tr('No Feed Updates'), style: AppTypography.h2),
                         AppSpacing.gapXs,
                         Text(
-                          'Follow sports, matches, or coaches to personalize your feed.',
+                          context.tr('Follow sports, matches, or coaches to personalize your feed.'),
                           style: AppTypography.caption,
                         ),
                       ],
@@ -204,9 +205,9 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
                                         fontSize: 10,
                                         color: Colors.grey.shade600),
                                   ),
-                                  const Row(
+                                  Row(
                                     children: [
-                                      Text('View Details',
+                                      Text(context.tr('View Details'),
                                           style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.bold,
@@ -227,7 +228,7 @@ class _SportsFeedPageState extends ConsumerState<SportsFeedPage> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, _) =>
-                  Center(child: Text('Error loading feed: $err')),
+                  Center(child: Text(context.tr('Error loading feed: {err}', {'err': '$err'}))),
             ),
           ),
         ],

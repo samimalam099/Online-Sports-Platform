@@ -3,6 +3,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class VideoPlayerPreviewWidget extends StatefulWidget {
   final String fileName;
   final double durationSeconds;
@@ -109,7 +110,7 @@ class _VideoPlayerPreviewWidgetState extends State<VideoPlayerPreviewWidget> {
                           AppTypography.caption.copyWith(color: Colors.white70),
                     ),
                     Text(
-                      '$sizeMb MB',
+                      context.tr('{sizeMb} MB', {'sizeMb': '$sizeMb'}),
                       style:
                           AppTypography.caption.copyWith(color: Colors.white70),
                     ),

@@ -9,6 +9,7 @@ import '../../domain/entities/ground_enums.dart';
 import '../providers/ground_providers.dart';
 import '../../../policies/presentation/widgets/cancellation_quote_modal.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class GroundBookingDetailPage extends ConsumerWidget {
   final String bookingId;
   final GroundBooking? initialBooking;
@@ -30,8 +31,8 @@ class GroundBookingDetailPage extends ConsumerWidget {
 
     if (booking == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Booking Details')),
-        body: const Center(child: Text('Booking not found.')),
+        appBar: AppBar(title: Text(context.tr('Booking Details'))),
+        body: Center(child: Text(context.tr('Booking not found.'))),
       );
     }
 
@@ -39,7 +40,7 @@ class GroundBookingDetailPage extends ConsumerWidget {
         booking.totalAmountInPaise);
 
     return Scaffold(
-      appBar: AppBar(title: Text('Booking ${booking.bookingNumber}')),
+      appBar: AppBar(title: Text(context.tr('Booking {bookingNumber}', {'bookingNumber': '${booking.bookingNumber}'}))),
       body: SingleChildScrollView(
         padding: AppSpacing.insetAllMd,
         child: Column(
@@ -92,7 +93,7 @@ class GroundBookingDetailPage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text('Show this QR code at venue entry',
+                  Text(context.tr('Show this QR code at venue entry'),
                       style: AppTypography.caption
                           .copyWith(color: AppColors.textSecondary)),
                 ],
@@ -101,7 +102,7 @@ class GroundBookingDetailPage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
 
             // Slot Details
-            Text('Venue & Slot Information',
+            Text(context.tr('Venue & Slot Information'),
                 style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: AppSpacing.xs),
             Card(
@@ -125,7 +126,7 @@ class GroundBookingDetailPage extends ConsumerWidget {
 
             // Cancellation Policy Summary & Action
             if (booking.status == GroundBookingStatus.confirmed) ...[
-              Text('Cancellation & Rescheduling',
+              Text(context.tr('Cancellation & Rescheduling'),
                   style:
                       AppTypography.h3.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: AppSpacing.xs),
@@ -143,7 +144,7 @@ class GroundBookingDetailPage extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Cancellation Policy: Rule A: 100% refund (>= 24h) • Rule B: 50% refund (12–24h) • Rule C: 0% refund (< 12h before slot).',
+                        context.tr('Cancellation Policy: Rule A: 100% refund (>= 24h) • Rule B: 50% refund (12–24h) • Rule C: 0% refund (< 12h before slot).'),
                         style: AppTypography.caption
                             .copyWith(color: Colors.brown.shade900),
                       ),
@@ -158,12 +159,12 @@ class GroundBookingDetailPage extends ConsumerWidget {
                     child: OutlinedButton(
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                               content: Text(
-                                  'Reschedule window: Select a new slot from venue page.')),
+                                  context.tr('Reschedule window: Select a new slot from venue page.'))),
                         );
                       },
-                      child: const Text('Reschedule Slot'),
+                      child: Text(context.tr('Reschedule Slot')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -173,7 +174,7 @@ class GroundBookingDetailPage extends ConsumerWidget {
                       style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
                           foregroundColor: Colors.white),
-                      child: const Text('Cancel Booking'),
+                      child: Text(context.tr('Cancel Booking')),
                     ),
                   ),
                 ],

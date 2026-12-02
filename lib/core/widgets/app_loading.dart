@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../localization/app_localizations.dart';
 
 class AppLoading extends StatelessWidget {
   final String? message;
@@ -24,7 +25,7 @@ class AppLoading extends StatelessWidget {
             if (message != null) ...[
               AppSpacing.gapMd,
               Text(
-                message!,
+                context.tr(message!),
                 style: Theme.of(context).textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),

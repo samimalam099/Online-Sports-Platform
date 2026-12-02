@@ -261,7 +261,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
 
     double? userLat;
     double? userLng;
-    String locationText = '📍 Current Location';
+    String locationText = '📍 ${context.tr('Current Location')}';
 
     final locData = locationAsync.asData?.value;
     if (locData != null) {
@@ -274,7 +274,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Back',
+          tooltip: context.tr('Back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -480,7 +480,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                               const SizedBox(width: 8),
                               // Sport Label
                               Text(
-                                item.label,
+                                context.tr(item.label),
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 12.5,
@@ -565,8 +565,8 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                               Flexible(
                                 child: Text(
                                   filter.hasActiveFilters
-                                      ? 'Filters (${filter.activeFilterCount})'
-                                      : 'Filters',
+                                      ? context.tr('Filters ({count})', {'count': '${filter.activeFilterCount}'})
+                                      : context.tr('Filters'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -596,20 +596,20 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                 selectedSorts.first ==
                                     VenueSortOption.recommended);
 
-                        String sortLabelText = 'Recommended';
+                        String sortLabelText = context.tr('Recommended');
                         if (selectedSorts.isNotEmpty) {
                           if (selectedSorts.length == 1) {
-                            sortLabelText = selectedSorts.first.label;
+                            sortLabelText = context.tr(selectedSorts.first.label);
                           } else if (selectedSorts
                                   .contains(VenueSortOption.nearest) &&
                               (selectedSorts.contains(
                                       VenueSortOption.highestRated) ||
                                   selectedSorts.contains(
                                       VenueSortOption.recommended))) {
-                            sortLabelText = 'Nearest + Top Rated';
+                            sortLabelText = context.tr('Nearest + Top Rated');
                           } else {
                             sortLabelText =
-                                '${selectedSorts.first.label} (+${selectedSorts.length - 1})';
+                                '${context.tr(selectedSorts.first.label)} (+${selectedSorts.length - 1})';
                           }
                         }
 
@@ -718,7 +718,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                   ),
                                   const SizedBox(height: AppSpacing.lg),
                                   Text(
-                                    'No sports grounds found',
+                                    context.tr('No sports grounds found'),
                                     style: AppTypography.h3
                                         .copyWith(fontWeight: FontWeight.bold),
                                   ),
@@ -727,7 +727,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 24),
                                     child: Text(
-                                      'No grounds matched your active filters or selected sport. Tap below to clear filters and view all verified venues.',
+                                      context.tr('No grounds matched your active filters or selected sport. Tap below to clear filters and view all verified venues.'),
                                       style: AppTypography.bodySmall
                                           .copyWith(color: AppColors.textSecondary),
                                       textAlign: TextAlign.center,
@@ -752,8 +752,8 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                     },
                                     icon: const Icon(Icons.refresh_rounded,
                                         size: 18),
-                                    label: const Text(
-                                        'Reset Filters & Show All Grounds'),
+                                    label: Text(
+                                        context.tr('Reset Filters & Show All Grounds')),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppColors.primary,
                                       foregroundColor: Colors.white,
@@ -792,7 +792,9 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '${venues.length} ${venues.length == 1 ? "Ground" : "Grounds"} Available',
+                                      venues.length == 1
+                                          ? context.tr('{count} Ground Available', {'count': '${venues.length}'})
+                                          : context.tr('{count} Grounds Available', {'count': '${venues.length}'}),
                                       style: AppTypography.caption.copyWith(
                                         color: AppColors.textSecondary,
                                         fontWeight: FontWeight.bold,
@@ -819,7 +821,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                                           ref.invalidate(venuesListProvider);
                                         },
                                         child: Text(
-                                          'Clear Filters',
+                                          context.tr('Clear Filters'),
                                           style: AppTypography.caption.copyWith(
                                             color: AppColors.primary,
                                             fontWeight: FontWeight.bold,
@@ -866,7 +868,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                     loading: () =>
                         const Center(child: CircularProgressIndicator()),
                     error: (err, stack) => Center(
-                      child: Text('Failed to load grounds: $err'),
+                      child: Text(context.tr('Failed to load grounds: {error}', {'error': '$err'})),
                     ),
                   ),
           ),
@@ -915,7 +917,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Sort & Priority Filters',
+                          context.tr('Sort & Priority Filters'),
                           style: AppTypography.h3.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -926,13 +928,13 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                               VenueSortOption.recommended
                             ];
                           },
-                          child: const Text('Reset'),
+                          child: Text(context.tr('Reset')),
                         ),
                       ],
                     ),
-                    const Text(
-                      'Select multiple options to combine sorting priorities (e.g. Nearest + Top Rated)',
-                      style: TextStyle(
+                    Text(
+                      context.tr('Select multiple options to combine sorting priorities (e.g. Nearest + Top Rated)'),
+                      style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.lightTextSecondary,
                       ),
@@ -945,7 +947,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                         activeColor: AppColors.primary,
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          opt.label,
+                          context.tr(opt.label),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight:
@@ -956,7 +958,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                           ),
                         ),
                         subtitle: Text(
-                          _getSortSubtitle(opt),
+                          context.tr(_getSortSubtitle(opt)),
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.lightTextSecondary,
@@ -991,7 +993,7 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text('Apply Sorting'),
+                        child: Text(context.tr('Apply Sorting')),
                       ),
                     ),
                   ],

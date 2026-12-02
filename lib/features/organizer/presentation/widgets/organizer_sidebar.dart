@@ -46,7 +46,9 @@ class OrganizerSidebar extends StatelessWidget {
           ),
         ),
       ),
-      child: Column(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
         children: [
           // PlayXera Brand Header
           Padding(
@@ -112,35 +114,38 @@ class OrganizerSidebar extends StatelessWidget {
                         ? Border.all(color: AppColors.primary.withAlpha(60))
                         : null,
                   ),
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                    leading: Icon(
-                      item.icon,
-                      size: 20,
-                      color: isSelected
-                          ? AppColors.primary
-                          : (isDark
-                              ? AppColors.darkTextMuted
-                              : const Color(0xFF64748B)),
-                    ),
-                    title: Text(
-                      context.tr(item.key) != item.key
-                          ? context.tr(item.key)
-                          : item.label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                      leading: Icon(
+                        item.icon,
+                        size: 20,
                         color: isSelected
                             ? AppColors.primary
                             : (isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.lightTextPrimary),
+                                ? AppColors.darkTextMuted
+                                : const Color(0xFF64748B)),
                       ),
+                      title: Text(
+                        context.tr(item.key) != item.key
+                            ? context.tr(item.key)
+                            : item.label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                          color: isSelected
+                              ? AppColors.primary
+                              : (isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary),
+                        ),
+                      ),
+                      onTap: () => onSelectTab(item.key),
                     ),
-                    onTap: () => onSelectTab(item.key),
                   ),
                 );
               }).toList(),
@@ -148,6 +153,7 @@ class OrganizerSidebar extends StatelessWidget {
           ),
 
         ],
+      ),
       ),
     );
   }

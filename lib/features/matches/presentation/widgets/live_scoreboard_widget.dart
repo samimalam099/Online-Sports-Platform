@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/sports_match.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LiveScoreboardWidget extends StatelessWidget {
   final SportsMatch match;
 
@@ -37,7 +38,7 @@ class LiveScoreboardWidget extends StatelessWidget {
                 ),
                 AppSpacing.gapXs,
                 Text(
-                  'LIVE SCORE',
+                  context.tr('LIVE SCORE'),
                   style: AppTypography.caption.copyWith(
                     color: Colors.red,
                     fontWeight: FontWeight.bold,
@@ -63,7 +64,7 @@ class LiveScoreboardWidget extends StatelessWidget {
                       const Icon(Icons.check_circle_rounded, color: Colors.green, size: 14),
                       const SizedBox(width: 4),
                       Text(
-                        'MATCH COMPLETED',
+                        context.tr('MATCH COMPLETED'),
                         style: AppTypography.caption.copyWith(
                           color: Colors.green,
                           fontWeight: FontWeight.bold,
@@ -114,7 +115,7 @@ class LiveScoreboardWidget extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      'VS',
+                      context.tr('VS'),
                       style: AppTypography.caption,
                     ),
                     if (score != null &&

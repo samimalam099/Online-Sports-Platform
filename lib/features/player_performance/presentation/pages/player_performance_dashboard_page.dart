@@ -6,6 +6,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/player_performance_providers.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class PlayerPerformanceDashboardPage extends ConsumerWidget {
   const PlayerPerformanceDashboardPage({super.key});
 
@@ -19,16 +20,16 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Player Performance Intelligence'),
+        title: Text(context.tr('Player Performance Intelligence')),
         actions: [
           IconButton(
             icon: const Icon(Icons.bar_chart_rounded),
-            tooltip: 'View Report',
+            tooltip: context.tr('View Report'),
             onPressed: () => context.push('/player/report'),
           ),
           IconButton(
             icon: const Icon(Icons.fitness_center_rounded),
-            tooltip: 'Training History',
+            tooltip: context.tr('Training History'),
             onPressed: () => context.push('/player/training'),
           ),
         ],
@@ -62,19 +63,19 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${profile.primarySport.toUpperCase()} PLAYER',
+                              context.tr('{toUpperCase} PLAYER', {'toUpperCase': '${profile.primarySport.toUpperCase()}'}),
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.primary,
                               ),
                             ),
                             Text(
-                              '${profile.skillLevel.toUpperCase()} • ${profile.experienceYears} Years Exp',
+                              context.tr('{toUpperCase} • {experienceYears} Years Exp', {'toUpperCase': '${profile.skillLevel.toUpperCase()}', 'experienceYears': '${profile.experienceYears}'}),
                               style: AppTypography.subtitle2,
                             ),
                             AppSpacing.gapXs,
                             Text(
-                              'Position: ${profile.preferredPosition}',
+                              context.tr('Position: {preferredPosition}', {'preferredPosition': '${profile.preferredPosition}'}),
                               style: AppTypography.body2,
                             ),
                           ],
@@ -85,7 +86,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                 ),
               ),
               loading: () => const LinearProgressIndicator(),
-              error: (err, _) => Text('Error: $err'),
+              error: (err, _) => Text(context.tr('Error: {err}', {'err': '$err'})),
             ),
 
             AppSpacing.gapLg,
@@ -96,7 +97,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                 Expanded(
                   child: ActionChip(
                     avatar: const Icon(Icons.flag_rounded, size: 16),
-                    label: const Text('Goals Tracker'),
+                    label: Text(context.tr('Goals Tracker')),
                     onPressed: () => context.push('/player/goals'),
                   ),
                 ),
@@ -104,7 +105,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                 Expanded(
                   child: ActionChip(
                     avatar: const Icon(Icons.emoji_events_rounded, size: 16),
-                    label: const Text('Personal Records'),
+                    label: Text(context.tr('Personal Records')),
                     onPressed: () => context.push('/player/records'),
                   ),
                 ),
@@ -114,7 +115,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
             AppSpacing.gapLg,
 
             // Skill Performance Metrics Section
-            Text('Skill Performance Metrics', style: AppTypography.heading3),
+            Text(context.tr('Skill Performance Metrics'), style: AppTypography.heading3),
             AppSpacing.gapSm,
 
             metricsAsync.when(
@@ -127,7 +128,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                           color: AppColors.primary),
                       title: Text(m.skillName),
                       subtitle: Text(
-                          'Source: ${m.source.name} • Status: ${m.reviewStatus.name}'),
+                          context.tr('Source: {name} • Status: {name2}', {'name': '${m.source.name}', 'name2': '${m.reviewStatus.name}'})),
                       trailing: Text(
                         '${m.value} ${m.unit}',
                         style: AppTypography.subtitle1.copyWith(
@@ -140,13 +141,13 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                 }).toList(),
               ),
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading metrics: $err'),
+              error: (err, _) => Text(context.tr('Error loading metrics: {err}', {'err': '$err'})),
             ),
 
             AppSpacing.gapLg,
 
             // Active Goals Section
-            Text('Active Performance Goals', style: AppTypography.heading3),
+            Text(context.tr('Active Performance Goals'), style: AppTypography.heading3),
             AppSpacing.gapSm,
 
             goalsAsync.when(
@@ -176,7 +177,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                           ),
                           AppSpacing.gapXs,
                           Text(
-                              'Current: ${g.currentValue} ${g.unit} / Target: ${g.targetValue} ${g.unit}',
+                              context.tr('Current: {currentValue} {unit} / Target: {targetValue} {unit2}', {'currentValue': '${g.currentValue}', 'unit': '${g.unit}', 'targetValue': '${g.targetValue}', 'unit2': '${g.unit}'}),
                               style: AppTypography.caption),
                         ],
                       ),
@@ -185,13 +186,13 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                 }).toList(),
               ),
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading goals: $err'),
+              error: (err, _) => Text(context.tr('Error loading goals: {err}', {'err': '$err'})),
             ),
 
             AppSpacing.gapLg,
 
             // Recent Video Analyses Section
-            Text('Recent AI Video Analyses', style: AppTypography.heading3),
+            Text(context.tr('Recent AI Video Analyses'), style: AppTypography.heading3),
             AppSpacing.gapSm,
 
             videosAsync.when(
@@ -204,7 +205,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                           color: AppColors.primary),
                       title: Text(v.title),
                       subtitle: Text(
-                          'Status: ${v.status.name} • ${v.durationSeconds}s'),
+                          context.tr('Status: {name} • {durationSeconds}s', {'name': '${v.status.name}', 'durationSeconds': '${v.durationSeconds}'})),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => context.push(
                           '/player/video-analysis-detail?videoId=${v.id}'),
@@ -213,13 +214,13 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                 }).toList(),
               ),
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading videos: $err'),
+              error: (err, _) => Text(context.tr('Error loading videos: {err}', {'err': '$err'})),
             ),
 
             AppSpacing.gapLg,
 
             // Personal Records Summary
-            Text('Personal Milestone Records', style: AppTypography.heading3),
+            Text(context.tr('Personal Milestone Records'), style: AppTypography.heading3),
             AppSpacing.gapSm,
 
             recordsAsync.when(
@@ -231,7 +232,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                       leading: const Icon(Icons.workspace_premium_rounded,
                           color: Colors.amber),
                       title: Text(r.metric),
-                      subtitle: Text('Source: ${r.source}'),
+                      subtitle: Text(context.tr('Source: {source}', {'source': '${r.source}'})),
                       trailing: Text('${r.value} ${r.unit}',
                           style: AppTypography.subtitle1
                               .copyWith(fontWeight: FontWeight.bold)),
@@ -240,7 +241,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                 }).toList(),
               ),
               loading: () => const CircularProgressIndicator(),
-              error: (err, _) => Text('Error loading records: $err'),
+              error: (err, _) => Text(context.tr('Error loading records: {err}', {'err': '$err'})),
             ),
           ],
         ),

@@ -6,6 +6,7 @@ import '../../../../core/data/india_locations_data.dart';
 import '../../../../core/services/location_service.dart';
 import '../providers/location_provider.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class LocationSelectorSheet extends ConsumerStatefulWidget {
   const LocationSelectorSheet({super.key});
 
@@ -124,7 +125,7 @@ class _LocationSelectorSheetState extends ConsumerState<LocationSelectorSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Select Your Location',
+                    context.tr('Select Your Location'),
                     style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
                   ),
                   IconButton(
@@ -143,7 +144,7 @@ class _LocationSelectorSheetState extends ConsumerState<LocationSelectorSheet> {
                 autofocus: false,
                 onChanged: (val) => setState(() => _searchQuery = val),
                 decoration: InputDecoration(
-                  hintText: 'Search city or district (e.g. Jaipur, Patna)...',
+                  hintText: context.tr('Search city or district (e.g. Jaipur, Patna)...'),
                   prefixIcon: const Icon(Icons.search, color: AppColors.primary),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
@@ -174,7 +175,7 @@ class _LocationSelectorSheetState extends ConsumerState<LocationSelectorSheet> {
                           child: Padding(
                             padding: const EdgeInsets.all(32.0),
                             child: Text(
-                              'No matching Indian city found for "$_searchQuery".\nTry another district or state.',
+                              context.tr('No matching Indian city found for "{searchQuery}".\nTry another district or state.', {'searchQuery': '$_searchQuery'}),
                               textAlign: TextAlign.center,
                               style: AppTypography.bodyMedium
                                   .copyWith(color: AppColors.textSecondary),
@@ -212,8 +213,8 @@ class _LocationSelectorSheetState extends ConsumerState<LocationSelectorSheet> {
                             onTap: () async {
                               final scaffold = ScaffoldMessenger.of(context);
                               scaffold.showSnackBar(
-                                const SnackBar(
-                                  content: Text('📍 Fetching real-time GPS location...'),
+                                SnackBar(
+                                  content: Text(context.tr('📍 Fetching real-time GPS location...')),
                                   duration: Duration(seconds: 1),
                                 ),
                               );
@@ -253,8 +254,8 @@ class _LocationSelectorSheetState extends ConsumerState<LocationSelectorSheet> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'Use Current Location',
+                                        Text(
+                                          context.tr('Use Current Location'),
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: AppColors.primary,
@@ -263,8 +264,8 @@ class _LocationSelectorSheetState extends ConsumerState<LocationSelectorSheet> {
                                         ),
                                         Text(
                                           currentLocation != null
-                                              ? '${currentLocation.displayName} (Detected)'
-                                              : 'Auto-detect via GPS',
+                                              ? context.tr('{displayName} (Detected)', {'displayName': '${currentLocation.displayName}'})
+                                              : context.tr('Auto-detect via GPS'),
                                           style: const TextStyle(
                                             fontSize: 12,
                                             color: AppColors.textSecondary,
@@ -282,7 +283,7 @@ class _LocationSelectorSheetState extends ConsumerState<LocationSelectorSheet> {
                           const SizedBox(height: 20),
 
                           Text(
-                            'POPULAR SPORTS HUBS',
+                            context.tr('POPULAR SPORTS HUBS'),
                             style: AppTypography.caption.copyWith(
                               fontWeight: FontWeight.bold,
                               letterSpacing: 1.1,

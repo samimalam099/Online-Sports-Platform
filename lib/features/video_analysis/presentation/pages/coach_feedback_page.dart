@@ -4,6 +4,7 @@ import '../../domain/entities/coach_video_review.dart';
 import '../providers/video_analysis_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 class CoachFeedbackPage extends ConsumerStatefulWidget {
   final String videoId;
 
@@ -48,15 +49,15 @@ class _CoachFeedbackPageState extends ConsumerState<CoachFeedbackPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Coach feedback submitted successfully.')),
+          SnackBar(
+              content: Text(context.tr('Coach feedback submitted successfully.'))),
         );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(content: Text(context.tr('Error: {e}', {'e': '$e'}))),
         );
       }
     } finally {
@@ -68,24 +69,24 @@ class _CoachFeedbackPageState extends ConsumerState<CoachFeedbackPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Coach Feedback'),
+        title: Text(context.tr('Add Coach Feedback')),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Technical Advice & Feedback',
+            Text(
+              context.tr('Technical Advice & Feedback'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _commentController,
               maxLines: 4,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText:
-                    'Provide technical recommendations on biomechanics, stance, or follow-through...',
+                    context.tr('Provide technical recommendations on biomechanics, stance, or follow-through...'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -97,7 +98,7 @@ class _CoachFeedbackPageState extends ConsumerState<CoachFeedbackPage> {
                 onPressed: _isSubmitting ? null : _submitFeedback,
                 child: _isSubmitting
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Submit Feedback'),
+                    : Text(context.tr('Submit Feedback')),
               ),
             ),
           ],

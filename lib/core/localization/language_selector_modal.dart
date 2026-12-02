@@ -147,10 +147,12 @@ void showLanguageSelectorModal(BuildContext context, WidgetRef ref) {
                               Navigator.pop(sheetContext);
                             }
                             if (context.mounted) {
+                              final toastPrefix = AppLocalizations(lang.locale)
+                                  .translate('language_changed_toast');
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    '${context.tr('language_changed_toast')} ${lang.nativeName} (${lang.name})',
+                                    '$toastPrefix ${lang.nativeName} (${lang.name})',
                                     style: const TextStyle(fontWeight: FontWeight.w600),
                                   ),
                                   backgroundColor: const Color(0xFF0F172A),

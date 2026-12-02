@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../localization/app_localizations.dart';
 
 class AppDatePickerField extends StatelessWidget {
   final String label;
@@ -18,7 +19,7 @@ class AppDatePickerField extends StatelessWidget {
     this.lastDate,
   });
 
-  String _formatDate(DateTime date) {
+  String _formatDate(BuildContext context, DateTime date) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = [
       'Jan',
@@ -34,8 +35,8 @@ class AppDatePickerField extends StatelessWidget {
       'Nov',
       'Dec'
     ];
-    final dayStr = days[(date.weekday - 1) % 7];
-    final monthStr = months[(date.month - 1) % 12];
+    final dayStr = context.tr(days[(date.weekday - 1) % 7]);
+    final monthStr = context.tr(months[(date.month - 1) % 12]);
     return '$dayStr, ${date.day} $monthStr ${date.year}';
   }
 
@@ -65,7 +66,7 @@ class AppDatePickerField extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      label,
+                      context.tr(label),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -85,25 +86,25 @@ class AppDatePickerField extends StatelessWidget {
                     children: [
                       _buildPresetPill(
                         ctx,
-                        label: 'Today',
+                        label: ctx.tr('Today'),
                         target: start,
                       ),
                       AppSpacing.gapSm,
                       _buildPresetPill(
                         ctx,
-                        label: 'Tomorrow',
+                        label: ctx.tr('Tomorrow'),
                         target: start.add(const Duration(days: 1)),
                       ),
                       AppSpacing.gapSm,
                       _buildPresetPill(
                         ctx,
-                        label: 'This Saturday',
+                        label: ctx.tr('This Saturday'),
                         target: _getSaturday(start),
                       ),
                       AppSpacing.gapSm,
                       _buildPresetPill(
                         ctx,
-                        label: 'Next Week',
+                        label: ctx.tr('Next Week'),
                         target: start.add(const Duration(days: 7)),
                       ),
                     ],
@@ -180,7 +181,7 @@ class AppDatePickerField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          context.tr(label),
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -227,7 +228,7 @@ class AppDatePickerField extends StatelessWidget {
                     ),
                     AppSpacing.gapMd,
                     Text(
-                      _formatDate(selectedDate),
+                      _formatDate(context, selectedDate),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
