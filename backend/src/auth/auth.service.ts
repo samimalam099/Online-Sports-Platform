@@ -472,14 +472,80 @@ export class AuthService {
     };
   }
 
+  private async verifyGoogleIdToken(
+    idToken: string,
+    expectedEmail: string,
+  ): Promise<{ email: string; name?: string; picture?: string }> {
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+      );
+    } catch (err: any) {
+      this.logger.error(`[AUTH] Google tokeninfo request failed: ${err?.message || err}`);
+      throw new UnauthorizedException('Unable to verify Google identity token');
+    }
+
+    if (!response.ok) {
+      throw new UnauthorizedException('Invalid or expired Google identity token');
+    }
+
+    const tokenInfo: any = await response.json();
+    const tokenEmail = (tokenInfo?.email || '').trim().toLowerCase();
+    const isVerified =
+      tokenInfo?.email_verified === true || tokenInfo?.email_verified === 'true';
+
+    if (!tokenEmail || !isVerified) {
+      throw new UnauthorizedException('Google account email is not verified');
+    }
+
+    if (tokenEmail !== expectedEmail) {
+      throw new UnauthorizedException('Google token email mismatch');
+    }
+
+    const allowedClientsRaw =
+      this.configService.get<string>('GOOGLE_CLIENT_IDS') ||
+      this.configService.get<string>('GOOGLE_WEB_CLIENT_ID') ||
+      '';
+    const allowedClients = allowedClientsRaw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (allowedClients.length > 0 && !allowedClients.includes(tokenInfo?.aud)) {
+      throw new UnauthorizedException('Google token audience mismatch');
+    }
+
+    return {
+      email: tokenEmail,
+      name: tokenInfo?.name,
+      picture: tokenInfo?.picture,
+    };
+  }
+
   async googleLogin(
     dto: { email: string; name?: string; idToken?: string; photoUrl?: string },
     ipAddress?: string,
     userAgent?: string,
   ) {
-    const email = (dto.email || '').trim().toLowerCase();
+    let email = (dto.email || '').trim().toLowerCase();
     if (!email) {
       throw new BadRequestException('Email is required for Google Sign-In');
+    }
+
+    const idToken = (dto.idToken || '').trim();
+    const requireIdToken =
+      this.configService.get<string>('REQUIRE_GOOGLE_ID_TOKEN') === 'true';
+
+    if (idToken) {
+      const verified = await this.verifyGoogleIdToken(idToken, email);
+      email = verified.email;
+    } else if (requireIdToken) {
+      throw new UnauthorizedException('Verified Google idToken is required');
+    } else {
+      this.logger.warn(
+        `[AUTH] Google Sign-In without idToken for "${email}". Configure client_type:3 Web Client ID & set REQUIRE_GOOGLE_ID_TOKEN=true.`,
+      );
     }
 
     let user = await this.prisma.user.findFirst({

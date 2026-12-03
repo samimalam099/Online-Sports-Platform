@@ -1,38 +1,11 @@
 {
   "project_info": {
     "project_number": "458117110733",
+    "firebase_url": "https://play-ccbd7-default-rtdb.firebaseio.com",
     "project_id": "play-ccbd7",
     "storage_bucket": "play-ccbd7.firebasestorage.app"
   },
   "client": [
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:458117110733:android:9ca348831c79254233c284",
-        "android_client_info": {
-          "package_name": "com.playxera.app"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "458117110733-fhguq3o1vdphe566qn3gadmocphvoovi.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.playxera.app",
-            "certificate_hash": "2cdb28f01a6984473c2e44d5607bc064c83f2b84"
-          }
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
     {
       "client_info": {
         "mobilesdk_app_id": "1:458117110733:android:9ca348831c79254233c284",
@@ -48,6 +21,18 @@
             "package_name": "com.Playxera",
             "certificate_hash": "2cdb28f01a6984473c2e44d5607bc064c83f2b84"
           }
+        },
+        {
+          "client_id": "458117110733-ql0gb50pttn57cu0ggicdti0r2tbdr8s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.Playxera",
+            "certificate_hash": "1fac5e1f14ae8d8dcba297339d92b6bcdac15aff"
+          }
+        },
+        {
+          "client_id": "458117110733-arhk70cft90590kgelfeoum56ec76q5n.apps.googleusercontent.com",
+          "client_type": 3
         }
       ],
       "api_key": [
@@ -57,7 +42,57 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "458117110733-arhk70cft90590kgelfeoum56ec76q5n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:458117110733:android:577c634baaf67c0c33c284",
+        "android_client_info": {
+          "package_name": "com.playxera.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "458117110733-dddugvdnk365r9g9hk6s8nm6f2hdgioe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playxera.app",
+            "certificate_hash": "2cdb28f01a6984473c2e44d5607bc064c83f2b84"
+          }
+        },
+        {
+          "client_id": "458117110733-f9vr89lgldu28166m4mboc2kraarg4au.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playxera.app",
+            "certificate_hash": "1fac5e1f14ae8d8dcba297339d92b6bcdac15aff"
+          }
+        },
+        {
+          "client_id": "458117110733-arhk70cft90590kgelfeoum56ec76q5n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "458117110733-arhk70cft90590kgelfeoum56ec76q5n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

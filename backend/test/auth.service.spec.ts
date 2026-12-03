@@ -169,4 +169,70 @@ describe('AuthService', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
   });
+
+  describe('googleLogin', () => {
+    const originalFetch = global.fetch;
+
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    it('should verify valid Google idToken and issue tokens', async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          email: 'player@playxera.com',
+          email_verified: 'true',
+          aud: 'web-client-id',
+        }),
+      } as any);
+
+      mockPrismaService.user.findFirst.mockResolvedValueOnce({
+        id: 'user-g1',
+        email: 'player@playxera.com',
+        role: Role.PLAYER,
+        isActive: true,
+      });
+
+      const res = await service.googleLogin({
+        email: 'player@playxera.com',
+        idToken: 'valid.google.jwt',
+      });
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('oauth2.googleapis.com/tokeninfo?id_token=valid.google.jwt'),
+      );
+      expect(res.accessToken).toBe('mock_token');
+    });
+
+    it('should reject Google idToken when token email does not match request email', async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          email: 'other@playxera.com',
+          email_verified: true,
+        }),
+      } as any);
+
+      await expect(
+        service.googleLogin({
+          email: 'victim@playxera.com',
+          idToken: 'forged-for-other-user',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should reject missing idToken when REQUIRE_GOOGLE_ID_TOKEN=true', async () => {
+      mockConfigService.get.mockImplementation((key: string, fallback?: string) => {
+        if (key === 'REQUIRE_GOOGLE_ID_TOKEN') return 'true';
+        if (key === 'JWT_ACCESS_SECRET') return 'test_access_secret';
+        if (key === 'JWT_REFRESH_SECRET') return 'test_refresh_secret';
+        return fallback;
+      });
+
+      await expect(
+        service.googleLogin({ email: 'victim@playxera.com' }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+  });
 });
