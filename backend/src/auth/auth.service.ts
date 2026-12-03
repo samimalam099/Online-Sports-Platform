@@ -537,9 +537,11 @@ export class AuthService {
     const requireIdToken =
       this.configService.get<string>('REQUIRE_GOOGLE_ID_TOKEN') === 'true';
 
+    let verifiedName: string | undefined;
     if (idToken) {
       const verified = await this.verifyGoogleIdToken(idToken, email);
       email = verified.email;
+      verifiedName = verified.name;
     } else if (requireIdToken) {
       throw new UnauthorizedException('Verified Google idToken is required');
     } else {
@@ -558,7 +560,7 @@ export class AuthService {
     });
 
     if (!user) {
-      const name = (dto.name || email.split('@')[0] || 'Playxera User').trim();
+      const name = (dto.name || verifiedName || email.split('@')[0] || 'Playxera User').trim();
       const randomPassword = crypto.randomUUID();
       const passwordHash = await this.hashPassword(randomPassword);
 

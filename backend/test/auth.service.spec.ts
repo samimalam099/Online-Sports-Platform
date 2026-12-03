@@ -234,5 +234,42 @@ describe('AuthService', () => {
         service.googleLogin({ email: 'victim@playxera.com' }),
       ).rejects.toThrow(UnauthorizedException);
     });
+
+    it('should fall back to verified Google token name when dto.name is omitted', async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          email: 'newplayer@playxera.com',
+          email_verified: true,
+          name: 'Verified Google Name',
+          aud: 'web-client-id',
+        }),
+      } as any);
+
+      mockPrismaService.user.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.user.create.mockResolvedValueOnce({ id: 'user-g2' });
+      mockPrismaService.user.findUnique.mockResolvedValueOnce({
+        id: 'user-g2',
+        name: 'Verified Google Name',
+        email: 'newplayer@playxera.com',
+        role: Role.PLAYER,
+        isActive: true,
+      });
+
+      const res = await service.googleLogin({
+        email: 'newplayer@playxera.com',
+        idToken: 'valid.google.jwt',
+      });
+
+      expect(mockPrismaService.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            name: 'Verified Google Name',
+            email: 'newplayer@playxera.com',
+          }),
+        }),
+      );
+      expect(res.user.name).toBe('Verified Google Name');
+    });
   });
 });
