@@ -15,13 +15,14 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 class PushNotificationServiceImpl implements PushNotificationService {
   final NotificationRemoteDataSource? _remoteDataSource;
+  final String? Function()? _userIdProvider;
   final StreamController<AppNotification> _controller =
       StreamController<AppNotification>.broadcast();
 
   PushPermissionStatus _status = PushPermissionStatus.notRequested;
   FirebaseMessaging? _messaging;
 
-  PushNotificationServiceImpl([this._remoteDataSource]);
+  PushNotificationServiceImpl([this._remoteDataSource, this._userIdProvider]);
 
   @override
   Future<void> initialize() async {
@@ -78,16 +79,20 @@ class PushNotificationServiceImpl implements PushNotificationService {
       }
 
       final token = await getToken();
-      if (token != null && _remoteDataSource != null) {
+      final userId = _userIdProvider?.call();
+      if (token != null &&
+          _remoteDataSource != null &&
+          userId != null &&
+          userId.isNotEmpty) {
         try {
           await _remoteDataSource.registerDevice(DeviceToken(
             id: 'tok_${DateTime.now().millisecondsSinceEpoch}',
-            userId: 'current_user',
+            userId: userId,
             token: token,
             platform: defaultTargetPlatform == TargetPlatform.iOS
                 ? DevicePlatform.ios
                 : DevicePlatform.android,
-            appVersion: '1.0.0',
+            appVersion: '1.0.1',
             lastSeenAt: DateTime.now(),
           ));
         } catch (_) {}

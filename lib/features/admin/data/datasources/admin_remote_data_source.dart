@@ -39,11 +39,17 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
       final obj = _unwrapObject(res);
       if (obj != null) {
         final id = (obj['id'] ?? '').toString();
-        final name = (obj['name'] ?? 'Admin').toString();
-        final email = (obj['email'] ?? '').toString();
-        final mobile = obj['mobile']?.toString() ?? '';
+        final roleStr = (obj['role'] ?? '').toString().toUpperCase();
+        final rolesRaw = obj['roles'];
+        final hasAdminRole = roleStr == 'ADMIN' ||
+            (rolesRaw is List &&
+                rolesRaw.any((r) => r.toString().toUpperCase() == 'ADMIN'));
 
-        if (id.isNotEmpty) {
+        if (id.isNotEmpty && hasAdminRole) {
+          final name = (obj['name'] ?? 'Admin').toString();
+          final email = (obj['email'] ?? '').toString();
+          final mobile = obj['mobile']?.toString() ?? '';
+
           const superAdminRole = Role(
             id: 'r_superadmin',
             name: 'SuperAdmin',
@@ -64,7 +70,7 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
         }
       }
     } catch (_) {}
-    return super.getCurrentAdminUser();
+    return null;
   }
 
   @override

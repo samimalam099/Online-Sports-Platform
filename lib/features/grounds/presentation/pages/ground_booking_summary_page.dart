@@ -30,7 +30,7 @@ class GroundBookingSummaryPage extends ConsumerStatefulWidget {
 class _GroundBookingSummaryPageState
     extends ConsumerState<GroundBookingSummaryPage> {
   bool _isProcessingPayment = false;
-  bool _hasAcceptedPolicy = true;
+  bool _hasAcceptedPolicy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -70,11 +70,12 @@ class _GroundBookingSummaryPageState
       baseSlotPricePaise = slot.priceInPaise * datesCount;
     }
 
-    final eqTotalPaise = selectedEquipments.fold(
-        0, (sum, item) => sum + item.pricePerSessionInPaise) * datesCount;
+    // Backend /grounds/:id/bookings prices slots only; equipment rentals are
+    // not billed online by the server, so keep client total aligned to prevent
+    // wallet overcharges and refund mismatches.
     final breakdown = GroundBookingPriceCalculator.calculateBreakdown(
       baseSlotPriceInPaise: baseSlotPricePaise,
-      equipmentFeeInPaise: eqTotalPaise,
+      equipmentFeeInPaise: 0,
     );
 
     return Scaffold(
@@ -215,7 +216,7 @@ class _GroundBookingSummaryPageState
 
                       // Equipment Rental Items (if any)
                       if (selectedEquipments.isNotEmpty) ...[
-                        Text(context.tr('Selected Equipment'),
+                        Text(context.tr('Selected Equipment (Pay at Venue)'),
                             style: AppTypography.h3
                                 .copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: AppSpacing.xs),
@@ -227,7 +228,7 @@ class _GroundBookingSummaryPageState
                             dense: true,
                             contentPadding: EdgeInsets.zero,
                             title: Text(eq.name),
-                            trailing: Text(price,
+                            trailing: Text('$price (${context.tr('at venue')})',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold)),
                           );
@@ -552,10 +553,11 @@ class _GroundBookingSummaryPageState
                               final bookingRepo =
                                   ref.read(groundBookingRepositoryProvider);
 
-                              final currentWallet = walletAsync.asData?.value;
+                              final currentWallet = walletAsync.hasValue
+                                  ? walletAsync.requireValue
+                                  : await ref.read(userWalletProvider.future);
                               if (!context.mounted) return;
-                              if (currentWallet != null &&
-                                  currentWallet.balance < totalRupees) {
+                              if (currentWallet.balance < totalRupees) {
                                 setState(() => _isProcessingPayment = false);
                                 await TopUpAndPaySheet.show(
                                   context,

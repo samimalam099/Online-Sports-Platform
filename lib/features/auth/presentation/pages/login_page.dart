@@ -59,7 +59,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           context.go(AppRoutes.organizerDashboard);
           break;
         case UserRole.academyOwner:
-          context.go(AppRoutes.academyOwnerDashboard);
+          context.go(AppRoutes.academyDashboard);
           break;
         case UserRole.groundOwner:
           context.go(AppRoutes.groundOwnerDashboard);
@@ -138,28 +138,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(ctx.tr('Reset Password')),
-        content: Text(
-            ctx.tr('Enter your registered email address to receive password reset instructions.')),
+        title: Text(ctx.tr('Password Reset Unavailable')),
+        content: Text(ctx.tr(
+            'Email password reset links are not enabled yet. Please sign in using Mobile OTP or Google Sign-In, or contact support for account recovery.')),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(ctx.tr('Cancel')),
-          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF003D68),
             ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(ctx.tr('Password reset link sent to your email!')),
-                  backgroundColor: AppColors.primaryGreen,
-                ),
-              );
-            },
-            child: Text(ctx.tr('Send Link'), style: TextStyle(color: Colors.white)),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(ctx.tr('OK'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),

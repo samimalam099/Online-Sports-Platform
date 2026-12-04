@@ -8,8 +8,10 @@ import 'interceptors/logging_interceptor.dart';
 class DioClient {
   final Dio _dio;
 
-  DioClient(SecureStorageService secureStorageService)
-      : _dio = Dio(
+  DioClient(
+    SecureStorageService secureStorageService, {
+    Future<void> Function()? onSessionExpired,
+  }) : _dio = Dio(
           BaseOptions(
             baseUrl: EnvConfig.instance.apiBaseUrl,
             connectTimeout:
@@ -23,7 +25,10 @@ class DioClient {
         ) {
     _dio.interceptors.addAll([
       FallbackHostInterceptor(_dio),
-      AuthInterceptor(secureStorageService),
+      AuthInterceptor(
+        secureStorageService,
+        onSessionExpired: onSessionExpired,
+      ),
       LoggingInterceptor(),
     ]);
   }

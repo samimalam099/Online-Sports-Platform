@@ -15,6 +15,7 @@ import 'package:sports_platform/features/notifications/domain/services/notificat
 import 'package:sports_platform/features/notifications/domain/services/push_notification_service.dart';
 
 import '../../../../core/providers/core_providers.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../data/datasources/notification_remote_data_source.dart';
 
 final notificationLocalDataSourceProvider =
@@ -36,7 +37,10 @@ final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
 final pushNotificationServiceProvider =
     Provider<PushNotificationService>((ref) {
   final remote = ref.watch(notificationRemoteDataSourceProvider);
-  return PushNotificationServiceImpl(remote);
+  return PushNotificationServiceImpl(
+    remote,
+    () => ref.read(currentUserProvider)?.id,
+  );
 });
 
 final deepLinkServiceProvider = Provider<DeepLinkService>((ref) {
@@ -92,19 +96,26 @@ final selectedNotificationCategoryProvider =
 
 final notificationsListProvider =
     FutureProvider<List<AppNotification>>((ref) async {
+  final userId = ref.watch(currentUserProvider)?.id;
+  if (userId == null || userId.isEmpty) return [];
   final repository = ref.watch(notificationRepositoryProvider);
   final category = ref.watch(selectedNotificationCategoryProvider);
-  return repository.getNotifications(
-      userId: 'current_user', category: category);
+  return repository.getNotifications(userId: userId, category: category);
 });
 
 final unreadNotificationCountProvider = FutureProvider<int>((ref) async {
+  final userId = ref.watch(currentUserProvider)?.id;
+  if (userId == null || userId.isEmpty) return 0;
   final repository = ref.watch(notificationRepositoryProvider);
-  return repository.getUnreadCount(userId: 'current_user');
+  return repository.getUnreadCount(userId: userId);
 });
 
 final notificationPreferenceStateProvider =
     FutureProvider<NotificationPreference>((ref) async {
+  final userId = ref.watch(currentUserProvider)?.id;
+  if (userId == null || userId.isEmpty) {
+    return const NotificationPreference(userId: '');
+  }
   final repository = ref.watch(notificationRepositoryProvider);
-  return repository.getPreferences('current_user');
+  return repository.getPreferences(userId);
 });

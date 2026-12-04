@@ -33,7 +33,11 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 
 final authNotifierProvider =
     StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.watch(authRepositoryProvider));
+  final notifier = AuthNotifier(ref.watch(authRepositoryProvider));
+  ref.listen<int>(sessionExpiredSignalProvider, (_, __) {
+    notifier.handleSessionExpired();
+  });
+  return notifier;
 });
 
 final currentUserProvider = Provider<UserEntity?>((ref) {
@@ -346,6 +350,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void setAuthenticated(UserEntity user, {UserRole? activeRole}) {
     state = Authenticated(user: user, activeRole: activeRole ?? user.activeRole);
+  }
+
+  void handleSessionExpired() {
+    if (state is! Unauthenticated) {
+      state = const Unauthenticated();
+    }
   }
 
   void resetError() {

@@ -21,6 +21,63 @@ import 'routes/tournament_routes.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
+String defaultRouteForRole(UserRole role) {
+  switch (role) {
+    case UserRole.player:
+    case UserRole.captain:
+      return AppRoutes.home;
+    case UserRole.coach:
+      return AppRoutes.coachDashboard;
+    case UserRole.academyOwner:
+      return AppRoutes.academyDashboard;
+    case UserRole.groundOwner:
+      return AppRoutes.groundOwnerDashboard;
+    case UserRole.organizer:
+      return AppRoutes.organizerDashboard;
+    case UserRole.seller:
+      return AppRoutes.sellerDashboard;
+    case UserRole.admin:
+      return AppRoutes.admin;
+  }
+}
+
+String? unauthorizedRoleRedirect({
+  required String loc,
+  required UserRole role,
+}) {
+  if (loc == AppRoutes.admin || loc.startsWith('${AppRoutes.admin}/')) {
+    return role == UserRole.admin ? null : defaultRouteForRole(role);
+  }
+  if (loc == AppRoutes.coachDashboard) {
+    return (role == UserRole.coach || role == UserRole.admin)
+        ? null
+        : defaultRouteForRole(role);
+  }
+  if (loc == AppRoutes.academyDashboard ||
+      loc == AppRoutes.academyOwnerDashboard ||
+      loc == AppRoutes.academyAdminDashboard) {
+    return (role == UserRole.academyOwner || role == UserRole.admin)
+        ? null
+        : defaultRouteForRole(role);
+  }
+  if (loc == AppRoutes.groundOwnerDashboard) {
+    return (role == UserRole.groundOwner || role == UserRole.admin)
+        ? null
+        : defaultRouteForRole(role);
+  }
+  if (loc == AppRoutes.sellerDashboard) {
+    return (role == UserRole.seller || role == UserRole.admin)
+        ? null
+        : defaultRouteForRole(role);
+  }
+  if (loc.startsWith('/organizer/') && loc != AppRoutes.organizerForgotPassword) {
+    return (role == UserRole.organizer || role == UserRole.admin)
+        ? null
+        : defaultRouteForRole(role);
+  }
+  return null;
+}
+
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
   RouterNotifier(this._ref) {
@@ -94,23 +151,16 @@ final routerProvider = Provider<GoRouter>((ref) {
 
         case Authenticated(activeRole: final role):
           if (isAuthFlow) {
-            switch (role) {
-              case UserRole.player:
-              case UserRole.captain:
-                return AppRoutes.home;
-              case UserRole.coach:
-                return AppRoutes.coachDashboard;
-              case UserRole.academyOwner:
-                return AppRoutes.academyDashboard;
-              case UserRole.groundOwner:
-                return AppRoutes.groundOwnerDashboard;
-              case UserRole.organizer:
-                return AppRoutes.organizerDashboard;
-              case UserRole.seller:
-                return AppRoutes.sellerDashboard;
-              case UserRole.admin:
-                return AppRoutes.admin;
-            }
+            return defaultRouteForRole(role);
+          }
+          if (loc == AppRoutes.academyOwnerDashboard &&
+              (role == UserRole.academyOwner || role == UserRole.admin)) {
+            return AppRoutes.academyDashboard;
+          }
+          final unauthorizedRedirect =
+              unauthorizedRoleRedirect(loc: loc, role: role);
+          if (unauthorizedRedirect != null) {
+            return unauthorizedRedirect;
           }
           return null;
 

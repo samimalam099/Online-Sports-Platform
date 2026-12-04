@@ -33,77 +33,6 @@ class WalletAddMoneySheet extends StatelessWidget {
           final isDark = theme.brightness == Brightness.dark;
           final entered = double.tryParse(amountController.text) ?? 200.0;
 
-          void showSetMerchantVpaDialog() {
-            final controller = TextEditingController(
-              text: UpiUtils.isPlaceholderVpa ? '' : UpiUtils.merchantVpa,
-            );
-            showDialog(
-              context: context,
-              builder: (dialogCtx) => AlertDialog(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                title: Text(ctx.tr('Enter Real Receiving UPI ID'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ctx.tr('Apna real PhonePe, Paytm ya Google Pay UPI ID daalein jisme payment aayega:'),
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: controller,
-                      keyboardType: TextInputType.emailAddress,
-                      autofocus: true,
-                      decoration: InputDecoration(
-                        hintText: ctx.tr('e.g. 9876543210@ybl ya name@okhdfcbank'),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
-                      ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogCtx).pop(),
-                    child: Text(ctx.tr('Cancel')),
-                  ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryGreen,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onPressed: () async {
-                      final vpa = controller.text.trim();
-                      if (vpa.isEmpty || !vpa.contains('@')) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(ctx.tr('Please enter a valid UPI ID with @ symbol')),
-                            backgroundColor: AppColors.error,
-                          ),
-                        );
-                        return;
-                      }
-                      await UpiUtils.setMerchantVpa(vpa);
-                      if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-                      setModalState(() {});
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(ctx.tr('Receiving UPI ID updated to {vpa}! Ab Pay with App try karein.', {'vpa': '$vpa'})),
-                            backgroundColor: AppColors.primaryGreen,
-                          ),
-                        );
-                      }
-                    },
-                    child: Text(ctx.tr('Save & Update')),
-                  ),
-                ],
-              ),
-            );
-          }
-
           return Container(
             decoration: BoxDecoration(
               color: isDark ? AppColors.darkSurface : Colors.white,
@@ -630,28 +559,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                                       child: Icon(Icons.copy_rounded, size: 14, color: AppColors.primary),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  InkWell(
-                                    onTap: showSetMerchantVpaDialog,
-                                    child: Padding(
-                                      padding: EdgeInsets.all(2.0),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(Icons.edit_rounded, size: 13, color: AppColors.primaryGreen),
-                                          SizedBox(width: 2),
-                                          Text(
-                                            ctx.tr('Change'),
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: AppColors.primaryGreen,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ],
@@ -1072,57 +979,6 @@ class WalletAddMoneySheet extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 18),
 
-                                    if (UpiUtils.merchantVpa == 'playxera@razorpay') ...[
-                                      Container(
-                                        margin: const EdgeInsets.only(bottom: 14),
-                                        padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: Colors.amber.withAlpha(25),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: Colors.amber.shade700.withAlpha(100)),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Icon(Icons.warning_amber_rounded, color: Colors.amber.shade800, size: 20),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  ctx.tr('Receiving UPI ID Setup Needed'),
-                                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              ctx.tr('UPI ID currently placeholder (playxera@razorpay) hai. GPay/PhonePe fake ID par "Something went wrong" bolti hain. Apna real UPI ID daalein.'),
-                                              style: TextStyle(fontSize: 11.5, color: Colors.black87),
-                                            ),
-                                            const SizedBox(height: 8),
-                                            SizedBox(
-                                              height: 34,
-                                              child: ElevatedButton.icon(
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: Colors.amber.shade800,
-                                                  foregroundColor: Colors.white,
-                                                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                                                  elevation: 0,
-                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                                ),
-                                                icon: const Icon(Icons.edit_rounded, size: 14),
-                                                label: Text(ctx.tr('Set Real UPI ID'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                                onPressed: () {
-                                                  Navigator.of(chooserCtx).pop();
-                                                  showSetMerchantVpaDialog();
-                                                },
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-
                                     // PhonePe
                                     _buildUpiAppTile(
                                       name: 'PhonePe',
@@ -1252,13 +1108,7 @@ class WalletAddMoneySheet extends StatelessWidget {
                                     ),
                                     onPressed: isSubmitting
                                         ? null
-                                        : () {
-                                            if (UpiUtils.isPlaceholderVpa) {
-                                              showSetMerchantVpaDialog();
-                                            } else {
-                                              showUpiAppChooser();
-                                            }
-                                          },
+                                        : showUpiAppChooser,
                                   ),
                                 ),
                               ),

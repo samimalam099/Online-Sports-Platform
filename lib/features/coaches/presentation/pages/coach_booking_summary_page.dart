@@ -6,11 +6,10 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/coach_booking_price_calculator.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../grounds/domain/entities/time_slot.dart';
 import '../../../grounds/presentation/widgets/reservation_countdown_timer.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
-import '../../../payments/presentation/widgets/top_up_and_pay_sheet.dart';
-import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
 import '../../domain/entities/coach.dart';
 import '../../domain/entities/coach_pricing_plan.dart';
 import '../providers/coach_providers.dart';
@@ -28,8 +27,6 @@ class CoachBookingSummaryPage extends ConsumerStatefulWidget {
 
 class _CoachBookingSummaryPageState
     extends ConsumerState<CoachBookingSummaryPage> {
-  bool _isProcessingPayment = false;
-
   @override
   Widget build(BuildContext context) {
     final coach = widget.bookingData['coach'] as Coach;
@@ -86,7 +83,12 @@ class _CoachBookingSummaryPageState
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(context.tr('Date & Time:')),
-                        Text(context.tr('{date} ({slot}.startTime - {slot2}.endTime)', {'date': '$date', 'slot': '$slot', 'slot2': '$slot'}),
+                        Text(
+                            context.tr('{date} ({startTime} - {endTime})', {
+                              'date': date,
+                              'startTime': slot.startTime,
+                              'endTime': slot.endTime,
+                            }),
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                       ],
@@ -265,6 +267,35 @@ class _CoachBookingSummaryPageState
             ),
             const SizedBox(height: AppSpacing.xl),
 
+            // Online coach booking payment guard banner
+            Container(
+              padding: AppSpacing.insetAllMd,
+              decoration: BoxDecoration(
+                color: AppColors.error.withAlpha(16),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.error.withAlpha(80)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline_rounded,
+                      color: AppColors.error, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      context.tr(
+                          'Online coach booking payments are temporarily unavailable. Your wallet will not be charged.'),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
             // Pay & Confirm Button
             Consumer(
               builder: (_, ref, __) {
@@ -290,143 +321,59 @@ class _CoachBookingSummaryPageState
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    onPressed: _isProcessingPayment
-                        ? null
-                        : () async {
-                            if (reservation == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(
-                                        context.tr('Reservation expired. Please reselect slot.'))),
-                              );
-                              return;
-                            }
-
-                            final pinOk = await WalletPinDialog.promptPinIfRequired(
-                              context,
-                              ref,
-                              amount: totalRupees,
-                              title: 'Authorize Coach Booking',
-                              subtitle: 'Enter your 4-digit PIN to book session with ${coach.name}',
-                            );
-                            if (!pinOk) return;
-                            if (!mounted) return;
-
-                            final bookingRepo =
-                                ref.read(coachBookingRepositoryProvider);
-
-                            if (!context.mounted) return;
-                            if (!hasEnough && currentWallet != null) {
-                              await TopUpAndPaySheet.show(
-                                context,
-                                requiredAmount: totalRupees,
-                                currentBalance: currentWallet.balance,
-                                referenceId: reservation.id,
-                                referenceType: 'COACH_BOOKING',
-                                description:
-                                    'Coach Booking - ${coach.name} (${pricingPlan.description})',
-                                onSuccess: (paymentTransactionId) async {
-                                  setState(() => _isProcessingPayment = true);
-                                  try {
-                                    await _finalizeCoachBooking(
-                                      bookingRepo: bookingRepo,
-                                      reservation: reservation,
-                                      coach: coach,
-                                      pricingPlan: pricingPlan,
-                                      date: date,
-                                      slot: slot,
-                                      paymentTransactionId:
-                                          paymentTransactionId,
-                                      breakdown: breakdown,
-                                      locationNotes: locationNotes,
-                                    );
-                                  } catch (e) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(context.tr('Payment failed: {e}', {'e': '$e'})),
-                                          backgroundColor: AppColors.error,
-                                        ),
-                                      );
-                                    }
-                                  } finally {
-                                    if (mounted) {
-                                      setState(() => _isProcessingPayment = false);
-                                    }
-                                  }
-                                },
-                              );
-                              return;
-                            }
-
-                            setState(() => _isProcessingPayment = true);
-
-                            try {
-                              // 1. Pay directly from wallet ledger
-                              final walletTxn = await ref
-                                  .read(walletActionsProvider)
-                                  .payFromWallet(
-                                    amount: totalRupees,
-                                    referenceId: reservation.id,
-                                    referenceType: 'COACH_BOOKING',
-                                    description:
-                                        'Coach Booking - ${coach.name} (${pricingPlan.description})',
-                                  );
-
-                              final paymentTransactionId = walletTxn[
-                                          'transactionId']
-                                      ?.toString() ??
-                                  'txn_wallet_coach_${reservation.id}';
-                              ref.invalidate(userWalletProvider);
-
-                              await _finalizeCoachBooking(
-                                bookingRepo: bookingRepo,
-                                reservation: reservation,
-                                coach: coach,
-                                pricingPlan: pricingPlan,
-                                date: date,
-                                slot: slot,
-                                paymentTransactionId: paymentTransactionId,
-                                breakdown: breakdown,
-                                locationNotes: locationNotes,
-                              );
-                            } catch (e) {
-                              if (context.mounted) {
-                                setState(() => _isProcessingPayment = false);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content:
-                                        Text(context.tr('Error completing payment: {e}', {'e': '$e'})),
-                                    backgroundColor: AppColors.error,
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                    child: _isProcessingPayment
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                hasEnough
-                                    ? Icons.account_balance_wallet_rounded
-                                    : Icons.add_circle_outline_rounded,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                hasEnough
-                                    ? context.tr('Pay {totalRupees} via Wallet & Confirm', {'totalRupees': '${breakdown.totalRupees}'})
-                                    : context.tr('Add ₹{toStringAsFixed} to Wallet to Book', {'toStringAsFixed': '${shortfall.toStringAsFixed(2)}'}),
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 15),
-                              ),
-                            ],
+                    onPressed: () {
+                      final currentUser = ref.read(currentUserProvider);
+                      if (currentUser == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(context.tr(
+                                'Please log in to complete your booking.')),
+                            backgroundColor: AppColors.error,
                           ),
+                        );
+                        context.push(AppRoutes.login);
+                        return;
+                      }
+
+                      if (reservation == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: Text(
+                                  context.tr('Reservation expired. Please reselect slot.'))),
+                        );
+                        return;
+                      }
+
+                      // Guard: backend /coaches/:id/bookings returns 503 until
+                      // a verified coach payment flow exists. Never debit wallet
+                      // before a confirmed booking path is available.
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(context.tr(
+                              'Coach bookings are temporarily unavailable until verified payment is configured.')),
+                          backgroundColor: AppColors.error,
+                        ),
+                      );
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          hasEnough
+                              ? Icons.info_outline_rounded
+                              : Icons.info_outline_rounded,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          hasEnough
+                              ? context.tr('Booking Unavailable ({totalRupees})', {'totalRupees': breakdown.totalRupees})
+                              : context.tr('Booking Unavailable (Shortfall ₹{toStringAsFixed})', {'toStringAsFixed': shortfall.toStringAsFixed(2)}),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -457,48 +404,5 @@ class _CoachBookingSummaryPageState
         ],
       ),
     );
-  }
-
-  Future<void> _finalizeCoachBooking({
-    required dynamic bookingRepo,
-    required dynamic reservation,
-    required Coach coach,
-    required CoachPricingPlan pricingPlan,
-    required String date,
-    required TimeSlot slot,
-    required String paymentTransactionId,
-    required CoachBookingPriceBreakdown breakdown,
-    required String? locationNotes,
-  }) async {
-    final confirmedBooking = await bookingRepo.createCoachBooking(
-      reservationId: reservation.id,
-      userId: 'current_user',
-      coachId: coach.id,
-      coachName: coach.name,
-      pricingPlanId: pricingPlan.id,
-      coachingType: pricingPlan.coachingType,
-      sportId: coach.sports.first,
-      sportName: coach.sports.first.toUpperCase(),
-      date: date,
-      startTime: slot.startTime,
-      endTime: slot.endTime,
-      paymentId: paymentTransactionId,
-      amountInPaise: breakdown.basePriceInPaise,
-      platformFeeInPaise: breakdown.platformFeeInPaise,
-      taxInPaise: breakdown.taxInPaise,
-      totalAmountInPaise: breakdown.totalInPaise,
-      locationNotes: locationNotes,
-    );
-
-    await ref
-        .read(myCoachBookingsProvider.notifier)
-        .addBooking(confirmedBooking);
-
-    if (mounted) {
-      context.go(
-        '/coach/${coach.id}/book/confirmation',
-        extra: confirmedBooking,
-      );
-    }
   }
 }

@@ -32,10 +32,9 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 
   @override
   Future<void> saveAccessToken(String token) async {
-    try {
-      await _secureStorage.write(AppConstants.authTokenKey, token);
-    } catch (_) {}
-    await _storageService.setString(AppConstants.authTokenKey, token);
+    await _secureStorage.write(AppConstants.authTokenKey, token);
+    // Remove any legacy plaintext token stored in SharedPreferences.
+    await _storageService.remove(AppConstants.authTokenKey);
   }
 
   @override
@@ -46,15 +45,14 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
         return token;
       }
     } catch (_) {}
-    return _storageService.getString(AppConstants.authTokenKey);
+    return null;
   }
 
   @override
   Future<void> saveRefreshToken(String token) async {
-    try {
-      await _secureStorage.write(AppConstants.refreshTokenKey, token);
-    } catch (_) {}
-    await _storageService.setString(AppConstants.refreshTokenKey, token);
+    await _secureStorage.write(AppConstants.refreshTokenKey, token);
+    // Remove any legacy plaintext token stored in SharedPreferences.
+    await _storageService.remove(AppConstants.refreshTokenKey);
   }
 
   @override
@@ -65,7 +63,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
         return token;
       }
     } catch (_) {}
-    return _storageService.getString(AppConstants.refreshTokenKey);
+    return null;
   }
 
   @override

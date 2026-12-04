@@ -24,10 +24,7 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
   }) async {
     final remote = _remoteDataSource;
     if (remote != null) {
-      try {
-        final slots = await remote.getAvailability(coachId: coachId, date: date);
-        if (slots.isNotEmpty) return slots;
-      } catch (_) {}
+      return await remote.getAvailability(coachId: coachId, date: date);
     }
     return _localDataSource!.getCoachAvailability(coachId, date, coachingType);
   }
@@ -42,15 +39,13 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
   }) async {
     final remote = _remoteDataSource;
     if (remote != null) {
-      try {
-        return await remote.reserveSlot(
-          userId: userId,
-          coachId: coachId,
-          date: date,
-          startTime: startTime,
-          endTime: endTime,
-        );
-      } catch (_) {}
+      return await remote.reserveSlot(
+        userId: userId,
+        coachId: coachId,
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+      );
     }
     return _localDataSource!.reserveCoachSlot(
       coachId: coachId,
@@ -84,26 +79,24 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
   }) async {
     final remote = _remoteDataSource;
     if (remote != null) {
-      try {
-        return await remote.createBooking(
-          reservationId: reservationId,
-          userId: userId,
-          coachId: coachId,
-          coachName: coachName,
-          planId: pricingPlanId,
-          planName: 'Standard Plan',
-          date: date,
-          startTime: startTime,
-          endTime: endTime,
-          paymentId: paymentId,
-          amountInPaise: amountInPaise,
-          platformFeeInPaise: platformFeeInPaise,
-          taxInPaise: taxInPaise,
-          totalAmountInPaise: totalAmountInPaise,
-          coachingType: coachingType,
-          locationAddress: locationNotes ?? 'Sports Complex',
-        );
-      } catch (_) {}
+      return await remote.createBooking(
+        reservationId: reservationId,
+        userId: userId,
+        coachId: coachId,
+        coachName: coachName,
+        planId: pricingPlanId,
+        planName: 'Standard Plan',
+        date: date,
+        startTime: startTime,
+        endTime: endTime,
+        paymentId: paymentId,
+        amountInPaise: amountInPaise,
+        platformFeeInPaise: platformFeeInPaise,
+        taxInPaise: taxInPaise,
+        totalAmountInPaise: totalAmountInPaise,
+        coachingType: coachingType,
+        locationAddress: locationNotes ?? 'Sports Complex',
+      );
     }
 
     final bookingNumber =
@@ -142,10 +135,11 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
   @override
   Future<List<CoachBooking>> getMyCoachBookings({String? userId}) async {
     final remote = _remoteDataSource;
-    if (remote != null && userId != null && userId.isNotEmpty) {
-      try {
-        return await remote.getMyBookings(userId);
-      } catch (_) {}
+    if (remote != null) {
+      if (userId == null || userId.isEmpty) {
+        return [];
+      }
+      return await remote.getMyBookings(userId);
     }
     return _localDataSource!.getMyCoachBookings(userId ?? 'current_user');
   }
@@ -162,10 +156,8 @@ class CoachBookingRepositoryImpl implements CoachBookingRepository {
   }) async {
     final remote = _remoteDataSource;
     if (remote != null) {
-      try {
-        await remote.cancelBooking(bookingId: bookingId, reason: reason);
-        return true;
-      } catch (_) {}
+      await remote.cancelBooking(bookingId: bookingId, reason: reason);
+      return true;
     }
     return _localDataSource!.cancelCoachBooking(bookingId);
   }
