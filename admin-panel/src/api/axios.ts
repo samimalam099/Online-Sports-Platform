@@ -64,8 +64,18 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const requestPath = originalRequest?.url?.split('?')[0].replace(/\/+$/, '');
+    const isAuthRequest =
+      requestPath === '/auth/login' ||
+      requestPath === '/auth/register' ||
+      requestPath === '/auth/refresh';
 
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthRequest
+    ) {
       originalRequest._retry = true;
       try {
         const tokens = await refreshTokens();
