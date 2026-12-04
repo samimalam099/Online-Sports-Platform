@@ -59,15 +59,12 @@ class AuthInterceptor extends Interceptor {
               }
 
               final retryOptions = err.requestOptions;
-              final cleanPath = retryOptions.path.startsWith('/')
-                  ? retryOptions.path.substring(1)
-                  : retryOptions.path;
-              final fullRetryUrl = retryOptions.path.startsWith('http')
+              final retryUrl = retryOptions.path.startsWith('http')
                   ? retryOptions.path
-                  : '$rawBase/$cleanPath';
+                  : '${rawBase.endsWith('/') ? rawBase.substring(0, rawBase.length - 1) : rawBase}/${retryOptions.path.startsWith('/') ? retryOptions.path.substring(1) : retryOptions.path}';
 
               final retryResponse = await refreshDio.request(
-                fullRetryUrl,
+                retryUrl,
                 data: retryOptions.data,
                 queryParameters: retryOptions.queryParameters,
                 options: Options(

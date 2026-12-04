@@ -5,16 +5,17 @@ import {
   Param,
   Body,
   UseGuards,
-  Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CancellationRefundService } from './cancellation-refund.service';
 import { CancelBookingDto } from './dto/cancel-booking.dto';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Role } from '@prisma/client';
 
 @ApiTags('Bookings Cancellation & Refunds')
 @Controller('bookings')
-@UseGuards(OptionalJwtAuthGuard)
+@UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class BookingsCancellationController {
   constructor(
@@ -26,9 +27,11 @@ export class BookingsCancellationController {
     summary:
       'Calculate cancellation eligibility and refund breakdown quote before confirming cancellation',
   })
-  async getCancellationQuote(@Param('id') bookingId: string, @Req() req: any) {
-    const userId = req.user?.id || req.user?.sub || 'system-user-id';
-    const role = req.user?.role || 'PLAYER';
+  async getCancellationQuote(
+    @Param('id') bookingId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
     return this.cancellationService.calculateCancellationQuote(
       bookingId,
       userId,
@@ -44,10 +47,9 @@ export class BookingsCancellationController {
   async cancelBooking(
     @Param('id') bookingId: string,
     @Body() dto: CancelBookingDto,
-    @Req() req: any,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
   ) {
-    const userId = req.user?.id || req.user?.sub || 'system-user-id';
-    const role = req.user?.role || 'PLAYER';
     return this.cancellationService.cancelBooking(
       bookingId,
       userId,
@@ -61,9 +63,11 @@ export class BookingsCancellationController {
   @ApiOperation({
     summary: 'Get cancellation and refund processing status for a booking',
   })
-  async getRefundStatus(@Param('id') bookingId: string, @Req() req: any) {
-    const userId = req.user.id || req.user.sub;
-    const role = req.user.role;
+  async getRefundStatus(
+    @Param('id') bookingId: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
+  ) {
     return this.cancellationService.getBookingRefundStatus(
       bookingId,
       userId,

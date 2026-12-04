@@ -3,11 +3,11 @@ import 'app_colors.dart';
 import 'app_radius.dart';
 
 abstract class AppCardStyles {
-  static CardTheme cardTheme({required bool isDark}) {
+  static CardThemeData cardTheme({required bool isDark}) {
     final bg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
-    return CardTheme(
+    return CardThemeData(
       color: bg,
       elevation: isDark ? 0 : 2,
       shadowColor: Colors.black.withAlpha(20),

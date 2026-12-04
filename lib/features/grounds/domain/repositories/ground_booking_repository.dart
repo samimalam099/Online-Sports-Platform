@@ -11,6 +11,7 @@ abstract class GroundBookingRepository {
     required String date,
     required String startTime,
     required String endTime,
+    List<Map<String, String>> dateSlots = const [],
   });
 
   Future<List<GroundBooking>> createBooking({

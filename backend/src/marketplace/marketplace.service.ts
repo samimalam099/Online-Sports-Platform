@@ -12,6 +12,7 @@ import {
   TransactionStatus,
   WalletTransactionCategory,
 } from '@prisma/client';
+import type { Product } from '@prisma/client';
 
 @Injectable()
 export class MarketplaceService {
@@ -615,6 +616,26 @@ export class MarketplaceService {
   // 6. CHECKOUT CALCULATION (STRICT SERVER-SIDE)
   // ==========================================
 
+  private calculateCouponDiscount(couponCode: string | undefined, subtotal: number): number {
+    if (!couponCode) return 0;
+
+    switch (couponCode.trim().toUpperCase()) {
+      case 'PLAY10':
+        return Math.min(500, Math.round(subtotal * 0.1));
+      case 'PLAYXERA':
+        if (subtotal < 999) {
+          throw new BadRequestException('Coupon PLAYXERA requires a subtotal of at least ₹999');
+        }
+        return 100;
+      case 'FIRSTSPORTS':
+        return Math.min(300, Math.round(subtotal * 0.15));
+      default:
+        throw new BadRequestException(
+          `Coupon code '${couponCode.trim().toUpperCase()}' is invalid or expired`,
+        );
+    }
+  }
+
   async calculateCheckout(
     rawUserId: string,
     dto: {
@@ -628,6 +649,9 @@ export class MarketplaceService {
 
     if (!dto.items || dto.items.length === 0) {
       throw new BadRequestException('Checkout requires at least one item');
+    }
+    if (dto.items.some((item) => !item || !Number.isSafeInteger(item.quantity) || item.quantity <= 0)) {
+      throw new BadRequestException('Each checkout item must have a positive integer quantity');
     }
 
     let subtotal = 0;
@@ -646,20 +670,6 @@ export class MarketplaceService {
         },
       });
 
-      if (!product && typeof prodId === 'string' && prodId.startsWith('prod_')) {
-        const parts = prodId.split('_');
-        const categoryHint = parts.length > 1 ? parts[1] : '';
-        product = await this.prisma.product.findFirst({
-          where: {
-            OR: [
-              { category: { contains: categoryHint } },
-              { name: { contains: categoryHint } },
-              { status: ProductStatus.ACTIVE },
-            ],
-          },
-        });
-      }
-
       if (!product || product.status !== ProductStatus.ACTIVE) {
         throw new BadRequestException(`Product '${product?.name || prodId}' is not available`);
       }
@@ -670,11 +680,12 @@ export class MarketplaceService {
 
       if (reqItem.variantId && Array.isArray(product.variants)) {
         const variant = (product.variants as any[]).find((v: any) => v.id === reqItem.variantId);
-        if (variant) {
-          unitPrice = variant.price || product.price;
-          variantName = variant.name || 'Variant';
-          availableStock = variant.stock ?? product.stock;
+        if (!variant) {
+          throw new BadRequestException(`Variant '${reqItem.variantId}' is not available`);
         }
+        unitPrice = variant.price || product.price;
+        variantName = variant.name || 'Variant';
+        availableStock = variant.stock ?? product.stock;
       }
 
       if (availableStock < reqItem.quantity) {
@@ -704,21 +715,9 @@ export class MarketplaceService {
     const deliveryFee = subtotal >= 999 ? 0 : 49;
     const tax = Math.round(subtotal * 0.05); // 5% GST included/indicated
 
-    let couponDiscount = 0;
-    if (dto.couponCode) {
-      const code = dto.couponCode.trim().toUpperCase();
-      if (code === 'PLAY10') {
-        couponDiscount = Math.min(500, Math.round(subtotal * 0.1));
-      } else if (code === 'PLAYXERA' && subtotal >= 999) {
-        couponDiscount = 100;
-      } else if (code === 'FIRSTSPORTS') {
-        couponDiscount = Math.min(300, Math.round(subtotal * 0.15));
-      } else {
-        throw new BadRequestException(`Coupon code '${code}' is invalid or expired`);
-      }
-    }
+    const couponDiscount = this.calculateCouponDiscount(dto.couponCode, subtotal);
 
-    const totalBeforeWallet = Math.max(0, subtotal + deliveryFee - couponDiscount);
+    const totalBeforeWallet = Math.max(0, subtotal + deliveryFee + tax - couponDiscount);
 
     // Fetch user wallet
     const wallet = await this.prisma.wallet.findUnique({ where: { userId } });
@@ -768,14 +767,25 @@ export class MarketplaceService {
     if (!dto.items || dto.items.length === 0) {
       throw new BadRequestException('Order requires at least one product');
     }
+    if (dto.items.some((item) => !item || !Number.isSafeInteger(item.quantity) || item.quantity <= 0)) {
+      throw new BadRequestException('Each order item must have a positive integer quantity');
+    }
+
+    const paymentMethod = (dto.paymentMethod || 'WALLET').trim().toUpperCase();
+    if (!['WALLET', 'COD'].includes(paymentMethod)) {
+      throw new BadRequestException('This payment method is not currently available');
+    }
 
     // Resolve address
     let resolvedAddress = dto.shippingAddress;
     if (dto.shippingAddressId) {
-      const saved = await this.prisma.userAddress.findUnique({
-        where: { id: dto.shippingAddressId },
+      const saved = await this.prisma.userAddress.findFirst({
+        where: { id: dto.shippingAddressId, userId },
       });
-      if (saved) resolvedAddress = saved;
+      if (!saved) {
+        throw new BadRequestException('Shipping address was not found for this account');
+      }
+      resolvedAddress = saved;
     }
     if (!resolvedAddress) {
       const defaultAddr = await this.prisma.userAddress.findFirst({
@@ -807,6 +817,14 @@ export class MarketplaceService {
           },
         });
 
+        if (!product) {
+          throw new BadRequestException(`Product '${prodId}' is currently unavailable.`);
+        }
+
+        const lockedProducts = await tx.$queryRaw<Product[]>`
+          SELECT * FROM products WHERE id = ${product.id} FOR UPDATE
+        `;
+        product = lockedProducts[0] ?? null;
         if (!product || product.status !== ProductStatus.ACTIVE) {
           throw new BadRequestException(`Product '${product?.name || prodId}' is currently unavailable.`);
         }
@@ -831,31 +849,44 @@ export class MarketplaceService {
 
             // Decrement variant stock
             variants[variantIndex].stock = Math.max(0, availableStock - item.quantity);
-            await tx.product.update({
-              where: { id: product.id },
+            const inventoryUpdate = await tx.product.updateMany({
+              where: {
+                id: product.id,
+                status: ProductStatus.ACTIVE,
+                stock: { gte: item.quantity },
+              },
               data: {
                 variants,
                 stock: { decrement: item.quantity },
               },
             });
-          } else {
-            // No specific variant match, decrement overall product stock
-            if (product.stock < item.quantity) {
-              throw new BadRequestException(`Insufficient stock for '${product.name}'. Available: ${product.stock}`);
+            if (inventoryUpdate.count !== 1) {
+              throw new BadRequestException(
+                `Not enough stock for variant '${variantName}'. Available: ${availableStock}`,
+              );
             }
-            await tx.product.update({
-              where: { id: product.id },
-              data: { stock: { decrement: item.quantity } },
-            });
+          } else {
+            throw new BadRequestException(`Variant '${item.variantId}' is not available`);
           }
+        } else if (item.variantId) {
+          throw new BadRequestException(`Variant '${item.variantId}' is not available`);
         } else {
           if (product.stock < item.quantity) {
             throw new BadRequestException(`Insufficient stock for '${product.name}'. Available: ${product.stock}`);
           }
-          await tx.product.update({
-            where: { id: product.id },
+          const inventoryUpdate = await tx.product.updateMany({
+            where: {
+              id: product.id,
+              status: ProductStatus.ACTIVE,
+              stock: { gte: item.quantity },
+            },
             data: { stock: { decrement: item.quantity } },
           });
+          if (inventoryUpdate.count !== 1) {
+            throw new BadRequestException(
+              `Insufficient stock for '${product.name}'. Available: ${product.stock}`,
+            );
+          }
         }
 
         const itemTotal = unitPrice * item.quantity;
@@ -878,21 +909,11 @@ export class MarketplaceService {
       const deliveryFee = subtotal >= 999 ? 0 : 49;
       const tax = Math.round(subtotal * 0.05);
 
-      let couponDiscount = 0;
-      if (dto.couponCode) {
-        const code = dto.couponCode.trim().toUpperCase();
-        if (code === 'PLAY10') {
-          couponDiscount = Math.min(500, Math.round(subtotal * 0.1));
-        } else if (code === 'PLAYXERA' && subtotal >= 999) {
-          couponDiscount = 100;
-        } else if (code === 'FIRSTSPORTS') {
-          couponDiscount = Math.min(300, Math.round(subtotal * 0.15));
-        }
-      }
+      const couponDiscount = this.calculateCouponDiscount(dto.couponCode, subtotal);
 
-      const totalBeforeWallet = Math.max(0, subtotal + deliveryFee - couponDiscount);
+      const totalBeforeWallet = Math.max(0, subtotal + deliveryFee + tax - couponDiscount);
       let walletAmountApplied = 0;
-      const paymentMethod = (dto.paymentMethod || 'WALLET').toUpperCase();
+      let walletTransactionId: string | null = null;
 
       const orderNumber = `PLX-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -913,16 +934,25 @@ export class MarketplaceService {
         }
 
         walletAmountApplied = needed;
-        const updatedWallet = await tx.wallet.update({
-          where: { id: wallet.id },
+        const walletUpdate = await tx.wallet.updateMany({
+          where: { id: wallet.id, balance: { gte: walletAmountApplied } },
           data: {
             balance: { decrement: walletAmountApplied },
             totalSpent: { increment: walletAmountApplied },
           },
         });
+        if (walletUpdate.count !== 1) {
+          throw new BadRequestException('Wallet balance changed during checkout; please retry');
+        }
+        const updatedWallet = await tx.wallet.findUnique({
+          where: { id: wallet.id },
+        });
+        if (!updatedWallet) {
+          throw new NotFoundException('Wallet not found during checkout');
+        }
 
         // Create transaction record
-        await tx.walletTransaction.create({
+        const walletTransaction = await tx.walletTransaction.create({
           data: {
             walletId: wallet.id,
             userId,
@@ -937,20 +967,16 @@ export class MarketplaceService {
             status: TransactionStatus.SUCCESS,
           },
         });
+        walletTransactionId = walletTransaction.id;
       }
 
       const finalPayable = Math.max(0, totalBeforeWallet - walletAmountApplied);
 
-      const estimatedDate = new Date();
-      estimatedDate.setDate(estimatedDate.getDate() + 4);
-
       // Status
-      let orderStatus: OrderStatus = OrderStatus.CONFIRMED;
-      let paymentStatus = 'PAID';
-      if (paymentMethod === 'COD') {
-        orderStatus = OrderStatus.PENDING;
-        paymentStatus = 'PENDING';
-      }
+      const paymentStatus = finalPayable === 0 ? 'PAID' : 'PENDING';
+      const orderStatus = paymentMethod === 'COD' && finalPayable > 0
+        ? OrderStatus.PENDING
+        : OrderStatus.CONFIRMED;
 
       const order = await tx.order.create({
         data: {
@@ -967,10 +993,11 @@ export class MarketplaceService {
           status: orderStatus,
           paymentMethod,
           paymentStatus,
+          paymentId: walletTransactionId,
           shippingAddress: resolvedAddress,
-          courierName: 'BlueDart Express',
-          trackingNumber: `TRK${Date.now().toString().slice(-8)}`,
-          estimatedDeliveryDate: estimatedDate,
+          courierName: null,
+          trackingNumber: null,
+          estimatedDeliveryDate: null,
           items: {
             create: orderItemsData,
           },

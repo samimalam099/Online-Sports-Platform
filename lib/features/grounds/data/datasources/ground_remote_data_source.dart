@@ -37,6 +37,7 @@ abstract class GroundRemoteDataSource {
     required String date,
     required String startTime,
     required String endTime,
+    List<Map<String, String>> dateSlots = const [],
   });
   Future<List<GroundBooking>> createBooking({
     required String reservationId,
@@ -339,8 +340,9 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final obj = _unwrapObject(res);
       if (obj == null) return null;
       return _mapJsonToVenue(obj);
-    } catch (_) {
-      return null;
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
     }
   }
 
@@ -349,43 +351,30 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final res = await _apiClient.get('/grounds/$venueId/resources');
       final list = _unwrapList(res);
-      if (list.isNotEmpty) {
-        return list.whereType<Map>().map((r) {
-          final isIndoor =
-              (r['resourceType'] ?? '').toString().toUpperCase() == 'INDOOR';
-          return BookableResource(
-            id: (r['id'] ?? 'res_${venueId}_main').toString(),
-            venueId: venueId,
-            name: (r['name'] ?? 'Main Turf').toString(),
-            sportId: (r['sportId'] ?? 'cricket').toString(),
-            resourceType: isIndoor ? ResourceType.court : ResourceType.ground,
-            indoorOutdoor:
-                isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
-            capacity: (r['capacity'] as num?)?.toInt() ?? 22,
-            description: (r['description'] ?? '').toString(),
-            isActive: r['isActive'] == true,
-            hourlyPriceInPaise:
-                (r['hourlyPriceInPaise'] as num?)?.toInt() ?? 50000,
-          );
-        }).toList();
-      }
-    } catch (_) {}
-
-    final venue = await getVenueById(venueId);
-    return [
-      BookableResource(
-        id: 'res_${venueId}_main',
-        venueId: venueId,
-        name: 'Main Turf / Court',
-        sportId: 'cricket',
-        resourceType: ResourceType.ground,
-        indoorOutdoor: venue?.indoorOutdoor ?? IndoorOutdoorType.outdoor,
-        capacity: 22,
-        description: 'Primary competition-standard ground',
-        isActive: true,
-        hourlyPriceInPaise: venue?.startingPriceInPaise ?? 50000,
-      ),
-    ];
+      return list.whereType<Map>().map((r) {
+        final id = r['id']?.toString() ?? '';
+        if (id.isEmpty) throw UnknownError(message: 'Ground resource has no identifier');
+        final isIndoor =
+            (r['resourceType'] ?? '').toString().toUpperCase() == 'INDOOR';
+        return BookableResource(
+          id: id,
+          venueId: venueId,
+          name: (r['name'] ?? '').toString(),
+          sportId: (r['sportId'] ?? '').toString(),
+          resourceType: isIndoor ? ResourceType.court : ResourceType.ground,
+          indoorOutdoor:
+              isIndoor ? IndoorOutdoorType.indoor : IndoorOutdoorType.outdoor,
+          capacity: (r['capacity'] as num?)?.toInt() ?? 0,
+          description: (r['description'] ?? '').toString(),
+          isActive: r['isActive'] == true,
+          hourlyPriceInPaise:
+              (r['hourlyPriceInPaise'] as num?)?.toInt() ?? 0,
+        );
+      }).toList();
+    } catch (e) {
+      if (e is AppException) rethrow;
+      throw UnknownError(message: e.toString());
+    }
   }
 
   @override
@@ -403,23 +392,6 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final res = await _apiClient.get('/grounds/$groundId/slots',
           queryParameters: query);
       final rawList = _unwrapList(res);
-
-      if (rawList.isEmpty) {
-        // Fallback default hourly slots
-        return List.generate(14, (i) {
-          final hour = 6 + i;
-          final sH = hour.toString().padLeft(2, '0');
-          final eH = (hour + 1).toString().padLeft(2, '0');
-          return TimeSlot(
-            id: 'slot_${resourceId}_$hour',
-            resourceId: resourceId,
-            startTime: '$sH:00',
-            endTime: '$eH:00',
-            status: SlotStatus.available,
-            priceInPaise: 50000,
-          );
-        });
-      }
 
       return rawList.whereType<Map>().map((s) {
         final start = s['startTime']?.toString() ?? '06:00';
@@ -446,7 +418,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
           startTime: start,
           endTime: end,
           status: status,
-          priceInPaise: (price * 100).toInt(),
+          priceInPaise: (price * 100).round(),
           isBooked: isBooked,
           isPast: isPast || (!isAvail && !isBooked),
         );
@@ -465,16 +437,37 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     required String date,
     required String startTime,
     required String endTime,
+    List<Map<String, String>> dateSlots = const [],
   }) async {
+    final slots = dateSlots.isNotEmpty
+        ? dateSlots
+        : [
+            {
+              'bookingDate': date,
+              'startTime': startTime,
+              'endTime': endTime,
+            },
+          ];
+    final response = await _apiClient.post(
+      '/grounds/$venueId/reservations',
+      data: {'resourceId': resourceId, 'slots': slots},
+    );
+    final reservation = _unwrapObject(response);
+    final id = reservation?['id']?.toString() ?? '';
+    final expiresAt = DateTime.tryParse(reservation?['expiresAt']?.toString() ?? '');
+    if (id.isEmpty || expiresAt == null) {
+      throw UnknownError(message: 'Backend returned an invalid ground reservation');
+    }
+
     return SlotReservation(
-      id: 'res_${DateTime.now().millisecondsSinceEpoch}',
+      id: id,
       userId: userId,
       venueId: venueId,
       resourceId: resourceId,
       date: date,
       startTime: startTime,
       endTime: endTime,
-      expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+      expiresAt: expiresAt,
       status: ReservationStatus.reserved,
     );
   }
@@ -504,11 +497,11 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
     try {
       final datesToBook = selectedDates.isNotEmpty ? selectedDates : [date];
       final payload = <String, dynamic>{
-        'userId': userId,
         'bookingDate': date,
         'startTime': startTime,
         'endTime': endTime,
-        'slotId': reservationId,
+        'reservationId': reservationId,
+        'paymentId': paymentId,
         'bookingDates': datesToBook,
         'resourceId': resourceId,
         'courtName': resourceName,
@@ -522,7 +515,6 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
           await _apiClient.post('/grounds/$venueId/bookings', data: payload);
 
       List<dynamic> backendBookings = [];
-      final obj = _unwrapObject(res);
       if (res is Map && res['bookings'] is List) {
         backendBookings = res['bookings'] as List;
       } else if (res is Map &&
@@ -569,35 +561,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
         }).toList();
       }
 
-      return datesToBook.map((d) {
-        final id = obj?['id']?.toString() ??
-            'bk_${DateTime.now().millisecondsSinceEpoch}_$d';
-        return GroundBooking(
-          id: id,
-          bookingNumber:
-              'GRD-${id.substring(0, id.length > 8 ? 8 : id.length).toUpperCase()}',
-          userId: userId,
-          venueId: venueId,
-          venueName: venueName,
-          resourceId: resourceId,
-          resourceName: resourceName,
-          sportId: sportId,
-          sportName: sportName,
-          date: d,
-          startTime: startTime,
-          endTime: endTime,
-          status: GroundBookingStatus.confirmed,
-          paymentId: paymentId,
-          amountInPaise: (amountInPaise / datesToBook.length).round(),
-          platformFeeInPaise: (platformFeeInPaise / datesToBook.length).round(),
-          taxInPaise: (taxInPaise / datesToBook.length).round(),
-          totalAmountInPaise: (totalAmountInPaise / datesToBook.length).round(),
-          currency: 'INR',
-          selectedEquipments: selectedEquipments,
-          qrCodeData: 'PLAYXERA_BOOKING_$id',
-          createdAt: DateTime.now(),
-        );
-      }).toList();
+      throw UnknownError(message: 'Backend did not return a confirmed booking');
     } catch (e) {
       if (e is AppException) rethrow;
       throw UnknownError(message: e.toString());

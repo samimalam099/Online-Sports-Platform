@@ -13,6 +13,7 @@ import '../providers/ground_providers.dart';
 import '../widgets/slot_selection_widget.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+
 class GroundBookPage extends ConsumerStatefulWidget {
   final String groundId;
 
@@ -59,8 +60,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
             data: (resources) {
               if (resources.isEmpty) {
                 return Center(
-                    child: Text(
-                        context.tr('No bookable courts/grounds found for this venue.')));
+                    child: Text(context.tr(
+                        'No bookable courts/grounds found for this venue.')));
               }
 
               // Default select first resource if null
@@ -69,7 +70,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
               final availabilityAsync = ref.watch(
                 multiDateResourceAvailabilityProvider((
                   resourceId: _selectedResource!.id,
-                  dates: selectedDates.isNotEmpty ? selectedDates : [selectedDate],
+                  dates:
+                      selectedDates.isNotEmpty ? selectedDates : [selectedDate],
                 )),
               );
 
@@ -162,16 +164,19 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                       children: [
                         // Ground Type Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: AppColors.primary.withAlpha(25),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppColors.primary.withAlpha(60)),
+                            border: Border.all(
+                                color: AppColors.primary.withAlpha(60)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(venue.groundTypeIcon, style: const TextStyle(fontSize: 12)),
+                              Text(venue.groundTypeIcon,
+                                  style: const TextStyle(fontSize: 12)),
                               const SizedBox(width: 4),
                               Text(
                                 venue.groundTypeDisplayName,
@@ -185,7 +190,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                         ),
                         // Indoor / Outdoor
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: venue.isIndoor
                                 ? Colors.purple.withAlpha(20)
@@ -200,28 +206,32 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                           child: Text(
                             venue.environmentName,
                             style: AppTypography.caption.copyWith(
-                              color: venue.isIndoor
-                                  ? Colors.purple
-                                  : Colors.teal,
+                              color:
+                                  venue.isIndoor ? Colors.purple : Colors.teal,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                         // Ground Area / Dimensions Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.amber.shade900.withAlpha(25),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.amber.shade800.withAlpha(80)),
+                            border: Border.all(
+                                color: Colors.amber.shade800.withAlpha(80)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.aspect_ratio_rounded, size: 13, color: Colors.amber),
+                              const Icon(Icons.aspect_ratio_rounded,
+                                  size: 13, color: Colors.amber),
                               const SizedBox(width: 4),
                               Text(
-                                context.tr('Area: {groundAreaText}', {'groundAreaText': '${venue.groundAreaText}'}),
+                                context.tr('Area: {groundAreaText}', {
+                                  'groundAreaText': '${venue.groundAreaText}'
+                                }),
                                 style: AppTypography.caption.copyWith(
                                   color: Colors.amber.shade900,
                                   fontWeight: FontWeight.bold,
@@ -235,10 +245,14 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textSecondary),
+                        const Icon(Icons.access_time_rounded,
+                            size: 14, color: AppColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
-                          context.tr('Ground Booking Hours: {bookingHoursText}', {'bookingHoursText': '${venue.bookingHoursText}'}),
+                          context.tr(
+                              'Ground Booking Hours: {bookingHoursText}', {
+                            'bookingHoursText': '${venue.bookingHoursText}'
+                          }),
                           style: AppTypography.caption.copyWith(
                             color: AppColors.textSecondary,
                             fontWeight: FontWeight.w600,
@@ -271,7 +285,12 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       style: const TextStyle(
                                           fontWeight: FontWeight.bold)),
                                   Text(
-                                      context.tr('{toUpperCase} • {priceText}/hr', {'toUpperCase': '${res.sportId.toUpperCase()}', 'priceText': '$priceText'}),
+                                      context.tr(
+                                          '{toUpperCase} • {priceText}/hr', {
+                                        'toUpperCase':
+                                            '${res.sportId.toUpperCase()}',
+                                        'priceText': '$priceText'
+                                      }),
                                       style: const TextStyle(fontSize: 10)),
                                 ],
                               ),
@@ -282,7 +301,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                     _selectedResource = res;
                                     _selectedSlots.clear();
                                   });
-                                  ref.invalidate(multiDateResourceAvailabilityProvider);
+                                  ref.invalidate(
+                                      multiDateResourceAvailabilityProvider);
                                 }
                               },
                             ),
@@ -302,7 +322,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                           selectedDates: selectedDates,
                           onDateSelected: (newDate) {
                             if (_selectedSlots.isNotEmpty) {
-                              _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
+                              _dateSlotsMap[selectedDate] =
+                                  List<TimeSlot>.from(_selectedSlots);
                             }
                             ref
                                 .read(selectedBookingDateProvider.notifier)
@@ -326,7 +347,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               setState(() {
                                 _selectedSlots.clear();
                                 if (_dateSlotsMap.containsKey(newFirstDate)) {
-                                  _selectedSlots.addAll(_dateSlotsMap[newFirstDate]!);
+                                  _selectedSlots
+                                      .addAll(_dateSlotsMap[newFirstDate]!);
                                 }
                               });
                             }
@@ -335,7 +357,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                             setState(() {
                               _selectedSlots.clear();
                               _selectedSlots.addAll(newSlots);
-                              _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
+                              _dateSlotsMap[selectedDate] =
+                                  List<TimeSlot>.from(_selectedSlots);
                             });
                           },
                           onSlotToggled: (slot) {
@@ -346,17 +369,20 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               } else {
                                 _selectedSlots.add(slot);
                               }
-                              _dateSlotsMap[selectedDate] = List<TimeSlot>.from(_selectedSlots);
+                              _dateSlotsMap[selectedDate] =
+                                  List<TimeSlot>.from(_selectedSlots);
                             });
                           },
                           onRefreshAvailability: () {
-                            ref.invalidate(multiDateResourceAvailabilityProvider);
+                            ref.invalidate(
+                                multiDateResourceAvailabilityProvider);
                           },
                         );
                       },
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (err, __) => Text(context.tr('Failed to load slots: {err}', {'err': '$err'})),
+                      error: (err, __) => Text(context
+                          .tr('Failed to load slots: {err}', {'err': '$err'})),
                     ),
                     const Divider(height: AppSpacing.lg),
 
@@ -380,7 +406,8 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               return CheckboxListTile(
                                 value: isChecked,
                                 title: Text(eq.name),
-                                subtitle: Text(context.tr('{eqPrice} / session', {'eqPrice': '$eqPrice'})),
+                                subtitle: Text(context.tr('{eqPrice} / session',
+                                    {'eqPrice': '$eqPrice'})),
                                 onChanged: (val) {
                                   setState(() {
                                     if (val == true) {
@@ -404,11 +431,16 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                     // Combined Price Summary Preview
                     if (_selectedSlots.isNotEmpty) ...[
                       Builder(builder: (context) {
-                        final datesCount = selectedDates.isNotEmpty ? selectedDates.length : 1;
+                        final datesCount =
+                            selectedDates.isNotEmpty ? selectedDates.length : 1;
                         final totalSlotsPaise = _selectedSlots.fold(
-                            0, (sum, s) => sum + s.priceInPaise) * datesCount;
-                        final eqTotalPaise = _selectedEquipments.fold(0,
-                            (sum, item) => sum + item.pricePerSessionInPaise) * datesCount;
+                                0, (sum, s) => sum + s.priceInPaise) *
+                            datesCount;
+                        final eqTotalPaise = _selectedEquipments.fold(
+                                0,
+                                (sum, item) =>
+                                    sum + item.pricePerSessionInPaise) *
+                            datesCount;
                         final breakdown =
                             GroundBookingPriceCalculator.calculateBreakdown(
                           baseSlotPriceInPaise: totalSlotsPaise,
@@ -435,7 +467,13 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                   Chip(
                                     visualDensity: VisualDensity.compact,
                                     label: Text(
-                                      context.tr('{length} Slot(s) x {datesCount} Date(s)', {'length': '${_selectedSlots.length}', 'datesCount': '$datesCount'}),
+                                      context.tr(
+                                          '{length} Slot(s) x {datesCount} Date(s)',
+                                          {
+                                            'length':
+                                                '${_selectedSlots.length}',
+                                            'datesCount': '$datesCount'
+                                          }),
                                       style: const TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
@@ -483,6 +521,21 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       ref.read(groundBookingRepositoryProvider);
                                   final firstSlot = _selectedSlots.first;
                                   final lastSlot = _selectedSlots.last;
+                                  final activeDates = selectedDates.isNotEmpty
+                                      ? selectedDates
+                                      : [selectedDate];
+                                  final reservationSlots =
+                                      activeDates.map((date) {
+                                    final slots =
+                                        _dateSlotsMap[date]?.isNotEmpty == true
+                                            ? _dateSlotsMap[date]!
+                                            : _selectedSlots;
+                                    return {
+                                      'bookingDate': date,
+                                      'startTime': slots.first.startTime,
+                                      'endTime': slots.last.endTime,
+                                    };
+                                  }).toList();
 
                                   final reservation =
                                       await bookingRepo.reserveSlot(
@@ -492,6 +545,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                     date: selectedDate,
                                     startTime: firstSlot.startTime,
                                     endTime: lastSlot.endTime,
+                                    dateSlots: reservationSlots,
                                   );
 
                                   // Update state providers
@@ -509,26 +563,32 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       .read(selectedEquipmentsProvider.notifier)
                                       .state = _selectedEquipments;
 
-                                  final activeDates = selectedDates.isNotEmpty ? selectedDates : [selectedDate];
-                                  _dateSlotsMap.removeWhere((k, _) => !activeDates.contains(k));
+                                  _dateSlotsMap.removeWhere(
+                                      (k, _) => !activeDates.contains(k));
                                   for (final d in activeDates) {
-                                    if (!_dateSlotsMap.containsKey(d) || _dateSlotsMap[d]!.isEmpty) {
-                                      _dateSlotsMap[d] = List<TimeSlot>.from(_selectedSlots);
+                                    if (!_dateSlotsMap.containsKey(d) ||
+                                        _dateSlotsMap[d]!.isEmpty) {
+                                      _dateSlotsMap[d] =
+                                          List<TimeSlot>.from(_selectedSlots);
                                     }
                                   }
                                   ref
-                                      .read(selectedDateSlotsMapProvider.notifier)
-                                      .state = Map<String, List<TimeSlot>>.from(_dateSlotsMap);
+                                          .read(selectedDateSlotsMapProvider
+                                              .notifier)
+                                          .state =
+                                      Map<String, List<TimeSlot>>.from(
+                                          _dateSlotsMap);
 
-                                  if (!mounted) return;
-                                  context.push(
-                                      '/ground/${venue.id}/book/summary');
+                                  if (!context.mounted) return;
+                                  context
+                                      .push('/ground/${venue.id}/book/summary');
                                 } catch (e) {
-                                  if (!mounted) return;
+                                  if (!context.mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                        content:
-                                            Text(context.tr('Reservation failed: {e}', {'e': '$e'}))),
+                                        content: Text(context.tr(
+                                            'Reservation failed: {e}',
+                                            {'e': '$e'}))),
                                   );
                                 } finally {
                                   if (mounted) {
@@ -553,7 +613,11 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                             : Text(
                                 _selectedSlots.isEmpty
                                     ? context.tr('Select Slots to Proceed')
-                                    : context.tr('Proceed to Summary ({length} Slots Selected)', {'length': '${_selectedSlots.length}'}),
+                                    : context.tr(
+                                        'Proceed to Summary ({length} Slots Selected)',
+                                        {
+                                            'length': '${_selectedSlots.length}'
+                                          }),
                                 style: const TextStyle(
                                     fontSize: 15, fontWeight: FontWeight.bold)),
                       ),
@@ -563,12 +627,15 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, __) =>
-                Center(child: Text(context.tr('Error loading courts: {err}', {'err': '$err'}))),
+            error: (err, __) => Center(
+                child: Text(context
+                    .tr('Error loading courts: {err}', {'err': '$err'}))),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, __) => Center(child: Text(context.tr('Error loading venue: {err}', {'err': '$err'}))),
+        error: (err, __) => Center(
+            child: Text(
+                context.tr('Error loading venue: {err}', {'err': '$err'}))),
       ),
     );
   }

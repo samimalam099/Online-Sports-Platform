@@ -22,6 +22,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
     required String date,
     required String startTime,
     required String endTime,
+    List<Map<String, String>> dateSlots = const [],
   }) {
     if (_remoteDataSource != null) {
       return _remoteDataSource.reserveSlot(
@@ -31,6 +32,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
         date: date,
         startTime: startTime,
         endTime: endTime,
+        dateSlots: dateSlots,
       );
     }
     return _localDataSource!.reserveSlot(
@@ -40,6 +42,7 @@ class GroundBookingRepositoryImpl implements GroundBookingRepository {
       date: date,
       startTime: startTime,
       endTime: endTime,
+      dateSlots: dateSlots,
     );
   }
 

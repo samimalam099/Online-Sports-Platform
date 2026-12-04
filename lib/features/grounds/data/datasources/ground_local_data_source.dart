@@ -154,6 +154,7 @@ class GroundLocalDataSource {
     required String date,
     required String startTime,
     required String endTime,
+    List<Map<String, String>> dateSlots = const [],
   }) async {
     final expiresAt = DateTime.now().add(const Duration(minutes: 10));
     final reservation = SlotReservation(

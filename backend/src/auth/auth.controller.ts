@@ -29,7 +29,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('send-otp')
   async sendOtp(@Body() dto: SendOtpDto, @Req() req: Request) {
-    this.logger.log(`[AUTH] Send OTP requested for phone: ${dto.phone} | IP: ${req.ip}`);
+    this.logger.log(`[AUTH] Send OTP requested | IP: ${req.ip}`);
     const result = await this.authService.sendOtp(dto);
     return {
       message: 'OTP sent successfully',
@@ -42,7 +42,7 @@ export class AuthController {
   async verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: Request) {
     const ipAddress = req.ip;
     const userAgent = req.headers['user-agent'];
-    this.logger.log(`[AUTH] Verify OTP attempted for phone: ${dto.phone} | IP: ${ipAddress}`);
+    this.logger.log(`[AUTH] Verify OTP attempted | IP: ${ipAddress}`);
     const result = await this.authService.verifyOtp(dto, ipAddress, userAgent);
     this.logger.log(`[AUTH] OTP verified successfully for user: ${result.user?.id} | Role: ${result.user?.role}`);
     return {
@@ -83,9 +83,9 @@ export class AuthController {
   async googleLogin(@Body() dto: GoogleLoginDto, @Req() req: Request) {
     const ipAddress = req.ip;
     const userAgent = req.headers['user-agent'];
-    this.logger.log(`[AUTH] Google Sign-In attempt for email: ${dto.email} (name: ${dto.name}) | IP: ${ipAddress}`);
+    this.logger.log(`[AUTH] Google Sign-In attempt | IP: ${ipAddress}`);
     const result = await this.authService.googleLogin(dto, ipAddress, userAgent);
-    this.logger.log(`[AUTH] Google Sign-In successful: id=${result.user?.id}, email=${result.user?.email}, role=${result.user?.role}`);
+    this.logger.log(`[AUTH] Google Sign-In successful: id=${result.user?.id}, role=${result.user?.role}`);
     return {
       message: 'Google login successful',
       data: result,

@@ -19,6 +19,16 @@ export class DateSlotItemDto {
 }
 
 export class CreateGroundBookingDto {
+  @ApiProperty({ example: 'res_ground_main', description: 'Server-issued slot reservation identifier' })
+  @IsString()
+  @IsNotEmpty()
+  reservationId: string;
+
+  @ApiProperty({ example: 'wallet_transaction_id', description: 'Successful wallet debit transaction identifier' })
+  @IsString()
+  @IsNotEmpty()
+  paymentId: string;
+
   @ApiProperty({ example: '2026-10-15', description: 'Single booking date (YYYY-MM-DD)', required: false })
   @IsOptional()
   @IsString()

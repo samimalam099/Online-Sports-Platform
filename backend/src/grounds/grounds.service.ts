@@ -4,21 +4,45 @@ import {
   BadRequestException,
   ForbiddenException,
   UnauthorizedException,
+  ServiceUnavailableException,
+  Logger,
   Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
+import { UpdateGroundDto } from './dto/update-ground.dto';
 import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
+import { CreateGroundReservationDto } from './dto/create-ground-reservation.dto';
 import { NotificationsService } from '../notifications/notifications.service';
-import { Role } from '@prisma/client';
-
-import { GroundVerificationStatus } from '@prisma/client';
+import {
+  GroundVerificationStatus,
+  Role,
+  TransactionStatus,
+  TransactionType,
+  WalletTransactionCategory,
+} from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { CancellationRefundService } from '../cancellation/cancellation-refund.service';
 import { WalletService } from '../wallet/wallet.service';
 import { LocationsService } from '../locations/locations.service';
 
+type GroundReservationSlot = {
+  bookingDate: string;
+  startTime: string;
+  endTime: string;
+};
+
+type GroundBookingWithUser = Prisma.BookingGetPayload<{
+  include: {
+    user: {
+      select: { id: true; name: true; email: true; mobile: true };
+    };
+  };
+}>;
+
 @Injectable()
 export class GroundsService {
+  private readonly logger = new Logger(GroundsService.name);
   private readonly venueCancellationPolicies = new Map<string, any>();
 
   constructor(
@@ -28,6 +52,47 @@ export class GroundsService {
     private readonly walletService: WalletService,
     @Optional() private readonly locationsService?: LocationsService,
   ) {}
+
+  private parseTimeMinutes(value: string): number {
+    const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(value.trim());
+    if (!match) throw new BadRequestException(`Invalid time: '${value}'`);
+
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const suffix = match[3]?.toUpperCase();
+    if (minutes > 59 || (suffix && (hours < 1 || hours > 12)) || (!suffix && hours > 23)) {
+      throw new BadRequestException(`Invalid time: '${value}'`);
+    }
+    if (suffix) hours = (hours % 12) + (suffix === 'PM' ? 12 : 0);
+    return hours * 60 + minutes;
+  }
+
+  private formatTimeMinutes(minutes: number): string {
+    return `${Math.floor(minutes / 60).toString().padStart(2, '0')}:${(minutes % 60).toString().padStart(2, '0')}`;
+  }
+
+  private normalizeReservationSlots(slots: GroundReservationSlot[]): GroundReservationSlot[] {
+    return slots.map((slot) => {
+      const bookingDate = (slot.bookingDate || '').split('T')[0];
+      const date = new Date(`${bookingDate}T00:00:00.000Z`);
+      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== bookingDate) {
+        throw new BadRequestException(`Invalid booking date: '${slot.bookingDate}'`);
+      }
+
+      const startMins = this.parseTimeMinutes(slot.startTime);
+      const endMins = this.parseTimeMinutes(slot.endTime);
+      if (endMins <= startMins) throw new BadRequestException('End time must be after start time');
+
+      return {
+        bookingDate,
+        startTime: this.formatTimeMinutes(startMins),
+        endTime: this.formatTimeMinutes(endMins),
+      };
+    }).sort((a, b) =>
+      a.bookingDate.localeCompare(b.bookingDate) ||
+      a.startTime.localeCompare(b.startTime),
+    );
+  }
 
   private async resolveCoordinates(
     address?: string,
@@ -135,18 +200,27 @@ export class GroundsService {
     if (query?.latitude !== undefined && query?.longitude !== undefined) {
       const lat = Number(query.latitude);
       const lng = Number(query.longitude);
-      const radius = Number(query.radius) || 25;
+      const radius = query.radius ?? 25;
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        lat < -90 ||
+        lat > 90 ||
+        lng < -180 ||
+        lng > 180 ||
+        !Number.isFinite(radius) ||
+        radius < 0
+      ) {
+        throw new BadRequestException('Invalid location or search radius');
+      }
 
-      const filteredByDist = grounds.filter((g) => {
+      grounds = grounds.filter((g) => {
         if (g.latitude !== null && g.longitude !== null) {
           const dist = this.calculateDistanceKm(lat, lng, g.latitude, g.longitude);
           return dist <= radius;
         }
         return false;
       });
-      if (filteredByDist.length > 0) {
-        grounds = filteredByDist;
-      }
     }
 
     return grounds;
@@ -168,6 +242,139 @@ export class GroundsService {
     return 12742 * Math.asin(Math.sqrt(a));
   }
 
+  private getHourPrice(ground: any, dateStr: string, hour: number): number {
+    const weekday = new Date(`${dateStr}T00:00:00.000Z`).getUTCDay();
+    const weekendRate = (weekday === 0 || weekday === 6) && ground.weekendPrice != null
+      ? ground.weekendPrice
+      : ground.pricePerHour;
+    return hour >= 18 && hour < 22 && ground.peakHourPrice != null
+      ? ground.peakHourPrice
+      : weekendRate;
+  }
+
+  private calculateGroundBaseAmount(
+    ground: any,
+    dateStr: string,
+    startMins: number,
+    endMins: number,
+  ): number {
+    let baseAmount = 0;
+    for (let minute = startMins; minute < endMins;) {
+      const hour = Math.floor(minute / 60);
+      const segmentEnd = Math.min(endMins, (hour + 1) * 60);
+      baseAmount += this.getHourPrice(ground, dateStr, hour) * (segmentEnd - minute) / 60;
+      minute = segmentEnd;
+    }
+
+    return Math.round(baseAmount * 100) / 100;
+  }
+
+  private calculateGroundAmount(ground: any, dateStr: string, startMins: number, endMins: number): number {
+    const base = this.calculateGroundBaseAmount(ground, dateStr, startMins, endMins);
+    const platformFee = Math.round(base * 0.02 * 100) / 100;
+    const tax = Math.round((base + platformFee) * 0.18 * 100) / 100;
+    return Math.round((base + platformFee + tax) * 100) / 100;
+  }
+
+  private async verifyGroundBookingPayment(
+    tx: any,
+    userId: string,
+    reservationId: string,
+    paymentId: string,
+  ) {
+    const payment = await tx.walletTransaction.findUnique({ where: { id: paymentId } });
+    if (
+      !payment ||
+      payment.userId !== userId ||
+      payment.type !== TransactionType.DEBIT ||
+      payment.category !== WalletTransactionCategory.BOOKING_PAYMENT ||
+      payment.status !== TransactionStatus.SUCCESS ||
+      payment.referenceType !== 'GROUND_BOOKING' ||
+      payment.referenceId !== reservationId
+    ) {
+      throw new BadRequestException('A matching successful wallet payment is required');
+    }
+
+    if (await tx.booking.findUnique({ where: { paymentId } })) {
+      throw new BadRequestException('This payment has already been used for a booking');
+    }
+    return payment;
+  }
+
+  private async refundFailedGroundBooking(
+    userId: string,
+    groundId: string,
+    reservationId: string,
+    paymentId: string,
+    amountPaise: number,
+  ): Promise<boolean> {
+    const claimed = await this.prisma.$transaction((tx) =>
+      tx.groundBookingReservation.updateMany({
+        where: {
+          id: reservationId,
+          userId,
+          groundId,
+          status: { in: ['HELD', 'REFUND_PENDING'] },
+        },
+        data: { status: 'REFUND_PENDING' },
+      }),
+    );
+    if (claimed.count !== 1) return false;
+
+    try {
+      await this.walletService.processRefundToWallet(
+        userId,
+        reservationId,
+        amountPaise,
+        'Ground booking could not be completed',
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to refund ground booking payment ${paymentId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      throw new ServiceUnavailableException(
+        `The booking could not be completed and the refund is pending. Contact support with payment ID ${paymentId}.`,
+      );
+    }
+
+    await this.prisma.groundBookingReservation.updateMany({
+      where: { id: reservationId, status: 'REFUND_PENDING' },
+      data: { status: 'REFUNDED' },
+    });
+    return true;
+  }
+
+  private async verifyGroundBookingReservation(
+    tx: any,
+    userId: string,
+    groundId: string,
+    resourceId: string,
+    reservationId: string,
+    amountPaise: number,
+    requestedSlots: GroundReservationSlot[],
+  ) {
+    const reservation = await tx.groundBookingReservation.findUnique({
+      where: { id: reservationId },
+    });
+    if (
+      !reservation ||
+      reservation.userId !== userId ||
+      reservation.groundId !== groundId ||
+      reservation.resourceId !== resourceId ||
+      reservation.status !== 'HELD' ||
+      reservation.expiresAt <= new Date() ||
+      reservation.totalAmountPaise !== amountPaise ||
+      JSON.stringify(this.normalizeReservationSlots(reservation.slots as GroundReservationSlot[])) !==
+        JSON.stringify(this.normalizeReservationSlots(requestedSlots))
+    ) {
+      throw new BadRequestException('The slot reservation is invalid or expired');
+    }
+
+    return reservation;
+  }
+
   async findOne(id: string) {
     const ground = await this.prisma.ground.findUnique({
       where: { id },
@@ -184,8 +391,10 @@ export class GroundsService {
     const slug =
       data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
 
-    const effectiveOwnerId = ownerId || data.ownerId || null;
     const isAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
+    const effectiveOwnerId = isAdmin
+      ? ownerId || data.ownerId || null
+      : ownerId || null;
     const initialStatus = isAdmin
       ? GroundVerificationStatus.VERIFIED
       : GroundVerificationStatus.PENDING_VERIFICATION;
@@ -239,7 +448,7 @@ export class GroundsService {
     });
   }
 
-  async update(id: string, data: Partial<CreateGroundDto>, ownerId?: string, userRole?: Role | string) {
+  async update(id: string, data: UpdateGroundDto, ownerId?: string, userRole?: Role | string) {
     const ground = await this.findOne(id);
 
     const isAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
@@ -260,14 +469,43 @@ export class GroundsService {
       );
     }
 
+    const updateData: Prisma.GroundUpdateInput = {};
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.city !== undefined) updateData.city = data.city;
+    if (data.state !== undefined) updateData.state = data.state;
+    if (data.country !== undefined) updateData.country = data.country;
+    if (data.address !== undefined) {
+      updateData.address = data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim();
+    }
+    if (resolvedCoords) {
+      updateData.latitude = resolvedCoords.latitude;
+      updateData.longitude = resolvedCoords.longitude;
+    }
+    if (data.groundType !== undefined) {
+      updateData.groundType = data.groundType.toUpperCase();
+    }
+    if (data.sports !== undefined) updateData.sports = data.sports;
+    if (data.pricePerHour !== undefined) updateData.pricePerHour = data.pricePerHour;
+    if (data.weekendPrice !== undefined) updateData.weekendPrice = data.weekendPrice;
+    if (data.peakHourPrice !== undefined) updateData.peakHourPrice = data.peakHourPrice;
+    if (data.openingTime !== undefined) updateData.openingTime = data.openingTime;
+    if (data.closingTime !== undefined) updateData.closingTime = data.closingTime;
+    if (data.availableDays !== undefined) updateData.availableDays = data.availableDays;
+    if (data.contactPhone !== undefined) updateData.contactPhone = data.contactPhone;
+    if (data.contactEmail !== undefined) updateData.contactEmail = data.contactEmail;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.facilities !== undefined) updateData.facilities = data.facilities;
+    if (data.images !== undefined) updateData.images = data.images;
+    if (data.isActive !== undefined) updateData.isActive = data.isActive;
+    if (isAdmin && data.ownerId !== undefined) {
+      updateData.owner = data.ownerId
+        ? { connect: { id: data.ownerId } }
+        : { disconnect: true };
+    }
+
     return this.prisma.ground.update({
       where: { id },
-      data: {
-        ...data,
-        ...(resolvedCoords ? { latitude: resolvedCoords.latitude, longitude: resolvedCoords.longitude } : {}),
-        ...(data.address !== undefined ? { address: data.address.replace(/^[\s,]+|[\s,]+$/g, '').trim() } : {}),
-        ...(data.groundType ? { groundType: data.groundType.toUpperCase() } : {}),
-      },
+      data: updateData,
     });
   }
 
@@ -289,6 +527,12 @@ export class GroundsService {
     const ground = await this.findOne(groundId);
 
     const dStr = (dateStr || new Date().toISOString().split('T')[0]).split('T')[0];
+    if (!Number.isFinite(new Date(`${dStr}T00:00:00.000Z`).getTime())) {
+      throw new BadRequestException('Invalid booking date');
+    }
+    if (resourceId && resourceId !== `res_${ground.id}_main`) {
+      throw new BadRequestException('Unknown ground resource');
+    }
     const startWindow = new Date(`${dStr}T00:00:00.000Z`);
     startWindow.setHours(startWindow.getHours() - 12);
     const endWindow = new Date(`${dStr}T23:59:59.999Z`);
@@ -297,9 +541,9 @@ export class GroundsService {
     const existingBookings = await this.prisma.booking.findMany({
       where: {
         bookingType: 'GROUND',
-        OR: [
-          { groundId: ground.id },
-          { venueName: ground.name },
+        AND: [
+          { OR: [{ groundId: ground.id }, { groundId: null, venueName: ground.name }] },
+          ...(resourceId ? [{ OR: [{ resourceId }, { resourceId: null }] }] : []),
         ],
         bookingDate: { gte: startWindow, lte: endWindow },
         status: { in: ['PENDING', 'CONFIRMED'] },
@@ -310,6 +554,14 @@ export class GroundsService {
       const bDateStr = b.bookingDate.toISOString().split('T')[0];
       const bLocalStr = new Date(b.bookingDate.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
       return bDateStr === dStr || bLocalStr === dStr;
+    });
+    const activeReservations = await this.prisma.groundBookingReservation.findMany({
+      where: {
+        groundId: ground.id,
+        resourceId: resourceId || `res_${ground.id}_main`,
+        status: 'HELD',
+        expiresAt: { gt: new Date() },
+      },
     });
 
     const parseMins = (str: string) => {
@@ -333,11 +585,6 @@ export class GroundsService {
     const endHour = Math.min(24, Math.ceil(closeMins / 60));
 
     // Pricing rules: weekend & peak hours
-    const bDate = new Date(`${dStr}T00:00:00.000Z`);
-    const dayOfWeek = isNaN(bDate.getTime()) ? 1 : bDate.getUTCDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-    const baseHourPrice = isWeekend && ground.weekendPrice ? ground.weekendPrice : ground.pricePerHour;
-
     // Check if slot is in the past for today's date in IST
     const nowUtc = new Date();
     const nowIst = new Date(nowUtc.getTime() + 5.5 * 3600 * 1000);
@@ -357,15 +604,18 @@ export class GroundsService {
         const bStart = parseMins(b.startTime);
         const bEnd = parseMins(b.endTime);
         return bStart < slotEndMins && bEnd > slotStartMins;
-      });
+      }) || activeReservations.some((reservation) =>
+        (reservation.slots as GroundReservationSlot[]).some((reserved) =>
+          reserved.bookingDate === dStr &&
+          parseMins(reserved.startTime) < slotEndMins &&
+          parseMins(reserved.endTime) > slotStartMins,
+        ),
+      );
 
       const isPast = isPastDate || (isToday && slotStartMins <= currentMins);
       const isAvailable = !isBooked && !isPast;
 
-      let price = baseHourPrice;
-      if (hour >= 18 && hour < 22 && ground.peakHourPrice) {
-        price = ground.peakHourPrice;
-      }
+      const price = this.getHourPrice(ground, dStr, hour);
 
       slots.push({
         id: `slot_${groundId}_${hour}`,
@@ -380,6 +630,128 @@ export class GroundsService {
     }
 
     return slots;
+  }
+
+  async createReservation(userId: string, groundId: string, dto: CreateGroundReservationDto) {
+    const ground = await this.findOne(groundId);
+    if (!ground.isActive || ground.verificationStatus !== GroundVerificationStatus.VERIFIED) {
+      throw new BadRequestException('Ground is not available for bookings');
+    }
+    if (dto.resourceId !== `res_${ground.id}_main`) {
+      throw new BadRequestException('Unknown ground resource');
+    }
+    if (!await this.prisma.user.findUnique({ where: { id: userId } })) {
+      throw new NotFoundException('User account not found');
+    }
+
+    const slots = this.normalizeReservationSlots(dto.slots);
+    if (slots.length > 30) throw new BadRequestException('A reservation may contain at most 30 slots');
+
+    const openMins = this.parseTimeMinutes(ground.openingTime || '06:00');
+    const closeMins = this.parseTimeMinutes(ground.closingTime || '23:00');
+    const nowUtc = new Date();
+    const nowIst = new Date(nowUtc.getTime() + 5.5 * 3600 * 1000);
+    const todayStr = nowIst.toISOString().slice(0, 10);
+    const currentMins = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes();
+
+    for (let index = 0; index < slots.length; index++) {
+      const slot = slots[index];
+      const startMins = this.parseTimeMinutes(slot.startTime);
+      const endMins = this.parseTimeMinutes(slot.endTime);
+      if (startMins < openMins || endMins > closeMins) {
+        throw new BadRequestException('Reservation must be within ground operating hours');
+      }
+      if (slot.bookingDate < todayStr || (slot.bookingDate === todayStr && startMins <= currentMins)) {
+        throw new BadRequestException('Cannot reserve a slot in the past');
+      }
+      if (
+        index > 0 &&
+        slots[index - 1].bookingDate === slot.bookingDate &&
+        this.parseTimeMinutes(slots[index - 1].endTime) > startMins
+      ) {
+        throw new BadRequestException('Reservation slots cannot overlap');
+      }
+    }
+
+    const totalAmountPaise = slots.reduce((sum, slot) => {
+      const amount = this.calculateGroundAmount(
+        ground,
+        slot.bookingDate,
+        this.parseTimeMinutes(slot.startTime),
+        this.parseTimeMinutes(slot.endTime),
+      );
+      return sum + Math.round(amount * 100);
+    }, 0);
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM grounds WHERE id = ${ground.id} FOR UPDATE`;
+      const now = new Date();
+      await tx.groundBookingReservation.deleteMany({
+        where: { groundId: ground.id, status: 'HELD', expiresAt: { lte: now } },
+      });
+
+      const heldReservations = await tx.groundBookingReservation.findMany({
+        where: {
+          groundId: ground.id,
+          resourceId: dto.resourceId,
+          status: 'HELD',
+          expiresAt: { gt: now },
+        },
+      });
+
+      for (const slot of slots) {
+        const startMins = this.parseTimeMinutes(slot.startTime);
+        const endMins = this.parseTimeMinutes(slot.endTime);
+        const startWindow = new Date(`${slot.bookingDate}T00:00:00.000Z`);
+        startWindow.setHours(startWindow.getHours() - 12);
+        const endWindow = new Date(`${slot.bookingDate}T23:59:59.999Z`);
+        endWindow.setHours(endWindow.getHours() + 12);
+
+        const bookings = await tx.booking.findMany({
+          where: {
+            bookingType: 'GROUND',
+            AND: [
+              { OR: [{ groundId: ground.id }, { groundId: null, venueName: ground.name }] },
+              { OR: [{ resourceId: dto.resourceId }, { resourceId: null }] },
+            ],
+            bookingDate: { gte: startWindow, lte: endWindow },
+            status: { in: ['PENDING', 'CONFIRMED'] },
+          },
+        });
+        const booked = bookings.some((booking) => {
+          const date = booking.bookingDate.toISOString().slice(0, 10);
+          const localDate = new Date(booking.bookingDate.getTime() + 5.5 * 3600 * 1000)
+            .toISOString()
+            .slice(0, 10);
+          return (
+            (date === slot.bookingDate || localDate === slot.bookingDate) &&
+            this.parseTimeMinutes(booking.startTime) < endMins &&
+            this.parseTimeMinutes(booking.endTime) > startMins
+          );
+        });
+        const held = heldReservations.some((reservation) =>
+          (reservation.slots as GroundReservationSlot[]).some((reserved) =>
+            reserved.bookingDate === slot.bookingDate &&
+            this.parseTimeMinutes(reserved.startTime) < endMins &&
+            this.parseTimeMinutes(reserved.endTime) > startMins,
+          ),
+        );
+        if (booked || held) {
+          throw new BadRequestException(`Selected slot on ${slot.bookingDate} is no longer available`);
+        }
+      }
+
+      return tx.groundBookingReservation.create({
+        data: {
+          userId,
+          groundId: ground.id,
+          resourceId: dto.resourceId,
+          slots,
+          totalAmountPaise,
+          expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+        },
+      });
+    });
   }
 
   private async sendGroundBookingNotifications(
@@ -425,8 +797,12 @@ export class GroundsService {
           },
         });
       }
-    } catch {
-      // ignore notification errors
+    } catch (error) {
+      this.logger.warn(
+        `Failed to send ground booking notifications for ${booking.id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     }
   }
 
@@ -437,11 +813,8 @@ export class GroundsService {
       throw new BadRequestException('Ground is currently inactive and cannot be booked');
     }
 
-    if (
-      ground.verificationStatus === GroundVerificationStatus.REJECTED ||
-      ground.verificationStatus === GroundVerificationStatus.SUSPENDED
-    ) {
-      throw new BadRequestException('Ground is currently suspended or not approved for bookings');
+    if (ground.verificationStatus !== GroundVerificationStatus.VERIFIED) {
+      throw new BadRequestException('Ground is not approved for bookings');
     }
 
     if (
@@ -454,6 +827,10 @@ export class GroundsService {
     }
 
     const validUserId = userId;
+    const resourceId = dto.resourceId || `res_${ground.id}_main`;
+    if (resourceId !== `res_${ground.id}_main`) {
+      throw new BadRequestException('Unknown ground resource');
+    }
     const userExists = await this.prisma.user.findUnique({ where: { id: validUserId } });
     if (!userExists) {
       throw new NotFoundException('User account not found for booking');
@@ -507,11 +884,10 @@ export class GroundsService {
           throw new BadRequestException(`Cannot book a time slot in the past (${dStr} ${ds.startTime})`);
         }
 
-        const duration = Math.max(0.5, (eMins - sMins) / 60);
-        const basePrice = duration * ground.pricePerHour;
-        const pFee = Math.round(basePrice * 0.02 * 100) / 100;
-        const txFee = Math.round((basePrice + pFee) * 0.18 * 100) / 100;
-        const total = Math.round((basePrice + pFee + txFee) * 100) / 100;
+        const total = this.calculateGroundAmount(ground, dStr, sMins, eMins);
+        const baseAmountPaise = Math.round(
+          this.calculateGroundBaseAmount(ground, dStr, sMins, eMins) * 100,
+        );
 
         return {
           dStr,
@@ -521,11 +897,46 @@ export class GroundsService {
           sMins,
           eMins,
           totalAmount: total,
+          baseAmountPaise,
         };
       });
 
-      const createdBookings = await this.prisma.$transaction(async (tx) => {
-        const results = [];
+      const expectedPaymentAmountPaise = itemsToBook.reduce(
+        (sum, item) => sum + Math.round(item.totalAmount * 100),
+        0,
+      );
+      let paymentVerified = false;
+      let paymentAmountPaise = 0;
+      let createdBookings: any[];
+      try {
+        createdBookings = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM grounds WHERE id = ${ground.id} FOR UPDATE`;
+        const payment = await this.verifyGroundBookingPayment(
+          tx,
+          validUserId,
+          dto.reservationId,
+          dto.paymentId,
+        );
+        paymentAmountPaise = payment.amountPaise ?? Math.round(payment.amount * 100);
+        paymentVerified = true;
+        if (paymentAmountPaise !== expectedPaymentAmountPaise) {
+          throw new BadRequestException('Payment amount does not match the booking total');
+        }
+        const reservation = await this.verifyGroundBookingReservation(
+          tx,
+          validUserId,
+          ground.id,
+          resourceId,
+          dto.reservationId,
+          expectedPaymentAmountPaise,
+          itemsToBook.map((item) => ({
+            bookingDate: item.dStr,
+            startTime: item.startTime,
+            endTime: item.endTime,
+          })),
+        );
+
+        const results: GroundBookingWithUser[] = [];
         for (const item of itemsToBook) {
           const startWindow = new Date(`${item.dStr}T00:00:00.000Z`);
           startWindow.setHours(startWindow.getHours() - 12);
@@ -535,7 +946,10 @@ export class GroundsService {
           const existingBookings = await tx.booking.findMany({
             where: {
               bookingType: 'GROUND',
-              OR: [{ groundId: ground.id }, { venueName: ground.name }],
+              AND: [
+                { OR: [{ groundId: ground.id }, { groundId: null, venueName: ground.name }] },
+                { OR: [{ resourceId }, { resourceId: null }] },
+              ],
               bookingDate: { gte: startWindow, lte: endWindow },
               status: { in: ['PENDING', 'CONFIRMED'] },
             },
@@ -567,6 +981,9 @@ export class GroundsService {
             data: {
               userId: validUserId,
               groundId: ground.id,
+              resourceId,
+              paymentId: results.length === 0 ? dto.paymentId : null,
+              reservationId: reservation.id,
               bookingType: 'GROUND',
               title: courtTitle,
               venueName: ground.name,
@@ -575,30 +992,54 @@ export class GroundsService {
               startTime: item.startTime,
               endTime: item.endTime,
               amount: item.totalAmount,
+              groundBaseAmountPaise: item.baseAmountPaise,
               status: 'CONFIRMED',
             },
             include: {
               user: {
-                select: { id: true, name: true, email: true },
+                select: { id: true, name: true, email: true, mobile: true },
               },
             },
           });
           results.push(b);
         }
+        await tx.groundBookingReservation.update({
+          where: { id: reservation.id },
+          data: { status: 'CONSUMED' },
+        });
         return results;
-      });
+        });
+      } catch (error) {
+        if (paymentVerified) {
+          await this.refundFailedGroundBooking(
+              validUserId,
+              ground.id,
+              dto.reservationId,
+              dto.paymentId,
+              paymentAmountPaise,
+            );
+        }
+        throw error;
+      }
 
       for (const b of createdBookings) {
         await this.sendGroundBookingNotifications(ground, userExists, b);
         if (ground.ownerId) {
           await this.walletService.creditPartnerBookingEarnings({
             ownerId: ground.ownerId,
-            amount: b.amount,
+            amount:
+              (b.groundBaseAmountPaise ?? Math.round(b.amount * 100)) / 100,
             bookingId: b.id,
             bookingType: 'GROUND',
             itemName: b.title || ground.name,
             customerName: userExists?.name || 'Customer',
-          }).catch(() => null);
+          }).catch((error) => {
+            this.logger.error(
+              `Failed to credit ground booking earnings for ${b.id}: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+          });
         }
       }
 
@@ -642,19 +1083,54 @@ export class GroundsService {
       }
     }
 
-    const duration = Math.max(0.5, (endMins - startMins) / 60);
-    
-    const baseSlotPrice = duration * ground.pricePerHour;
-    const platformFee = Math.round(baseSlotPrice * 0.02 * 100) / 100;
-    const tax = Math.round((baseSlotPrice + platformFee) * 0.18 * 100) / 100;
-    const totalAmountPerDate = Math.round((baseSlotPrice + platformFee + tax) * 100) / 100;
+    const baseAmountsPaiseByDate = parsedDates.map((item) =>
+      Math.round(
+        this.calculateGroundBaseAmount(ground, item.dStr, startMins, endMins) *
+          100,
+      ),
+    );
+    const amountsByDate = parsedDates.map((item) =>
+      this.calculateGroundAmount(ground, item.dStr, startMins, endMins),
+    );
+    const expectedPaymentAmountPaise = amountsByDate.reduce(
+      (sum, amount) => sum + Math.round(amount * 100),
+      0,
+    );
+    let paymentVerified = false;
+    let paymentAmountPaise = 0;
+    let createdBookings: any[];
 
     // Transaction to create bookings for all selected dates while checking overlap
-    const createdBookings = await this.prisma.$transaction(async (tx) => {
+    try {
+      createdBookings = await this.prisma.$transaction(async (tx) => {
       // Row lock on ground to cleanly serialize concurrent booking requests on the same venue
       await tx.$queryRaw`SELECT id FROM grounds WHERE id = ${ground.id} FOR UPDATE`;
-      const results = [];
-      for (const item of parsedDates) {
+      const payment = await this.verifyGroundBookingPayment(
+        tx,
+        validUserId,
+        dto.reservationId,
+        dto.paymentId,
+      );
+      paymentAmountPaise = payment.amountPaise ?? Math.round(payment.amount * 100);
+      paymentVerified = true;
+      if (paymentAmountPaise !== expectedPaymentAmountPaise) {
+        throw new BadRequestException('Payment amount does not match the booking total');
+      }
+      const reservation = await this.verifyGroundBookingReservation(
+        tx,
+        validUserId,
+        ground.id,
+        resourceId,
+        dto.reservationId,
+        expectedPaymentAmountPaise,
+        parsedDates.map((item) => ({
+          bookingDate: item.dStr,
+          startTime: dto.startTime || '06:00',
+          endTime: dto.endTime || '07:00',
+        })),
+      );
+      const results: GroundBookingWithUser[] = [];
+      for (const [index, item] of parsedDates.entries()) {
         const startWindow = new Date(`${item.dStr}T00:00:00.000Z`);
         startWindow.setHours(startWindow.getHours() - 12);
         const endWindow = new Date(`${item.dStr}T23:59:59.999Z`);
@@ -663,9 +1139,9 @@ export class GroundsService {
         const existingBookings = await tx.booking.findMany({
           where: {
             bookingType: 'GROUND',
-            OR: [
-              { groundId: ground.id },
-              { venueName: ground.name },
+            AND: [
+              { OR: [{ groundId: ground.id }, { groundId: null, venueName: ground.name }] },
+              { OR: [{ resourceId }, { resourceId: null }] },
             ],
             bookingDate: { gte: startWindow, lte: endWindow },
             status: { in: ['PENDING', 'CONFIRMED'] },
@@ -700,6 +1176,9 @@ export class GroundsService {
           data: {
             userId: validUserId,
             groundId: ground.id,
+            resourceId,
+            paymentId: index === 0 ? dto.paymentId : null,
+            reservationId: reservation.id,
             bookingType: 'GROUND',
             title: courtTitle,
             venueName: ground.name,
@@ -707,7 +1186,8 @@ export class GroundsService {
             bookingDate: item.bDate,
             startTime: dto.startTime || '06:00 AM',
             endTime: dto.endTime || '07:00 AM',
-            amount: totalAmountPerDate,
+            amount: amountsByDate[index],
+            groundBaseAmountPaise: baseAmountsPaiseByDate[index],
             status: 'CONFIRMED',
           },
           include: {
@@ -716,20 +1196,43 @@ export class GroundsService {
         });
         results.push(b);
       }
+      await tx.groundBookingReservation.update({
+        where: { id: reservation.id },
+        data: { status: 'CONSUMED' },
+      });
       return results;
-    });
+      });
+    } catch (error) {
+      if (paymentVerified) {
+        await this.refundFailedGroundBooking(
+            validUserId,
+            ground.id,
+            dto.reservationId,
+            dto.paymentId,
+            paymentAmountPaise,
+          );
+      }
+      throw error;
+    }
 
     for (const b of createdBookings) {
       await this.sendGroundBookingNotifications(ground, userExists, b);
       if (ground.ownerId) {
         await this.walletService.creditPartnerBookingEarnings({
           ownerId: ground.ownerId,
-          amount: b.amount,
+          amount:
+            (b.groundBaseAmountPaise ?? Math.round(b.amount * 100)) / 100,
           bookingId: b.id,
           bookingType: 'GROUND',
           itemName: b.title || ground.name,
           customerName: userExists?.name || 'Customer',
-        }).catch(() => null);
+        }).catch((error) => {
+          this.logger.error(
+            `Failed to credit ground booking earnings for ${b.id}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        });
       }
     }
 
@@ -841,24 +1344,12 @@ export class GroundsService {
       {
         id: `res_${ground.id}_main`,
         venueId: ground.id,
-        name: `${ground.name} - Main Turf`,
+        name: ground.name,
         sportId: 'cricket',
         resourceType: ground.groundType === 'INDOOR' ? 'INDOOR' : 'OUTDOOR',
-        capacity: 22,
-        description: 'Primary competition-standard turf/court',
+        description: '',
         isActive: ground.isActive,
         hourlyPriceInPaise: Math.round(ground.pricePerHour * 100),
-      },
-      {
-        id: `res_${ground.id}_sub`,
-        venueId: ground.id,
-        name: `${ground.name} - Practice Net`,
-        sportId: 'badminton',
-        resourceType: 'INDOOR',
-        capacity: 6,
-        description: 'Practice net / box court',
-        isActive: ground.isActive,
-        hourlyPriceInPaise: Math.round(ground.pricePerHour * 70),
       },
     ];
   }
@@ -907,55 +1398,12 @@ export class GroundsService {
 
   async getEquipments(groundId: string) {
     await this.findOne(groundId);
-    return [
-      {
-        id: 'eq_cricket_bat',
-        venueId: groundId,
-        name: 'English Willow Cricket Bat',
-        pricePerSessionInPaise: 15000,
-        availableCount: 5,
-      },
-      {
-        id: 'eq_badminton_racket',
-        venueId: groundId,
-        name: 'Yonex Badminton Racket',
-        pricePerSessionInPaise: 8000,
-        availableCount: 8,
-      },
-      {
-        id: 'eq_football',
-        venueId: groundId,
-        name: 'Match Football (Size 5)',
-        pricePerSessionInPaise: 5000,
-        availableCount: 10,
-      },
-    ];
+    return [];
   }
 
   async getReviews(groundId: string) {
     await this.findOne(groundId);
-    return [
-      {
-        id: 'rev_1',
-        venueId: groundId,
-        userId: 'u_1',
-        userName: 'Aarav Mehta',
-        rating: 4.9,
-        comment: 'Top quality turf and excellent floodlights! Booking process was seamless.',
-        createdAt: new Date().toISOString(),
-        isVerifiedBooking: true,
-      },
-      {
-        id: 'rev_2',
-        venueId: groundId,
-        userId: 'u_2',
-        userName: 'Rohan Sharma',
-        rating: 4.7,
-        comment: 'Well maintained facility with ample parking.',
-        createdAt: new Date().toISOString(),
-        isVerifiedBooking: true,
-      },
-    ];
+    return [];
   }
 }
 

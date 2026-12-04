@@ -19,6 +19,89 @@ export class CancellationRefundService {
     private readonly walletService: WalletService,
   ) {}
 
+  private getPartnerRefundAmountPaise(
+    booking: { groundBaseAmountPaise?: number | null } | null,
+    refundAmountPaise: number,
+    refundPercentage: number,
+  ): number {
+    if (booking?.groundBaseAmountPaise == null) return refundAmountPaise;
+    return Math.round(booking.groundBaseAmountPaise * (refundPercentage / 100));
+  }
+
+  private getRefundWalletReference(
+    cancellationId: string,
+    refund: { provider: string; idempotencyKey: string },
+  ): string {
+    if (refund.provider !== 'ADMIN_OVERRIDE') return cancellationId;
+    return refund.idempotencyKey.startsWith(`admin_override_${cancellationId}_`)
+      ? refund.idempotencyKey
+      : `override_${cancellationId}`;
+  }
+
+  private async getRefundWalletCredits(userId: string, references: string[]) {
+    if (references.length === 0) return [];
+    return this.prisma.walletTransaction.findMany({
+      where: {
+        userId,
+        type: 'CREDIT',
+        category: 'REFUND',
+        referenceId: { in: [...new Set(references)] },
+      },
+      select: { referenceId: true, amountPaise: true },
+    });
+  }
+
+  private async debitGroundPartnerRefund(
+    booking: {
+      ground?: { ownerId?: string | null } | null;
+      venueName?: string | null;
+    } | null,
+    referenceId: string,
+    amountPaise: number,
+  ): Promise<void> {
+    const ownerId = booking?.ground?.ownerId;
+    if (!ownerId || amountPaise <= 0) return;
+
+    const debit = await this.walletService.debitPartnerCancellationRefund({
+      ownerId,
+      refundAmountRupees: amountPaise / 100,
+      cancellationId: referenceId,
+      itemName: booking.venueName || 'Ground Booking',
+    });
+    if (!debit) {
+      throw new BadRequestException('Partner refund debit could not be completed');
+    }
+  }
+
+  private getScheduledStartTime(dateValue: Date | string, timeValue: string): Date {
+    const date = dateValue instanceof Date
+      ? dateValue.toISOString().slice(0, 10)
+      : dateValue.slice(0, 10);
+    const time = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(timeValue.trim());
+    if (!time) throw new BadRequestException('Booking start time is invalid');
+
+    let hours = Number(time[1]);
+    const minutes = Number(time[2]);
+    const period = time[3]?.toUpperCase();
+    if (minutes > 59 || hours > (period ? 12 : 23) || (period && hours < 1)) {
+      throw new BadRequestException('Booking start time is invalid');
+    }
+    if (period === 'PM' && hours < 12) hours += 12;
+    if (period === 'AM' && hours === 12) hours = 0;
+
+    const utcMidnight = Date.parse(`${date}T00:00:00.000Z`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(utcMidnight) ||
+      new Date(utcMidnight).toISOString().slice(0, 10) !== date
+    ) {
+      throw new BadRequestException('Booking date is invalid');
+    }
+
+    // Booking times are India-local; convert them to a UTC instant without host timezone dependence.
+    return new Date(utcMidnight + (hours * 60 + minutes - 330) * 60_000);
+  }
+
   async calculateCancellationQuote(
     bookingId: string,
     initiatorId: string,
@@ -73,7 +156,7 @@ export class CancellationRefundService {
       );
     }
 
-    // Calculate local scheduled start date & time
+    // Booking dates/times are stored as India-local calendar values.
     let startDateTime: Date;
     let venueName: string;
     let originalAmount: number;
@@ -82,22 +165,17 @@ export class CancellationRefundService {
       venueName = `Coach Session (${coachBooking.coach?.user?.name || 'Coach'})`;
       originalAmount = coachBooking.amount || 0;
       const bDateStr = coachBooking.date || new Date().toISOString().split('T')[0];
-      const [h, m] = (coachBooking.startTime || '10:00').replace(/(AM|PM)/i, '').trim().split(':');
-      let hourNum = parseInt(h, 10) || 10;
-      if (coachBooking.startTime?.toUpperCase().includes('PM') && hourNum < 12) hourNum += 12;
-      if (coachBooking.startTime?.toUpperCase().includes('AM') && hourNum === 12) hourNum = 0;
-      startDateTime = new Date(bDateStr);
-      startDateTime.setHours(hourNum, parseInt(m || '0', 10), 0, 0);
+      startDateTime = this.getScheduledStartTime(
+        bDateStr,
+        coachBooking.startTime || '10:00',
+      );
     } else {
       venueName = booking!.venueName || 'Sports Venue';
       originalAmount = booking!.amount || 0;
-      const bookingDate = new Date(booking!.bookingDate);
-      const [h, m] = (booking!.startTime || '00:00').replace(/(AM|PM)/i, '').trim().split(':');
-      let hourNum = parseInt(h, 10) || 0;
-      if (booking!.startTime?.toUpperCase().includes('PM') && hourNum < 12) hourNum += 12;
-      if (booking!.startTime?.toUpperCase().includes('AM') && hourNum === 12) hourNum = 0;
-      startDateTime = new Date(bookingDate);
-      startDateTime.setHours(hourNum, parseInt(m || '0', 10), 0, 0);
+      startDateTime = this.getScheduledStartTime(
+        booking!.bookingDate,
+        booking!.startTime || '00:00',
+      );
     }
 
     const now = new Date();
@@ -108,8 +186,8 @@ export class CancellationRefundService {
     let ruleDescription: string;
     let refundPercentage: number;
 
-    // RULE D: Organizer / Ground Owner / Coach / Admin cancellation -> 100% refund
-    if (isOwner || isAdmin || initiatorRole === Role.GROUND_OWNER || initiatorRole === Role.ORGANIZER || initiatorRole === Role.COACH) {
+    // RULE D applies only when the actual booking owner/coach or an admin cancels.
+    if (isOwner || isAdmin) {
       applicableRule = 'RULE_D_OWNER_CANCEL';
       refundPercentage = 100;
       ruleDescription =
@@ -186,6 +264,91 @@ export class CancellationRefundService {
     reason: string,
     policyVersionId?: string,
   ) {
+    const existingReq = await this.prisma.cancellationRequest.findFirst({
+      where: { OR: [{ bookingId }, { coachBookingId: bookingId }] },
+      include: { refundTransactions: true },
+    });
+    if (existingReq) {
+      if (
+        initiatorRole !== Role.ADMIN &&
+        initiatorId !== existingReq.userId &&
+        initiatorId !== existingReq.initiatorId
+      ) {
+        throw new ForbiddenException('You do not have permission to retry this cancellation refund');
+      }
+
+      const refundTx = existingReq.refundTransactions[0];
+      let updatedRefund = refundTx || null;
+      if (refundTx) {
+        const walletCredit = await this.prisma.walletTransaction.findFirst({
+          where: {
+            userId: existingReq.userId,
+            referenceId: existingReq.id,
+            category: 'REFUND',
+          },
+        });
+
+        if (!walletCredit) {
+          try {
+            await this.walletService.processRefundToWallet(
+              existingReq.userId,
+              existingReq.id,
+              refundTx.amountPaise,
+              existingReq.reason,
+            );
+          } catch (error) {
+            this.logger.error(
+              `Refund retry failed for cancellation ${existingReq.id}: ${error instanceof Error ? error.message : String(error)}`,
+            );
+            return {
+              message: 'Cancellation is complete; refund is pending processing',
+              cancellation: existingReq,
+              refundTransaction: refundTx,
+            };
+          }
+        }
+
+        if (refundTx.status !== RefundStatus.SUCCESS) {
+          updatedRefund = await this.prisma.refundTransaction.update({
+            where: { id: refundTx.id },
+            data: { status: RefundStatus.SUCCESS, failureReason: null },
+          });
+        }
+        await this.prisma.cancellationRequest.update({
+          where: { id: existingReq.id },
+          data: { status: CancellationStatus.PROCESSED },
+        });
+
+        const existingBooking = await this.prisma.booking.findUnique({
+          where: { id: bookingId },
+          include: { ground: true },
+        });
+        if (existingBooking?.ground?.ownerId) {
+          await this.walletService.debitPartnerCancellationRefund({
+            ownerId: existingBooking.ground.ownerId,
+            refundAmountRupees:
+              this.getPartnerRefundAmountPaise(
+                existingBooking,
+                refundTx.amountPaise,
+                existingReq.refundPercentage,
+              ) / 100,
+            cancellationId: existingReq.id,
+            itemName: existingBooking.venueName || 'Ground Booking',
+          }).catch((error) => {
+            this.logger.error(
+              `Partner refund adjustment failed for cancellation ${existingReq.id}: ${error instanceof Error ? error.message : String(error)}`,
+            );
+          });
+        }
+      }
+
+      return {
+        message: 'Cancellation already processed',
+        cancellation: existingReq,
+        refundTransaction: updatedRefund,
+      };
+    }
+
     // 1. Re-evaluate quote on the backend as source of truth
     const quote = await this.calculateCancellationQuote(
       bookingId,
@@ -214,17 +377,6 @@ export class CancellationRefundService {
 
     const bookingUserId = isCoachBooking ? coachBooking.playerId : booking!.userId;
 
-    // 2. Check if cancellation already exists for this booking
-    const existingReq = await this.prisma.cancellationRequest.findFirst({
-      where: { bookingId },
-    });
-    if (existingReq) {
-      return {
-        message: 'Cancellation already processed for this booking',
-        quote,
-      };
-    }
-
     const startDateTime = new Date(quote.scheduledStartTime);
     let validInitiatorId = bookingUserId;
     if (initiatorId && initiatorId !== 'system-user-id') {
@@ -243,25 +395,36 @@ export class CancellationRefundService {
       // a. Mark booking as CANCELLED
       let updatedBooking: any;
       if (isCoachBooking) {
-        updatedBooking = await tx.coachBooking.update({
-          where: { id: bookingId },
+        const updateResult = await tx.coachBooking.updateMany({
+          where: { id: bookingId, status: coachBooking.status },
           data: {
             status: 'CANCELLED',
             cancelledAt: new Date(),
             cancelReason: reason,
           },
         });
-      } else {
-        updatedBooking = await tx.booking.update({
+        if (updateResult.count !== 1) {
+          throw new BadRequestException('Booking status changed; reload and retry');
+        }
+        updatedBooking = await tx.coachBooking.findUnique({
           where: { id: bookingId },
+        });
+      } else {
+        const updateResult = await tx.booking.updateMany({
+          where: { id: bookingId, status: booking!.status },
           data: { status: 'CANCELLED' },
         });
+        if (updateResult.count !== 1) {
+          throw new BadRequestException('Booking status changed; reload and retry');
+        }
+        updatedBooking = await tx.booking.findUnique({ where: { id: bookingId } });
       }
 
       // b. Create cancellation request
       const cancellation = await tx.cancellationRequest.create({
         data: {
           bookingId: isCoachBooking ? null : bookingId,
+          coachBookingId: isCoachBooking ? bookingId : null,
           bookingType: isCoachBooking ? 'COACH' : (booking?.bookingType || 'GROUND'),
           userId: bookingUserId,
           initiatorId: validInitiatorId,
@@ -279,15 +442,15 @@ export class CancellationRefundService {
           applicableRule: quote.applicableRule,
           status:
             quote.refundAmountPaise > 0
-              ? CancellationStatus.PROCESSED
-              : CancellationStatus.APPROVED,
+              ? CancellationStatus.APPROVED
+              : CancellationStatus.PROCESSED,
         },
       });
 
       // c. Create refund transaction if refundAmount > 0
       let refundTx: any = null;
       if (quote.refundAmountPaise > 0) {
-        const idempotencyKey = `ref_${bookingId}_${Date.now()}`;
+        const idempotencyKey = `ref_${cancellation.id}`;
         refundTx = await tx.refundTransaction.create({
           data: {
             cancellationRequestId: cancellation.id,
@@ -297,7 +460,7 @@ export class CancellationRefundService {
             provider: 'WALLET_INSTANT_CREDIT',
             providerReference: `REF-${bookingId.substring(0, bookingId.length > 8 ? 8 : bookingId.length).toUpperCase()}`,
             idempotencyKey,
-            status: RefundStatus.SUCCESS,
+            status: RefundStatus.PENDING,
             failureReason: null,
           },
         });
@@ -306,13 +469,13 @@ export class CancellationRefundService {
       // d. In-app Notification for Cancellation & Refund
       const refundMsg =
         quote.refundAmountPaise > 0
-          ? `Calculated refund: ₹${quote.refundAmountRupees} (${quote.refundPercentage}%) credited to your Playxera Wallet.`
+          ? `Calculated refund: ₹${quote.refundAmountRupees} (${quote.refundPercentage}%). Your refund is being processed.`
           : `Under ${quote.applicableRule}, 0% standard refund applies.`;
 
       await tx.notification.create({
         data: {
           userId: bookingUserId,
-          title: 'Booking Cancelled & Refund Credited 🔄',
+          title: 'Booking Cancelled',
           message: `Your booking for ${quote.venueName} has been cancelled. ${refundMsg}`,
           type: 'REFUND',
           metadata: {
@@ -362,35 +525,56 @@ export class CancellationRefundService {
       };
     });
 
-    // 4. Immediately process wallet credit if refund > 0
+    let refundTransaction = result.refundTransaction;
     if (result.quote.refundAmountPaise > 0) {
       try {
-        const creditUserId = (initiatorId && initiatorId !== 'system-user-id') ? initiatorId : bookingUserId;
         await this.walletService.processRefundToWallet(
-          creditUserId,
+          bookingUserId,
           result.cancellation.id,
           result.quote.refundAmountPaise,
           result.quote.ruleDescription || result.quote.applicableRule,
         );
 
+        refundTransaction = await this.prisma.refundTransaction.update({
+          where: { id: result.refundTransaction.id },
+          data: { status: RefundStatus.SUCCESS, failureReason: null },
+        });
+        await this.prisma.cancellationRequest.update({
+          where: { id: result.cancellation.id },
+          data: { status: CancellationStatus.PROCESSED },
+        });
+
         if (!isCoachBooking && booking?.ground?.ownerId) {
           await this.walletService.debitPartnerCancellationRefund({
             ownerId: booking.ground.ownerId,
-            refundAmountRupees: Number(result.quote.refundAmountRupees),
+            refundAmountRupees:
+              this.getPartnerRefundAmountPaise(
+                booking,
+                result.quote.refundAmountPaise,
+                result.quote.refundPercentage,
+              ) / 100,
             cancellationId: result.cancellation.id,
             itemName: result.quote.venueName || 'Ground Booking',
-          }).catch(() => null);
+          }).catch((error) => {
+            this.logger.error(
+              `Partner refund adjustment failed for cancellation ${result.cancellation.id}: ${error instanceof Error ? error.message : String(error)}`,
+            );
+          });
         }
-      } catch (err: any) {
-        this.logger.error(`Failed to credit refund to wallet: ${err.message}`);
+      } catch (error) {
+        this.logger.error(
+          `Failed to credit refund for cancellation ${result.cancellation.id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
     }
 
     return {
-      message: 'Booking cancelled and refund processed per policy',
+      message: result.quote.refundAmountPaise > 0 && refundTransaction?.status !== RefundStatus.SUCCESS
+        ? 'Booking cancelled; refund is pending processing'
+        : 'Booking cancelled and refund processed per policy',
       booking: result.booking,
       cancellation: result.cancellation,
-      refundTransaction: result.refundTransaction,
+      refundTransaction,
       quote: result.quote,
     };
   }
@@ -399,19 +583,27 @@ export class CancellationRefundService {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
     });
+    const coachBooking = booking
+      ? null
+      : await this.prisma.coachBooking.findUnique({
+          where: { id: bookingId },
+          include: { coach: { select: { userId: true } } },
+        });
+    if (!booking && !coachBooking) throw new NotFoundException('Booking not found');
 
-    if (!booking) {
-      throw new NotFoundException('Booking not found');
-    }
-
-    if (role !== Role.ADMIN && booking.userId !== userId) {
+    const isAuthorized =
+      role === Role.ADMIN ||
+      booking?.userId === userId ||
+      coachBooking?.playerId === userId ||
+      coachBooking?.coach.userId === userId;
+    if (!isAuthorized) {
       throw new ForbiddenException(
         'You do not have permission to view refund status for this booking',
       );
     }
 
     const cancellation = await this.prisma.cancellationRequest.findFirst({
-      where: { bookingId },
+      where: booking ? { bookingId } : { coachBookingId: bookingId },
       include: {
         refundTransactions: true,
         policyVersion: {
@@ -424,7 +616,7 @@ export class CancellationRefundService {
       return {
         bookingId,
         isCancelled: false,
-        status: booking.status,
+        status: booking?.status ?? coachBooking?.status,
         message: 'Booking is active and not cancelled.',
       };
     }
@@ -522,7 +714,11 @@ export class CancellationRefundService {
   ) {
     const cancellation = await this.prisma.cancellationRequest.findUnique({
       where: { id },
-      include: { refundTransactions: true, user: true },
+      include: {
+        refundTransactions: true,
+        user: true,
+        booking: { include: { ground: true } },
+      },
     });
 
     if (!cancellation) {
@@ -533,20 +729,85 @@ export class CancellationRefundService {
     let overrideAmountPaise = cancellation.refundAmountPaise;
 
     if (dto.action === 'APPROVE') {
-      newStatus = CancellationStatus.APPROVED;
-      // If there was a pending transaction, mark as SUCCESS
-      if (cancellation.refundTransactions.length > 0) {
-        await this.prisma.refundTransaction.updateMany({
-          where: { cancellationRequestId: id },
-          data: { status: RefundStatus.SUCCESS, processedAt: new Date() },
+      let refund = cancellation.refundTransactions.find(
+        (transaction) =>
+          transaction.provider !== 'ADMIN_OVERRIDE' &&
+          transaction.status !== RefundStatus.CANCELLED,
+      );
+      if (!refund) {
+        refund = cancellation.refundTransactions.find(
+          (transaction) => transaction.status !== RefundStatus.CANCELLED,
+        );
+      }
+      if (!refund && cancellation.refundAmountPaise > 0) {
+        const idempotencyKey = `admin_approve_${id}`;
+        refund = await this.prisma.refundTransaction.upsert({
+          where: { idempotencyKey },
+          create: {
+            cancellationRequestId: id,
+            userId: cancellation.userId,
+            amountPaise: cancellation.refundAmountPaise,
+            currency: 'INR',
+            provider: 'WALLET_INSTANT_CREDIT',
+            providerReference: `ADM-${adminId.substring(0, 6)}`,
+            idempotencyKey,
+            status: RefundStatus.PENDING,
+          },
+          update: {},
         });
       }
+
+      if (refund) {
+        const referenceId = this.getRefundWalletReference(id, refund);
+        const partnerAmountPaise = this.getPartnerRefundAmountPaise(
+          cancellation.booking,
+          refund.amountPaise,
+          cancellation.refundPercentage,
+        );
+        await this.walletService.processRefundToWallet(
+          cancellation.userId,
+          referenceId,
+          refund.amountPaise,
+          dto.reason,
+        );
+        await this.debitGroundPartnerRefund(
+          cancellation.booking,
+          id,
+          partnerAmountPaise,
+        );
+        await this.prisma.refundTransaction.update({
+          where: { id: refund.id },
+          data: {
+            status: RefundStatus.SUCCESS,
+            failureReason: null,
+            processedAt: new Date(),
+          },
+        });
+      }
+      newStatus = CancellationStatus.PROCESSED;
     } else if (dto.action === 'REJECT') {
+      const refundReferences = [
+        id,
+        `override_${id}`,
+        ...cancellation.refundTransactions.map((transaction) =>
+          this.getRefundWalletReference(id, transaction),
+        ),
+      ];
+      const credits = await this.getRefundWalletCredits(
+        cancellation.userId,
+        refundReferences,
+      );
+      if (credits.some((credit) => (credit.amountPaise ?? 0) > 0)) {
+        throw new BadRequestException('A credited refund cannot be rejected');
+      }
       newStatus = CancellationStatus.REJECTED;
       if (cancellation.refundTransactions.length > 0) {
         await this.prisma.refundTransaction.updateMany({
           where: { cancellationRequestId: id },
-          data: { status: RefundStatus.CANCELLED, failureReason: dto.reason },
+          data: {
+            status: RefundStatus.CANCELLED,
+            failureReason: dto.reason,
+          },
         });
       }
     } else if (dto.action === 'OVERRIDE') {
@@ -555,34 +816,130 @@ export class CancellationRefundService {
       overrideAmountPaise = Math.round(
         cancellation.eligibleAmountPaise * (pct / 100),
       );
+      const overrideReference = `admin_override_${id}_${overrideAmountPaise}`;
+      const refundReferences = [
+        id,
+        `override_${id}`,
+        overrideReference,
+        ...cancellation.refundTransactions.map((transaction) =>
+          this.getRefundWalletReference(id, transaction),
+        ),
+      ];
+      const credits = await this.getRefundWalletCredits(
+        cancellation.userId,
+        refundReferences,
+      );
+      const creditedAmountPaise = credits.reduce(
+        (total, credit) => total + (credit.amountPaise ?? 0),
+        0,
+      );
+      if (overrideAmountPaise < creditedAmountPaise) {
+        throw new BadRequestException(
+          'Override refund cannot be lower than the amount already credited',
+        );
+      }
 
-      // Create new refund transaction for override amount
-      const idempotencyKey = `override_${cancellation.id}_${Date.now()}`;
-      await this.prisma.refundTransaction.create({
-        data: {
-          cancellationRequestId: cancellation.id,
-          userId: cancellation.userId,
-          amountPaise: overrideAmountPaise,
-          currency: 'INR',
-          provider: 'ADMIN_OVERRIDE',
-          providerReference: `ADM-${adminId.substring(0, 6)}`,
-          idempotencyKey,
-          status: RefundStatus.SUCCESS,
-          processedAt: new Date(),
-        },
-      });
-
-      if (overrideAmountPaise > 0) {
-        try {
-          await this.walletService.processRefundToWallet(
-            cancellation.userId,
-            `override_${cancellation.id}`,
-            overrideAmountPaise,
-            dto.reason || 'Admin override refund',
-          );
-        } catch (err: any) {
-          this.logger.error(`Failed to credit override refund: ${err.message}`);
+      for (const transaction of cancellation.refundTransactions) {
+        const referenceId = this.getRefundWalletReference(id, transaction);
+        const hasWalletCredit = credits.some(
+          (credit) => credit.referenceId === referenceId,
+        );
+        if (hasWalletCredit && transaction.status !== RefundStatus.SUCCESS) {
+          await this.prisma.refundTransaction.update({
+            where: { id: transaction.id },
+            data: {
+              status: RefundStatus.SUCCESS,
+              failureReason: null,
+              processedAt: new Date(),
+            },
+          });
+        } else if (!hasWalletCredit && transaction.status !== RefundStatus.CANCELLED) {
+          await this.prisma.refundTransaction.update({
+            where: { id: transaction.id },
+            data: {
+              status: RefundStatus.CANCELLED,
+              failureReason: 'Superseded by admin override',
+            },
+          });
         }
+      }
+
+      const ownerId = cancellation.booking?.ground?.ownerId;
+      let partnerRefundDeltaPaise = 0;
+      if (ownerId) {
+        const partnerDebits = await this.prisma.walletTransaction.findMany({
+          where: {
+            userId: ownerId,
+            type: 'DEBIT',
+            category: 'REFUND',
+            referenceType: 'CANCELLATION_REFUND_DEDUCTION',
+            OR: [
+              { referenceId: id },
+              { referenceId: `override_${id}` },
+              { referenceId: { startsWith: `admin_override_${id}_` } },
+            ],
+          },
+          select: { amountPaise: true },
+        });
+        const partnerRefundedPaise = partnerDebits.reduce(
+          (total, debit) => total + (debit.amountPaise ?? 0),
+          0,
+        );
+        const targetPartnerRefundPaise = this.getPartnerRefundAmountPaise(
+          cancellation.booking,
+          overrideAmountPaise,
+          pct,
+        );
+        if (targetPartnerRefundPaise < partnerRefundedPaise) {
+          throw new BadRequestException(
+            'Override refund cannot reduce an existing partner refund debit',
+          );
+        }
+        partnerRefundDeltaPaise =
+          targetPartnerRefundPaise - partnerRefundedPaise;
+      }
+
+      const overrideRefund = await this.prisma.refundTransaction.findUnique({
+        where: { idempotencyKey: overrideReference },
+      });
+      let refund = overrideRefund;
+      const additionalRefundPaise = overrideAmountPaise - creditedAmountPaise;
+      if (!refund && additionalRefundPaise > 0) {
+        refund = await this.prisma.refundTransaction.create({
+          data: {
+            cancellationRequestId: id,
+            userId: cancellation.userId,
+            amountPaise: additionalRefundPaise,
+            currency: 'INR',
+            provider: 'ADMIN_OVERRIDE',
+            providerReference: `ADM-${adminId.substring(0, 6)}`,
+            idempotencyKey: overrideReference,
+            status: RefundStatus.PENDING,
+          },
+        });
+      }
+      if (refund) {
+        await this.walletService.processRefundToWallet(
+          cancellation.userId,
+          overrideReference,
+          refund.amountPaise,
+          dto.reason,
+        );
+      }
+      await this.debitGroundPartnerRefund(
+        cancellation.booking,
+        overrideReference,
+        partnerRefundDeltaPaise,
+      );
+      if (refund) {
+        await this.prisma.refundTransaction.update({
+          where: { id: refund.id },
+          data: {
+            status: RefundStatus.SUCCESS,
+            failureReason: null,
+            processedAt: new Date(),
+          },
+        });
       }
     }
 
@@ -594,6 +951,10 @@ export class CancellationRefundService {
         reviewedByAdminId: adminId,
         reviewedAt: new Date(),
         refundAmountPaise: overrideAmountPaise,
+        refundPercentage:
+          dto.action === 'OVERRIDE'
+            ? dto.overrideRefundPercent ?? 100
+            : cancellation.refundPercentage,
         retainedAmountPaise:
           cancellation.eligibleAmountPaise - overrideAmountPaise,
       },

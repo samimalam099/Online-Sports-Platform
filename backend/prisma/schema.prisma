@@ -23,6 +23,7 @@ model User {
   academies              Academy[]
   auditLogs              AuditLog[]
   bookings               Booking[]
+  groundReservations     GroundBookingReservation[]
   coachProfile           CoachProfile?
   deviceTokens           DeviceToken[]
   organizedMatches       Match[]
@@ -830,6 +831,7 @@ model CoachBooking {
   player      User              @relation("PlayerCoachBookings", fields: [playerId], references: [id], onDelete: Cascade)
   sport       Sport?            @relation(fields: [sportId], references: [id], onDelete: SetNull)
   pricingPlan CoachPricingPlan? @relation(fields: [pricingPlanId], references: [id], onDelete: SetNull)
+  cancellationRequest CancellationRequest?
 
   @@index([coachId])
   @@index([playerId])
@@ -876,6 +878,10 @@ model Booking {
   id                   String                @id @default(uuid())
   userId               String
   groundId             String?
+  resourceId           String?
+  paymentId            String?               @unique
+  reservationId        String?
+  groundBaseAmountPaise Int?
   bookingType          BookingType           @default(GROUND)
   title                String
   venueName            String?
@@ -889,14 +895,37 @@ model Booking {
   updatedAt            DateTime              @updatedAt
   user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   ground               Ground?               @relation(fields: [groundId], references: [id], onDelete: SetNull)
-  cancellationRequests CancellationRequest[]
+  reservation          GroundBookingReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  cancellationRequest CancellationRequest?
 
   @@index([groundId, bookingDate, startTime])
+  @@index([groundId, resourceId, bookingDate, startTime])
+  @@index([reservationId])
   @@index([userId])
   @@index([groundId])
   @@index([bookingType])
   @@index([status])
   @@map("bookings")
+}
+
+model GroundBookingReservation {
+  id               String    @id @default(uuid())
+  userId           String
+  groundId         String
+  resourceId       String
+  slots            Json
+  totalAmountPaise Int
+  status           String    @default("HELD")
+  expiresAt        DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ground           Ground    @relation(fields: [groundId], references: [id], onDelete: Cascade)
+  bookings         Booking[]
+
+  @@index([groundId, resourceId, status, expiresAt])
+  @@index([userId, status])
+  @@map("ground_booking_reservations")
 }
 
 model Product {
@@ -1103,6 +1132,7 @@ model Ground {
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
   bookings           Booking[]
+  reservations       GroundBookingReservation[]
 
   @@index([city])
   @@index([state])
@@ -1720,7 +1750,8 @@ model UserPolicyAcceptance {
 
 model CancellationRequest {
   id                    String              @id @default(uuid())
-  bookingId             String?
+  bookingId             String?             @unique
+  coachBookingId        String?             @unique
   bookingType           String              @default("GROUND")
   userId                String
   initiatorId           String
@@ -1746,10 +1777,10 @@ model CancellationRequest {
   user                  User                @relation("UserCancellations", fields: [userId], references: [id], onDelete: Cascade)
   initiator             User                @relation("InitiatedCancellations", fields: [initiatorId], references: [id], onDelete: Cascade)
   booking               Booking?            @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  coachBooking          CoachBooking?        @relation(fields: [coachBookingId], references: [id], onDelete: SetNull)
   policyVersion         PolicyVersion?      @relation(fields: [policyVersionId], references: [id], onDelete: SetNull)
   refundTransactions    RefundTransaction[]
 
-  @@index([bookingId])
   @@index([userId])
   @@index([initiatorId])
   @@index([status])

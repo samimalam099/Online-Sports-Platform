@@ -17,7 +17,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { extname, join } from 'path';
 import * as fs from 'fs';
 const multer = require('multer');
-import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import {
@@ -31,7 +31,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('admin/marketplace')
-@UseGuards(OptionalJwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
 export class AdminMarketplaceController {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -345,35 +346,102 @@ export class AdminMarketplaceController {
     @Param('id') id: string,
     @Body() body: { action: 'APPROVE' | 'REJECT'; adminNote?: string },
   ) {
-    const order = await this.prisma.order.findUnique({
-      where: { id },
-      include: { items: true },
-    });
-
-    if (!order) throw new NotFoundException('Order not found');
-
-    if (body.action === 'REJECT') {
-      const updated = await this.prisma.order.update({
-        where: { id },
-        data: {
-          returnStatus: 'REJECTED',
-        },
-      });
-      return { data: updated, message: 'Return request rejected' };
+    if (body?.action !== 'APPROVE' && body?.action !== 'REJECT') {
+      throw new BadRequestException('Action must be APPROVE or REJECT');
     }
 
-    // APPROVE return: restock items and refund user wallet
     return await this.prisma.$transaction(async (tx) => {
-      // Restock products
-      for (const item of order.items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        });
+      const order = await tx.order.findUnique({
+        where: { id },
+        include: { items: true },
+      });
+
+      if (!order) throw new NotFoundException('Order not found');
+      if (
+        order.status !== OrderStatus.RETURN_REQUESTED ||
+        order.returnStatus !== 'REQUESTED'
+      ) {
+        throw new BadRequestException('Order has no pending return request');
       }
 
-      // Wallet refund
+      if (body.action === 'REJECT') {
+        const rejected = await tx.order.updateMany({
+          where: {
+            id,
+            status: OrderStatus.RETURN_REQUESTED,
+            returnStatus: 'REQUESTED',
+          },
+          data: {
+            status: OrderStatus.DELIVERED,
+            returnStatus: 'REJECTED',
+          },
+        });
+        if (rejected.count !== 1) {
+          throw new BadRequestException('Return request has already been processed');
+        }
+        return {
+          data: await tx.order.findUnique({ where: { id } }),
+          message: 'Return request rejected',
+        };
+      }
+
+      if (order.paymentStatus !== 'PAID') {
+        throw new BadRequestException('An unpaid order cannot be refunded');
+      }
+
       const refundAmount = order.totalAmount;
+      const approved = await tx.order.updateMany({
+        where: {
+          id,
+          status: OrderStatus.RETURN_REQUESTED,
+          returnStatus: 'REQUESTED',
+          refundStatus: { not: 'REFUNDED' },
+        },
+        data: {
+          status: OrderStatus.RETURNED,
+          returnStatus: 'APPROVED',
+          refundStatus: 'REFUNDED',
+          refundAmount,
+        },
+      });
+      if (approved.count !== 1) {
+        throw new BadRequestException('Return request has already been processed');
+      }
+
+      for (const item of order.items) {
+        const product = await tx.product.findUnique({
+          where: { id: item.productId },
+        });
+        if (!product) {
+          throw new NotFoundException(`Product '${item.productId}' not found`);
+        }
+
+        const variants = Array.isArray(product.variants)
+          ? [...product.variants] as any[]
+          : [];
+        const variantIndex = item.variantId
+          ? variants.findIndex((variant) => variant.id === item.variantId)
+          : -1;
+        if (variantIndex >= 0) {
+          variants[variantIndex] = {
+            ...variants[variantIndex],
+            stock: Number(variants[variantIndex].stock || 0) + item.quantity,
+          };
+          await tx.product.update({
+            where: { id: product.id },
+            data: {
+              stock: { increment: item.quantity },
+              variants,
+            },
+          });
+        } else {
+          await tx.product.update({
+            where: { id: product.id },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+      }
+
       let wallet = await tx.wallet.findUnique({ where: { userId: order.userId } });
       if (!wallet) {
         wallet = await tx.wallet.create({
@@ -405,18 +473,8 @@ export class AdminMarketplaceController {
         },
       });
 
-      const updatedOrder = await tx.order.update({
-        where: { id },
-        data: {
-          status: OrderStatus.RETURNED,
-          returnStatus: 'APPROVED',
-          refundStatus: 'REFUNDED',
-          refundAmount,
-        },
-      });
-
       return {
-        data: updatedOrder,
+        data: await tx.order.findUnique({ where: { id } }),
         message: `Return approved. ₹${refundAmount} refunded to customer wallet and stock restored.`,
       };
     });

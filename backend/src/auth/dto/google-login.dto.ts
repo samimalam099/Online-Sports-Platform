@@ -2,16 +2,16 @@ import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class GoogleLoginDto {
   @IsEmail()
-  @IsNotEmpty()
-  email: string;
+  @IsOptional()
+  email?: string;
 
   @IsString()
   @IsOptional()
   name?: string;
 
   @IsString()
-  @IsOptional()
-  idToken?: string;
+  @IsNotEmpty()
+  idToken: string;
 
   @IsString()
   @IsOptional()

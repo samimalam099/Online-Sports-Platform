@@ -12,7 +12,6 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
-  Headers,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -22,9 +21,11 @@ import * as fs from 'fs';
 const multer = require('multer');
 import { GroundsService } from './grounds.service';
 import { CreateGroundDto } from './dto/create-ground.dto';
+import { UpdateGroundDto } from './dto/update-ground.dto';
 import { CreateGroundBookingDto } from './dto/create-ground-booking.dto';
+import { CreateGroundReservationDto } from './dto/create-ground-reservation.dto';
 import { UpdateCancellationPolicyDto } from './dto/update-cancellation-policy.dto';
-import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -193,6 +194,19 @@ export class GroundsController {
 
 
   @UseGuards(JwtAuthGuard)
+  @Post(':id/reservations')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a short-lived ground slot reservation' })
+  async createReservation(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateGroundReservationDto,
+  ) {
+    const reservation = await this.groundsService.createReservation(userId, id, dto);
+    return { data: reservation };
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post(':id/bookings')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a ground slot booking for current user' })
@@ -313,28 +327,29 @@ export class GroundsController {
     };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.GROUND_OWNER)
   @Post()
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a new ground (Admin, Organizer, Ground Owner, or Player)' })
+  @ApiOperation({ summary: 'Create a ground (Admin or Ground Owner)' })
   async create(
-    @CurrentUser('id') currentUserId: string | undefined,
-    @CurrentUser('role') role: Role | undefined,
+    @CurrentUser('id') currentUserId: string,
+    @CurrentUser('role') role: Role,
     @Body() dto: CreateGroundDto,
-    @Headers('x-user-id') headerUserId?: string,
   ) {
-    const ownerId = currentUserId || headerUserId || dto.ownerId;
-    if (!ownerId) {
-      throw new BadRequestException('Ground owner ID is required');
+    const ownerId = role === Role.ADMIN ? dto.ownerId : currentUserId;
+    if (role !== Role.ADMIN && !ownerId) {
+      throw new BadRequestException('Authenticated ground owner ID is required');
     }
-    const ground = await this.groundsService.create(dto, ownerId, role || Role.GROUND_OWNER);
+    const ground = await this.groundsService.create(dto, ownerId, role);
     return {
       message: 'Ground created successfully',
       data: ground,
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.GROUND_OWNER)
   @Put(':id')
   @Patch(':id')
   @ApiBearerAuth()
@@ -343,7 +358,7 @@ export class GroundsController {
     @Param('id') id: string,
     @CurrentUser('id') currentUserId: string,
     @CurrentUser('role') currentRole: Role,
-    @Body() dto: Partial<CreateGroundDto>,
+    @Body() dto: UpdateGroundDto,
   ) {
     const ground = await this.groundsService.update(id, dto, currentUserId, currentRole);
     return {

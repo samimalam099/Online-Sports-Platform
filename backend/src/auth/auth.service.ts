@@ -3,6 +3,7 @@ import {
   BadRequestException,
   UnauthorizedException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -362,10 +363,12 @@ export class AuthService {
     if (!phone) {
       throw new BadRequestException('Phone number is required');
     }
-    const cleanDigits = phone.replace(/\D/g, '').slice(-10);
-    const isReviewerPhone = cleanDigits === '9999999999' || cleanDigits === '1234567890';
-    // Generate 6 digit OTP or dev/reviewer constant
-    const otp = (process.env.NODE_ENV === 'development' || isReviewerPhone) ? '123456' : Math.floor(100000 + Math.random() * 900000).toString();
+
+    if (process.env.NODE_ENV === 'production') {
+      throw new ServiceUnavailableException('SMS OTP delivery is not configured');
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
     this.otpStore.set(phone, {
       otp,
       expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
@@ -374,7 +377,7 @@ export class AuthService {
     return {
       success: true,
       phone,
-      ...((process.env.NODE_ENV === 'development' || isReviewerPhone) ? { otp } : {}),
+      ...(process.env.NODE_ENV === 'development' ? { otp } : {}),
     };
   }
 
@@ -386,20 +389,14 @@ export class AuthService {
       throw new BadRequestException('Phone number and OTP are required');
     }
 
-    const cleanDigits = phone.replace(/\D/g, '').slice(-10);
-    const isReviewerPhone = cleanDigits === '9999999999' || cleanDigits === '1234567890';
-
     const stored = this.otpStore.get(phone);
-    const isDev = process.env.NODE_ENV === 'development';
-    const isMasterOtp = (isDev || isReviewerPhone) && otp === '123456';
-    const isValidOtp = isMasterOtp || (stored && stored.otp === otp && stored.expiresAt > Date.now());
-
-    if (!isValidOtp) {
+    if (!stored || stored.expiresAt <= Date.now() || stored.otp !== otp) {
       throw new UnauthorizedException('Invalid or expired OTP');
     }
 
     this.otpStore.delete(phone);
 
+    const cleanDigits = phone.replace(/\D/g, '').slice(-10);
     let user = await this.prisma.user.findFirst({
       where: {
         OR: [{ mobile: phone }, { mobile: cleanDigits }, { email: `${cleanDigits}@playxera.local` }],
@@ -410,43 +407,6 @@ export class AuthService {
         coachProfile: true,
       },
     });
-
-    // Auto-provision demo account for Play Store reviewer if not yet present
-    if (!user && isReviewerPhone) {
-      this.logger.log(`[AUTH] Auto-provisioning Google Play reviewer account for phone: ${phone}`);
-      const randomPassword = crypto.randomUUID();
-      const passwordHash = await this.hashPassword(randomPassword);
-      user = await this.prisma.$transaction(async (tx) => {
-        const newUser = await tx.user.create({
-          data: {
-            name: 'Play Store Reviewer',
-            email: `reviewer_${cleanDigits}@playxera.in`,
-            mobile: cleanDigits,
-            passwordHash,
-            role: Role.PLAYER,
-            isVerified: true,
-            onboardingCompleted: true,
-          },
-        });
-        await tx.playerProfile.create({
-          data: {
-            userId: newUser.id,
-            city: 'Bangalore',
-            state: 'Karnataka',
-            country: 'India',
-            preferredSport: 'Cricket',
-          },
-        });
-        return tx.user.findUnique({
-          where: { id: newUser.id },
-          include: {
-            playerProfile: true,
-            organizerProfile: true,
-            coachProfile: true,
-          },
-        });
-      });
-    }
 
     if (!user) {
       this.logger.warn(`[AUTH] verifyOtp: No registered account found for phone: ${phone}. Blocking dummy account creation.`);
@@ -473,14 +433,12 @@ export class AuthService {
   }
 
   async googleLogin(
-    dto: { email: string; name?: string; idToken?: string; photoUrl?: string },
+    dto: { email?: string; name?: string; idToken: string; photoUrl?: string },
     ipAddress?: string,
     userAgent?: string,
   ) {
-    const email = (dto.email || '').trim().toLowerCase();
-    if (!email) {
-      throw new BadRequestException('Email is required for Google Sign-In');
-    }
+    const identity = await this.verifyGoogleIdToken(dto.idToken);
+    const email = identity.email.toLowerCase();
 
     let user = await this.prisma.user.findFirst({
       where: { email },
@@ -492,11 +450,11 @@ export class AuthService {
     });
 
     if (!user) {
-      const name = (dto.name || email.split('@')[0] || 'Playxera User').trim();
+      const name = (identity.name || dto.name || email.split('@')[0] || 'Playxera User').trim();
       const randomPassword = crypto.randomUUID();
       const passwordHash = await this.hashPassword(randomPassword);
 
-      this.logger.log(`[AUTH] Google Sign-In: New user detected for email "${email}". Registering real user account...`);
+      this.logger.log('[AUTH] Google Sign-In: registering a verified Google identity');
 
       user = await this.prisma.$transaction(async (tx) => {
         const newUser = await tx.user.create({
@@ -526,9 +484,8 @@ export class AuthService {
           },
         });
       });
-      this.logger.log(`[AUTH] Google Sign-In: New user registered: id=${user?.id}, email=${user?.email}`);
     } else {
-      this.logger.log(`[AUTH] Google Sign-In: Existing user logged in: id=${user.id}, email=${user.email}, role=${user.role}`);
+      this.logger.log(`[AUTH] Google Sign-In: existing user logged in: id=${user.id}, role=${user.role}`);
     }
 
     if (!user || !user.isActive) {
@@ -548,6 +505,58 @@ export class AuthService {
       accessToken,
       refreshToken,
     };
+  }
+
+  private async verifyGoogleIdToken(idToken: string): Promise<{ email: string; name?: string }> {
+    const clientId = this.configService.get<string>('GOOGLE_OAUTH_CLIENT_ID')?.trim();
+    if (!clientId) {
+      throw new ServiceUnavailableException('Google Sign-In is not configured');
+    }
+    if (!idToken.trim()) {
+      throw new UnauthorizedException('A Google identity token is required');
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+        { signal: AbortSignal.timeout(5000) },
+      );
+    } catch {
+      throw new ServiceUnavailableException('Google identity verification is temporarily unavailable');
+    }
+    if (!response.ok) {
+      throw new UnauthorizedException('Invalid Google identity token');
+    }
+
+    let claims: {
+      aud?: string;
+      iss?: string;
+      exp?: string;
+      email?: string;
+      email_verified?: string;
+      name?: string;
+      sub?: string;
+    };
+    try {
+      claims = await response.json();
+    } catch {
+      throw new UnauthorizedException('Invalid Google identity token');
+    }
+
+    if (
+      claims.aud !== clientId ||
+      !['accounts.google.com', 'https://accounts.google.com'].includes(claims.iss || '') ||
+      claims.email_verified !== 'true' ||
+      !claims.email ||
+      !claims.sub ||
+      !Number.isFinite(Number(claims.exp)) ||
+      Number(claims.exp) * 1000 <= Date.now()
+    ) {
+      throw new UnauthorizedException('Invalid Google identity token');
+    }
+
+    return { email: claims.email, name: claims.name };
   }
 
   async getMe(userId: string) {

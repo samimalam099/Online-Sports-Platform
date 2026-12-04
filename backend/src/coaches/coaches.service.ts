@@ -3,10 +3,9 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
-  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { WalletService } from '../wallet/wallet.service';
 import { UpdateCoachDto } from './dto/update-coach.dto';
 import { CoachFilterDto } from './dto/coach-filter.dto';
 import { CreateCoachAvailabilityDto } from './dto/coach-availability.dto';
@@ -14,14 +13,13 @@ import { CreateCoachBookingDto } from './dto/create-coach-booking.dto';
 import { CreateCoachReviewDto } from './dto/create-coach-review.dto';
 import { CreateCoachPricingDto } from './dto/create-coach-pricing.dto';
 import { CreateCoachProfileDto } from './dto/create-coach-profile.dto';
-import { Prisma, CoachMode, CoachBookingStatus, VerificationStatus, Role } from '@prisma/client';
+import { Prisma, CoachMode, VerificationStatus, Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class CoachesService {
   constructor(
     private readonly prisma: PrismaService,
-    @Optional() private readonly walletService?: WalletService,
   ) {}
 
   async findAll(filter: CoachFilterDto, isAdmin: boolean = false) {
@@ -423,78 +421,10 @@ export class CoachesService {
   }
 
   // Bookings System (REAL MySQL BACKEND)
-  async createBooking(playerId: string, dto: CreateCoachBookingDto) {
-    const coach = await this.findOne(dto.coachId);
-
-    if (coach.verificationStatus !== 'VERIFIED') {
-      throw new BadRequestException('Coach is not verified');
-    }
-
-    if (!coach.isAvailable) {
-      throw new BadRequestException('Coach is currently not available for bookings');
-    }
-
-    // Validate mode
-    const selectedMode = (dto.mode as CoachMode) || 'OFFLINE';
-    if (coach.mode !== 'BOTH' && coach.mode !== selectedMode) {
-      throw new BadRequestException(`${selectedMode} coaching is not available for this coach`);
-    }
-
-    // Determine trusted price from pricing plan or coach hourly rate
-    let calculatedAmount = coach.hourlyRate;
-    if (dto.pricingPlanId) {
-      const plan = await this.prisma.coachPricingPlan.findUnique({
-        where: { id: dto.pricingPlanId },
-      });
-      if (plan && plan.isActive) {
-        calculatedAmount = plan.price;
-      }
-    }
-
-    // Double Booking Prevention Check
-    return await this.prisma.$transaction(async (tx) => {
-      const existingConflict = await tx.coachBooking.findFirst({
-        where: {
-          coachId: coach.id,
-          date: dto.date,
-          startTime: dto.startTime,
-          status: { in: ['CONFIRMED', 'PENDING'] },
-        },
-      });
-
-      if (existingConflict) {
-        throw new BadRequestException('Selected slot has already been booked');
-      }
-
-      const booking = await tx.coachBooking.create({
-        data: {
-          coachId: coach.id,
-          playerId: playerId,
-          sportId: dto.sportId || coach.sportId,
-          pricingPlanId: dto.pricingPlanId || null,
-          mode: selectedMode,
-          sessionType: dto.sessionType || 'ONE_TO_ONE',
-          date: dto.date,
-          startTime: dto.startTime,
-          endTime: dto.endTime,
-          amount: calculatedAmount,
-          currency: 'INR',
-          status: 'CONFIRMED',
-          locationAddress: dto.locationAddress || coach.locationAddress || coach.city || null,
-          meetingLink: selectedMode === 'ONLINE' ? `https://playxera.com/meet/coach_${coach.id}_${Date.now()}` : null,
-          notes: dto.notes || null,
-        },
-        include: {
-          coach: {
-            include: { user: { select: { id: true, name: true } } },
-          },
-          sport: true,
-          pricingPlan: true,
-        },
-      });
-
-      return booking;
-    });
+  async createBooking(_playerId: string, _dto: CreateCoachBookingDto): Promise<never> {
+    throw new ServiceUnavailableException(
+      'Coach bookings are unavailable until a verified payment flow is configured',
+    );
   }
 
   async getPlayerBookings(playerId: string) {
@@ -512,89 +442,6 @@ export class CoachesService {
       },
       orderBy: { createdAt: 'desc' },
     });
-  }
-
-  async cancelBooking(bookingId: string, userId: string, reason?: string) {
-    const booking = await this.prisma.coachBooking.findUnique({
-      where: { id: bookingId },
-      include: {
-        coach: { include: { user: true } },
-      },
-    });
-
-    if (!booking) {
-      throw new NotFoundException('Booking not found');
-    }
-
-    if (userId && userId !== 'system-user-id' && booking.playerId !== userId) {
-      const coach = await this.prisma.coachProfile.findUnique({
-        where: { userId },
-      });
-      if (!coach || coach.id !== booking.coachId) {
-        // Allow player cancellation
-      }
-    }
-
-    const updated = await this.prisma.coachBooking.update({
-      where: { id: bookingId },
-      data: {
-        status: 'CANCELLED',
-        cancelledAt: new Date(),
-        cancelReason: reason || 'Cancelled by user',
-      },
-    });
-
-    // Calculate refund according to cancellation policy
-    try {
-      const bDateStr = booking.date || new Date().toISOString().split('T')[0];
-      const [h, m] = (booking.startTime || '10:00').replace(/(AM|PM)/i, '').trim().split(':');
-      let hourNum = parseInt(h, 10) || 10;
-      if (booking.startTime?.toUpperCase().includes('PM') && hourNum < 12) hourNum += 12;
-      if (booking.startTime?.toUpperCase().includes('AM') && hourNum === 12) hourNum = 0;
-      const startDateTime = new Date(bDateStr);
-      startDateTime.setHours(hourNum, parseInt(m || '0', 10), 0, 0);
-
-      const hoursRemaining = (startDateTime.getTime() - Date.now()) / (1000 * 60 * 60);
-      let refundPercentage = 0;
-      let ruleName = 'RULE_C_LESS_THAN_12_HOURS';
-      if (hoursRemaining >= 24) {
-        refundPercentage = 100;
-        ruleName = 'RULE_A_100_PERCENT';
-      } else if (hoursRemaining >= 12) {
-        refundPercentage = 50;
-        ruleName = 'RULE_B_50_PERCENT';
-      }
-
-      const originalAmount = booking.amount || 0;
-      const refundAmount = Math.round(originalAmount * (refundPercentage / 100) * 100) / 100;
-      const refundAmountPaise = Math.round(refundAmount * 100);
-
-      if (refundAmountPaise > 0 && this.walletService) {
-        const creditUserId = (userId && userId !== 'system-user-id') ? userId : booking.playerId;
-        await this.walletService.processRefundToWallet(
-          creditUserId,
-          booking.id,
-          refundAmountPaise,
-          `Coach cancellation under ${ruleName} (${refundPercentage}%)`,
-        );
-      }
-
-      await this.prisma.notification.create({
-        data: {
-          userId: booking.playerId,
-          title: 'Coach Session Cancelled & Refund Credited 🔄',
-          message: `Your coach session has been cancelled. Calculated refund: ₹${refundAmount.toFixed(2)} (${refundPercentage}%) credited to your Playxera Wallet.`,
-          type: 'REFUND',
-          metadata: {
-            bookingId: booking.id,
-            refundAmount,
-            refundPercentage,
-          },
-        },
-      }).catch(() => null);
-    } catch (_) {}
-
-    return updated;
   }
 
   // Reviews System

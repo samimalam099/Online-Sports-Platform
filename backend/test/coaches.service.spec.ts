@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CoachesService } from '../src/coaches/coaches.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 
 describe('CoachesService', () => {
   let service: CoachesService;
@@ -60,6 +60,21 @@ describe('CoachesService', () => {
       expect(mockPrismaService.coachProfile.update).toHaveBeenCalledWith({
         where: { id: 'coach-profile-1' },
         data: { country: 'India' },
+      });
+    });
+
+    describe('createBooking', () => {
+      it('does not confirm a coach session before payment is integrated', async () => {
+        await expect(
+          service.createBooking('player-id', {
+            coachId: 'coach-id',
+            date: '2026-04-15',
+            startTime: '10:00',
+            endTime: '11:00',
+          }),
+        ).rejects.toThrow(ServiceUnavailableException);
+
+        expect(mockPrismaService.coachProfile.findFirst).not.toHaveBeenCalled();
       });
     });
   });

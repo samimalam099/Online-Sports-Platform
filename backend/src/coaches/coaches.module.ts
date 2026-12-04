@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { CoachesService } from './coaches.service';
 import { CoachesController } from './coaches.controller';
 import { CoachBookingsController } from './coach-bookings.controller';
-import { WalletModule } from '../wallet/wallet.module';
+import { CancellationModule } from '../cancellation/cancellation.module';
 
 @Module({
-  imports: [WalletModule],
+  imports: [CancellationModule],
   controllers: [CoachesController, CoachBookingsController],
   providers: [CoachesService],
   exports: [CoachesService],

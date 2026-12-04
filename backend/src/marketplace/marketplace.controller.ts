@@ -11,8 +11,11 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { MarketplaceService } from './marketplace.service';
-import { OptionalJwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Role } from '@prisma/client';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
 
 @ApiTags('Marketplace')
 @Controller('marketplace')
@@ -92,65 +95,48 @@ export class MarketplaceController {
 
   @Get('cart')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get customer shopping cart with real-time price & stock verification' })
-  async getCart(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async getCart(@CurrentUser('id') userId: string) {
     return this.marketplaceService.getCart(userId);
   }
 
   @Post('cart')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Add product variant to customer cart' })
   async addToCart(
     @Body() body: { productId: string; variantId?: string; quantity?: number },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.addToCart(userId, body);
   }
 
   @Patch('cart/:id')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Update cart item quantity' })
   async updateCartQuantity(
     @Param('id') cartItemId: string,
     @Body() body: { quantity: number },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.updateCartQuantity(userId, cartItemId, body.quantity);
   }
 
   @Delete('cart/:id')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Remove item from cart' })
-  async removeFromCart(
-    @Param('id') cartItemId: string,
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async removeFromCart(@Param('id') cartItemId: string, @CurrentUser('id') userId: string) {
     return this.marketplaceService.removeFromCart(userId, cartItemId);
   }
 
   @Delete('cart')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Clear all items from customer cart' })
-  async clearCart(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async clearCart(@CurrentUser('id') userId: string) {
     return this.marketplaceService.clearCart(userId);
   }
 
@@ -160,39 +146,31 @@ export class MarketplaceController {
 
   @Get('wishlist')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get customer saved wishlist' })
-  async getWishlist(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async getWishlist(@CurrentUser('id') userId: string) {
     return this.marketplaceService.getWishlist(userId);
   }
 
   @Post('wishlist')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Add product to customer wishlist' })
   async addToWishlist(
     @Body() body: { productId: string },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.addToWishlist(userId, body.productId);
   }
 
   @Delete('wishlist/:productId')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Remove product from customer wishlist' })
   async removeFromWishlist(
     @Param('productId') productId: string,
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.removeFromWishlist(userId, productId);
   }
 
@@ -202,53 +180,40 @@ export class MarketplaceController {
 
   @Get('addresses')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get saved delivery addresses for user' })
-  async getAddresses(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async getAddresses(@CurrentUser('id') userId: string) {
     return this.marketplaceService.getAddresses(userId);
   }
 
   @Post('addresses')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Save new delivery address' })
   async addAddress(
     @Body() body: any,
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.addAddress(userId, body);
   }
 
   @Patch('addresses/:id')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Update saved delivery address' })
   async updateAddress(
     @Param('id') addressId: string,
     @Body() body: any,
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.updateAddress(userId, addressId, body);
   }
 
   @Delete('addresses/:id')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Delete delivery address' })
-  async deleteAddress(
-    @Param('id') addressId: string,
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async deleteAddress(@Param('id') addressId: string, @CurrentUser('id') userId: string) {
     return this.marketplaceService.deleteAddress(userId, addressId);
   }
 
@@ -258,7 +223,7 @@ export class MarketplaceController {
 
   @Post('checkout/calculate')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Strict server-side price, coupon, delivery & wallet calculation' })
   async calculateCheckout(
     @Body() body: {
@@ -267,10 +232,8 @@ export class MarketplaceController {
       couponCode?: string;
       useWallet?: boolean;
     },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.calculateCheckout(userId, body);
   }
 
@@ -280,7 +243,7 @@ export class MarketplaceController {
 
   @Post('orders')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Place order with atomic inventory reservation & payment handling' })
   async createOrder(
     @Body() body: {
@@ -291,10 +254,8 @@ export class MarketplaceController {
       couponCode?: string;
       useWallet?: boolean;
     },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.createOrder(userId, body);
   }
 
@@ -304,28 +265,24 @@ export class MarketplaceController {
 
   @Get('orders')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'List customer orders with status filter' })
   @ApiQuery({ name: 'status', required: false })
   async getOrders(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
     @Query('status') status?: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.getOrders(userId, status);
   }
 
   @Get('orders/:id')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get complete order details and tracking timeline' })
   async getOrderById(
     @Param('id') id: string,
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.getOrderById(userId, id);
   }
 
@@ -335,15 +292,13 @@ export class MarketplaceController {
 
   @Patch('orders/:id/cancel')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Cancel order, restore product inventory and refund wallet atomically' })
   async cancelOrder(
     @Param('id') id: string,
     @Body() body: { reason: string },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.cancelOrder(userId, id, body?.reason || 'Cancelled by customer');
   }
 
@@ -353,15 +308,13 @@ export class MarketplaceController {
 
   @Post('orders/:id/return')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Submit return or replacement request within return window' })
   async requestReturn(
     @Param('id') id: string,
     @Body() body: { reason: string; requestType?: string; comments?: string },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.requestReturn(userId, id, body);
   }
 
@@ -371,15 +324,13 @@ export class MarketplaceController {
 
   @Post('products/:id/reviews')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Add verified customer product rating and review' })
   async addReview(
     @Param('id') productId: string,
     @Body() body: { rating: number; comment?: string },
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
     return this.marketplaceService.addReview(userId, productId, body);
   }
 
@@ -388,6 +339,8 @@ export class MarketplaceController {
   // ==========================================
 
   @Get('seller/analytics')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Get seller sales, orders, and stock performance analytics' })
   @ApiQuery({ name: 'sellerId', required: false })
   async getSellerAnalytics(@Query('sellerId') sellerId?: string) {
@@ -395,6 +348,8 @@ export class MarketplaceController {
   }
 
   @Get('seller/orders')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Get orders assigned to seller with commission & fulfillment status' })
   @ApiQuery({ name: 'sellerId', required: false })
   async getSellerOrders(@Query('sellerId') sellerId?: string) {
@@ -402,6 +357,8 @@ export class MarketplaceController {
   }
 
   @Get('seller/inventory')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Get seller inventory, stock alerts and availability' })
   @ApiQuery({ name: 'sellerId', required: false })
   async getSellerInventory(@Query('sellerId') sellerId?: string) {
@@ -409,6 +366,8 @@ export class MarketplaceController {
   }
 
   @Patch('seller/orders/:id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Update fulfillment status, packaging, or courier tracking' })
   async updateSellerOrderStatus(
     @Param('id') id: string,
