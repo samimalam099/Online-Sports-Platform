@@ -27,6 +27,15 @@ import {
   X,
 } from 'lucide-react';
 
+const orderTransitions: Record<string, string[]> = {
+  PENDING: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PROCESSING', 'CANCELLED'],
+  PROCESSING: ['PACKED', 'CANCELLED'],
+  PACKED: ['SHIPPED', 'CANCELLED'],
+  SHIPPED: ['OUT_FOR_DELIVERY'],
+  OUT_FOR_DELIVERY: ['DELIVERED'],
+};
+
 const getImageUrl = (url?: string) => {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
@@ -139,13 +148,13 @@ export const MarketplacePage: React.FC = () => {
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [orderStatusUpdating, setOrderStatusUpdating] = useState(false);
   const [orderStatusInput, setOrderStatusInput] = useState('CONFIRMED');
-  const [courierNameInput, setCourierNameInput] = useState('BlueDart Express');
+  const [courierNameInput, setCourierNameInput] = useState('');
   const [trackingNumberInput, setTrackingNumberInput] = useState('');
 
   useEffect(() => {
     if (selectedOrder) {
-      setOrderStatusInput(selectedOrder.status || 'CONFIRMED');
-      setCourierNameInput(selectedOrder.courierName || 'BlueDart Express');
+      setOrderStatusInput(orderTransitions[selectedOrder.status]?.[0] || selectedOrder.status);
+      setCourierNameInput(selectedOrder.courierName || '');
       setTrackingNumberInput(selectedOrder.trackingNumber || '');
     }
   }, [selectedOrder]);
@@ -153,14 +162,23 @@ export const MarketplacePage: React.FC = () => {
   const handleUpdateOrderStatus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
+    if (orderStatusInput === 'CANCELLED' && !window.confirm('Cancel this order, restock its items, and process any eligible wallet refund?')) return;
+    if (orderStatusInput === 'SHIPPED' && (!courierNameInput.trim() || !trackingNumberInput.trim())) {
+      window.alert('Enter the actual courier and tracking number before dispatch.');
+      return;
+    }
     setOrderStatusUpdating(true);
     try {
-      await marketplaceApi.updateOrderStatus(
-        selectedOrder.id,
-        orderStatusInput,
-        courierNameInput || undefined,
-        trackingNumberInput || undefined,
-      );
+      if (orderStatusInput === 'CANCELLED') {
+        await marketplaceApi.cancelOrder(selectedOrder.id, 'Cancelled by administrator');
+      } else {
+        await marketplaceApi.updateOrderStatus(
+          selectedOrder.id,
+          orderStatusInput,
+          courierNameInput || undefined,
+          trackingNumberInput || undefined,
+        );
+      }
       setSelectedOrder(null);
       fetchData();
     } catch (err) {
@@ -830,14 +848,16 @@ export const MarketplacePage: React.FC = () => {
                   <select
                     value={orderStatusInput}
                     onChange={(e) => setOrderStatusInput(e.target.value)}
+                    disabled={(orderTransitions[selectedOrder.status] || []).length === 0}
                     className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-blue-500"
                   >
-                    <option value="PENDING">PENDING</option>
-                    <option value="CONFIRMED">CONFIRMED</option>
-                    <option value="PROCESSING">PROCESSING (Packing)</option>
-                    <option value="SHIPPED">SHIPPED (Out for Delivery)</option>
-                    <option value="DELIVERED">DELIVERED</option>
-                    <option value="CANCELLED">CANCELLED</option>
+                    {(orderTransitions[selectedOrder.status] || []).length === 0 ? (
+                      <option value={selectedOrder.status}>{selectedOrder.status} (final)</option>
+                    ) : (
+                      (orderTransitions[selectedOrder.status] || []).map((status) => (
+                        <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>
+                      ))
+                    )}
                   </select>
                 </div>
                 <div>
@@ -846,7 +866,8 @@ export const MarketplacePage: React.FC = () => {
                     type="text"
                     value={courierNameInput}
                     onChange={(e) => setCourierNameInput(e.target.value)}
-                    placeholder="e.g. BlueDart Express, Delhivery"
+                    placeholder="Actual delivery partner"
+                    required={orderStatusInput === 'SHIPPED'}
                     className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-blue-500"
                   />
                 </div>
@@ -858,7 +879,8 @@ export const MarketplacePage: React.FC = () => {
                   type="text"
                   value={trackingNumberInput}
                   onChange={(e) => setTrackingNumberInput(e.target.value)}
-                  placeholder="e.g. TRK71201591"
+                  placeholder="Enter carrier tracking number"
+                  required={orderStatusInput === 'SHIPPED'}
                   className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>

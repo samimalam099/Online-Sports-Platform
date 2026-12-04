@@ -18,9 +18,13 @@ export class AdminAuditController {
     @Query('page') pageStr?: string,
     @Query('limit') limitStr?: string,
   ) {
-    const page = pageStr ? parseInt(pageStr, 10) : 1;
-    const limit = limitStr ? parseInt(limitStr, 10) : 20;
+    const requestedPage = Number(pageStr);
+    const requestedLimit = Number(limitStr);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0
+      ? Math.min(requestedLimit, 100)
+      : 20;
 
-    return this.auditService.getAuditLogs(search, resourceType, page, limit);
+    return this.auditService.getAuditLogs(search?.trim(), resourceType?.trim(), page, limit);
   }
 }

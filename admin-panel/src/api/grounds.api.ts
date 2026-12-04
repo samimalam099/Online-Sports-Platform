@@ -3,6 +3,7 @@ import { api } from './axios';
 export interface AdminGround {
   id: string;
   name: string;
+  googlePlaceId?: string | null;
   slug?: string;
   groundType?: string;
   address?: string;
@@ -34,6 +35,20 @@ export interface AdminGround {
     email: string;
     mobile: string;
   };
+}
+
+export interface CreateGroundInput {
+  name: string;
+  city: string;
+  state?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+  groundType?: string;
+  pricePerHour: number;
+  sports?: string[];
+  ownerId?: string;
+  googlePlaceId?: string;
 }
 
 export const groundsApi = {
@@ -68,7 +83,7 @@ export const groundsApi = {
     return res.data;
   },
 
-  async createGround(data: any) {
+  async createGround(data: CreateGroundInput) {
     const res = await api.post('/grounds', data);
     return res.data;
   },

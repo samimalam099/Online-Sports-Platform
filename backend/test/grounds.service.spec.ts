@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException, NotFoundException } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { GroundsService } from '../src/grounds/grounds.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { NotificationsService } from '../src/notifications/notifications.service';
@@ -12,7 +13,7 @@ describe('GroundsService security', () => {
 
   const mockPrisma = {
     user: { findUnique: jest.fn() },
-    ground: { findUnique: jest.fn() },
+    ground: { findUnique: jest.fn(), create: jest.fn() },
     booking: { findMany: jest.fn() },
   };
 
@@ -96,6 +97,29 @@ describe('GroundsService security', () => {
       await expect(
         service.createBooking('unknown-user', 'ground-123', {} as any),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    describe('admin ground ownership', () => {
+      it('does not silently assign a platform-owned ground to the admin account', async () => {
+        mockPrisma.ground.create.mockResolvedValueOnce({ id: 'ground-id' });
+
+        await service.create({ name: 'Platform Ground' } as any, 'admin-id', Role.ADMIN);
+
+        expect(mockPrisma.ground.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ ownerId: null }),
+          }),
+        );
+      });
+
+      it('rejects assigning a ground to a non-ground-owner account', async () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce({ id: 'player-id', role: Role.PLAYER });
+
+        await expect(
+          service.create({ name: 'Partner Ground', ownerId: 'player-id' } as any, 'admin-id', Role.ADMIN),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(mockPrisma.ground.create).not.toHaveBeenCalled();
+      });
     });
   });
 });

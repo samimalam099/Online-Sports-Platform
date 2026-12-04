@@ -355,83 +355,81 @@ export class AdminUsersService {
   }
 
   async updateUserStatus(id: string, isActive: boolean, adminId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) {
-      throw new NotFoundException(`User with ID '${id}' not found`);
-    }
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException(`User with ID '${id}' not found`);
+      if (user.id === adminId && !isActive) {
+        throw new BadRequestException('Admins cannot deactivate their own account');
+      }
 
-    if (user.id === adminId && !isActive) {
-      throw new BadRequestException('Admins cannot deactivate their own account');
-    }
+      if (!isActive && user.isActive && user.role === Role.ADMIN) {
+        await this.ensureAnotherActiveAdmin(tx);
+      }
 
-    const updatedUser = await this.prisma.user.update({
-      where: { id },
-      data: { isActive },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        isActive: true,
-      },
-    });
-
-    // Record Audit Log
-    await this.prisma.auditLog.create({
-      data: {
-        adminId,
-        action: isActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER',
-        resourceType: 'USER',
-        resourceId: id,
-        metadata: { targetUser: user.email, previousStatus: user.isActive, newStatus: isActive },
-      },
-    });
-
-    return updatedUser;
+      const updatedUser = await tx.user.update({
+        where: { id },
+        data: { isActive },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          adminId,
+          action: isActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER',
+          resourceType: 'USER',
+          resourceId: id,
+          metadata: { targetUser: user.email, previousStatus: user.isActive, newStatus: isActive },
+        },
+      });
+      return updatedUser;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async updateUserRole(id: string, role: Role, adminId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) {
-      throw new NotFoundException(`User with ID '${id}' not found`);
-    }
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException(`User with ID '${id}' not found`);
+      if (user.isActive && user.role === Role.ADMIN && role !== Role.ADMIN) {
+        await this.ensureAnotherActiveAdmin(tx);
+      }
 
-    const updatedUser = await this.prisma.user.update({
-      where: { id },
-      data: { role },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-      },
-    });
-
-    // Record Audit Log
-    await this.prisma.auditLog.create({
-      data: {
-        adminId,
-        action: 'UPDATE_USER_ROLE',
-        resourceType: 'USER',
-        resourceId: id,
-        metadata: { targetUser: user.email, previousRole: user.role, newRole: role },
-      },
-    });
-
-    return updatedUser;
+      const updatedUser = await tx.user.update({
+        where: { id },
+        data: { role },
+        select: { id: true, name: true, email: true, role: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          adminId,
+          action: 'UPDATE_USER_ROLE',
+          resourceType: 'USER',
+          resourceId: id,
+          metadata: { targetUser: user.email, previousRole: user.role, newRole: role },
+        },
+      });
+      return updatedUser;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async deleteUser(id: string, adminId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) {
-      throw new NotFoundException(`User with ID '${id}' not found`);
-    }
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException(`User with ID '${id}' not found`);
+      if (user.id === adminId) {
+        throw new BadRequestException('Admins cannot delete their own account');
+      }
+      if (user.isActive && user.role === Role.ADMIN) {
+        await this.ensureAnotherActiveAdmin(tx);
+      }
 
-    if (user.id === adminId) {
-      throw new BadRequestException('Admins cannot delete their own account');
-    }
-
-    await this.prisma.$transaction(async (tx) => {
+      await tx.auditLog.create({
+        data: {
+          adminId,
+          action: 'DELETE_USER',
+          resourceType: 'USER',
+          resourceId: id,
+          metadata: { deletedUserEmail: user.email, deletedUserName: user.name, role: user.role },
+        },
+      });
       await tx.deviceToken.deleteMany({ where: { userId: id } });
       await tx.notification.deleteMany({ where: { userId: id } });
       await tx.refreshSession.deleteMany({ where: { userId: id } });
@@ -439,18 +437,14 @@ export class AdminUsersService {
       await tx.organizerProfile.deleteMany({ where: { userId: id } });
       await tx.coachProfile.deleteMany({ where: { userId: id } });
       await tx.user.delete({ where: { id } });
-    });
+      return { message: `User '${user.name}' (${user.email}) has been permanently deleted.` };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
 
-    await this.prisma.auditLog.create({
-      data: {
-        adminId,
-        action: 'DELETE_USER',
-        resourceType: 'USER',
-        resourceId: id,
-        metadata: { deletedUserEmail: user.email, deletedUserName: user.name, role: user.role },
-      },
-    });
-
-    return { message: `User '${user.name}' (${user.email}) has been permanently deleted.` };
+  private async ensureAnotherActiveAdmin(tx: Prisma.TransactionClient) {
+    const activeAdmins = await tx.user.count({ where: { role: Role.ADMIN, isActive: true } });
+    if (activeAdmins <= 1) {
+      throw new BadRequestException('At least one active administrator account must remain');
+    }
   }
 }

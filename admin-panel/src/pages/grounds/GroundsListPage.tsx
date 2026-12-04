@@ -9,6 +9,8 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
+import { adminService } from '../../services/admin.service';
+import { User } from '../../types/user';
 import {
   CheckCircle,
   XCircle,
@@ -46,26 +48,68 @@ export const GroundsListPage: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newGround, setNewGround] = useState({
     name: '',
-    city: 'Bangalore',
-    state: 'Karnataka',
+    city: '',
+    state: '',
     address: '',
-    hourlyRate: 1000,
+    pricePerHour: '',
+    ownershipMode: 'PLATFORM' as 'PLATFORM' | 'PARTNER',
+    ownerId: '',
   });
+  const [groundOwners, setGroundOwners] = useState<User[]>([]);
   const [submittingGround, setSubmittingGround] = useState(false);
 
   const handleCreateGround = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (newGround.ownershipMode === 'PARTNER' && !newGround.ownerId) {
+      showAlert('Select a ground owner for partner-owned venues.', 'error');
+      return;
+    }
+    if (!newGround.city.trim() || !newGround.state.trim() || newGround.pricePerHour === '' || !Number.isFinite(Number(newGround.pricePerHour)) || Number(newGround.pricePerHour) < 0) {
+      showAlert('Enter a city, state, and valid hourly price for this ground.', 'error');
+      return;
+    }
     setSubmittingGround(true);
     try {
-      await groundsService.createGround(newGround);
+      await groundsService.createGround({
+        name: newGround.name,
+        city: newGround.city,
+        state: newGround.state,
+        address: newGround.address,
+        pricePerHour: Number(newGround.pricePerHour),
+        ownerId: newGround.ownershipMode === 'PARTNER' ? newGround.ownerId : undefined,
+      });
       setIsAddModalOpen(false);
-      setNewGround({ name: '', city: 'Bangalore', state: 'Karnataka', address: '', hourlyRate: 1000 });
+      setNewGround({
+        name: '',
+        city: '',
+        state: '',
+        address: '',
+        pricePerHour: '',
+        ownershipMode: 'PLATFORM',
+        ownerId: '',
+      });
       fetchGrounds();
       showAlert('Ground created successfully!', 'success');
     } catch (err) {
       showAlert('Failed to create ground.', 'error');
     } finally {
       setSubmittingGround(false);
+    }
+  };
+
+  const openAddGroundModal = async () => {
+    setIsAddModalOpen(true);
+    try {
+      const result = await adminService.getUsers({
+        role: 'GROUND_OWNER',
+        isActive: true,
+        page: 1,
+        limit: 100,
+      });
+      setGroundOwners(result.data);
+    } catch (err) {
+      console.error('Failed to load ground owners:', err);
+      showAlert('Unable to load ground owners. Platform-owned grounds can still be created.', 'error');
     }
   };
 
@@ -207,7 +251,7 @@ export const GroundsListPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Button size="sm" onClick={() => setIsAddModalOpen(true)}>
+          <Button size="sm" onClick={openAddGroundModal}>
             <Plus className="w-3.5 h-3.5 mr-1.5" />
             Add New Ground
           </Button>
@@ -729,26 +773,73 @@ export const GroundsListPage: React.FC = () => {
               className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">City</label>
+              <label className="block text-xs text-slate-400 mb-1">City *</label>
               <input
                 type="text"
+                required
                 value={newGround.city}
                 onChange={(e) => setNewGround({ ...newGround, city: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Hourly Rate (₹)</label>
+              <label className="block text-xs text-slate-400 mb-1">State *</label>
+              <input
+                type="text"
+                required
+                value={newGround.state}
+                onChange={(e) => setNewGround({ ...newGround, state: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Price per Hour (₹) *</label>
               <input
                 type="number"
-                value={newGround.hourlyRate}
-                onChange={(e) => setNewGround({ ...newGround, hourlyRate: Number(e.target.value) })}
+                required
+                min="0"
+                value={newGround.pricePerHour}
+                onChange={(e) => setNewGround({ ...newGround, pricePerHour: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
               />
             </div>
           </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Ownership *</label>
+            <select
+              value={newGround.ownershipMode}
+              onChange={(e) => setNewGround({
+                ...newGround,
+                ownershipMode: e.target.value as 'PLATFORM' | 'PARTNER',
+                ownerId: '',
+              })}
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            >
+              <option value="PLATFORM">Platform-owned (Playxera)</option>
+              <option value="PARTNER">Partner-owned</option>
+            </select>
+          </div>
+          {newGround.ownershipMode === 'PARTNER' && (
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Ground Owner *</label>
+              <select
+                required
+                value={newGround.ownerId}
+                onChange={(e) => setNewGround({ ...newGround, ownerId: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              >
+                <option value="">Select a ground owner</option>
+                {groundOwners.map((owner) => (
+                  <option key={owner.id} value={owner.id}>{owner.name} — {owner.email}</option>
+                ))}
+              </select>
+              {groundOwners.length === 0 && (
+                <p className="mt-1 text-[11px] text-amber-400">No active ground-owner accounts found.</p>
+              )}
+            </div>
+          )}
           <div>
             <label className="block text-xs text-slate-400 mb-1">Address</label>
             <input

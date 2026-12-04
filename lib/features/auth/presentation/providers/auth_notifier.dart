@@ -61,14 +61,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   static GoogleSignIn _getOrCreateGoogleSignIn() {
     final webClientId = EnvConfig.instance.googleWebClientId;
+    final serverClientId = EnvConfig.instance.googleServerClientId;
     return _sharedGoogleSignIn ??= GoogleSignIn(
       clientId: kIsWeb && webClientId.isNotEmpty ? webClientId : null,
+      serverClientId: !kIsWeb && serverClientId.isNotEmpty ? serverClientId : null,
       scopes: const ['email', 'profile'],
     );
   }
 
-  /// Registers the web GIS user-change listener once so `renderButton` flows
-  /// sign users into PlayXera without calling the deprecated `signIn()` popup.
+  /// Registers the web GIS user-change listener once and triggers plugin
+  /// initialization so `renderButton` flows work without calling `signIn()`.
   void ensureGoogleSignInInitialized() {
     final googleSignIn = _getOrCreateGoogleSignIn();
     if (!kIsWeb) return;
@@ -78,6 +80,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         await _authenticateGoogleAccount(account);
       },
     );
+    // Trigger google_sign_in_web initWithParams before renderButton builds.
+    unawaited(googleSignIn.isSignedIn().catchError((_) => false));
   }
 
   Future<bool> _authenticateGoogleAccount(GoogleSignInAccount account) async {
@@ -150,11 +154,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
         state = const AuthError(
           message: 'Web browser Google Sign-In requires a Web Client ID. Please configure GOOGLE_WEB_CLIENT_ID.',
         );
-      } else if (errStr.contains('ApiException: 7') || errStr.contains('network_error')) {
+      } else if (RegExp(r'(?:ApiException|sign_in_failed).*?:\s*7(?:\D|$)').hasMatch(errStr) ||
+          errStr.contains('network_error')) {
         state = const AuthError(
           message: 'Network error connecting to Google servers. Check your connection or sign in with Email & Password.',
         );
-      } else if (errStr.contains('ApiException: 10') || errStr.contains('DEVELOPER_ERROR')) {
+      } else if (RegExp(r'(?:ApiException|sign_in_failed).*?:\s*10(?:\D|$)').hasMatch(errStr) ||
+          errStr.contains('DEVELOPER_ERROR')) {
         state = const AuthError(
           message: 'Google Sign-In configuration error (SHA-1 mismatch). Verify SHA-1 in Firebase Console.',
         );

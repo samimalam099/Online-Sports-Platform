@@ -38,8 +38,22 @@ describe('TournamentsService', () => {
   });
 
   describe('create', () => {
+    it('rejects unknown sports instead of silently substituting another sport', async () => {
+      mockPrismaService.sport.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.create('org-1', {
+          name: 'Tournament 1',
+          sportId: 'missing-sport',
+          startDate: '2026-11-10T10:00:00Z',
+          endDate: '2026-11-15T10:00:00Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.tournament.create).not.toHaveBeenCalled();
+    });
+
     it('should throw BadRequestException if end date is before start date', async () => {
-      mockPrismaService.sport.findUnique.mockResolvedValueOnce({ id: 'sport-1' });
+      mockPrismaService.sport.findFirst.mockResolvedValueOnce({ id: 'sport-1' });
       mockPrismaService.tournament.findUnique.mockResolvedValueOnce(null);
 
       await expect(

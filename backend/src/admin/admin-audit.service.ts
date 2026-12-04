@@ -14,6 +14,7 @@ export class AdminAuditService {
       where.OR = [
         { action: { contains: search } },
         { resourceType: { contains: search } },
+        { resourceId: { contains: search } },
         { admin: { name: { contains: search } } },
         { admin: { email: { contains: search } } },
       ];

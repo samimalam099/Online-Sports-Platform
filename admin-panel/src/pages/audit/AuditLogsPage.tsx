@@ -11,13 +11,16 @@ export const AuditLogsPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchLogs = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await adminService.getAuditLogs({
-        search,
+        search: appliedSearch || undefined,
         page: meta.page,
         limit: meta.limit,
       });
@@ -25,6 +28,7 @@ export const AuditLogsPage: React.FC = () => {
       setMeta(res.meta || { page: 1, limit: 20, total: 0, totalPages: 1 });
     } catch (err) {
       console.error(err);
+      setLoadError('Failed to load audit records. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -32,7 +36,7 @@ export const AuditLogsPage: React.FC = () => {
 
   useEffect(() => {
     fetchLogs();
-  }, [meta.page]);
+  }, [meta.page, appliedSearch]);
 
   return (
     <div className="space-y-6">
@@ -42,8 +46,31 @@ export const AuditLogsPage: React.FC = () => {
       </div>
 
       <Card title={`Audit Records (${meta.total})`}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setMeta((prev) => ({ ...prev, page: 1 }));
+            setAppliedSearch(search.trim());
+          }}
+          className="mb-4 flex gap-2"
+        >
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search action, resource, or administrator..."
+              className="w-full rounded-lg border border-slate-800 bg-slate-950 py-2 pl-9 pr-3 text-xs text-slate-200"
+            />
+          </div>
+          <button type="submit" className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-200">
+            Search
+          </button>
+        </form>
         {loading ? (
           <TableSkeleton />
+        ) : loadError ? (
+          <div className="p-8 text-center text-xs text-rose-400">{loadError}</div>
         ) : logs.length === 0 ? (
           <EmptyState title="No audit logs recorded" description="Admin actions like status updates or broadcasts will appear here." />
         ) : (
@@ -76,6 +103,29 @@ export const AuditLogsPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {!loading && !loadError && (
+          <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
+            <span>Page {meta.page} of {meta.totalPages}</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={meta.page <= 1}
+                onClick={() => setMeta((prev) => ({ ...prev, page: prev.page - 1 }))}
+                className="rounded border border-slate-700 px-3 py-1.5 disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={meta.page >= meta.totalPages}
+                onClick={() => setMeta((prev) => ({ ...prev, page: prev.page + 1 }))}
+                className="rounded border border-slate-700 px-3 py-1.5 disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
       </Card>

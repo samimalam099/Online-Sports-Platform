@@ -69,4 +69,9 @@ export const marketplaceApi = {
     });
     return res.data.data || res.data;
   },
+
+  async cancelOrder(orderId: string, reason: string) {
+    const res = await api.post(`/admin/marketplace/orders/${orderId}/cancel`, { reason });
+    return res.data.data || res.data;
+  },
 };

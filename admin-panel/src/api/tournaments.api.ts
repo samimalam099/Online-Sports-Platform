@@ -112,7 +112,15 @@ export const tournamentsApi = {
     return res.data;
   },
 
-  async createTournament(data: any) {
+  async createTournament(data: {
+    name: string;
+    sportId: string;
+    startDate: string;
+    endDate: string;
+    location?: string;
+    city?: string;
+    entryFee: number;
+  }) {
     const res = await api.post('/tournaments', data);
     return res.data;
   },

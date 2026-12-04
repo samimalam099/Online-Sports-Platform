@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { adminService } from '../../services/admin.service';
 import { walletService } from '../../services/wallet.service';
 import { User, Role, UserStats } from '../../types/user';
@@ -37,13 +37,19 @@ import {
 
 export const UsersListPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedRole = searchParams.get('role');
   const [users, setUsers] = useState<User[]>([]);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
 
   // Filters & Sorting State
   const [search, setSearch] = useState('');
-  const [role, setRole] = useState<Role | ''>('');
+  const [role, setRole] = useState<Role | ''>(
+    requestedRole && ['PLAYER', 'ORGANIZER', 'COACH', 'GROUND_OWNER', 'ADMIN'].includes(requestedRole)
+      ? requestedRole as Role
+      : '',
+  );
   const [isActive, setIsActive] = useState<string>('');
   const [stateFilter, setStateFilter] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
@@ -159,6 +165,14 @@ export const UsersListPage: React.FC = () => {
   useEffect(() => {
     fetchStats();
   }, []);
+
+  useEffect(() => {
+    const validRole = requestedRole && ['PLAYER', 'ORGANIZER', 'COACH', 'GROUND_OWNER', 'ADMIN'].includes(requestedRole)
+      ? requestedRole as Role
+      : '';
+    setRole(validRole);
+    setMeta((prev) => ({ ...prev, page: 1 }));
+  }, [requestedRole]);
 
   useEffect(() => {
     fetchUsers();
@@ -330,6 +344,7 @@ export const UsersListPage: React.FC = () => {
                 <option value="PLAYER">PLAYER</option>
                 <option value="ORGANIZER">ORGANIZER</option>
                 <option value="COACH">COACH</option>
+                <option value="GROUND_OWNER">GROUND_OWNER</option>
                 <option value="ADMIN">ADMIN</option>
               </select>
 

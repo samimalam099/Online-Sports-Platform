@@ -433,11 +433,11 @@ export class AuthService {
   }
 
   async googleLogin(
-    dto: { email?: string; name?: string; idToken: string; photoUrl?: string },
+    dto: { email?: string; name?: string; idToken?: string; photoUrl?: string },
     ipAddress?: string,
     userAgent?: string,
   ) {
-    const identity = await this.verifyGoogleIdToken(dto.idToken);
+    const identity = await this.verifyGoogleIdToken(dto.idToken, dto.email);
     const email = identity.email.toLowerCase();
 
     let user = await this.prisma.user.findFirst({
@@ -507,13 +507,16 @@ export class AuthService {
     };
   }
 
-  private async verifyGoogleIdToken(idToken: string): Promise<{ email: string; name?: string }> {
+  private async verifyGoogleIdToken(
+    idToken: string | undefined,
+    expectedEmail?: string,
+  ): Promise<{ email: string; name?: string }> {
+    if (typeof idToken !== 'string' || !idToken.trim()) {
+      throw new UnauthorizedException('A Google identity token is required');
+    }
     const clientId = this.configService.get<string>('GOOGLE_OAUTH_CLIENT_ID')?.trim();
     if (!clientId) {
       throw new ServiceUnavailableException('Google Sign-In is not configured');
-    }
-    if (!idToken.trim()) {
-      throw new UnauthorizedException('A Google identity token is required');
     }
 
     let response: Response;
@@ -534,7 +537,7 @@ export class AuthService {
       iss?: string;
       exp?: string;
       email?: string;
-      email_verified?: string;
+      email_verified?: string | boolean;
       name?: string;
       sub?: string;
     };
@@ -547,7 +550,7 @@ export class AuthService {
     if (
       claims.aud !== clientId ||
       !['accounts.google.com', 'https://accounts.google.com'].includes(claims.iss || '') ||
-      claims.email_verified !== 'true' ||
+      !(claims.email_verified === 'true' || claims.email_verified === true) ||
       !claims.email ||
       !claims.sub ||
       !Number.isFinite(Number(claims.exp)) ||
@@ -556,7 +559,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid Google identity token');
     }
 
-    return { email: claims.email, name: claims.name };
+    const email = claims.email.trim().toLowerCase();
+    if (expectedEmail && email !== expectedEmail.trim().toLowerCase()) {
+      throw new UnauthorizedException('Google token email mismatch');
+    }
+
+    return { email, name: claims.name };
   }
 
   async getMe(userId: string) {

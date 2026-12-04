@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { OrderStatus } from '@prisma/client';
 import { AdminMarketplaceController } from './admin-marketplace.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 
 describe('AdminMarketplaceController return processing', () => {
   it('does not refund or restock when a return request was already claimed', async () => {
@@ -30,6 +31,7 @@ describe('AdminMarketplaceController return processing', () => {
     };
     const controller = new AdminMarketplaceController(
       prisma as unknown as PrismaService,
+      { cancelOrder: jest.fn() } as unknown as MarketplaceService,
     );
 
     await expect(
@@ -48,5 +50,27 @@ describe('AdminMarketplaceController return processing', () => {
     expect(tx.product.update).not.toHaveBeenCalled();
     expect(tx.wallet.update).not.toHaveBeenCalled();
     expect(tx.walletTransaction.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects skipping the order fulfillment state machine', async () => {
+    const updateMany = jest.fn();
+    const prisma = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-id',
+          status: OrderStatus.PENDING,
+        }),
+        updateMany,
+      },
+    };
+    const controller = new AdminMarketplaceController(
+      prisma as unknown as PrismaService,
+      { cancelOrder: jest.fn() } as unknown as MarketplaceService,
+    );
+
+    await expect(
+      controller.updateOrderStatus('order-id', { status: OrderStatus.SHIPPED }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });

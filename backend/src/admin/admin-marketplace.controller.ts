@@ -12,6 +12,7 @@ import {
   UploadedFile,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { extname, join } from 'path';
@@ -29,12 +30,16 @@ import {
   WalletTransactionCategory,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { MarketplaceService } from '../marketplace/marketplace.service';
 
 @Controller('admin/marketplace')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class AdminMarketplaceController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly marketplaceService: MarketplaceService,
+  ) {}
 
   @Get('stats')
   async getMarketplaceStats() {
@@ -317,12 +322,38 @@ export class AdminMarketplaceController {
   ) {
     const order = await this.prisma.order.findUnique({ where: { id } });
     if (!order) throw new NotFoundException('Order not found');
+    if (!Object.values(OrderStatus).includes(body.status)) {
+      throw new BadRequestException('Invalid order status');
+    }
+    if (body.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('Use the cancellation action so stock and eligible refunds are handled');
+    }
+
+    const transitions: Partial<Record<OrderStatus, OrderStatus[]>> = {
+      [OrderStatus.PENDING]: [OrderStatus.CONFIRMED],
+      [OrderStatus.CONFIRMED]: [OrderStatus.PROCESSING],
+      [OrderStatus.PROCESSING]: [OrderStatus.PACKED],
+      [OrderStatus.PACKED]: [OrderStatus.SHIPPED],
+      [OrderStatus.SHIPPED]: [OrderStatus.OUT_FOR_DELIVERY],
+      [OrderStatus.OUT_FOR_DELIVERY]: [OrderStatus.DELIVERED],
+    };
+    if (!transitions[order.status]?.includes(body.status)) {
+      throw new BadRequestException(`Order cannot move from ${order.status} to ${body.status}`);
+    }
+
+    if (body.status === OrderStatus.SHIPPED && (!body.courierName?.trim() || !body.trackingNumber?.trim())) {
+      throw new BadRequestException('Courier and tracking number are required before dispatch');
+    }
 
     const updateData: any = { status: body.status };
-    if (body.courierName) updateData.courierName = body.courierName;
-    if (body.trackingNumber) updateData.trackingNumber = body.trackingNumber;
+    if (body.courierName) updateData.courierName = body.courierName.trim();
+    if (body.trackingNumber) updateData.trackingNumber = body.trackingNumber.trim();
     if (body.estimatedDeliveryDate) {
-      updateData.estimatedDeliveryDate = new Date(body.estimatedDeliveryDate);
+      const estimatedDeliveryDate = new Date(body.estimatedDeliveryDate);
+      if (!Number.isFinite(estimatedDeliveryDate.getTime())) {
+        throw new BadRequestException('Invalid estimated delivery date');
+      }
+      updateData.estimatedDeliveryDate = estimatedDeliveryDate;
     }
 
     if (body.status === OrderStatus.DELIVERED) {
@@ -332,13 +363,43 @@ export class AdminMarketplaceController {
       }
     }
 
-    const updated = await this.prisma.order.update({
-      where: { id },
+    const result = await this.prisma.order.updateMany({
+      where: { id, status: order.status },
       data: updateData,
+    });
+    if (result.count !== 1) throw new ConflictException('Order status changed; reload and retry');
+
+    const updated = await this.prisma.order.findUnique({
+      where: { id },
       include: { items: true },
     });
-
     return { data: updated, message: `Order status updated to ${body.status}` };
+  }
+
+  @Post('orders/:id/cancel')
+  async cancelOrder(
+    @Param('id') id: string,
+    @Body() body: { reason?: string },
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id },
+      select: { id: true, userId: true, status: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    const cancellableStatuses: OrderStatus[] = [
+      OrderStatus.PENDING,
+      OrderStatus.CONFIRMED,
+      OrderStatus.PROCESSING,
+      OrderStatus.PACKED,
+    ];
+    if (!cancellableStatuses.includes(order.status)) {
+      throw new BadRequestException(`Order cannot be cancelled in ${order.status} status`);
+    }
+    return this.marketplaceService.cancelOrder(
+      order.userId,
+      order.id,
+      body.reason?.trim() || 'Cancelled by administrator',
+    );
   }
 
   @Patch('orders/:id/return-action')

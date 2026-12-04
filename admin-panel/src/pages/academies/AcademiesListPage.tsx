@@ -26,7 +26,7 @@ export const AcademiesListPage: React.FC = () => {
   // Add Modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newAcademy, setNewAcademy] = useState({
-    name: '',
+    academyName: '',
     city: 'Mumbai',
     state: 'Maharashtra',
     address: '',
@@ -40,10 +40,11 @@ export const AcademiesListPage: React.FC = () => {
     try {
       await academiesService.createAcademy(newAcademy);
       setIsAddModalOpen(false);
-      setNewAcademy({ name: '', city: 'Mumbai', state: 'Maharashtra', address: '', description: '' });
+      setNewAcademy({ academyName: '', city: 'Mumbai', state: 'Maharashtra', address: '', description: '' });
       fetchAcademies();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.error('Failed to create academy:', err);
+      window.alert(err.response?.data?.message || 'Failed to create academy.');
     } finally {
       setSubmittingAcademy(false);
     }
@@ -414,8 +415,8 @@ export const AcademiesListPage: React.FC = () => {
             <input
               type="text"
               required
-              value={newAcademy.name}
-              onChange={(e) => setNewAcademy({ ...newAcademy, name: e.target.value })}
+              value={newAcademy.academyName}
+              onChange={(e) => setNewAcademy({ ...newAcademy, academyName: e.target.value })}
               placeholder="e.g. Champions Badminton Academy"
               className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
             />

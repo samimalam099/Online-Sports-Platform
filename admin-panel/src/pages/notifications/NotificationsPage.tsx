@@ -11,6 +11,7 @@ export const NotificationsPage: React.FC = () => {
   const [targetRole, setTargetRole] = useState<Role | ''>('');
   const [sending, setSending] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,6 +19,7 @@ export const NotificationsPage: React.FC = () => {
 
     setSending(true);
     setSuccessMsg(null);
+    setErrorMsg(null);
     try {
       await adminService.broadcastNotification({
         title,
@@ -28,8 +30,9 @@ export const NotificationsPage: React.FC = () => {
       setTitle('');
       setMessage('');
       setTargetRole('');
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.error('Failed to broadcast announcement:', err);
+      setErrorMsg(err.response?.data?.message || 'Failed to create the in-app announcement.');
     } finally {
       setSending(false);
     }
@@ -39,7 +42,7 @@ export const NotificationsPage: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-bold text-slate-100">Broadcast Notifications</h2>
-        <p className="text-xs text-slate-400 mt-1">Send platform announcements or targeted notifications to users by role.</p>
+        <p className="text-xs text-slate-400 mt-1">Create in-app inbox announcements for users. This does not send push notifications or SMS.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -48,6 +51,11 @@ export const NotificationsPage: React.FC = () => {
             <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2 text-xs text-emerald-400">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
+            </div>
+          )}
+          {errorMsg && (
+            <div role="alert" className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-400">
+              {errorMsg}
             </div>
           )}
 
@@ -63,6 +71,7 @@ export const NotificationsPage: React.FC = () => {
                 <option value="PLAYER">Players Only</option>
                 <option value="ORGANIZER">Organizers Only</option>
                 <option value="COACH">Coaches Only</option>
+                <option value="GROUND_OWNER">Ground Owners Only</option>
               </select>
             </div>
 
@@ -101,7 +110,7 @@ export const NotificationsPage: React.FC = () => {
         <Card title="Broadcast Security Guidelines">
           <div className="space-y-3 text-xs text-slate-400">
             <p>• All broadcasts are authorized and recorded in the permanent Admin Audit Log.</p>
-            <p>• Broadcasts will be delivered to target user roles across mobile app notifications.</p>
+            <p>• Announcements are saved to the in-app notification inbox; push/SMS delivery is not configured.</p>
             <p>• Avoid sending duplicate messages in short time windows.</p>
           </div>
         </Card>

@@ -38,6 +38,7 @@ describe('AuthService', () => {
     get: jest.fn((key: string, fallback?: string) => {
       if (key === 'JWT_ACCESS_SECRET') return 'test_access_secret';
       if (key === 'JWT_REFRESH_SECRET') return 'test_refresh_secret';
+      if (key === 'GOOGLE_OAUTH_CLIENT_ID') return 'web-client-id';
       return fallback;
     }),
   };
@@ -60,6 +61,12 @@ describe('AuthService', () => {
 
     service = module.get<AuthService>(AuthService);
     jest.clearAllMocks();
+    mockConfigService.get.mockImplementation((key: string, fallback?: string) => {
+      if (key === 'JWT_ACCESS_SECRET') return 'test_access_secret';
+      if (key === 'JWT_REFRESH_SECRET') return 'test_refresh_secret';
+      if (key === 'GOOGLE_OAUTH_CLIENT_ID') return 'web-client-id';
+      return fallback;
+    });
   });
 
   describe('register', () => {
@@ -167,6 +174,120 @@ describe('AuthService', () => {
           password: 'Password123',
         }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  describe('googleLogin', () => {
+    const originalFetch = global.fetch;
+
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    it('should verify valid Google idToken and issue tokens', async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          email: 'player@playxera.com',
+          email_verified: 'true',
+          aud: 'web-client-id',
+          iss: 'https://accounts.google.com',
+          exp: String(Math.floor(Date.now() / 1000) + 3600),
+          sub: 'google-player-id',
+        }),
+      } as any);
+
+      mockPrismaService.user.findFirst.mockResolvedValueOnce({
+        id: 'user-g1',
+        email: 'player@playxera.com',
+        role: Role.PLAYER,
+        isActive: true,
+      });
+
+      const res = await service.googleLogin({
+        email: 'player@playxera.com',
+        idToken: 'valid.google.jwt',
+      });
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('oauth2.googleapis.com/tokeninfo?id_token=valid.google.jwt'),
+        expect.objectContaining({ signal: expect.anything() }),
+      );
+      expect(res.accessToken).toBe('mock_token');
+    });
+
+    it('should reject Google idToken when token email does not match request email', async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          email: 'other@playxera.com',
+          email_verified: true,
+          aud: 'web-client-id',
+          iss: 'https://accounts.google.com',
+          exp: String(Math.floor(Date.now() / 1000) + 3600),
+          sub: 'google-other-id',
+        }),
+      } as any);
+
+      await expect(
+        service.googleLogin({
+          email: 'victim@playxera.com',
+          idToken: 'forged-for-other-user',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should reject missing idToken when REQUIRE_GOOGLE_ID_TOKEN=true', async () => {
+      mockConfigService.get.mockImplementation((key: string, fallback?: string) => {
+        if (key === 'REQUIRE_GOOGLE_ID_TOKEN') return 'true';
+        if (key === 'JWT_ACCESS_SECRET') return 'test_access_secret';
+        if (key === 'JWT_REFRESH_SECRET') return 'test_refresh_secret';
+        return fallback;
+      });
+
+      await expect(
+        service.googleLogin({ email: 'victim@playxera.com' }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should fall back to verified Google token name when dto.name is omitted', async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          email: 'newplayer@playxera.com',
+          email_verified: true,
+          name: 'Verified Google Name',
+          aud: 'web-client-id',
+          iss: 'https://accounts.google.com',
+          exp: String(Math.floor(Date.now() / 1000) + 3600),
+          sub: 'google-new-player-id',
+        }),
+      } as any);
+
+      mockPrismaService.user.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.user.create.mockResolvedValueOnce({ id: 'user-g2' });
+      mockPrismaService.user.findUnique.mockResolvedValueOnce({
+        id: 'user-g2',
+        name: 'Verified Google Name',
+        email: 'newplayer@playxera.com',
+        role: Role.PLAYER,
+        isActive: true,
+      });
+
+      const res = await service.googleLogin({
+        email: 'newplayer@playxera.com',
+        idToken: 'valid.google.jwt',
+      });
+
+      expect(mockPrismaService.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            name: 'Verified Google Name',
+            email: 'newplayer@playxera.com',
+          }),
+        }),
+      );
+      expect(res.user.name).toBe('Verified Google Name');
     });
   });
 });

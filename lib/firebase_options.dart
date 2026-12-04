@@ -27,7 +27,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo',
-    appId: '1:458117110733:android:9ca348831c79254233c284',
+    appId: '1:458117110733:android:577c634baaf67c0c33c284',
     messagingSenderId: '458117110733',
     projectId: 'play-ccbd7',
     storageBucket: 'play-ccbd7.firebasestorage.app',

@@ -58,7 +58,7 @@ export class AdminNotificationsController {
 
     return {
       success: true,
-      message: `Notification broadcast sent successfully to ${users.length} users`,
+      message: `In-app announcement created for ${users.length} users`,
       data: {
         id: auditLog.id,
         title: dto.title,

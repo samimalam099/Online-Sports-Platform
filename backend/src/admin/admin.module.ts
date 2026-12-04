@@ -25,6 +25,8 @@ import { SportsModule } from '../sports/sports.module';
 import { AchievementsModule } from '../achievements/achievements.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { AdminWalletController } from './admin-wallet.controller';
+import { CancellationModule } from '../cancellation/cancellation.module';
+import { MarketplaceModule } from '../marketplace/marketplace.module';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { AdminWalletController } from './admin-wallet.controller';
     SportsModule,
     AchievementsModule,
     WalletModule,
+    CancellationModule,
+    MarketplaceModule,
   ],
   controllers: [
     AdminDashboardController,

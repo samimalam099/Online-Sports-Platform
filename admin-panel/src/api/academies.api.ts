@@ -1,5 +1,13 @@
 import { api } from './axios';
 
+export interface CreateAcademyInput {
+  academyName: string;
+  city?: string;
+  state?: string;
+  address?: string;
+  description?: string;
+}
+
 export const academiesApi = {
   async getAcademies(params?: {
     search?: string;
@@ -48,7 +56,7 @@ export const academiesApi = {
     return res.data;
   },
 
-  async createAcademy(data: any) {
+  async createAcademy(data: CreateAcademyInput) {
     const res = await api.post('/academies', data);
     return res.data;
   },

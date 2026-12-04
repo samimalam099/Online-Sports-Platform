@@ -105,8 +105,7 @@ export const MatchesListPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {matches.map((m) => {
-                  const isPast = new Date(m.scheduledAt) < new Date();
-                  const effectiveStatus = (m.status === 'UPCOMING' || m.status === 'REGISTRATION_OPEN') && isPast ? 'COMPLETED' : m.status;
+                  const effectiveStatus = m.status;
 
                   return (
                     <tr key={m.id} className="hover:bg-slate-800/40">
@@ -131,7 +130,7 @@ export const MatchesListPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {effectiveStatus !== 'COMPLETED' && (
+                          {effectiveStatus === 'LIVE' && (
                             <button
                               onClick={() => handleStatusChange(m.id, 'COMPLETED')}
                               disabled={updatingId === m.id}

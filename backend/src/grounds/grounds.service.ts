@@ -393,8 +393,27 @@ export class GroundsService {
 
     const isAdmin = userRole === Role.ADMIN || userRole === 'ADMIN';
     const effectiveOwnerId = isAdmin
-      ? ownerId || data.ownerId || null
+      ? data.ownerId || null
       : ownerId || null;
+    if (effectiveOwnerId) {
+      const owner = await this.prisma.user.findUnique({
+        where: { id: effectiveOwnerId },
+        select: { id: true, role: true },
+      });
+      if (!owner || owner.role !== Role.GROUND_OWNER) {
+        throw new BadRequestException('Ground owner must be an existing GROUND_OWNER account');
+      }
+    }
+
+    if (data.googlePlaceId) {
+      const existingGround = await this.prisma.ground.findUnique({
+        where: { googlePlaceId: data.googlePlaceId },
+        select: { id: true, name: true },
+      });
+      if (existingGround) {
+        throw new BadRequestException(`This Google place is already in the ground registry as "${existingGround.name}"`);
+      }
+    }
     const initialStatus = isAdmin
       ? GroundVerificationStatus.VERIFIED
       : GroundVerificationStatus.PENDING_VERIFICATION;
@@ -406,6 +425,7 @@ export class GroundsService {
       data: {
         name: data.name,
         slug,
+        googlePlaceId: data.googlePlaceId || null,
         ownerId: effectiveOwnerId,
         city: data.city || 'Mumbai',
         state: data.state || 'Maharashtra',
@@ -498,6 +518,15 @@ export class GroundsService {
     if (data.images !== undefined) updateData.images = data.images;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
     if (isAdmin && data.ownerId !== undefined) {
+      if (data.ownerId) {
+        const owner = await this.prisma.user.findUnique({
+          where: { id: data.ownerId },
+          select: { role: true },
+        });
+        if (owner?.role !== Role.GROUND_OWNER) {
+          throw new BadRequestException('Ground owner must be an existing GROUND_OWNER account');
+        }
+      }
       updateData.owner = data.ownerId
         ? { connect: { id: data.ownerId } }
         : { disconnect: true };

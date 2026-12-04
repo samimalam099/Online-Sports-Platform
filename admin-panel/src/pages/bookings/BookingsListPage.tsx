@@ -2,9 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { EmptyState } from '../../components/common/EmptyState';
-import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { bookingsApi } from '../../api/bookings.api';
-import { CalendarCheck, DollarSign, MapPin, Clock, Filter, RefreshCw, CheckCircle, XCircle, Trash2 } from 'lucide-react';
+import { CalendarCheck, DollarSign, MapPin, Clock, Filter, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
 
 export const BookingsListPage: React.FC = () => {
   const [bookings, setBookings] = useState<any[]>([]);
@@ -13,12 +12,11 @@ export const BookingsListPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [meta, setMeta] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [targetDeleteBooking, setTargetDeleteBooking] = useState<any | null>(null);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchBookings = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await bookingsApi.getBookings({
         bookingType: typeFilter || undefined,
@@ -30,6 +28,7 @@ export const BookingsListPage: React.FC = () => {
       setMeta(res.meta || { page: 1, limit: 20, total: 0, totalPages: 1 });
     } catch (err) {
       console.error('Failed to load bookings:', err);
+      setLoadError('Failed to load bookings. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -42,37 +41,24 @@ export const BookingsListPage: React.FC = () => {
   const handleUpdateStatus = async (id: string, status: string) => {
     setUpdatingId(id);
     try {
-      await bookingsApi.updateBookingStatus(id, status);
-      fetchBookings();
-    } catch (err) {
+      if (status === 'CANCELLED') {
+        const quote = await bookingsApi.getCancellationQuote(id);
+        const refund = Number(quote.refundAmountRupees || 0);
+        const policy = quote.applicableRule || 'standard cancellation policy';
+        const prompt = `Cancel this booking under ${policy}? Eligible refund: ₹${refund.toFixed(2)} (${quote.refundPercentage || 0}%).`;
+        if (!window.confirm(prompt)) return;
+      }
+      await bookingsApi.updateBookingStatus(
+        id,
+        status,
+        status === 'CANCELLED' ? 'Cancelled by administrator' : undefined,
+      );
+      await fetchBookings();
+    } catch (err: any) {
       console.error('Failed to update booking status:', err);
+      window.alert(err.response?.data?.message || 'Failed to update booking status.');
     } finally {
       setUpdatingId(null);
-    }
-  };
-
-  const handleDeleteBooking = async () => {
-    if (!targetDeleteBooking) return;
-    const idToDelete = targetDeleteBooking.id;
-    setDeleteLoading(true);
-    try {
-      await bookingsApi.deleteBooking(idToDelete);
-      setDeleteConfirmOpen(false);
-      setTargetDeleteBooking(null);
-      setBookings((prev) => prev.filter((b) => b.id !== idToDelete));
-      fetchBookings();
-    } catch (err: any) {
-      if (err.response?.status === 404) {
-        setDeleteConfirmOpen(false);
-        setTargetDeleteBooking(null);
-        setBookings((prev) => prev.filter((b) => b.id !== idToDelete));
-        fetchBookings();
-      } else {
-        console.error('Failed to delete booking:', err);
-        alert(err.response?.data?.message || err.message || 'Failed to delete booking');
-      }
-    } finally {
-      setDeleteLoading(false);
     }
   };
 
@@ -83,7 +69,7 @@ export const BookingsListPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-100">Booking Management</h2>
-          <p className="text-xs text-slate-400 mt-1">Ground slots & Academy session bookings administration.</p>
+          <p className="text-xs text-slate-400 mt-1">Ground and coach bookings; academy memberships are shown separately.</p>
         </div>
         <button
           onClick={fetchBookings}
@@ -109,7 +95,7 @@ export const BookingsListPage: React.FC = () => {
             <DollarSign className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-medium">Filtered Revenue</p>
+            <p className="text-xs text-slate-400 font-medium">Current Page Amount</p>
             <p className="text-2xl font-bold text-emerald-400 mt-0.5">₹{totalRevenue.toLocaleString()}</p>
           </div>
         </Card>
@@ -131,9 +117,9 @@ export const BookingsListPage: React.FC = () => {
             <Clock className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-medium">Session Bookings</p>
+            <p className="text-xs text-slate-400 font-medium">Academy Memberships</p>
             <p className="text-2xl font-bold text-slate-100 mt-0.5">
-              {bookings.filter((b) => b.bookingType === 'ACADEMY_SESSION').length}
+              {bookings.filter((b) => b.bookingType === 'ACADEMY_MEMBERSHIP').length}
             </p>
           </div>
         </Card>
@@ -154,8 +140,8 @@ export const BookingsListPage: React.FC = () => {
           >
             <option value="">All Booking Types</option>
             <option value="GROUND">Ground Booking</option>
-            <option value="ACADEMY_SESSION">Academy Session</option>
-            <option value="MEMBERSHIP">Membership</option>
+            <option value="COACH">Coach Booking</option>
+            <option value="ACADEMY_MEMBERSHIP">Academy Membership</option>
           </select>
 
           <select
@@ -176,11 +162,13 @@ export const BookingsListPage: React.FC = () => {
 
         {loading ? (
           <div className="p-12 text-center text-xs text-slate-400">Loading bookings from database...</div>
+        ) : loadError ? (
+          <div className="p-12 text-center text-xs text-rose-400">{loadError}</div>
         ) : bookings.length === 0 ? (
           <EmptyState
             icon={<CalendarCheck className="w-10 h-10 text-slate-600" />}
             title="No Bookings Found"
-            description="No ground or session bookings match your selected filters."
+            description="No bookings match your selected filters."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -213,8 +201,12 @@ export const BookingsListPage: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-slate-300">
-                      <p>{new Date(b.bookingDate).toLocaleDateString()}</p>
-                      <p className="text-[11px] text-slate-500">{b.startTime} - {b.endTime}</p>
+                      <p>{b.bookingDate ? new Date(b.bookingDate).toLocaleDateString() : '—'}</p>
+                      {b.startTime && b.endTime ? (
+                        <p className="text-[11px] text-slate-500">{b.startTime} - {b.endTime}</p>
+                      ) : b.bookingType === 'ACADEMY_MEMBERSHIP' ? (
+                        <p className="text-[11px] text-slate-500">Membership joined</p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3.5 text-xs font-semibold text-emerald-400">
                       ₹{b.amount}
@@ -236,7 +228,7 @@ export const BookingsListPage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3.5 text-xs">
                       <div className="flex items-center gap-2">
-                        {b.status !== 'CONFIRMED' && (
+                        {b.bookingType !== 'ACADEMY_MEMBERSHIP' && b.status === 'PENDING' && (
                           <button
                             onClick={() => handleUpdateStatus(b.id, 'CONFIRMED')}
                             disabled={updatingId === b.id}
@@ -245,7 +237,7 @@ export const BookingsListPage: React.FC = () => {
                             <CheckCircle className="w-3 h-3" /> Confirm
                           </button>
                         )}
-                        {b.status !== 'CANCELLED' && (
+                        {b.bookingType !== 'ACADEMY_MEMBERSHIP' && !['CANCELLED', 'COMPLETED', 'REJECTED'].includes(b.status) && (
                           <button
                             onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
                             disabled={updatingId === b.id}
@@ -254,17 +246,6 @@ export const BookingsListPage: React.FC = () => {
                             <XCircle className="w-3 h-3" /> Cancel
                           </button>
                         )}
-                        <button
-                          onClick={() => {
-                            setTargetDeleteBooking(b);
-                            setDeleteConfirmOpen(true);
-                          }}
-                          disabled={updatingId === b.id}
-                          className="px-2.5 py-1 bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 border border-rose-500/20 rounded-md transition-colors flex items-center gap-1 text-[11px]"
-                          title="Delete Booking"
-                        >
-                          <Trash2 className="w-3 h-3" /> Delete
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -275,17 +256,30 @@ export const BookingsListPage: React.FC = () => {
         )}
       </Card>
 
-      {/* Delete Booking Confirmation Modal */}
-      <ConfirmModal
-        isOpen={deleteConfirmOpen}
-        onClose={() => setDeleteConfirmOpen(false)}
-        onConfirm={handleDeleteBooking}
-        title="Delete Booking Permanently"
-        message={`Are you sure you want to delete this booking (${targetDeleteBooking?.title || 'Booking'})? This will remove the booking slot record.`}
-        confirmText="Delete Booking"
-        confirmVariant="danger"
-        isLoading={deleteLoading}
-      />
+      <div className="flex items-center justify-between text-xs text-slate-400">
+        <span>
+          {meta.total === 0 ? 'No records' : `Page ${meta.page} of ${meta.totalPages} · ${meta.total} records`}
+          {meta.total > 0 && ' · Amount above is for this page only'}
+        </span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={meta.page <= 1 || loading}
+            onClick={() => setMeta((prev) => ({ ...prev, page: prev.page - 1 }))}
+            className="rounded border border-slate-700 px-3 py-1.5 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            disabled={meta.page >= meta.totalPages || loading}
+            onClick={() => setMeta((prev) => ({ ...prev, page: prev.page + 1 }))}
+            className="rounded border border-slate-700 px-3 py-1.5 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

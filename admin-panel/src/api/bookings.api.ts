@@ -15,28 +15,13 @@ export const bookingsApi = {
     };
   },
 
-  async updateBookingStatus(id: string, status: string) {
-    const res = await api.patch(`/admin/bookings/${id}/status`, { status });
+  async updateBookingStatus(id: string, status: string, reason?: string) {
+    const res = await api.patch(`/admin/bookings/${id}/status`, { status, reason });
     return res.data.data?.data || res.data.data || res.data;
   },
 
-  async deleteBooking(id: string) {
-    try {
-      const res = await api.delete(`/admin/bookings/${id}`);
-      return res.data;
-    } catch (err: any) {
-      if (err.response?.status === 404) {
-        try {
-          const res = await api.delete(`/grounds/bookings/${id}`);
-          return res.data;
-        } catch (err2: any) {
-          if (err2.response?.status === 404) {
-            return { message: 'Booking already deleted or not found', success: true };
-          }
-          throw err2;
-        }
-      }
-      throw err;
-    }
+  async getCancellationQuote(id: string) {
+    const res = await api.post(`/bookings/${id}/cancellation-quote`);
+    return res.data.data?.data || res.data.data || res.data;
   },
 };

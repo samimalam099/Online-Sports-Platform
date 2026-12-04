@@ -9,6 +9,8 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { Modal } from '../../components/common/Modal';
 import { Award, Calendar, Users, Eye, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { TournamentDetailModal } from './TournamentDetailModal';
+import { sportsApi } from '../../api/sports.api';
+import { Sport } from '../../types/sport';
 
 export const TournamentsListPage: React.FC = () => {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -20,12 +22,15 @@ export const TournamentsListPage: React.FC = () => {
   // Add Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newTournament, setNewTournament] = useState({
-    title: '',
     name: '',
-    location: 'Bangalore',
-    registrationFee: 1500,
-    sportId: 'f348d568-6289-4a61-99cd-9a6c3296415f',
+    location: '',
+    city: '',
+    startDate: '',
+    endDate: '',
+    entryFee: 0,
+    sportId: '',
   });
+  const [sports, setSports] = useState<Sport[]>([]);
   const [submittingTournament, setSubmittingTournament] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -66,19 +71,43 @@ export const TournamentsListPage: React.FC = () => {
     fetchTournaments();
   }, [meta.page]);
 
+  useEffect(() => {
+    sportsApi.getSports()
+      .then((items: Sport[]) => {
+        setSports(items);
+        setNewTournament((current) => ({
+          ...current,
+          sportId: current.sportId || items[0]?.id || '',
+        }));
+      })
+      .catch((err) => {
+        console.error('Failed to load sports:', err);
+        window.alert('Could not load sports. Please retry before creating a tournament.');
+      });
+  }, []);
+
   const handleCreateTournament = async (e: React.FormEvent) => {
     e.preventDefault();
+    const startDate = new Date(newTournament.startDate);
+    const endDate = new Date(newTournament.endDate);
+    if (!newTournament.sportId || !newTournament.city.trim() || !Number.isFinite(startDate.getTime()) || !Number.isFinite(endDate.getTime()) || endDate <= startDate) {
+      window.alert('Choose a sport, enter the city, and provide a valid tournament start/end time.');
+      return;
+    }
+
     setSubmittingTournament(true);
     try {
       await tournamentsService.createTournament({
         ...newTournament,
-        name: newTournament.name || newTournament.title,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
       });
       setIsAddModalOpen(false);
-      setNewTournament({ title: '', name: '', location: 'Bangalore', registrationFee: 1500, sportId: 'f348d568-6289-4a61-99cd-9a6c3296415f' });
+      setNewTournament({ name: '', location: '', city: '', startDate: '', endDate: '', entryFee: 0, sportId: sports[0]?.id || '' });
       fetchTournaments();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.error('Failed to create tournament:', err);
+      window.alert(err.response?.data?.message || 'Failed to create tournament.');
     } finally {
       setSubmittingTournament(false);
     }
@@ -188,15 +217,15 @@ export const TournamentsListPage: React.FC = () => {
             <input
               type="text"
               required
-              value={newTournament.title}
-              onChange={(e) => setNewTournament({ ...newTournament, title: e.target.value, name: e.target.value })}
+              value={newTournament.name}
+              onChange={(e) => setNewTournament({ ...newTournament, name: e.target.value })}
               placeholder="e.g. All-India Badminton Open 2026"
               className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Location / City</label>
+            <label className="block text-xs text-slate-400 mb-1">Venue / Location</label>
               <input
                 type="text"
                 value={newTournament.location}
@@ -205,20 +234,67 @@ export const TournamentsListPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Entry Fee (₹)</label>
+            <label className="block text-xs text-slate-400 mb-1">City</label>
+            <input
+              type="text"
+              required
+              value={newTournament.city}
+              onChange={(e) => setNewTournament({ ...newTournament, city: e.target.value })}
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Sport *</label>
+            <select
+              required
+              value={newTournament.sportId}
+              onChange={(e) => setNewTournament({ ...newTournament, sportId: e.target.value })}
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            >
+              <option value="">Select sport</option>
+              {sports.map((sport) => <option key={sport.id} value={sport.id}>{sport.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Entry Fee (₹)</label>
               <input
                 type="number"
-                value={newTournament.registrationFee}
-                onChange={(e) => setNewTournament({ ...newTournament, registrationFee: Number(e.target.value) })}
+              min="0"
+              value={newTournament.entryFee}
+              onChange={(e) => setNewTournament({ ...newTournament, entryFee: Number(e.target.value) })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
               />
             </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Starts *</label>
+            <input
+              type="datetime-local"
+              required
+              value={newTournament.startDate}
+              onChange={(e) => setNewTournament({ ...newTournament, startDate: e.target.value })}
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-400 mb-1">Ends *</label>
+            <input
+              type="datetime-local"
+              required
+              value={newTournament.endDate}
+              onChange={(e) => setNewTournament({ ...newTournament, endDate: e.target.value })}
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            />
+          </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" type="button" onClick={() => setIsAddModalOpen(false)}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" disabled={submittingTournament}>
+            <Button variant="primary" type="submit" disabled={submittingTournament || sports.length === 0}>
               {submittingTournament ? 'Creating...' : 'Create Tournament'}
             </Button>
           </div>

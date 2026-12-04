@@ -196,14 +196,15 @@ export class TournamentsController {
 
   @Post()
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
   @ApiOperation({ summary: 'Create new tournament' })
   async create(
-    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('id') currentUserId: string,
+    @CurrentUser('role') currentRole: Role,
     @Body() dto: CreateTournamentDto,
   ) {
-    const userId = currentUserId || dto.organizerId || '';
-    const tournament = await this.tournamentsService.create(userId, dto);
+    const tournament = await this.tournamentsService.create(currentUserId, dto, currentRole);
     return {
       message: 'Tournament created successfully',
       data: tournament,

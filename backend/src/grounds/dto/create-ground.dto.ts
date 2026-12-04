@@ -7,6 +7,11 @@ export class CreateGroundDto {
   @IsString()
   ownerId?: string;
 
+  @ApiPropertyOptional({ example: 'ChIJ...', description: 'Google Places ID used to prevent duplicate imports' })
+  @IsOptional()
+  @IsString()
+  googlePlaceId?: string;
+
   @ApiProperty({ example: 'Sawai Mansingh Ground', description: 'Ground name' })
   @IsString()
   @IsNotEmpty()

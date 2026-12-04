@@ -9,6 +9,7 @@ class EnvConfig {
   final String googleMapsApiKey;
   final String firebaseProjectId;
   final String googleWebClientId;
+  final String googleServerClientId;
   final int connectTimeoutMs;
   final int receiveTimeoutMs;
 
@@ -18,6 +19,7 @@ class EnvConfig {
     required this.googleMapsApiKey,
     required this.firebaseProjectId,
     required this.googleWebClientId,
+    required this.googleServerClientId,
     required this.connectTimeoutMs,
     required this.receiveTimeoutMs,
   });
@@ -57,6 +59,15 @@ class EnvConfig {
 
     final webClientId =
         dotenv.isInitialized ? (dotenv.env['GOOGLE_WEB_CLIENT_ID'] ?? '') : '';
+    final explicitServerClientId =
+        dotenv.isInitialized ? (dotenv.env['GOOGLE_SERVER_CLIENT_ID'] ?? '') : '';
+    const defaultWebClientId =
+        '458117110733-arhk70cft90590kgelfeoum56ec76q5n.apps.googleusercontent.com';
+    final effectiveWebClientId =
+        webClientId.isNotEmpty ? webClientId : defaultWebClientId;
+    final serverClientId = explicitServerClientId.isNotEmpty
+        ? explicitServerClientId
+        : effectiveWebClientId;
     final mapsApiKey =
         dotenv.isInitialized ? (dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '') : '';
     final fbProjectId = dotenv.isInitialized
@@ -83,7 +94,8 @@ class EnvConfig {
           apiBaseUrl: resolveTargetUrl(resolvedApiUrl, 'https://api.playxera.in/api/v1'),
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'DEV_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
-          googleWebClientId: webClientId,
+          googleWebClientId: effectiveWebClientId,
+          googleServerClientId: serverClientId,
           connectTimeoutMs: 15000,
           receiveTimeoutMs: 15000,
         );
@@ -94,7 +106,8 @@ class EnvConfig {
           apiBaseUrl: resolveTargetUrl(resolvedApiUrl, 'https://api.playxera.in/api/v1'),
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'STAGING_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
-          googleWebClientId: webClientId,
+          googleWebClientId: effectiveWebClientId,
+          googleServerClientId: serverClientId,
           connectTimeoutMs: 15000,
           receiveTimeoutMs: 15000,
         );
@@ -105,7 +118,8 @@ class EnvConfig {
           apiBaseUrl: resolveTargetUrl(resolvedApiUrl, 'https://api.playxera.in/api/v1'),
           googleMapsApiKey: mapsApiKey.isNotEmpty ? mapsApiKey : 'PROD_GOOGLE_MAPS_API_KEY_PLACEHOLDER',
           firebaseProjectId: fbProjectId,
-          googleWebClientId: webClientId,
+          googleWebClientId: effectiveWebClientId,
+          googleServerClientId: serverClientId,
           connectTimeoutMs: 10000,
           receiveTimeoutMs: 10000,
         );

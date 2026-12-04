@@ -1,7 +1,9 @@
-import { Controller, Get, Patch, Delete, Param, Body, Query, UseGuards, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Patch, Param, Body, Query, UseGuards, NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { CancellationRefundService } from '../cancellation/cancellation-refund.service';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -9,7 +11,10 @@ import { PrismaService } from '../prisma/prisma.service';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class AdminBookingsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cancellationService: CancellationRefundService,
+  ) {}
 
   @Get()
   async getBookings(
@@ -41,22 +46,7 @@ export class AdminBookingsController {
         this.prisma.coachBooking.count({ where }),
       ]);
 
-      const mapped = bookings.map((b: any) => ({
-        id: b.id,
-        userId: b.playerId,
-        user: b.player,
-        groundId: b.coachId,
-        bookingType: 'COACH',
-        title: `Coach Session: ${b.coach?.user?.name || 'Coach'} (${b.mode})`,
-        venueName: b.locationAddress || 'Online / Turf',
-        city: b.date,
-        bookingDate: b.date,
-        startTime: b.startTime,
-        endTime: b.endTime,
-        amount: b.amount,
-        status: b.status,
-        createdAt: b.createdAt,
-      }));
+      const mapped = bookings.map((booking) => this.mapCoachBooking(booking));
 
       return {
         data: mapped,
@@ -69,7 +59,7 @@ export class AdminBookingsController {
       };
     }
 
-    if (bookingType === 'ACADEMY' || bookingType === 'ACADEMY_SESSION') {
+    if (bookingType === 'ACADEMY' || bookingType === 'ACADEMY_SESSION' || bookingType === 'ACADEMY_MEMBERSHIP') {
       const where: any = {};
       if (status) {
         where.status = status === 'CONFIRMED' ? 'ACTIVE' : (status as any);
@@ -129,8 +119,8 @@ export class AdminBookingsController {
       };
     }
 
-    // Default or ALL: Combine Ground bookings + Academy session enrollments
-    const [groundBookings, groundTotal, academyMemberships, academyTotal] = await Promise.all([
+    // Default or ALL: combine the supported booking records without treating memberships as sessions.
+    const [groundBookings, groundTotal, academyMemberships, academyTotal, coachBookings, coachTotal] = await Promise.all([
       this.prisma.booking.findMany({
         where: status ? { status: status as any } : {},
         include: {
@@ -153,14 +143,26 @@ export class AdminBookingsController {
         take: limitNum * pageNum,
       }),
       this.prisma.academyMembership.count({ where: status ? { status: (status === 'CONFIRMED' ? 'ACTIVE' : status) as any } : {} }),
+      this.prisma.coachBooking.findMany({
+        where: status ? { status: status as any } : {},
+        include: {
+          player: { select: { id: true, name: true, email: true, mobile: true } },
+          coach: { include: { user: { select: { id: true, name: true } } } },
+          sport: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: limitNum * pageNum,
+      }),
+      this.prisma.coachBooking.count({ where: status ? { status: status as any } : {} }),
     ]);
 
     const combined = [
       ...groundBookings,
       ...academyMemberships.map((m) => this.mapAcademyMembership(m)),
+      ...coachBookings.map((booking) => this.mapCoachBooking(booking)),
     ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-    const total = groundTotal + academyTotal;
+    const total = groundTotal + academyTotal + coachTotal;
     return {
       data: combined.slice(skip, skip + limitNum),
       meta: {
@@ -173,79 +175,95 @@ export class AdminBookingsController {
   }
 
   private mapAcademyMembership(m: any) {
-    const bookingDateStr = m.joinedAt ? new Date(m.joinedAt).toISOString().split('T')[0] : (m.createdAt ? new Date(m.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]);
     return {
       id: m.id,
       userId: m.player?.userId,
       user: m.player?.user,
       groundId: m.academyId,
-      bookingType: 'ACADEMY_SESSION',
+      bookingType: 'ACADEMY_MEMBERSHIP',
       title: `Academy: ${m.academy?.academyName || 'Academy'} (${m.sport?.name || 'Sport'} - ${m.planName || 'Standard'})`,
       venueName: m.academy?.academyName || 'Sports Academy',
-      city: m.academy?.city || 'Jaipur',
-      bookingDate: bookingDateStr,
-      startTime: m.academy?.openingTime || '06:00 AM',
-      endTime: m.academy?.closingTime || '08:00 AM',
+      city: m.academy?.city || '',
+      bookingDate: m.joinedAt || m.createdAt,
       amount: m.fee,
       status: m.status === 'PENDING' ? 'PENDING' : m.status === 'ACTIVE' ? 'CONFIRMED' : m.status,
       createdAt: m.createdAt,
     };
   }
 
-  @Patch(':id/status')
-  async updateStatus(@Param('id') id: string, @Body('status') status: any) {
-    try {
-      const booking = await this.prisma.booking.update({
-        where: { id },
-        data: { status },
-      });
-      return { data: booking };
-    } catch {
-      try {
-        const coachBooking = await this.prisma.coachBooking.update({
-          where: { id },
-          data: { status },
-        });
-        return { data: coachBooking };
-      } catch {
-        const academyMembership = await this.prisma.academyMembership.update({
-          where: { id },
-          data: { status: status === 'CONFIRMED' ? 'ACTIVE' : status },
-        });
-        return { data: academyMembership };
-      }
-    }
+  private mapCoachBooking(booking: any) {
+    return {
+      id: booking.id,
+      userId: booking.playerId,
+      user: booking.player,
+      groundId: booking.coachId,
+      bookingType: 'COACH',
+      title: `Coach Session: ${booking.coach?.user?.name || 'Coach'} (${booking.mode})`,
+      venueName: booking.locationAddress || 'Online / Turf',
+      bookingDate: booking.date,
+      startTime: booking.startTime,
+      endTime: booking.endTime,
+      amount: booking.amount,
+      status: booking.status,
+      createdAt: booking.createdAt,
+    };
   }
 
-  @Delete(':id')
-  async deleteBooking(@Param('id') id: string) {
-    // 1. Try ground booking
-    try {
-      const b = await this.prisma.booking.findUnique({ where: { id } });
-      if (b) {
-        await this.prisma.booking.delete({ where: { id } });
-        return { message: 'Ground booking deleted successfully' };
+  @Patch(':id/status')
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() body: { status: string; reason?: string },
+    @CurrentUser('id') adminId: string,
+  ) {
+    if (body.status === 'CANCELLED') {
+      const membership = await this.prisma.academyMembership.findUnique({ where: { id } });
+      if (membership) {
+        throw new BadRequestException('Academy memberships cannot be cancelled through booking moderation');
       }
-    } catch {}
 
-    // 2. Try academy membership
-    try {
-      const m = await this.prisma.academyMembership.findUnique({ where: { id } });
-      if (m) {
-        await this.prisma.academyMembership.delete({ where: { id } });
-        return { message: 'Academy membership deleted successfully' };
+      return this.cancellationService.cancelBooking(
+        id,
+        adminId,
+        Role.ADMIN,
+        body.reason?.trim() || 'Cancelled by administrator',
+      );
+    }
+
+    if (body.status !== 'CONFIRMED') {
+      throw new BadRequestException('Only confirmation and policy-based cancellation are supported');
+    }
+
+    const booking = await this.prisma.booking.findUnique({ where: { id } });
+    if (booking) {
+      if (booking.status === 'CONFIRMED') return { data: booking };
+      if (booking.status !== 'PENDING') {
+        throw new BadRequestException(`Booking cannot be confirmed from ${booking.status}`);
       }
-    } catch {}
+      const result = await this.prisma.booking.updateMany({
+        where: { id, status: 'PENDING' },
+        data: { status: 'CONFIRMED' },
+      });
+      if (result.count !== 1) throw new BadRequestException('Booking status changed; reload and retry');
+      return { data: await this.prisma.booking.findUnique({ where: { id } }) };
+    }
 
-    // 3. Try coach booking
-    try {
-      const cb = await this.prisma.coachBooking.findUnique({ where: { id } });
-      if (cb) {
-        await this.prisma.coachBooking.delete({ where: { id } });
-        return { message: 'Coach booking deleted successfully' };
+    const coachBooking = await this.prisma.coachBooking.findUnique({ where: { id } });
+    if (coachBooking) {
+      if (coachBooking.status === 'CONFIRMED') return { data: coachBooking };
+      if (coachBooking.status !== 'PENDING') {
+        throw new BadRequestException(`Coach booking cannot be confirmed from ${coachBooking.status}`);
       }
-    } catch {}
+      const result = await this.prisma.coachBooking.updateMany({
+        where: { id, status: 'PENDING' },
+        data: { status: 'CONFIRMED' },
+      });
+      if (result.count !== 1) throw new BadRequestException('Booking status changed; reload and retry');
+      return { data: await this.prisma.coachBooking.findUnique({ where: { id } }) };
+    }
 
-    return { message: 'Booking already deleted or not found', success: true };
+    if (await this.prisma.academyMembership.findUnique({ where: { id } })) {
+      throw new BadRequestException('Academy memberships must be managed through academy membership moderation');
+    }
+    throw new NotFoundException('Booking not found');
   }
 }

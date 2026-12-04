@@ -13,28 +13,29 @@ import { Role, Prisma } from '@prisma/client';
 export class TournamentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(organizerId: string, dto: CreateTournamentDto) {
-    let validOrganizerId = (organizerId || dto.organizerId || '').trim();
-    let existingUser = validOrganizerId
+  async create(organizerId: string, dto: CreateTournamentDto, userRole?: Role) {
+    const assignedOrganizerId =
+      userRole === Role.ADMIN && dto.organizerId ? dto.organizerId : organizerId;
+    const validOrganizerId = (assignedOrganizerId || '').trim();
+    const existingUser = validOrganizerId
       ? await this.prisma.user.findUnique({ where: { id: validOrganizerId } })
       : null;
-
     if (!existingUser) {
-      const defaultOrg =
-        (await this.prisma.user.findFirst({ where: { role: Role.ORGANIZER } })) ||
-        (await this.prisma.user.findFirst());
-      if (defaultOrg) {
-        validOrganizerId = defaultOrg.id;
-      } else {
-        throw new BadRequestException('No organizer or user found in system database');
-      }
+      throw new BadRequestException('A valid tournament organizer is required');
+    }
+    if (userRole === Role.ORGANIZER && existingUser.role !== Role.ORGANIZER) {
+      throw new ForbiddenException('Only organizers can create tournaments');
+    }
+    if (userRole === Role.ADMIN && dto.organizerId && existingUser.role !== Role.ORGANIZER) {
+      throw new BadRequestException('Assigned tournament owner must have the ORGANIZER role');
     }
 
-    const rawSportId = (dto.sportId || 'cricket').trim();
+    const rawSportId = (dto.sportId || '').trim();
+    if (!rawSportId) throw new BadRequestException('A sport is required');
     const cleanSlug = rawSportId.toLowerCase().replace(/_/g, '-');
     const cleanName = rawSportId.replace(/_/g, ' ').replace(/-/g, ' ');
 
-    let sport = await this.prisma.sport.findFirst({
+    const sport = await this.prisma.sport.findFirst({
       where: {
         OR: [
           { id: rawSportId },
@@ -44,42 +45,8 @@ export class TournamentsService {
         ],
       },
     });
-
-    if (!sport && (cleanSlug.includes('cricket') || cleanName.toLowerCase().includes('cricket'))) {
-      sport = await this.prisma.sport.findFirst({
-        where: {
-          OR: [
-            { slug: 'cricket' },
-            { name: { equals: 'Cricket' } },
-            { slug: 'box-cricket' },
-          ],
-        },
-      });
-    }
-
     if (!sport) {
-      sport = await this.prisma.sport.findFirst({
-        where: {
-          OR: [
-            { slug: { contains: cleanSlug } },
-            { name: { contains: cleanName } },
-          ],
-        },
-      });
-    }
-
-    if (!sport) {
-      sport = (await this.prisma.sport.findFirst({ where: { slug: 'cricket' } })) ||
-              (await this.prisma.sport.findFirst());
-    }
-
-    if (!sport) {
-      sport = await this.prisma.sport.create({
-        data: {
-          name: cleanName.toUpperCase(),
-          slug: cleanSlug,
-        },
-      });
+      throw new BadRequestException(`Sport '${dto.sportId}' does not exist`);
     }
 
     let slug = dto.slug ? dto.slug.trim() : '';
@@ -133,7 +100,7 @@ export class TournamentsService {
 
     // Auto-populate / sync organizer profile location & address in MySQL DB
     try {
-      if (dto.city || dto.state || dto.location) {
+      if (existingUser.role === Role.ORGANIZER && (dto.city || dto.state || dto.location)) {
         await this.prisma.organizerProfile.upsert({
           where: { userId: validOrganizerId },
           create: {

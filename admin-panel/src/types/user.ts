@@ -1,4 +1,4 @@
-export type Role = 'PLAYER' | 'ORGANIZER' | 'COACH' | 'ADMIN';
+export type Role = 'PLAYER' | 'ORGANIZER' | 'COACH' | 'GROUND_OWNER' | 'ADMIN';
 
 export interface User {
   id: string;
