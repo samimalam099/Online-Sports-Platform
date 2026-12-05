@@ -49,8 +49,8 @@ export const CoachesListPage: React.FC = () => {
     mode: 'BOTH',
     onlineEnabled: true,
     offlineEnabled: true,
-    city: 'Bangalore',
-    state: 'Karnataka',
+    city: '',
+    state: '',
     locationAddress: '',
     qualification: '',
     certifications: '',
@@ -58,6 +58,8 @@ export const CoachesListPage: React.FC = () => {
     verificationStatus: 'VERIFIED',
   });
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const fetchCoaches = async () => {
     setLoading(true);
@@ -104,13 +106,30 @@ export const CoachesListPage: React.FC = () => {
 
   const handleCreateCoach = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    if (!newCoach.name.trim()) {
+      setFormError('Coach Name is required.');
+      return;
+    }
+    if (!newCoach.specialization.trim()) {
+      setFormError('Specialization / Role is required.');
+      return;
+    }
     setSubmitting(true);
     try {
       await coachesService.createCoach({
         ...newCoach,
+        name: newCoach.name.trim(),
+        email: newCoach.email.trim() || undefined,
+        phone: newCoach.phone.trim() || undefined,
         sportId: newCoach.sportId || undefined,
+        specialization: newCoach.specialization.trim(),
+        city: newCoach.city.trim() || undefined,
+        state: newCoach.state.trim() || undefined,
       });
       setIsAddModalOpen(false);
+      setSuccessMsg(`Coach profile "${newCoach.name.trim()}" created successfully.`);
+      setTimeout(() => setSuccessMsg(null), 4000);
       setNewCoach({
         name: '',
         email: '',
@@ -122,8 +141,8 @@ export const CoachesListPage: React.FC = () => {
         mode: 'BOTH',
         onlineEnabled: true,
         offlineEnabled: true,
-        city: 'Bangalore',
-        state: 'Karnataka',
+        city: '',
+        state: '',
         locationAddress: '',
         qualification: '',
         certifications: '',
@@ -131,8 +150,9 @@ export const CoachesListPage: React.FC = () => {
         verificationStatus: 'VERIFIED',
       });
       fetchCoaches();
-    } catch (err) {
-      console.error('Failed to create coach profile:', err);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Failed to create coach profile.';
+      setFormError(Array.isArray(msg) ? msg.join(', ') : String(msg));
     } finally {
       setSubmitting(false);
     }
@@ -228,14 +248,33 @@ export const CoachesListPage: React.FC = () => {
         )}
       </Card>
 
+      {successMsg && (
+        <div className="px-4 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
+          {successMsg}
+        </div>
+      )}
+
       {/* Add New Coach Modal with ALL Fields */}
-      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Coach Profile (Admin)">
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={() => {
+          setFormError(null);
+          setIsAddModalOpen(false);
+        }}
+        title="Add New Coach Profile"
+        maxWidth="xl"
+      >
         <form onSubmit={handleCreateCoach} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+          {formError && (
+            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+              {formError}
+            </div>
+          )}
           {/* User Account Info */}
-          <div className="bg-slate-900/80 p-3 rounded-lg border border-slate-800 space-y-3">
+          <div className="bg-slate-900/80 p-3.5 rounded-lg border border-slate-800 space-y-3">
             <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Coach Personal & Account Details</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
                 <label className="block text-xs text-slate-400 mb-1">Coach Name *</label>
                 <input
                   type="text"
@@ -334,12 +373,15 @@ export const CoachesListPage: React.FC = () => {
                 <label className="block text-xs text-slate-400 mb-1">Coaching Mode</label>
                 <select
                   value={newCoach.mode}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const m = e.target.value as 'ONLINE' | 'OFFLINE' | 'BOTH';
                     setNewCoach({
                       ...newCoach,
-                      mode: e.target.value as 'ONLINE' | 'OFFLINE' | 'BOTH',
-                    })
-                  }
+                      mode: m,
+                      onlineEnabled: m === 'ONLINE' || m === 'BOTH',
+                      offlineEnabled: m === 'OFFLINE' || m === 'BOTH',
+                    });
+                  }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
                 >
                   <option value="BOTH">BOTH (Online & Offline)</option>
@@ -386,7 +428,7 @@ export const CoachesListPage: React.FC = () => {
                   type="text"
                   value={newCoach.city}
                   onChange={(e) => setNewCoach({ ...newCoach, city: e.target.value })}
-                  placeholder="e.g. Bangalore"
+                  placeholder="e.g. Jaipur"
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
                 />
               </div>
@@ -396,7 +438,7 @@ export const CoachesListPage: React.FC = () => {
                   type="text"
                   value={newCoach.state}
                   onChange={(e) => setNewCoach({ ...newCoach, state: e.target.value })}
-                  placeholder="e.g. Karnataka"
+                  placeholder="e.g. Rajasthan"
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
                 />
               </div>

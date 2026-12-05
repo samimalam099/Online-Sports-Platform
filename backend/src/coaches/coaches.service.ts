@@ -145,9 +145,13 @@ export class CoachesService {
     let userId = dto.userId;
 
     if (!userId) {
-      if (dto.email) {
-        const existingUser = await this.prisma.user.findUnique({
-          where: { email: dto.email },
+      const orConditions: any[] = [];
+      if (dto.email?.trim()) orConditions.push({ email: dto.email.trim() });
+      if (dto.phone?.trim()) orConditions.push({ mobile: dto.phone.trim() });
+
+      if (orConditions.length > 0) {
+        const existingUser = await this.prisma.user.findFirst({
+          where: { OR: orConditions },
         });
         if (existingUser) {
           userId = existingUser.id;
@@ -160,8 +164,8 @@ export class CoachesService {
         const newUser = await this.prisma.user.create({
           data: {
             name: dto.name || `${dto.specialization} Coach`,
-            email: dto.email || `coach.${Date.now()}@playxera.com`,
-            mobile: dto.phone || null,
+            email: dto.email?.trim() || `coach.${Date.now()}@playxera.com`,
+            mobile: dto.phone?.trim() || null,
             passwordHash,
             role: Role.COACH,
             isVerified: true,

@@ -2,10 +2,26 @@ import { api } from './axios';
 import { Sport } from '../types/sport';
 
 export const sportsApi = {
-  async getSports() {
-    const res = await api.get('/admin/sports');
-    const payload = res.data.data || res.data;
-    return Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
+  async getSports(): Promise<Sport[]> {
+    const extractArray = (raw: any): Sport[] => {
+      if (Array.isArray(raw)) return raw;
+      if (Array.isArray(raw?.data)) return raw.data;
+      if (Array.isArray(raw?.sports)) return raw.sports;
+      if (Array.isArray(raw?.items)) return raw.items;
+      if (Array.isArray(raw?.data?.data)) return raw.data.data;
+      if (Array.isArray(raw?.data?.sports)) return raw.data.sports;
+      if (Array.isArray(raw?.data?.items)) return raw.data.items;
+      return [];
+    };
+
+    try {
+      const res = await api.get('/admin/sports');
+      const list = extractArray(res.data?.data ?? res.data);
+      if (list.length > 0) return list;
+    } catch (_) {}
+
+    const fallback = await api.get('/sports', { params: { limit: 100 } });
+    return extractArray(fallback.data?.data ?? fallback.data);
   },
 
   async getSportById(id: string) {
