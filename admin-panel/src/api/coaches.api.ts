@@ -10,10 +10,21 @@ export const coachesApi = {
     limit?: number;
   }) {
     const res = await api.get('/admin/coaches', { params });
-    const payload = res.data.data || res.data;
+    const outer = res.data?.data ?? res.data;
+    const inner =
+      outer && !Array.isArray(outer) && outer.data && !Array.isArray(outer.data)
+        ? outer.data
+        : outer;
+    const list = Array.isArray(inner?.data)
+      ? inner.data
+      : Array.isArray(inner?.coaches)
+        ? inner.coaches
+        : Array.isArray(inner)
+          ? inner
+          : [];
     return {
-      data: Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [],
-      meta: payload?.meta || { page: 1, limit: 20, total: 0, totalPages: 1 },
+      data: list,
+      meta: inner?.meta || outer?.meta || { page: 1, limit: 20, total: list.length, totalPages: 1 },
     };
   },
 
