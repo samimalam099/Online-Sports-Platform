@@ -281,10 +281,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       ...authRoutes,
       appShellRoute,
+      ...partnerRoutes,
       ...groundRoutes,
       ...academyRoutes,
       ...tournamentRoutes,
-      ...partnerRoutes,
       ...paymentRoutes,
       ...appFeatureRoutes,
     ],
