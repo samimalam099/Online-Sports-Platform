@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../data/datasources/player_performance_local_data_source.dart';
-import '../../data/repositories/mock_video_storage_repository.dart';
 import '../../domain/entities/performance_comparison.dart';
 import '../../domain/entities/performance_metric.dart';
 import '../../domain/entities/player_goal.dart';
@@ -11,16 +10,10 @@ import '../../domain/entities/player_performance_report.dart';
 import '../../domain/entities/player_record.dart';
 import '../../domain/entities/player_video.dart';
 import '../../domain/entities/training_session.dart';
-import '../../domain/entities/video_analysis_intelligence.dart';
 
 final playerPerformanceDataSourceProvider =
     Provider<PlayerPerformanceLocalDataSource>((ref) {
   return PlayerPerformanceLocalDataSource();
-});
-
-final videoStorageRepositoryProvider =
-    Provider<MockVideoStorageRepository>((ref) {
-  return MockVideoStorageRepository();
 });
 
 final activePlayerIdProvider = Provider<String>((ref) {
@@ -159,12 +152,6 @@ final playerVideosProvider = FutureProvider<List<PlayerVideo>>((ref) async {
   return dataSource.getVideos(playerId);
 });
 
-final videoAnalysisDetailProvider =
-    FutureProvider.family<VideoAnalysis?, String>((ref, videoId) async {
-  final dataSource = ref.watch(playerPerformanceDataSourceProvider);
-  return dataSource.getAnalysisForVideo(videoId);
-});
-
 final performanceComparisonProvider =
     FutureProvider<List<PerformanceComparison>>((ref) async {
   final dataSource = ref.watch(playerPerformanceDataSourceProvider);
@@ -234,7 +221,6 @@ final playerPerformanceReportProvider =
           : 'Consistent athlete with steady tactical progress across sessions.',
       metrics: metrics,
       goals: goals,
-      videoAnalyses: const [],
       coachNotes: const [
         'Maintain balanced stance and follow-through.',
         'Focus on footwork recovery and hand-eye timing.',

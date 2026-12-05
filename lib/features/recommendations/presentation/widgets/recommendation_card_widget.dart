@@ -259,7 +259,7 @@ class RecommendationCardWidget extends ConsumerWidget {
           AppSpacing.gapSm,
           Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded,
+              const Icon(Icons.thumb_up_alt_rounded,
                   size: 14, color: AppColors.primary),
               AppSpacing.gapXs,
               Expanded(

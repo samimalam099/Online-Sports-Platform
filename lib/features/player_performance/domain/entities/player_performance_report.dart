@@ -1,6 +1,5 @@
 import 'performance_metric.dart';
 import 'player_goal.dart';
-import 'video_analysis_intelligence.dart';
 
 class PlayerPerformanceReport {
   final String id;
@@ -11,7 +10,6 @@ class PlayerPerformanceReport {
   final String overview;
   final List<PerformanceMetric> metrics;
   final List<PlayerGoal> goals;
-  final List<VideoAnalysis> videoAnalyses;
   final List<String> coachNotes;
 
   const PlayerPerformanceReport({
@@ -23,7 +21,6 @@ class PlayerPerformanceReport {
     required this.overview,
     this.metrics = const [],
     this.goals = const [],
-    this.videoAnalyses = const [],
     this.coachNotes = const [],
   });
 }

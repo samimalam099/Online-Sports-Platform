@@ -76,18 +76,11 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Smart Search Bar with Real-time Filtering
+            // Universal Search Bar
             SmartSearchBar(
+              readOnly: true,
               hintText: context.tr('Discover sports, academies, coaches...'),
-              onChanged: (val) {
-                ref.read(sportSearchQueryProvider.notifier).state = val;
-              },
-              onSubmitted: (val) {
-                ref.read(sportSearchQueryProvider.notifier).state = val;
-                if (val.trim().isNotEmpty) {
-                  context.push(AppRoutes.sports);
-                }
-              },
+              onTap: () => context.push(AppRoutes.search),
             ),
             const SizedBox(height: 14),
 

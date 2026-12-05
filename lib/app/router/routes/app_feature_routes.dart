@@ -35,6 +35,7 @@ import '../../../features/player_performance/presentation/pages/player_records_p
 import '../../../features/player_performance/presentation/pages/training_history_page.dart';
 import '../../../features/policies/presentation/pages/policy_center_page.dart';
 import '../../../features/policies/presentation/pages/policy_detail_page.dart';
+import '../../../features/search/presentation/pages/universal_search_page.dart';
 import '../../../features/settings/presentation/pages/settings_page.dart';
 import '../../../features/sports/presentation/pages/sport_discovery_page.dart';
 import '../../../features/sports_feed/presentation/pages/followed_entities_page.dart';
@@ -42,6 +43,14 @@ import '../../../features/sports_feed/presentation/pages/sports_feed_page.dart';
 import '../../../features/sports_feed/presentation/pages/sports_news_page.dart';
 
 final List<RouteBase> appFeatureRoutes = [
+  GoRoute(
+    path: AppRoutes.search,
+    builder: (context, state) {
+      final q = state.uri.queryParameters['q'];
+      return UniversalSearchPage(initialQuery: q);
+    },
+  ),
+
   // Sport Discovery Detail Route
   GoRoute(
     path: '/sports/:sportId',

@@ -33,10 +33,6 @@ class DeepLinkServiceImpl implements DeepLinkService {
             return DeepLinkDestination(
               routePath: AppRoutes.orderDetail.replaceAll(':id', id),
             );
-          case 'video-analysis':
-            return DeepLinkDestination(
-              routePath: AppRoutes.videoAnalysisReport.replaceAll(':id', id),
-            );
           case 'academy':
             return DeepLinkDestination(
               routePath: AppRoutes.academyDetail.replaceAll(':id', id),

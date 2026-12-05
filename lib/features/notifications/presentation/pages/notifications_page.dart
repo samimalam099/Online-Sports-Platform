@@ -199,8 +199,6 @@ class NotificationsPage extends ConsumerWidget {
         return Icons.shopping_bag;
       case NotificationCategory.video:
         return Icons.video_library;
-      case NotificationCategory.ai:
-        return Icons.smart_toy;
       case NotificationCategory.system:
         return Icons.security;
     }

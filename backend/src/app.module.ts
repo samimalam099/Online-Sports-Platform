@@ -23,6 +23,7 @@ import { PlacesModule } from './places/places.module';
 import { WalletModule } from './wallet/wallet.module';
 import { PoliciesModule } from './policies/policies.module';
 import { CancellationModule } from './cancellation/cancellation.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { CancellationModule } from './cancellation/cancellation.module';
     WalletModule,
     PoliciesModule,
     CancellationModule,
+    SearchModule,
   ],
 })
 export class AppModule {}

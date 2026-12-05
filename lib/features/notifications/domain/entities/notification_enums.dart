@@ -6,7 +6,6 @@ enum NotificationCategory {
   match,
   marketplace,
   video,
-  ai,
   system;
 
   String get label {
@@ -24,9 +23,7 @@ enum NotificationCategory {
       case NotificationCategory.marketplace:
         return 'Store & Orders';
       case NotificationCategory.video:
-        return 'Video Analysis';
-      case NotificationCategory.ai:
-        return 'AI Assistant';
+        return 'Match Videos';
       case NotificationCategory.system:
         return 'System & Security';
     }

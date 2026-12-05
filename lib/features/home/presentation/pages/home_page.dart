@@ -69,13 +69,11 @@ class HomePage extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
-              // 2. Smart Search Bar (Search + Voice + ✨ AI Assistant)
+              // 2. Universal Search Bar
               SmartSearchBar(
+                readOnly: true,
                 hintText: context.tr('search_home_hint'),
-                onSubmitted: (val) {
-                  ref.read(sportSearchQueryProvider.notifier).state = val;
-                  context.push(AppRoutes.sports);
-                },
+                onTap: () => context.push(AppRoutes.search),
               ),
               const SizedBox(height: 16),
 
@@ -234,7 +232,7 @@ class HomePage extends ConsumerWidget {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.auto_awesome_rounded,
+                                        const Icon(Icons.explore_rounded,
                                             color: Colors.white, size: 12),
                                         const SizedBox(width: 4),
                                         Flexible(

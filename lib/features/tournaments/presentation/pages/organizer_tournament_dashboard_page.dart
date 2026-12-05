@@ -70,7 +70,7 @@ class OrganizerTournamentDashboardPage extends ConsumerWidget {
               children: [
                 Text(context.tr('Tournament Fixtures'), style: AppTypography.heading3),
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  icon: const Icon(Icons.account_tree_rounded, size: 18),
                   label: Text(context.tr('Generate Fixtures')),
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(

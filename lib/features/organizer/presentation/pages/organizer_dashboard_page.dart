@@ -235,7 +235,7 @@ class _OrganizerDashboardPageState
             return AlertDialog(
               title: Row(
                 children: [
-                  const Icon(Icons.auto_awesome_rounded, color: AppColors.primary),
+                  const Icon(Icons.account_tree_rounded, color: AppColors.primary),
                   const SizedBox(width: 8),
                   Expanded(child: Text(ctx.tr('Generate Fixtures & Draws'))),
                 ],

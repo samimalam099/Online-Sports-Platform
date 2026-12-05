@@ -4,7 +4,7 @@ import '../../app/theme/app_typography.dart';
 import '../localization/app_localizations.dart';
 import '../theme/app_radius.dart';
 
-class SmartSearchBar extends StatelessWidget {
+class SmartSearchBar extends StatefulWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -25,13 +25,51 @@ class SmartSearchBar extends StatelessWidget {
   });
 
   @override
+  State<SmartSearchBar> createState() => _SmartSearchBarState();
+}
+
+class _SmartSearchBarState extends State<SmartSearchBar> {
+  TextEditingController? _internalController;
+
+  TextEditingController get _effectiveController =>
+      widget.controller ?? (_internalController ??= TextEditingController());
+
+  @override
+  void initState() {
+    super.initState();
+    _effectiveController.addListener(_onTextChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant SmartSearchBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_onTextChanged);
+      _internalController?.removeListener(_onTextChanged);
+      _effectiveController.addListener(_onTextChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?.removeListener(_onTextChanged);
+    _internalController?.removeListener(_onTextChanged);
+    _internalController?.dispose();
+    super.dispose();
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final border =
         isDark ? AppColors.darkBorder.withAlpha(60) : AppColors.lightBorder;
 
-    final hasText = controller != null && controller!.text.isNotEmpty;
+    final hasText = _effectiveController.text.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
@@ -47,13 +85,13 @@ class SmartSearchBar extends StatelessWidget {
         ],
       ),
       child: TextField(
-        controller: controller,
-        readOnly: readOnly,
-        onTap: onTap,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
+        controller: _effectiveController,
+        readOnly: widget.readOnly,
+        onTap: widget.onTap,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
         decoration: InputDecoration(
-          hintText: context.tr(hintText),
+          hintText: context.tr(widget.hintText),
           hintStyle: AppTypography.bodyMedium.copyWith(
             color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
             fontSize: 14,
@@ -71,9 +109,9 @@ class SmartSearchBar extends StatelessWidget {
                       : AppColors.lightTextSecondary,
                   tooltip: context.tr('Clear Search'),
                   onPressed: () {
-                    controller?.clear();
-                    if (onChanged != null) onChanged!('');
-                    if (onClear != null) onClear!();
+                    _effectiveController.clear();
+                    widget.onChanged?.call('');
+                    widget.onClear?.call();
                   },
                 )
               : null,

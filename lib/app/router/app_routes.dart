@@ -91,18 +91,8 @@ abstract class AppRoutes {
   static const String myTournaments = '/my-tournaments';
   static const String teamRegistration = '/tournament/:id/team-register';
 
-  // AI & Video
-  static const String ai = '/ai';
-  static const String aiHistory = '/ai-history';
-  static const String videoAnalysis = '/video-analysis';
-  static const String videoAnalysisUpload = '/video-analysis/upload';
-  static const String videoAnalysisSelectSport =
-      '/video-analysis/select-sport-analysis';
-  static const String videoAnalysisProcessing =
-      '/video-analysis/processing/:id';
-  static const String videoAnalysisReport = '/video-analysis/:id';
-  static const String videoAnalysisHistory = '/video-analysis/history';
-  static const String videoAnalysisProgress = '/video-analysis/progress';
+  // Universal Search
+  static const String search = '/search';
 
   // Marketplace, Notifications, Settings
   static const String marketplace = '/marketplace';
@@ -166,8 +156,6 @@ abstract class AppRoutes {
   static const String playerGoals = '/player/goals';
   static const String playerRecords = '/player/records';
   static const String playerReport = '/player/report';
-  static const String playerVideoAnalysisDetail =
-      '/player/video-analysis-detail';
 
   // Centralized Financial Architecture
   static const String wallet = '/wallet';
@@ -189,9 +177,6 @@ abstract class AppRoutes {
   static const String organizerTournamentDashboard =
       '/organizer/tournament-dashboard';
 
-  // AI Sports Intelligence System
-  static const String aiVoice = '/ai/voice';
-
   // Sports Marketplace
   static const String productCompare = '/product/compare';
   static const String shipmentTracking = '/marketplace/shipments/tracking';
@@ -200,9 +185,7 @@ abstract class AppRoutes {
   static const String sellerInventory = '/seller/inventory';
   static const String sellerOrders = '/seller/orders';
 
-  // Sports Video Analysis System
-  static const String performance = '/performance';
-  static const String performanceHistory = '/performance/history';
+  // Match & Training Videos (Non-AI)
   static const String videos = '/videos';
   static const String videoUpload = '/videos/upload';
   static const String videoRecord = '/videos/record';

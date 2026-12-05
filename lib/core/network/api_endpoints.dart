@@ -24,7 +24,6 @@ abstract class ApiEndpoints {
   static const String matches = '/matches';
   static const String tournaments = '/tournaments';
 
-  // AI & Media
-  static const String aiAssistant = '/ai/chat';
-  static const String videoAnalysis = '/ai/video-analysis';
+  // Universal Search
+  static const String search = '/search';
 }

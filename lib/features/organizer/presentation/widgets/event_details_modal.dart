@@ -722,7 +722,7 @@ class _EventDetailsModalState extends ConsumerState<EventDetailsModal>
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: _generateFixtures,
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 12),
+                  icon: const Icon(Icons.account_tree_rounded, size: 12),
                   label: Text(context.tr('Auto-Draw'),
                       style: TextStyle(fontSize: 10)),
                 ),

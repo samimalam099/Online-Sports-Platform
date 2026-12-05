@@ -110,8 +110,6 @@ class NotificationProcessor {
         return prefs.marketplaceAlerts;
       case NotificationCategory.video:
         return prefs.videoAlerts;
-      case NotificationCategory.ai:
-        return prefs.aiAlerts;
       case NotificationCategory.system:
         return true;
     }
@@ -133,7 +131,6 @@ class NotificationProcessor {
       return NotificationCategory.marketplace;
     }
     if (eventType.startsWith('video.')) return NotificationCategory.video;
-    if (eventType.startsWith('ai.')) return NotificationCategory.ai;
     return NotificationCategory.system;
   }
 }
