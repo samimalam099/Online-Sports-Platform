@@ -75,12 +75,22 @@ export class AuthService {
     return { accessSecret, refreshSecret };
   }
 
-  private generateTokens(userId: string, email: string | null, role: Role) {
+  private generateTokens(
+    userId: string,
+    email: string | null,
+    role: Role,
+    sessionId?: string,
+  ) {
     const { accessSecret, refreshSecret } = this.getSecrets();
     const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m');
     const refreshExpiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '30d');
 
-    const payload = { sub: userId, email: email || '', role };
+    const payload = {
+      sub: userId,
+      email: email || '',
+      role,
+      ...(sessionId ? { sid: sessionId } : {}),
+    };
 
     const accessToken = this.jwtService.sign(payload, {
       secret: accessSecret,
@@ -103,17 +113,21 @@ export class AuthService {
     refreshToken: string,
     ipAddress?: string,
     userAgent?: string,
+    sessionId?: string,
+    txClient?: any,
   ) {
+    const client = txClient || this.prisma;
     const tokenHash = this.hashToken(refreshToken);
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 30); // 30 days expiration
 
-    await this.prisma.refreshSession.deleteMany({
+    await client.refreshSession.deleteMany({
       where: { tokenHash },
     });
 
-    await this.prisma.refreshSession.create({
+    return client.refreshSession.create({
       data: {
+        ...(sessionId ? { id: sessionId } : {}),
         userId,
         tokenHash,
         expiresAt,
@@ -228,13 +242,15 @@ export class AuthService {
       throw new BadRequestException('Failed to create user account');
     }
 
+    const sessionId = crypto.randomUUID();
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
       user.email,
       user.role,
+      sessionId,
     );
 
-    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
+    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent, sessionId);
 
     return {
       user: this.sanitizeUser(user),
@@ -286,13 +302,15 @@ export class AuthService {
 
     this.logger.log(`[AUTH] User authenticated successfully: id=${user.id}, email=${user.email}, role=${user.role}`);
 
+    const sessionId = crypto.randomUUID();
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
       user.email,
       user.role,
+      sessionId,
     );
 
-    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
+    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent, sessionId);
 
     return {
       user: this.sanitizeUser(user),
@@ -342,24 +360,33 @@ export class AuthService {
       throw new UnauthorizedException('User account is inactive or missing');
     }
 
-    // Atomic single-use rotation
-    const rotated = await this.prisma.refreshSession.updateMany({
-      where: { id: session.id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-    if (rotated.count !== 1) {
-      throw new UnauthorizedException('Refresh token already rotated');
-    }
-
-    // Issue new pair
+    // Atomic single-use rotation & replacement session creation inside a single transaction
+    const newSessionId = crypto.randomUUID();
     const { accessToken, refreshToken: newRefreshToken } = this.generateTokens(
       user.id,
       user.email,
       user.role,
+      newSessionId,
     );
 
-    // Create new refresh session
-    await this.createRefreshSession(user.id, newRefreshToken, ipAddress, userAgent);
+    await this.prisma.$transaction(async (tx) => {
+      const rotated = await tx.refreshSession.updateMany({
+        where: { id: session.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (rotated.count !== 1) {
+        throw new UnauthorizedException('Refresh token already rotated');
+      }
+
+      await this.createRefreshSession(
+        user.id,
+        newRefreshToken,
+        ipAddress,
+        userAgent,
+        newSessionId,
+        tx,
+      );
+    });
 
     return {
       accessToken,
@@ -467,13 +494,15 @@ export class AuthService {
       throw new UnauthorizedException('Account is deactivated. Please contact support.');
     }
 
+    const sessionId = crypto.randomUUID();
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
       user.email,
       user.role,
+      sessionId,
     );
 
-    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
+    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent, sessionId);
 
     return {
       user: this.sanitizeUser(user),
@@ -542,13 +571,15 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive or could not be found');
     }
 
+    const sessionId = crypto.randomUUID();
     const { accessToken, refreshToken } = this.generateTokens(
       user.id,
       user.email,
       user.role,
+      sessionId,
     );
 
-    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent);
+    await this.createRefreshSession(user.id, refreshToken, ipAddress, userAgent, sessionId);
 
     return {
       user: this.sanitizeUser(user),

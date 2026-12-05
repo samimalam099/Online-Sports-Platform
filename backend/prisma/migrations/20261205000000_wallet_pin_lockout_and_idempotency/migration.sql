@@ -1,7 +1,8 @@
--- Non-destructive additive migration for Wallet PIN lockout and WalletTransaction idempotency
+-- Non-destructive additive migration for Wallet PIN lockout, partner refund liability, and WalletTransaction idempotency
 ALTER TABLE `wallets`
   ADD COLUMN `pinFailedAttempts` INT NOT NULL DEFAULT 0,
-  ADD COLUMN `pinLockedUntil` DATETIME(3) NULL;
+  ADD COLUMN `pinLockedUntil` DATETIME(3) NULL,
+  ADD COLUMN `refundLiabilityPaise` INT NOT NULL DEFAULT 0;
 
 ALTER TABLE `wallet_transactions`
   ADD COLUMN `idempotencyKey` VARCHAR(191) NULL;

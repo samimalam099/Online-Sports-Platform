@@ -514,6 +514,65 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
       }),
     ).rejects.toThrow('Tournament registration deadline has expired');
   });
+
+  it('records refundLiabilityPaise instead of creating a negative partner wallet balance', async () => {
+    const walletUpdate = jest.fn().mockResolvedValue({ id: 'w-partner', balance: 0 });
+    const txnCreate = jest.fn().mockResolvedValue({ id: 'txn-liab-1' });
+    const tx = {
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: txnCreate,
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-partner',
+          userId: 'partner-1',
+          balance: 100,
+          refundLiabilityPaise: 0,
+        }),
+        update: walletUpdate,
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await service.debitPartnerCancellationRefund({
+      ownerId: 'partner-1',
+      refundAmountRupees: 250,
+      cancellationId: 'cancel-1',
+      itemName: 'Turf Booking',
+    });
+
+    expect(walletUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          balance: { decrement: 100 },
+          refundLiabilityPaise: { increment: 15000 },
+        }),
+      }),
+    );
+  });
+
+  it('blocks partner withdrawal when refundLiabilityPaise is positive', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'partner-1' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-partner',
+          userId: 'partner-1',
+          balance: 500,
+          refundLiabilityPaise: 15000,
+        }),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.requestWithdrawal('partner-1', { amount: 200 }),
+    ).rejects.toThrow('Withdrawal blocked: You have an outstanding refund liability');
+  });
 });
 
 describe('WalletService.initiateTopup', () => {
@@ -886,5 +945,64 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         idempotencyKey: 'idem-key-tourn-exp',
       }),
     ).rejects.toThrow('Tournament registration deadline has expired');
+  });
+
+  it('records refundLiabilityPaise instead of creating a negative partner wallet balance', async () => {
+    const walletUpdate = jest.fn().mockResolvedValue({ id: 'w-partner', balance: 0 });
+    const txnCreate = jest.fn().mockResolvedValue({ id: 'txn-liab-1' });
+    const tx = {
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: txnCreate,
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-partner',
+          userId: 'partner-1',
+          balance: 100,
+          refundLiabilityPaise: 0,
+        }),
+        update: walletUpdate,
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await service.debitPartnerCancellationRefund({
+      ownerId: 'partner-1',
+      refundAmountRupees: 250,
+      cancellationId: 'cancel-1',
+      itemName: 'Turf Booking',
+    });
+
+    expect(walletUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          balance: { decrement: 100 },
+          refundLiabilityPaise: { increment: 15000 },
+        }),
+      }),
+    );
+  });
+
+  it('blocks partner withdrawal when refundLiabilityPaise is positive', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'partner-1' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-partner',
+          userId: 'partner-1',
+          balance: 500,
+          refundLiabilityPaise: 15000,
+        }),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.requestWithdrawal('partner-1', { amount: 200 }),
+    ).rejects.toThrow('Withdrawal blocked: You have an outstanding refund liability');
   });
 });

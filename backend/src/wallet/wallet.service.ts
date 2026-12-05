@@ -9,7 +9,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { promisify } from 'util';
 import { PrismaService } from '../prisma/prisma.service';
+
+const scryptAsync = promisify(crypto.scrypt);
 import {
   InitiateTopupDto,
   VerifyTopupDto,
@@ -1004,6 +1007,12 @@ export class WalletService {
     if (!currentWallet) {
       throw new NotFoundException('Wallet not found');
     }
+    if ((currentWallet.refundLiabilityPaise ?? 0) > 0) {
+      const liabilityRupees = ((currentWallet.refundLiabilityPaise ?? 0) / 100).toFixed(2);
+      throw new BadRequestException(
+        `Withdrawal blocked: You have an outstanding refund liability of ₹${liabilityRupees}. Future earnings will settle this balance automatically.`,
+      );
+    }
     if (currentWallet.balance < dto.amount) {
       throw new BadRequestException(
         `Withdrawal amount (₹${dto.amount}) exceeds your available balance (₹${currentWallet.balance.toFixed(2)})`,
@@ -1597,10 +1606,17 @@ export class WalletService {
         });
       }
 
+      const grossPaise = Math.round(data.amount * 100);
+      const liabilityPaise = wallet.refundLiabilityPaise ?? 0;
+      const offsetPaise = Math.min(liabilityPaise, grossPaise);
+      const netCreditPaise = grossPaise - offsetPaise;
+      const netCreditRupees = netCreditPaise / 100;
+
       const updatedWallet = await tx.wallet.update({
         where: { id: wallet.id },
         data: {
-          balance: { increment: data.amount },
+          ...(netCreditRupees > 0 ? { balance: { increment: netCreditRupees } } : {}),
+          ...(offsetPaise > 0 ? { refundLiabilityPaise: { decrement: offsetPaise } } : {}),
           totalAdded: { increment: data.amount },
         },
       });
@@ -1665,11 +1681,18 @@ export class WalletService {
       const wallet = await tx.wallet.findUnique({ where: { userId: data.ownerId } });
       if (!wallet) return null;
 
+      const refundPaise = Math.round(data.refundAmountRupees * 100);
+      const availablePaise = Math.max(0, Math.round(wallet.balance * 100));
+      const deductiblePaise = Math.min(availablePaise, refundPaise);
+      const deductibleRupees = deductiblePaise / 100;
+      const shortfallPaise = refundPaise - deductiblePaise;
+
       const updatedWallet = await tx.wallet.update({
         where: { id: wallet.id },
         data: {
-          balance: { decrement: data.refundAmountRupees },
-          totalSpent: { increment: data.refundAmountRupees },
+          ...(deductibleRupees > 0 ? { balance: { decrement: deductibleRupees } } : {}),
+          ...(shortfallPaise > 0 ? { refundLiabilityPaise: { increment: shortfallPaise } } : {}),
+          totalSpent: { increment: deductibleRupees },
         },
       });
 
@@ -1679,10 +1702,13 @@ export class WalletService {
           userId: data.ownerId,
           type: TransactionType.DEBIT,
           category: WalletTransactionCategory.REFUND,
-          amount: data.refundAmountRupees,
-          amountPaise: Math.round(data.refundAmountRupees * 100),
+          amount: deductibleRupees,
+          amountPaise: deductiblePaise,
           balanceAfter: updatedWallet.balance,
-          description: `Booking Cancellation Refund Deduction: ${data.itemName}`,
+          description:
+            shortfallPaise > 0
+              ? `Booking Cancellation Refund Adjustment: ${data.itemName} (₹${(shortfallPaise / 100).toFixed(2)} recorded as refund liability)`
+              : `Booking Cancellation Refund Deduction: ${data.itemName}`,
           referenceId: data.cancellationId,
           referenceType: 'CANCELLATION_REFUND_DEDUCTION',
           idempotencyKey,
@@ -2007,31 +2033,31 @@ export class WalletService {
   }
 
   /**
-   * Hashes a wallet PIN using scrypt with a random 16-byte salt.
+   * Hashes a wallet PIN asynchronously using scrypt with a random 16-byte salt.
    */
-  private hashWalletPin(pin: string): string {
+  private async hashWalletPinAsync(pin: string): Promise<string> {
     const salt = crypto.randomBytes(16).toString('hex');
-    const derived = crypto.scryptSync(pin.trim(), salt, 32).toString('hex');
-    return `scrypt:${salt}:${derived}`;
+    const derived = (await scryptAsync(pin.trim(), salt, 32)) as Buffer;
+    return `scrypt:${salt}:${derived.toString('hex')}`;
   }
 
   /**
    * Verifies a wallet PIN against either scrypt:salt:hash or legacy HMAC-SHA256 hashes using constant-time comparison.
    */
-  private verifyPinAgainstHash(
+  private async verifyPinAgainstHash(
     userId: string,
     pin: string,
     storedHash: string,
-  ): boolean {
+  ): Promise<{ valid: boolean; isLegacy: boolean }> {
     const cleanPin = pin.trim();
     if (storedHash.startsWith('scrypt:')) {
       const parts = storedHash.split(':');
-      if (parts.length !== 3) return false;
+      if (parts.length !== 3) return { valid: false, isLegacy: false };
       const [, salt, expectedHex] = parts;
-      const derived = crypto.scryptSync(cleanPin, salt, 32);
+      const derived = (await scryptAsync(cleanPin, salt, 32)) as Buffer;
       const expected = Buffer.from(expectedHex, 'hex');
-      if (derived.length !== expected.length) return false;
-      return crypto.timingSafeEqual(derived, expected);
+      if (derived.length !== expected.length) return { valid: false, isLegacy: false };
+      return { valid: crypto.timingSafeEqual(derived, expected), isLegacy: false };
     }
 
     // Legacy HMAC-SHA256 compatibility
@@ -2042,8 +2068,8 @@ export class WalletService {
       .digest('hex');
     const a = Buffer.from(legacyDigest, 'hex');
     const b = Buffer.from(storedHash, 'hex');
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
+    if (a.length !== b.length) return { valid: false, isLegacy: true };
+    return { valid: crypto.timingSafeEqual(a, b), isLegacy: true };
   }
 
   private async assertAndVerifyWalletPin(
@@ -2060,36 +2086,56 @@ export class WalletService {
     if (!wallet.pinHash) {
       throw new BadRequestException('No wallet PIN is configured.');
     }
-    if (wallet.pinLockedUntil && wallet.pinLockedUntil > new Date()) {
+    const now = new Date();
+    if (wallet.pinLockedUntil && wallet.pinLockedUntil > now) {
       throw new ForbiddenException(
         'Wallet PIN temporarily locked due to too many failed attempts. Please try again later.',
       );
     }
 
-    const isValid = this.verifyPinAgainstHash(userId, pin, wallet.pinHash);
-    if (!isValid) {
-      const nextAttempts = (wallet.pinFailedAttempts ?? 0) + 1;
-      const lockedUntil =
-        nextAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+    // Reset expired lockout before evaluating new attempt
+    if (wallet.pinLockedUntil && wallet.pinLockedUntil <= now && wallet.id && this.prisma.wallet?.update) {
+      await this.prisma.wallet.update({
+        where: { id: wallet.id },
+        data: { pinFailedAttempts: 0, pinLockedUntil: null },
+      });
+    }
+
+    const { valid, isLegacy } = await this.verifyPinAgainstHash(userId, pin, wallet.pinHash);
+    if (!valid) {
       if (wallet.id && this.prisma.wallet?.update) {
-        await this.prisma.wallet.update({
+        const updated = await this.prisma.wallet.update({
           where: { id: wallet.id },
           data: {
-            pinFailedAttempts: nextAttempts,
-            pinLockedUntil: lockedUntil,
+            pinFailedAttempts: { increment: 1 },
           },
+          select: { pinFailedAttempts: true },
         });
+        if ((updated?.pinFailedAttempts ?? 0) >= 5) {
+          await this.prisma.wallet.update({
+            where: { id: wallet.id },
+            data: { pinLockedUntil: new Date(Date.now() + 15 * 60 * 1000) },
+          });
+        }
       }
       throw new BadRequestException(invalidMessage);
     }
 
-    if ((wallet.pinFailedAttempts ?? 0) > 0 || wallet.pinLockedUntil) {
-      if (wallet.id && this.prisma.wallet?.update) {
-        await this.prisma.wallet.update({
-          where: { id: wallet.id },
-          data: { pinFailedAttempts: 0, pinLockedUntil: null },
-        });
-      }
+    // Reset attempt counter & upgrade legacy HMAC-SHA256 hash to scrypt on valid verification
+    if (
+      wallet.id &&
+      this.prisma.wallet?.update &&
+      ((wallet.pinFailedAttempts ?? 0) > 0 || wallet.pinLockedUntil || isLegacy)
+    ) {
+      const upgradedHash = isLegacy ? await this.hashWalletPinAsync(pin) : undefined;
+      await this.prisma.wallet.update({
+        where: { id: wallet.id },
+        data: {
+          pinFailedAttempts: 0,
+          pinLockedUntil: null,
+          ...(upgradedHash ? { pinHash: upgradedHash } : {}),
+        },
+      });
     }
   }
 
@@ -2138,7 +2184,7 @@ export class WalletService {
       );
     }
 
-    const newHashedPin = this.hashWalletPin(dto.pin);
+    const newHashedPin = await this.hashWalletPinAsync(dto.pin);
 
     const updated = await this.prisma.wallet.update({
       where: { userId },

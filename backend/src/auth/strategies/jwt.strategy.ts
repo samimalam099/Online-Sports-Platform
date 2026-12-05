@@ -8,6 +8,7 @@ export interface JwtPayload {
   sub: string;
   email?: string;
   role: string;
+  sid?: string;
 }
 
 @Injectable()
@@ -44,6 +45,16 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     if (!user.isActive) {
       throw new UnauthorizedException('Account is deactivated');
+    }
+
+    if (payload.sid && this.prisma.refreshSession?.findUnique) {
+      const session = await this.prisma.refreshSession.findUnique({
+        where: { id: payload.sid },
+        select: { revokedAt: true, expiresAt: true },
+      });
+      if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+        throw new UnauthorizedException('Session has been revoked or expired');
+      }
     }
 
     const { passwordHash, ...sanitizedUser } = user;
