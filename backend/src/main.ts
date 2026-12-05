@@ -48,11 +48,28 @@ async function bootstrap() {
     process.exit(1);
   }
 
+  // Trust reverse proxy only when explicitly configured
+  if (process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1') {
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  }
+
+  // Security response headers
+  app.use((req: any, res: any, next: any) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-XSS-Protection', '0');
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
+
   // Enable CORS with secure origin validation
   const isDev = (process.env.NODE_ENV || 'development') === 'development';
   const configuredCorsOrigins = configService.get<string>('CORS_ORIGIN', '');
   const allowedOriginsList = configuredCorsOrigins
-    ? configuredCorsOrigins.split(',').map((o) => o.trim())
+    ? configuredCorsOrigins.split(',').map((o) => o.trim()).filter(Boolean)
     : [];
 
   app.enableCors({
@@ -61,15 +78,15 @@ async function bootstrap() {
       if (!requestOrigin || isDev) {
         return callback(null, true);
       }
-      // Allow local development on any port (e.g. Flutter Web localhost:19523, 8080, etc.)
-      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin)) {
+      // Allow local development only in non-production environments
+      if (!isDev && process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin)) {
         return callback(null, true);
       }
-      // Allow all playxera.in subdomains & apex domain
-      if (/^https?:\/\/([a-z0-9-]+\.)*playxera\.in$/.test(requestOrigin)) {
+      // Allow HTTPS playxera.in subdomains & apex domain in production
+      if (/^https:\/\/([a-z0-9-]+\.)*playxera\.in$/.test(requestOrigin)) {
         return callback(null, true);
       }
-      if (allowedOriginsList.includes(requestOrigin) || allowedOriginsList.includes('*')) {
+      if (allowedOriginsList.includes(requestOrigin)) {
         return callback(null, true);
       }
       return callback(null, false);
@@ -95,7 +112,12 @@ async function bootstrap() {
   if (!fs.existsSync(uploadPath)) {
     fs.mkdirSync(uploadPath, { recursive: true });
   }
-  app.use('/uploads', express.static(uploadPath));
+  app.use('/uploads', express.static(uploadPath, {
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
+    },
+  }));
 
   // Serve static sport icons & public assets
   const publicPath = join(process.cwd(), 'public');

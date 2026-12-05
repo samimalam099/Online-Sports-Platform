@@ -70,7 +70,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = (keystorePropertiesFile.exists() && keystoreProperties['storeFile']) ? signingConfigs.release : signingConfigs.debug
+            if (keystorePropertiesFile.exists() && keystoreProperties['storeFile']) {
+                signingConfig = signingConfigs.release
+            }
             ndk {
                 debugSymbolLevel 'SYMBOL_TABLE'
             }

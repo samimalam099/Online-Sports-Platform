@@ -59,6 +59,9 @@ class AuthInterceptor extends Interceptor {
 
         final rawBase = failedOptions.baseUrl.replaceAll(RegExp(r'/+$'), '');
         final refreshDio = _buildDio(BaseOptions(
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+          sendTimeout: const Duration(seconds: 15),
           headers: {'Content-Type': 'application/json'},
         ));
 
@@ -84,10 +87,19 @@ class AuthInterceptor extends Interceptor {
           }
         }
 
-        await _clearSession();
+        // Only clear session when refresh endpoint conclusively rejects the token
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          await _clearSession();
+        }
+        completer.complete(null);
+      } on DioException catch (e) {
+        final code = e.response?.statusCode;
+        // Preserve session on transient offline/timeout/5xx errors; clear only on 401/403
+        if (code == 401 || code == 403) {
+          await _clearSession();
+        }
         completer.complete(null);
       } catch (_) {
-        await _clearSession();
         completer.complete(null);
       } finally {
         if (identical(_refreshInFlight, completer.future)) {

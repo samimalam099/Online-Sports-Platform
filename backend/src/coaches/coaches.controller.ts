@@ -176,22 +176,22 @@ export class CoachesController {
     };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Get('dashboard/stats')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get Coach Dashboard stats & summary metrics' })
-  async getDashboardStats(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || 'system-organizer';
+  async getDashboardStats(@CurrentUser('id') userId: string) {
     const stats = await this.coachesService.getDashboardStats(userId);
     return { data: stats };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Get('me/profile')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current coach profile' })
-  async getMyProfile(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || 'system-organizer';
+  async getMyProfile(@CurrentUser('id') userId: string) {
     const profile = await this.coachesService.getOrCreateProfileByUserId(userId);
     return { data: profile };
   }
@@ -212,12 +212,12 @@ export class CoachesController {
     return { message: 'Coach request sent successfully', data: req };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Get('me/requests')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get player requests for coach' })
-  async getCoachRequests(@CurrentUser('id') currentUserId?: string, @Query('status') status?: string) {
-    const userId = currentUserId || 'system-organizer';
+  async getCoachRequests(@CurrentUser('id') userId: string, @Query('status') status?: string) {
     const reqs = await this.coachesService.getCoachRequests(userId, status);
     return { data: reqs };
   }
@@ -242,12 +242,12 @@ export class CoachesController {
     return { message: 'Request rejected', data: req };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Get('me/players')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get connected players for coach' })
-  async getMyPlayers(@CurrentUser('id') currentUserId?: string, @Query('search') search?: string) {
-    const userId = currentUserId || 'system-organizer';
+  async getMyPlayers(@CurrentUser('id') userId: string, @Query('search') search?: string) {
     const players = await this.coachesService.getMyPlayers(userId, search);
     return { data: players };
   }
@@ -387,32 +387,32 @@ export class CoachesController {
     return { message: 'Training plan created', data: plan };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Post('me/plans')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create training plan (alias)' })
-  async createPlanAlias(@CurrentUser('id') currentUserId: string | undefined, @Body() dto: any) {
-    const userId = currentUserId || 'system-organizer';
+  async createPlanAlias(@CurrentUser('id') userId: string, @Body() dto: any) {
     const plan = await this.coachesService.createTrainingPlan(userId, dto);
     return { message: 'Training plan created', data: plan };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Get('me/training-plans')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get training plans' })
-  async getTrainingPlans(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || 'system-organizer';
+  async getTrainingPlans(@CurrentUser('id') userId: string) {
     const plans = await this.coachesService.getTrainingPlans(userId);
     return { data: plans };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Get('me/plans')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get training plans (alias)' })
-  async getPlansAlias(@CurrentUser('id') currentUserId?: string) {
-    const userId = currentUserId || 'system-organizer';
+  async getPlansAlias(@CurrentUser('id') userId: string) {
     const plans = await this.coachesService.getTrainingPlans(userId);
     return { data: plans };
   }
@@ -427,12 +427,12 @@ export class CoachesController {
     return { message: 'Training plan deleted' };
   }
 
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.COACH, Role.ADMIN)
   @Delete('me/plans/:id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete training plan (alias)' })
-  async deletePlanAlias(@CurrentUser('id') currentUserId: string | undefined, @Param('id') id: string) {
-    const userId = currentUserId || 'system-organizer';
+  async deletePlanAlias(@CurrentUser('id') userId: string, @Param('id') id: string) {
     await this.coachesService.deleteTrainingPlan(userId, id);
     return { message: 'Training plan deleted' };
   }

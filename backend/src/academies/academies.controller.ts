@@ -279,16 +279,12 @@ export class AcademiesController {
   }
 
   // Academy Membership APIs
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Get('me/memberships')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current player academy memberships' })
-  async getMyMemberships(
-    @CurrentUser('id') userId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const targetUserId = userId || queryUserId || '';
-    const memberships = await this.membershipService.getPlayerMemberships(targetUserId);
+  async getMyMemberships(@CurrentUser('id') userId: string) {
+    const memberships = await this.membershipService.getPlayerMemberships(userId);
     return { data: memberships };
   }
 
@@ -309,7 +305,7 @@ export class AcademiesController {
 
   @Post(':id/join')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Join an academy' })
   async joinAcademy(
     @Param('id') academyId: string,
@@ -329,7 +325,7 @@ export class AcademiesController {
 
   @Post(':id/memberships')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Join an academy membership alias' })
   async joinAcademyAlias(
     @Param('id') academyId: string,

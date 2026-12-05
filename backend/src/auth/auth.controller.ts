@@ -96,7 +96,11 @@ export class AuthController {
   @Post('refresh')
   async refresh(@Body() dto: RefreshTokenDto, @Req() req: Request) {
     this.logger.log(`[AUTH] Refresh tokens requested | IP: ${req.ip}`);
-    const result = await this.authService.refreshTokens(dto);
+    const result = await this.authService.refreshTokens(
+      dto,
+      req.ip,
+      req.headers['user-agent'],
+    );
     return {
       message: 'Tokens refreshed successfully',
       data: result,
@@ -111,6 +115,14 @@ export class AuthController {
     return {
       message: result.message,
     };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('logout-all')
+  async logoutAll(@CurrentUser('id') userId: string, @Req() req: Request) {
+    this.logger.log(`[AUTH] Logout-all requested for userId: ${userId} | IP: ${req.ip}`);
+    return await this.authService.logoutAll(userId);
   }
 
   @UseGuards(JwtAuthGuard)

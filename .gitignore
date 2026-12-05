@@ -83,3 +83,5 @@ backend/uploads/
 
 /uploads/
 /data/
+
+playxera_db_dump.sql

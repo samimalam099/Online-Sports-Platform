@@ -77,7 +77,7 @@ export class AuthService {
 
   private generateTokens(userId: string, email: string | null, role: Role) {
     const { accessSecret, refreshSecret } = this.getSecrets();
-    const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '7d');
+    const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m');
     const refreshExpiresIn = this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '30d');
 
     const payload = { sub: userId, email: email || '', role };
@@ -123,8 +123,18 @@ export class AuthService {
     });
   }
 
+  private normalizePhone(raw?: string | null): string | null {
+    if (!raw) return null;
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) return null;
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  }
+
   async register(dto: RegisterDto, ipAddress?: string, userAgent?: string) {
-    if (!dto.email && !dto.mobile) {
+    const normalizedEmail = dto.email?.trim().toLowerCase() || undefined;
+    const normalizedMobile = this.normalizePhone(dto.mobile);
+
+    if (!normalizedEmail && !normalizedMobile) {
       throw new BadRequestException('Either email or mobile number must be provided');
     }
 
@@ -140,18 +150,18 @@ export class AuthService {
       throw new BadRequestException(`Invalid district '${dto.city}' for state '${dto.state}'`);
     }
 
-    if (dto.email) {
+    if (normalizedEmail) {
       const existingEmail = await this.prisma.user.findUnique({
-        where: { email: dto.email },
+        where: { email: normalizedEmail },
       });
       if (existingEmail) {
         throw new BadRequestException('User with this email already exists');
       }
     }
 
-    if (dto.mobile) {
+    if (normalizedMobile) {
       const existingMobile = await this.prisma.user.findUnique({
-        where: { mobile: dto.mobile },
+        where: { mobile: normalizedMobile },
       });
       if (existingMobile) {
         throw new BadRequestException('User with this mobile number already exists');
@@ -163,9 +173,9 @@ export class AuthService {
     const user = await this.prisma.$transaction(async (tx) => {
       const newUser = await tx.user.create({
         data: {
-          name: dto.name,
-          email: dto.email || `${dto.mobile}@playxera.local`,
-          mobile: dto.mobile || null,
+          name: dto.name.trim(),
+          email: normalizedEmail || `${normalizedMobile}@playxera.local`,
+          mobile: normalizedMobile || null,
           passwordHash,
           role: dto.role,
         },
@@ -307,8 +317,21 @@ export class AuthService {
       where: { tokenHash },
     });
 
-    if (!session || session.revokedAt || session.expiresAt < new Date()) {
+    if (!session) {
       throw new UnauthorizedException('Refresh token is invalid or has been revoked');
+    }
+
+    // Reuse detection: if an already-revoked refresh token is presented, revoke all sessions for this user
+    if (session.revokedAt) {
+      await this.prisma.refreshSession.updateMany({
+        where: { userId: session.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      throw new UnauthorizedException('Refresh token reuse detected. All sessions revoked.');
+    }
+
+    if (session.expiresAt < new Date()) {
+      throw new UnauthorizedException('Refresh token is invalid or has been expired');
     }
 
     const user = await this.prisma.user.findUnique({
@@ -319,11 +342,14 @@ export class AuthService {
       throw new UnauthorizedException('User account is inactive or missing');
     }
 
-    // Revoke old session (Rotation)
-    await this.prisma.refreshSession.update({
-      where: { id: session.id },
+    // Atomic single-use rotation
+    const rotated = await this.prisma.refreshSession.updateMany({
+      where: { id: session.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    if (rotated.count !== 1) {
+      throw new UnauthorizedException('Refresh token already rotated');
+    }
 
     // Issue new pair
     const { accessToken, refreshToken: newRefreshToken } = this.generateTokens(
@@ -356,12 +382,20 @@ export class AuthService {
     return { message: 'Logged out successfully' };
   }
 
-  private otpStore = new Map<string, { otp: string; expiresAt: number }>();
+  async logoutAll(userId: string) {
+    await this.prisma.refreshSession.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return { message: 'Logged out from all devices' };
+  }
+
+  private otpStore = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
 
   async sendOtp(dto: { phone: string }) {
-    const phone = dto.phone.trim();
-    if (!phone) {
-      throw new BadRequestException('Phone number is required');
+    const phone = this.normalizePhone(dto.phone);
+    if (!phone || phone.length < 10) {
+      throw new BadRequestException('Valid phone number is required');
     }
 
     if (process.env.NODE_ENV === 'production') {
@@ -372,17 +406,17 @@ export class AuthService {
     this.otpStore.set(phone, {
       otp,
       expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
+      attempts: 0,
     });
 
     return {
       success: true,
       phone,
-      ...(process.env.NODE_ENV === 'development' ? { otp } : {}),
     };
   }
 
   async verifyOtp(dto: { phone: string; otp: string }, ipAddress?: string, userAgent?: string) {
-    const phone = dto.phone.trim();
+    const phone = this.normalizePhone(dto.phone);
     const otp = dto.otp.trim();
 
     if (!phone || !otp) {
@@ -390,14 +424,30 @@ export class AuthService {
     }
 
     const stored = this.otpStore.get(phone);
-    if (!stored || stored.expiresAt <= Date.now() || stored.otp !== otp) {
+    if (!stored || stored.expiresAt <= Date.now()) {
+      this.otpStore.delete(phone);
+      throw new UnauthorizedException('Invalid or expired OTP');
+    }
+
+    const otpBuf = Buffer.from(otp);
+    const storedBuf = Buffer.from(stored.otp);
+    const matches =
+      otpBuf.length === storedBuf.length &&
+      crypto.timingSafeEqual(otpBuf, storedBuf);
+
+    if (!matches) {
+      stored.attempts += 1;
+      if (stored.attempts >= 5) {
+        this.otpStore.delete(phone);
+        throw new UnauthorizedException('Too many invalid OTP attempts. Please request a new OTP.');
+      }
       throw new UnauthorizedException('Invalid or expired OTP');
     }
 
     this.otpStore.delete(phone);
 
-    const cleanDigits = phone.replace(/\D/g, '').slice(-10);
-    let user = await this.prisma.user.findFirst({
+    const cleanDigits = phone.slice(-10);
+    const user = await this.prisma.user.findFirst({
       where: {
         OR: [{ mobile: phone }, { mobile: cleanDigits }, { email: `${cleanDigits}@playxera.local` }],
       },
@@ -437,7 +487,7 @@ export class AuthService {
     ipAddress?: string,
     userAgent?: string,
   ) {
-    const identity = await this.verifyGoogleIdToken(dto.idToken, dto.email);
+    const identity = await this.verifyGoogleIdToken(dto.idToken);
     const email = identity.email.toLowerCase();
 
     let user = await this.prisma.user.findFirst({

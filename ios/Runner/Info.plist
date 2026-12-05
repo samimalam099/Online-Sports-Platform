@@ -45,5 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>PlayXera uses your location to discover nearby sports grounds, academies, coaches, and tournaments.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>PlayXera uses your camera to capture profile photos, verification documents, and match media.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>PlayXera accesses your photo library to upload profile photos, venue images, and match media.</string>
 </dict>
 </plist>

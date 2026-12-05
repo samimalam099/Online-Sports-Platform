@@ -216,7 +216,7 @@ describe('AuthService', () => {
       expect(res.accessToken).toBe('mock_token');
     });
 
-    it('should reject Google idToken when token email does not match request email', async () => {
+    it('should authenticate the verified token email and never look up a mismatched request email', async () => {
       global.fetch = jest.fn().mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -228,13 +228,26 @@ describe('AuthService', () => {
           sub: 'google-other-id',
         }),
       } as any);
+      mockPrismaService.user.findFirst.mockResolvedValueOnce({
+        id: 'other-user-id',
+        email: 'other@playxera.com',
+        name: 'Other User',
+        role: Role.PLAYER,
+        isActive: true,
+      });
 
-      await expect(
-        service.googleLogin({
-          email: 'victim@playxera.com',
-          idToken: 'forged-for-other-user',
-        }),
-      ).rejects.toThrow(UnauthorizedException);
+      const res = await service.googleLogin({
+        email: 'victim@playxera.com',
+        idToken: 'forged-for-other-user',
+      });
+
+      expect(mockPrismaService.user.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { email: 'other@playxera.com' } }),
+      );
+      expect(mockPrismaService.user.findFirst).not.toHaveBeenCalledWith(
+        expect.objectContaining({ where: { email: 'victim@playxera.com' } }),
+      );
+      expect(res.user.email).toBe('other@playxera.com');
     });
 
     it('should reject missing idToken when REQUIRE_GOOGLE_ID_TOKEN=true', async () => {

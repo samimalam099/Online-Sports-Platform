@@ -17,22 +17,50 @@ setInterval(() => {
   }
 }, 2 * 60 * 1000).unref();
 
-export function rateLimiterMiddleware(req: Request, res: Response, next: NextFunction) {
-  // Extract client IP (handling reverse proxies & load balancers)
-  const forwardedFor = req.headers['x-forwarded-for'];
-  const clientIp = (
-    typeof forwardedFor === 'string'
-      ? forwardedFor.split(',')[0].trim()
-      : req.socket?.remoteAddress || 'unknown-client'
-  );
+export function rateLimiterMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  // Use Express req.ip (respects configured 'trust proxy' setting; ignores spoofed X-Forwarded-For when untrusted)
+  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown-client';
+  const path = (req.path || req.url || '').toLowerCase();
 
-  const path = req.path || req.url || '';
-  const isAuthRoute = path.includes('/auth/login') || path.includes('/auth/send-otp') || path.includes('/auth/verify-otp');
+  let bucket = 'general';
+  let maxRequests = 120;
+  const windowMs = 60 * 1000;
 
-  const maxRequests = isAuthRoute ? 15 : 120; // 15 req/min for sensitive auth, 120 req/min for general API
-  const windowMs = 60 * 1000; // 1 minute window
+  if (
+    path.includes('/wallet/pin/verify') ||
+    path.includes('/wallet/pin/set') ||
+    path.includes('/wallet/pin/settings')
+  ) {
+    bucket = 'wallet-pin';
+    maxRequests = 8;
+  } else if (
+    path.includes('/wallet/withdraw') ||
+    path.includes('/wallet/topup') ||
+    path.includes('/wallet/pay')
+  ) {
+    bucket = 'financial';
+    maxRequests = 20;
+  } else if (
+    path.includes('/auth/login') ||
+    path.includes('/auth/register') ||
+    path.includes('/auth/send-otp') ||
+    path.includes('/auth/verify-otp') ||
+    path.includes('/auth/forgot-password') ||
+    path.includes('/auth/reset-password') ||
+    path.includes('/auth/refresh')
+  ) {
+    bucket = 'auth';
+    maxRequests = 15;
+  } else if (path.includes('/upload')) {
+    bucket = 'upload';
+    maxRequests = 20;
+  }
 
-  const storeKey = `${clientIp}:${isAuthRoute ? 'auth' : 'general'}`;
+  const storeKey = `${clientIp}:${bucket}`;
   const now = Date.now();
   const existing = clientIpStore.get(storeKey);
 
@@ -44,7 +72,10 @@ export function rateLimiterMiddleware(req: Request, res: Response, next: NextFun
   existing.count += 1;
 
   if (existing.count > maxRequests) {
-    const retryAfterSeconds = Math.max(1, Math.ceil((existing.resetTime - now) / 1000));
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((existing.resetTime - now) / 1000),
+    );
     res.setHeader('Retry-After', retryAfterSeconds);
     return res.status(429).json({
       success: false,

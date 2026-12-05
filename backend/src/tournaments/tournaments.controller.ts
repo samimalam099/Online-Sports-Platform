@@ -231,16 +231,15 @@ export class TournamentsController {
 
   @Patch(':id/status')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ORGANIZER, Role.ADMIN)
   @ApiOperation({ summary: 'Update tournament status (ORGANIZER & ADMIN)' })
   async updateStatus(
     @Param('id') id: string,
-    @CurrentUser('id') currentUserId: string | undefined,
-    @CurrentUser('role') currentRole: Role | undefined,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: Role,
     @Body() dto: UpdateTournamentStatusDto,
   ) {
-    const userId = currentUserId || 'system-organizer';
-    const role = currentRole || Role.ORGANIZER;
     const tournament = await this.tournamentsService.updateStatus(id, userId, role, dto.status);
     return {
       message: `Tournament status updated to ${dto.status}`,
@@ -267,20 +266,19 @@ export class TournamentsController {
 
   @Post(':id/register')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Register team for a tournament' })
   async registerTeam(
     @Param('id') tournamentId: string,
-    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('id') userId: string,
     @CurrentUser('role') role: Role,
     @Body() dto: RegisterTeamDto,
   ) {
-    const userId = currentUserId || 'system-user-id';
     const reg = await this.registrationService.registerTeam(
       tournamentId,
       dto.teamId,
       userId,
-      role || Role.PLAYER,
+      role,
     );
     return {
       message: 'Team registered for tournament successfully',
@@ -290,11 +288,11 @@ export class TournamentsController {
 
   @Post(':id/register-captain-team')
   @ApiBearerAuth()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Captain Team Registration for Tournament' })
   async registerCaptainTeam(
     @Param('id') tournamentId: string,
-    @CurrentUser('id') currentUserId: string | undefined,
+    @CurrentUser('id') userId: string,
     @Body()
     dto: {
       teamName: string;
@@ -308,7 +306,6 @@ export class TournamentsController {
       amountPaid?: number;
     },
   ) {
-    const userId = currentUserId || 'system-user-id';
     const reg = await this.registrationService.registerCaptainTeam(
       tournamentId,
       userId,
