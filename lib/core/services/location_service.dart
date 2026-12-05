@@ -27,7 +27,8 @@ class LocationData {
     this.isMock = true,
   });
 
-  String get displayName => '$city, $state';
+  String get displayName =>
+      city.isNotEmpty ? (state.isNotEmpty ? '$city, $state' : city) : 'Select your city';
 }
 
 abstract class LocationService {
@@ -109,27 +110,12 @@ class AppLocationServiceImpl implements LocationService {
       }
     } catch (_) {}
 
-    // 2. Fallback to free IP Geolocation (Zero API keys, 100% free)
-    try {
-      final ipRes = await _dio.get('http://ip-api.com/json');
-      if (ipRes.data is Map && ipRes.data['status'] == 'success') {
-        final data = ipRes.data as Map;
-        return LocationData(
-          city: (data['city'] ?? 'Jaipur').toString(),
-          state: (data['regionName'] ?? 'Rajasthan').toString(),
-          latitude: (data['lat'] as num?)?.toDouble() ?? 26.9124,
-          longitude: (data['lon'] as num?)?.toDouble() ?? 75.7873,
-          isMock: false,
-        );
-      }
-    } catch (_) {}
-
-    // 3. Fallback default
+    // 2. No unconfirmed fallback city — prompt user to select their city
     return const LocationData(
-      city: 'Jaipur',
-      state: 'Rajasthan',
-      latitude: 26.9124,
-      longitude: 75.7873,
+      city: '',
+      state: '',
+      latitude: null,
+      longitude: null,
       isMock: true,
     );
   }

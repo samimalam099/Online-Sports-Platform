@@ -62,12 +62,11 @@ Future<void> main() async {
       );
     };
 
-    // Filter non-fatal offline warnings and log framework errors safely
+    // Filter non-fatal image-asset network warnings and log framework errors safely
     FlutterError.onError = (FlutterErrorDetails details) {
       final msg = details.exception.toString();
-      if (msg.contains('Failed host lookup') ||
-          msg.contains('images.unsplash.com') ||
-          details.library == 'image resource service') {
+      if (details.library == 'image resource service' ||
+          msg.contains('images.unsplash.com')) {
         return;
       }
       AppLogger.error(
@@ -78,11 +77,10 @@ Future<void> main() async {
       );
     };
 
-    // Global Unhandled Async/Platform Error Handler - Returns true so app NEVER crashes
+    // Global Unhandled Async/Platform Error Handler
     PlatformDispatcher.instance.onError = (error, stack) {
       final msg = error.toString();
-      if (msg.contains('Failed host lookup') ||
-          msg.contains('images.unsplash.com')) {
+      if (msg.contains('images.unsplash.com')) {
         return true;
       }
       AppLogger.error(
@@ -91,8 +89,7 @@ Future<void> main() async {
         error: error,
         stackTrace: stack,
       );
-      // Returning true prevents the OS from killing the app process
-      return true;
+      return !kReleaseMode;
     };
 
     // Initialize Firebase (Safe fallback for all environments)

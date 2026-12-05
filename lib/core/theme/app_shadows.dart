@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 abstract class AppShadows {
-  // Sportzon Shadow System (0px 2px 6px, 0px 4px 20px, 0px 10px 30px)
+  // PlayXera Shadow System (0px 2px 6px, 0px 4px 20px, 0px 10px 30px)
   static final List<BoxShadow> soft = [
     const BoxShadow(
       color: Color.fromRGBO(15, 23, 42, 0.04),

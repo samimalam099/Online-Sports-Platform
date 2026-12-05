@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import '../../../auth/presentation/providers/auth_notifier.dart';
 
 class WalletSecurityService {
   final SecureStorageService _storage;
@@ -208,6 +209,7 @@ class WalletSecurityService {
 }
 
 final walletSecurityServiceProvider = Provider<WalletSecurityService>((ref) {
+  ref.watch(currentUserProvider.select((u) => u?.id));
   final storage = ref.watch(secureStorageServiceProvider);
   final apiClient = ref.watch(apiClientProvider);
   return WalletSecurityService(storage, apiClient);

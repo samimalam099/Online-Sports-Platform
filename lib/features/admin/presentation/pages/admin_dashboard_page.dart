@@ -56,7 +56,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                context.tr('Admin Console'),
+                context.tr('Sports Platform Admin'),
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 overflow: TextOverflow.ellipsis,
               ),

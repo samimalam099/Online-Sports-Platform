@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 abstract class AppColors {
-  // Primary Color Palette (Sportzon Design System Official)
+  // Primary Color Palette (PlayXera Design System)
   static const Color primary =
       Color(0xFF0E395B); // #0E395B Deep Navy (Primary Brand)
   static const Color deepNavy = Color(0xFF0E395B);
@@ -28,7 +28,7 @@ abstract class AppColors {
   static const Color darkTextSecondary = Color(0xFF94A3BB);
   static const Color darkTextMuted = Color(0xFF64748B);
 
-  // Light Theme Neutral Colors (Sportzon Official)
+  // Light Theme Neutral Colors (PlayXera)
   static const Color lightBackground =
       Color(0xFFF7F9FC); // #F7F9FC Background (Primary)
   static const Color lightSurface =
@@ -44,7 +44,7 @@ abstract class AppColors {
   static const Color lightTextMuted =
       Color(0xFF94A3BB); // #94A3BB Disabled Text
 
-  // Status Colors (Sportzon Official)
+  // Status Colors (PlayXera)
   static const Color success = Color(0xFF16A34A); // #16A34A Success (Available)
   static const Color warning = Color(0xFFF59E0B); // #F59E0B Warning (Pending)
   static const Color error = Color(0xFFDC2626); // #DC2626 Error (Cancelled)

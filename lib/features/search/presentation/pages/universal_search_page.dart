@@ -265,7 +265,7 @@ class _UniversalSearchPageState extends ConsumerState<UniversalSearchPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(context.tr('Recent Searches'), style: AppTypography.h4),
+              Text(context.tr('Recent Searches'), style: AppTypography.h3),
               TextButton(
                 onPressed: () =>
                     ref.read(recentSearchesProvider.notifier).clearAll(),
@@ -368,7 +368,7 @@ class _UniversalSearchPageState extends ConsumerState<UniversalSearchPage> {
         padding: const EdgeInsets.only(top: 12, bottom: 6),
         child: Text(
           '${context.tr(title)} (${_totals[key] ?? items.length})',
-          style: AppTypography.h4,
+          style: AppTypography.h3,
         ),
       ),
       ...items.map((item) => _buildResultTile(key, item)),

@@ -64,7 +64,7 @@ class HomePage extends ConsumerWidget {
               // 1. Home Header: Avatar, Greeting, Location Selector, Notifications
               LocationHeader(
                 userName: (user?.name != null && user!.name.isNotEmpty) ? user.name : 'Player',
-                locationName: locationAsync.valueOrNull?.displayName ?? 'Jaipur, Rajasthan',
+                locationName: locationAsync.valueOrNull?.displayName ?? context.tr('Select your city'),
                 unreadNotificationCount: unreadCountAsync.valueOrNull ?? 0,
               ),
               const SizedBox(height: 16),

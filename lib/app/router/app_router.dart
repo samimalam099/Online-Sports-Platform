@@ -48,25 +48,41 @@ String? unauthorizedRoleRedirect({
   if (loc == AppRoutes.admin || loc.startsWith('${AppRoutes.admin}/')) {
     return role == UserRole.admin ? null : defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.coachDashboard) {
+  if (loc == AppRoutes.coachDashboard || loc.startsWith('/coach/')) {
     return (role == UserRole.coach || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
   }
   if (loc == AppRoutes.academyDashboard ||
       loc == AppRoutes.academyOwnerDashboard ||
-      loc == AppRoutes.academyAdminDashboard) {
+      loc == AppRoutes.academyAdminDashboard ||
+      loc.startsWith('/academy/')) {
     return (role == UserRole.academyOwner || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.groundOwnerDashboard) {
+  if (loc == AppRoutes.groundOwnerDashboard ||
+      loc.startsWith('/ground-owner/') ||
+      loc.startsWith('/venue-owner/') ||
+      loc == '/grounds/add' ||
+      (loc.startsWith('/grounds/') && loc.endsWith('/edit'))) {
     return (role == UserRole.groundOwner || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.sellerDashboard) {
+  if (loc == AppRoutes.sellerDashboard || loc.startsWith('/seller/')) {
     return (role == UserRole.seller || role == UserRole.admin)
+        ? null
+        : defaultRouteForRole(role);
+  }
+  if (loc == AppRoutes.partnerEarnings &&
+      (role == UserRole.player || role == UserRole.captain)) {
+    return defaultRouteForRole(role);
+  }
+  if (loc == AppRoutes.createTournamentDetail ||
+      (loc.startsWith('/matches/') &&
+          (loc.endsWith('/score') || loc.endsWith('/officials')))) {
+    return (role == UserRole.organizer || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
   }
