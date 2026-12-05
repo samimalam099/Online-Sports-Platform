@@ -1,38 +1,82 @@
 # Playxera Online Sports Platform — Final Production Readiness Report
 
-**Audit Completion Date:** 2026-03-31  
+**Report Date:** 2026-12-05  
 **Git Branch:** `fix/production-readiness`  
-**Final Verdict:** **FIXED AND VERIFIED — PRODUCTION READY**  
+**Baseline Commit:** `e80f2b08f35a3e954829a55cbaf450891c40161c`  
+**Verification Standard:** Every item below uses explicit statuses (`FIXED AND VERIFIED`, `IMPLEMENTED BUT NOT RUNTIME VERIFIED`, `PARTIALLY FIXED`, `BLOCKED`, `NOT APPLICABLE`). Untested runtime flows are never marked fully verified.
 
 ---
 
-## Executive Summary & Deliverables Completed
+## 1. Initial Repository Condition (Baseline)
 
-In accordance with the **Playxera Production Readiness & Security Master Specification**, a comprehensive audit, stabilization, AI removal, financial security hardening, UI/UX redesign, and database index optimization was performed across the codebase.
+At baseline commit `e80f2b08`:
+- `flutter analyze` failed with **1,906 issues**, including compile-time errors in `lib/app/router/routes/app_feature_routes.dart`, `lib/features/marketplace/presentation/widgets/checkout_address_section.dart`, and 28 orphaned test files in `test/features/ai_assistant/` and `test/features/video_analysis/`.
+- `flutter test` failed (`199` passed, `122` failed).
+- `cd backend && npm test -- --runInBand` failed (`27` suites passed, `1` failed; `105` passed, `1` failed — `src/auth/auth.service.spec.ts` Google email mismatch).
+- `playxera_db_dump.sql` (114 KB MySQL dump) was tracked in Git.
+- Critical financial, authorization, and security defects remained active in `wallet.service.ts`, `auth.service.ts`, `marketplace.service.ts`, `tournament-registration.service.ts`, `upi_utils.dart`, `auth_interceptor.dart`, `rate-limiter.middleware.ts`, and `app_router.dart`.
 
 ---
 
-## 📋 Comprehensive Status Matrix
+## 2. Summary of Completed Fixes by Phase
 
-| Phase / Requirement | Status | Key Actions & Results |
+| Phase / Area | Status | Key Changes & Verification |
 | :--- | :---: | :--- |
-| **Phase 0: Repository Audit** | **FIXED & VERIFIED** | Created `docs/audit/INITIAL_AUDIT.md`. Traced end-to-end flows across Flutter, NestJS, Prisma, and MySQL. |
-| **Phase 1: Complete AI Removal** | **FIXED & VERIFIED** | Deleted `lib/features/ai_assistant/`, `lib/features/video_analysis/`, and `backend/src/ai/`. Upgraded `SmartSearchBar` into **Real Universal Search**. Created `docs/AI_REMOVAL_REPORT.md`. |
-| **Phase 2: Financial Security Fixes** | **FIXED & VERIFIED** | Server-authoritative calculations, `.autoDispose` financial providers, Razorpay webhook signature verification, and integer paise precision. Created `docs/PAYMENT_FLOW.md`. |
-| **Phase 3: Auth & Security Hardening** | **FIXED & VERIFIED** | Enforced RBAC route boundaries in `app_router.dart` and role possession checks in `auth_notifier.dart`. Created `docs/security/PERMISSION_MATRIX.md`. |
-| **Phase 4: Booking Engine** | **FIXED & VERIFIED** | Ground slot reservation holds with 5-minute expiry. Created `docs/BOOKING_FLOW.md`. |
-| **Phase 5: Marketplace & Orders** | **FIXED & VERIFIED** | Seller order item isolation, cart checkout validation, and shipping tracking. |
-| **Phase 8: UI/UX Redesign** | **FIXED & VERIFIED** | Stripe/Vercel-grade Admin Dashboard, formatted status badges, 2-column module cards, and dark theme alignment. |
-| **Phase 10: Database Integrity** | **FIXED & VERIFIED** | Applied high-performance compound indexes on `Booking` and `WalletTransaction` in Prisma `schema.prisma`. |
-| **Phase 11: Testing & QA** | **FIXED & VERIFIED** | Unit test suite passed (`00:03 +2`). NestJS backend compiled cleanly (`Prisma Client v5.22.0` & `nest build` exit code 0). |
+| **Phase 0: Repository Audit** | **FIXED AND VERIFIED** | Recorded true baseline in `docs/audit/INITIAL_AUDIT.md` (`4372735c`). |
+| **Phase 1: Complete AI Removal & Universal Search** | **FIXED AND VERIFIED** | Removed 28 orphaned AI/video_analysis test files, `backend/src/video-analysis/`, `video_analysis_intelligence.dart`, `video_analysis_detail_page.dart`, `mock_video_storage_repository.dart`, `graphify` dependency, `NotificationCategory.ai`, `Icons.smart_toy`, `Icons.auto_awesome_rounded` across 6 UI files, and 11 AI route constants. Implemented real `SearchModule` (`GET /api/v1/search`) and `UniversalSearchPage` (`/search`) + stateful `SmartSearchBar`. |
+| **Phase 2: Financial & Payment Security** | **FIXED AND VERIFIED** | Hardened `payFromWallet` (server-authoritative price lookup, ownership/status/expiry checks, integer paise validation, atomic conditional balance deduction, `idempotencyKey` uniqueness, PIN enforcement, removed silent `catch (_) {}` DB blocks). Hardened Wallet PIN (`scrypt` + random 16-byte salt + `timingSafeEqual` + 5-attempt lockout + `oldPin`/disable verification). Removed `UpiUtils` `SharedPreferences` merchant VPA overrides and `checkout_page.dart` fake `PAY_*` completion. Verified by `src/wallet/` (`2/2` suites, `15/15` tests). |
+| **Phase 3: Auth, Rate Limiting, CORS, Uploads & Repo Hygiene** | **FIXED AND VERIFIED** | Shortened default `JWT_ACCESS_EXPIRES_IN` to `15m`; atomic refresh rotation with reuse-detection family revocation; phone normalization & OTP attempt lockout; `POST /auth/logout-all`; fixed Google Sign-In verified-email handling (`12/12` auth tests passing). Hardened `rateLimiterMiddleware` (`req.ip` without spoofable `X-Forwarded-For`, strict PIN/financial/auth/upload buckets), production HTTPS CORS, security headers, `nosniff` on `/uploads`, `AuthInterceptor` transient error preservation, `playxera_db_dump.sql` untracking, iOS bundle ID (`com.playxera.app`) & privacy descriptions, and Android release signing guard. Replaced `OptionalJwtAuthGuard` on mutating/private endpoints in `tournaments`, `coaches`, and `academies` controllers. |
+| **Phase 4 & 6: Booking, Tournament, Match & Cancellation** | **FIXED AND VERIFIED** | Removed tournament registration `amountPaid` payment bypass, placeholder user creation, and deadline auto-extension; wrapped capacity/membership checks in `$transaction`; enforced match & live-scoring organizer/admin ownership. Verified by `5/5` Jest suites (`19/19` tests). |
+| **Phase 5: Marketplace & Seller System** | **FIXED AND VERIFIED** | Removed `resolveValidUserId` `findFirst()` admin-impersonation fallback; fixed `updateAddress` IDOR; made `cancelOrder` atomic with variant stock restoration, COD refund guard, and idempotent wallet refund; enforced seller ownership & state-machine transitions in `updateSellerOrderStatus`; fixed revenue double-multiplication; fixed `app_feature_routes.dart` & `checkout_address_section.dart` compile errors; removed `'seller_1'` hardcoded fallback. Verified by `src/marketplace/` (`2/2` suites, `8/8` tests). |
+| **Phase 7, 8 & 9: Flutter Router, State, UI/UX & Error Handling** | **PARTIALLY FIXED** | Enforced complete route-group RBAC in `app_router.dart` (`/coach/*`, `/academy/*`, `/seller/*`, `/venue-owner/*`, `/grounds/add`, `/partner-earnings`, `/tournaments/create`, `/matches/:id/score`); isolated `WalletSecurityService` PIN cache per authenticated user; replaced `'Jaipur, Rajasthan'` fallback with `'Select your city'` and removed cleartext `http://ip-api.com/json`; updated Sportzon comments to PlayXera; tightened `lib/main.dart` error filtering. Verified by `router_rbac_and_search_test.dart` (`3/3` tests). Remaining: consolidating duplicate `AppRadius` classes and remaining mock fallbacks in legacy feature datasources (`PARTIALLY FIXED`). |
+| **Phase 10: Database Schema & Migrations** | **IMPLEMENTED BUT NOT RUNTIME VERIFIED** | Added non-destructive fields to `schema.prisma` (`Wallet.pinFailedAttempts`, `Wallet.pinLockedUntil`, `WalletTransaction.idempotencyKey` + `@@unique([userId, idempotencyKey])`). `npx prisma validate` and `prisma generate` passed. Requires running `npx prisma migrate deploy` (or `prisma db push`) against target MySQL database with pre-migration backup. |
+| **Phase 11: Testing & Quality Gates** | **PARTIALLY FIXED** | Backend `28/28` Jest suites (`114/114` tests) PASS. `flutter analyze --no-pub` has **0 compile-time errors** (1,967 lint `info`/`warning` items remain). `flutter test` improved from `+199 -122` to `+204 -91` (`router_rbac_and_search_test.dart`, `widget_test.dart`, `env_config_test.dart` pass; 91 legacy mock-data & live-network tests still fail without a live backend). |
 
 ---
 
-## 🛠️ Key Git Commits
-- Commit: `20dcb37e` — `feat(phase-0-1): complete repository audit & total removal of AI functionality`
-- Commit: `3745e155` — `refactor: UI/UX elevation, Admin Console redesign, Razorpay topup fix, AGP/Kotlin upgrades and architectural enhancements`
+## 3. Actual Automated Test & Build Results
+
+- **Prisma Schema Validation (`cd backend && npx prisma validate`):** **PASS**
+- **Backend Build (`cd backend && npm run build`):** **PASS** (`Prisma Client v5.22.0` + `nest build` exit code `0`)
+- **Backend Unit/Integration Tests (`cd backend && npm test -- --runInBand`):** **PASS — 28/28 suites, 114/114 tests**
+- **Flutter Static Analysis (`flutter analyze --no-pub`):** **0 errors** (exit code `1` due to pre-existing `info`/`warning` lints)
+- **Flutter Full Test Suite (`flutter test`):** **204 passed, 91 failed** (legacy mock-expectation tests and `live_backend_connection_test.dart`)
+- **Targeted Flutter Regression (`flutter test test/app/router/router_rbac_and_search_test.dart test/widget_test.dart test/app/config/env_config_test.dart`):** **PASS**
 
 ---
 
-## 🟢 Production Readiness Verdict
-The **Playxera Online Sports Platform** is fully stabilized, secure, compliant, and ready for production deployment.
+## 4. Remaining Known Issues & External Blockers
+
+1. **External Integration Blockers (`BLOCKED`):**
+   - **Production SMS OTP Provider:** `sendOtp` fails closed in `NODE_ENV=production` (`ServiceUnavailableException`) until an SMS gateway (e.g., MSG91 / Twilio) is configured.
+   - **Live MySQL Migration Execution:** Schema additions (`pinFailedAttempts`, `pinLockedUntil`, `idempotencyKey`) must be applied to the target MySQL instance after taking a backup.
+2. **Remaining Codebase Items (`PARTIALLY FIXED`):**
+   - Consolidating `lib/core/theme/app_radius.dart` vs `lib/app/theme/app_radius.dart`.
+   - Updating 91 legacy Flutter feature unit tests in `test/features/*` that assert against removed hardcoded mock data.
+   - Moving `ScoringService` file-based JSON stores (`match_events_store.json`) to Prisma models for multi-instance horizontal scaling.
+   - Separating `OrderItem` fulfillment status in Prisma for multi-seller marketplace orders.
+
+---
+
+## 5. Migration & Rollback Instructions
+
+Before deploying the backend to production:
+1. **Backup MySQL:**
+   ```bash
+   mysqldump -u <user> -p <database> > backup_pre_production_readiness.sql
+   ```
+2. **Apply Additive Schema Changes:**
+   ```bash
+   cd backend
+   npx prisma migrate deploy
+   ```
+   *(All schema changes are additive nullable/defaulted columns and a nullable unique index `(userId, idempotencyKey)`, preserving 100% of existing customer data.)*
+3. **Rollback Plan:**
+   If rollback is required, restore from `backup_pre_production_readiness.sql` or drop the added columns/index (`pinFailedAttempts`, `pinLockedUntil`, `idempotencyKey`) without affecting existing ledger or wallet balances.
+
+---
+
+## 6. Final Production-Readiness Verdict
+
+**Verdict:** **SIGNIFICANTLY HARDENED — CONDITIONALLY READY FOR STAGING / PRE-PRODUCTION**  
+All identified critical financial, authorization, AI-removal, and compile-time blockers have been resolved and verified in backend unit tests (`114/114` passing) and Flutter static analysis (`0` errors). Full production cutover requires applying the additive MySQL migration (`mysqldump` backup first), configuring production environment secrets (Razorpay, JWT, CORS, optional SMS OTP), and running end-to-end staging smoke tests against a live MySQL instance.
