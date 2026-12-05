@@ -1293,57 +1293,6 @@ export class WalletService {
       throw new BadRequestException('Provide a saved bank account or complete bank account details');
     }
 
-    const credentials = this.getRazorpayCredentials('RAZORPAYX');
-    const payoutAccountNumber = process.env.RAZORPAYX_ACCOUNT_NUMBER;
-    if (!payoutAccountNumber) {
-      throw new ServiceUnavailableException('RAZORPAYX_ACCOUNT_NUMBER is not configured');
-    }
-
-    let contact: RazorpayResponse;
-    let fundAccount: RazorpayResponse;
-    try {
-      contact = await this.razorpayRequest('/contacts', credentials, {
-        method: 'POST',
-        body: {
-          name: user.name.trim(),
-          email: user.email,
-          ...(user.mobile ? { contact: user.mobile } : {}),
-          type: 'customer',
-          reference_id: userId,
-        },
-      });
-      if (typeof contact.id !== 'string') {
-        throw new ServiceUnavailableException('Razorpay returned an invalid payout contact');
-      }
-
-      fundAccount = await this.razorpayRequest('/fund_accounts', credentials, {
-        method: 'POST',
-        body: upiId
-          ? {
-              contact_id: contact.id,
-              account_type: 'vpa',
-              vpa: { address: upiId },
-            }
-          : {
-              contact_id: contact.id,
-              account_type: 'bank_account',
-              bank_account: {
-                name: holder,
-                ifsc: ifscCode,
-                account_number: accountNumber,
-              },
-            },
-      });
-    } catch (error) {
-      if (error instanceof RazorpayRequestError) {
-        throw new BadRequestException('Razorpay could not validate the withdrawal destination');
-      }
-      throw error;
-    }
-    if (typeof fundAccount.id !== 'string' || fundAccount.active === false) {
-      throw new BadRequestException('Razorpay rejected the withdrawal destination');
-    }
-
     const withdrawal = await this.prisma.$transaction(async (tx) => {
       const wallet = await tx.wallet.findUnique({
         where: { userId },
@@ -1386,7 +1335,7 @@ export class WalletService {
           amount: dto.amount,
           fee: 0.0,
           netAmount: dto.amount,
-          status: WithdrawalStatus.PROCESSING,
+          status: WithdrawalStatus.PENDING,
         },
       });
 
@@ -1400,7 +1349,7 @@ export class WalletService {
           amountPaise,
           balanceAfter: updatedWallet.balance,
           description: upiId
-            ? `Withdrawal to UPI (${upiId})`
+            ? `Withdrawal request to UPI (${upiId})`
             : `Withdrawal request to ${bankName} (${accountNumber.slice(-4)})`,
           referenceId: withdrawal.id,
           referenceType: 'WITHDRAWAL',
@@ -1415,97 +1364,12 @@ export class WalletService {
       };
     });
 
-    let payout: RazorpayResponse | null = null;
-    let payoutError: unknown;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      try {
-        payout = await this.razorpayRequest('/payouts', credentials, {
-        method: 'POST',
-        headers: { 'X-Payout-Idempotency': withdrawal.withdrawal.id },
-        body: {
-          account_number: payoutAccountNumber,
-          fund_account_id: fundAccount.id,
-          amount: amountPaise,
-          currency: 'INR',
-          mode: 'IMPS',
-          purpose: 'payout',
-          queue_if_low_balance: true,
-          reference_id: withdrawal.withdrawal.id,
-          narration: 'Playxera Wallet',
-        },
-      });
-        break;
-      } catch (error) {
-        payoutError = error;
-        if (error instanceof RazorpayRequestError && error.upstreamStatus < 500) break;
-      }
-    }
-
-    if (!payout) {
-      if (
-        payoutError instanceof RazorpayRequestError &&
-        payoutError.upstreamStatus < 500
-      ) {
-        await this.applyPayoutStatus(
-          withdrawal.withdrawal.id,
-          null,
-          'failed',
-          null,
-          'Razorpay rejected the payout request',
-        );
-        throw new BadRequestException('Razorpay rejected the payout; reserved funds were restored');
-      }
-      this.logger.warn(
-        `Payout confirmation is pending for withdrawal ${withdrawal.withdrawal.id}`,
-      );
-      this.clearUserWalletCache(userId);
-      return {
-        message: 'Withdrawal submitted; payout confirmation is pending',
-        withdrawalId: withdrawal.withdrawal.id,
-        amount: withdrawal.withdrawal.amount,
-        status: WithdrawalStatus.PROCESSING,
-        remainingBalance: withdrawal.remainingBalance,
-        transactionId: withdrawal.transactionId,
-      };
-    }
-
-    if (
-      typeof payout.id !== 'string' ||
-      typeof payout.status !== 'string' ||
-      payout.amount !== amountPaise ||
-      payout.currency !== 'INR'
-    ) {
-      this.logger.warn(`Invalid payout response for withdrawal ${withdrawal.withdrawal.id}`);
-      this.clearUserWalletCache(userId);
-      return {
-        message: 'Withdrawal submitted; payout confirmation is pending',
-        withdrawalId: withdrawal.withdrawal.id,
-        amount: withdrawal.withdrawal.amount,
-        status: WithdrawalStatus.PROCESSING,
-        remainingBalance: withdrawal.remainingBalance,
-        transactionId: withdrawal.transactionId,
-      };
-    }
-
-    const updatedWithdrawal = await this.applyPayoutStatus(
-      withdrawal.withdrawal.id,
-      payout.id,
-      payout.status,
-      typeof payout.utr === 'string' ? payout.utr : null,
-      null,
-    );
     this.clearUserWalletCache(userId);
-    const status = updatedWithdrawal?.status ?? WithdrawalStatus.PROCESSING;
     return {
-      message: status === WithdrawalStatus.COMPLETED
-        ? 'Withdrawal completed successfully'
-        : status === WithdrawalStatus.FAILED || status === WithdrawalStatus.REVERSED
-          ? 'Payout failed; reserved funds were restored'
-          : 'Withdrawal payout submitted',
-      withdrawalId: updatedWithdrawal?.id ?? withdrawal.withdrawal.id,
+      message: 'Withdrawal request submitted for admin review',
+      withdrawalId: withdrawal.withdrawal.id,
       amount: withdrawal.withdrawal.amount,
-      payoutReference: payout.id,
-      status,
+      status: WithdrawalStatus.PENDING,
       remainingBalance: withdrawal.remainingBalance,
       transactionId: withdrawal.transactionId,
     };
@@ -2022,14 +1886,52 @@ export class WalletService {
     if (!req) {
       throw new NotFoundException(`Withdrawal request with ID '${id}' not found`);
     }
-    if (dto.action === 'APPROVE') {
-      throw new BadRequestException('Withdrawals are paid through RazorpayX and cannot be manually approved');
-    }
-    const canReject =
+    const canProcess =
       req.status === WithdrawalStatus.PENDING ||
       req.status === WithdrawalStatus.PROCESSING;
-    if (!canReject) {
+    if (!canProcess) {
       throw new BadRequestException(`Withdrawal request is already ${req.status}`);
+    }
+
+    if (dto.action === 'APPROVE') {
+      const res = await this.prisma.$transaction(async (tx) => {
+        const updatedRequest = await tx.withdrawalRequest.updateMany({
+          where: {
+            id: req.id,
+            status: req.status,
+          },
+          data: {
+            status: WithdrawalStatus.COMPLETED,
+            payoutReference: dto.payoutReference || req.payoutReference,
+            adminNotes: dto.adminNotes,
+            processedAt: new Date(),
+          },
+        });
+        if (updatedRequest.count !== 1) {
+          throw new BadRequestException('Withdrawal request has already changed');
+        }
+
+        const updatedWallet = await tx.wallet.update({
+          where: { id: req.walletId },
+          data: {
+            lockedAmount: { decrement: req.amount },
+            totalWithdrawn: { increment: req.amount },
+          },
+        });
+        await tx.walletTransaction.updateMany({
+          where: { referenceId: req.id, category: WalletTransactionCategory.WITHDRAWAL },
+          data: { status: TransactionStatus.SUCCESS },
+        });
+        const request = await tx.withdrawalRequest.findUniqueOrThrow({ where: { id: req.id } });
+        return {
+          message: 'Withdrawal approved and marked as paid',
+          request,
+          wallet: updatedWallet,
+        };
+      });
+
+      this.clearUserWalletCache(req.userId);
+      return res;
     }
 
     const res = await this.prisma.$transaction(async (tx) => {

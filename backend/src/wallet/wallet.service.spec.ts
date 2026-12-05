@@ -64,6 +64,37 @@ describe('WalletService.requestWithdrawal', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     },
   );
+
+  it('submits manual withdrawal request as PENDING for admin review without RazorpayX', async () => {
+    const tx = {
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'w1', userId: 'user-id', balance: 1000 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'w1', balance: 500, lockedAmount: 500 }),
+      },
+      withdrawalRequest: {
+        create: jest.fn().mockResolvedValue({ id: 'wd-1', amount: 500, status: 'PENDING' }),
+      },
+      walletTransaction: {
+        create: jest.fn().mockResolvedValue({ id: 'tx-wd-1' }),
+      },
+    };
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'user-id', name: 'Test User', email: 't@test.local', mobile: '9999999999' }),
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'w1', userId: 'user-id', balance: 1000, isPinEnabled: false, refundLiabilityPaise: 0 }),
+      },
+      $transaction: jest.fn((cb) => cb(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    const res = await service.requestWithdrawal('user-id', { amount: 500, upiId: 'user@upi' });
+    expect(res.status).toBe('PENDING');
+    expect(res.withdrawalId).toBe('wd-1');
+    expect(res.remainingBalance).toBe(500);
+  });
 });
 
 describe('WalletService.verifyTopup', () => {
