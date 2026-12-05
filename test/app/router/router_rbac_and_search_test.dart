@@ -79,6 +79,32 @@ void main() {
         isNull,
       );
     });
+
+    test('allows player to access all customer discovery, booking, and order routes', () {
+      final customerPaths = [
+        AppRoutes.home,
+        AppRoutes.search,
+        '/coaches/coach_1',
+        '/coaches/coach_1/book',
+        '/academies/acad_1',
+        '/academies/acad_1/batches',
+        '/academies/acad_1/join',
+        '/grounds/ground_1',
+        '/seller/seller_public_1',
+        '/tournaments/tourn_1',
+        AppRoutes.orders,
+        AppRoutes.bookings,
+        AppRoutes.wallet,
+      ];
+
+      for (final path in customerPaths) {
+        expect(
+          unauthorizedRoleRedirect(loc: path, role: UserRole.player),
+          isNull,
+          reason: 'Player must be allowed to access customer route $path',
+        );
+      }
+    });
   });
 
   group('SmartSearchBar & AI Removal Regression', () {

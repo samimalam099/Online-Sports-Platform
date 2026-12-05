@@ -41,6 +41,52 @@ String defaultRouteForRole(UserRole role) {
   }
 }
 
+const Set<String> _coachManagementRoutes = {
+  AppRoutes.coachDashboard,
+  AppRoutes.coachAvailability,
+  AppRoutes.coachNotes,
+  AppRoutes.coachEarnings,
+  AppRoutes.coachManagementDashboard,
+};
+
+const Set<String> _academyManagementRoutes = {
+  AppRoutes.academyDashboard,
+  AppRoutes.academyOwnerDashboard,
+  AppRoutes.academyAdminDashboard,
+  AppRoutes.academyPlayers,
+  AppRoutes.academyBatches,
+  AppRoutes.academyAttendance,
+};
+
+const Set<String> _groundOwnerManagementRoutes = {
+  AppRoutes.groundOwnerDashboard,
+  AppRoutes.venueOwnerDashboard,
+  '/grounds/add',
+};
+
+const Set<String> _sellerManagementRoutes = {
+  AppRoutes.sellerDashboard,
+  AppRoutes.sellerProducts,
+  AppRoutes.sellerInventory,
+  AppRoutes.sellerOrders,
+};
+
+const Set<String> _organizerManagementRoutes = {
+  AppRoutes.organizerDashboard,
+  AppRoutes.organizerGroundsAcademies,
+  AppRoutes.organizerEvents,
+  AppRoutes.organizerEventsCreate,
+  AppRoutes.organizerTeams,
+  AppRoutes.organizerPlayers,
+  AppRoutes.organizerMatches,
+  AppRoutes.organizerRules,
+  AppRoutes.organizerSettings,
+  AppRoutes.organizerRegistrations,
+  AppRoutes.organizerTournamentDashboard,
+  AppRoutes.rescheduleApproval,
+  AppRoutes.createTournamentDetail,
+};
+
 String? unauthorizedRoleRedirect({
   required String loc,
   required UserRole role,
@@ -48,29 +94,23 @@ String? unauthorizedRoleRedirect({
   if (loc == AppRoutes.admin || loc.startsWith('${AppRoutes.admin}/')) {
     return role == UserRole.admin ? null : defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.coachDashboard || loc.startsWith('/coach/')) {
+  if (_coachManagementRoutes.contains(loc)) {
     return (role == UserRole.coach || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.academyDashboard ||
-      loc == AppRoutes.academyOwnerDashboard ||
-      loc == AppRoutes.academyAdminDashboard ||
-      loc.startsWith('/academy/')) {
+  if (_academyManagementRoutes.contains(loc)) {
     return (role == UserRole.academyOwner || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.groundOwnerDashboard ||
-      loc.startsWith('/ground-owner/') ||
-      loc.startsWith('/venue-owner/') ||
-      loc == '/grounds/add' ||
+  if (_groundOwnerManagementRoutes.contains(loc) ||
       (loc.startsWith('/grounds/') && loc.endsWith('/edit'))) {
     return (role == UserRole.groundOwner || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.sellerDashboard || loc.startsWith('/seller/')) {
+  if (_sellerManagementRoutes.contains(loc)) {
     return (role == UserRole.seller || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
@@ -79,14 +119,9 @@ String? unauthorizedRoleRedirect({
       (role == UserRole.player || role == UserRole.captain)) {
     return defaultRouteForRole(role);
   }
-  if (loc == AppRoutes.createTournamentDetail ||
+  if (_organizerManagementRoutes.contains(loc) ||
       (loc.startsWith('/matches/') &&
           (loc.endsWith('/score') || loc.endsWith('/officials')))) {
-    return (role == UserRole.organizer || role == UserRole.admin)
-        ? null
-        : defaultRouteForRole(role);
-  }
-  if (loc.startsWith('/organizer/') && loc != AppRoutes.organizerForgotPassword) {
     return (role == UserRole.organizer || role == UserRole.admin)
         ? null
         : defaultRouteForRole(role);
