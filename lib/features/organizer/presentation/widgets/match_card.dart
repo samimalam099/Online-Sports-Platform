@@ -19,15 +19,15 @@ class MatchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final dummyEvent = OrganizerEventItem(
+    final event = OrganizerEventItem(
       id: match.id,
-      title: context.tr('{teamA} vs {teamB}', {'teamA': '${match.teamA}', 'teamB': '${match.teamB}'}),
+      title: context.tr('{teamA} vs {teamB}', {'teamA': match.teamA, 'teamB': match.teamB}),
       sport: match.sport,
-      format: 'League Match',
+      format: match.status,
       date: match.date,
       venue: match.venue,
-      teamsCount: 16,
-      status: 'Live',
+      teamsCount: 2,
+      status: match.status,
     );
 
     return Container(
@@ -96,7 +96,7 @@ class MatchCard extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: () {
-                    LivePointsTableModal.show(context, dummyEvent);
+                    LivePointsTableModal.show(context, event);
                   },
                   icon: const Icon(Icons.leaderboard_rounded, size: 14, color: AppColors.primary),
                   label: Text(context.tr('Live Points Table'), style: TextStyle(fontSize: 11)),

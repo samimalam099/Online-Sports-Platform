@@ -323,6 +323,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> switchActiveRole(UserRole newRole) async {
+    final curState = state;
+    if (curState is Authenticated) {
+      final user = curState.user;
+      final hasPermission = user.roles.contains(newRole) ||
+          user.roles.contains(UserRole.admin);
+      if (!hasPermission) {
+        state = AuthError(
+          message:
+              'Your account is not authorized to access the ${newRole.displayName} role.',
+        );
+        return;
+      }
+    }
+
     final result = await _repository.switchActiveRole(newRole);
     result.fold(
       onSuccess: (user) {

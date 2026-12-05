@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ServiceUnavailableException,
   ForbiddenException,
+  UnauthorizedException,
   Logger,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
@@ -19,7 +20,6 @@ import {
   SetWalletPinDto,
   VerifyWalletPinDto,
   UpdateWalletPinSettingsDto,
-  TransferWalletDto,
 } from './dto/wallet.dto';
 import {
   TransactionType,
@@ -31,6 +31,29 @@ import {
   Prisma,
 } from '@prisma/client';
 
+type RazorpayCredentials = {
+  keyId: string;
+  keySecret: string;
+};
+
+type RazorpayResponse = Record<string, unknown>;
+
+function asRecord(value: unknown): RazorpayResponse | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as RazorpayResponse)
+    : null;
+}
+
+class RazorpayRequestError extends ServiceUnavailableException {
+  constructor(readonly upstreamStatus: number) {
+    super(
+      upstreamStatus === 401
+        ? 'Razorpay authentication failed. Verify the configured key pair and mode.'
+        : 'Razorpay could not complete the request. Please try again.',
+    );
+  }
+}
+
 @Injectable()
 export class WalletService {
   private readonly logger = new Logger(WalletService.name);
@@ -38,6 +61,64 @@ export class WalletService {
   constructor(private readonly prisma: PrismaService) {}
 
   private readonly walletCache = new Map<string, { data: any; expiry: number }>();
+
+  private getRazorpayCredentials(prefix: 'RAZORPAY' | 'RAZORPAYX'): RazorpayCredentials {
+    const keyId = process.env[`${prefix}_KEY_ID`];
+    const keySecret = process.env[`${prefix}_KEY_SECRET`];
+    if (!keyId || !keySecret) {
+      throw new ServiceUnavailableException(`${prefix} API credentials are not configured`);
+    }
+    const expectedMode = process.env.NODE_ENV === 'production' ? 'live' : 'test';
+    if (!keyId.startsWith(`rzp_${expectedMode}_`)) {
+      throw new ServiceUnavailableException(
+        `${prefix} must use Razorpay ${expectedMode} credentials in this environment`,
+      );
+    }
+    return { keyId, keySecret };
+  }
+
+  private async razorpayRequest(
+    path: string,
+    credentials: RazorpayCredentials,
+    options: {
+      method?: 'GET' | 'POST';
+      body?: Record<string, unknown>;
+      headers?: Record<string, string>;
+    } = {},
+  ): Promise<RazorpayResponse> {
+    let response: Response;
+    try {
+      response = await fetch(`https://api.razorpay.com/v1${path}`, {
+        method: options.method || 'GET',
+        headers: {
+          Authorization: `Basic ${Buffer.from(`${credentials.keyId}:${credentials.keySecret}`).toString('base64')}`,
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...options.headers,
+        },
+        ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      throw new ServiceUnavailableException(
+        'Razorpay could not be reached. Please try again.',
+      );
+    }
+
+    if (!response.ok) {
+      throw new RazorpayRequestError(response.status);
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new ServiceUnavailableException('Razorpay returned an invalid response');
+    }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new ServiceUnavailableException('Razorpay returned an invalid response');
+    }
+    return payload as RazorpayResponse;
+  }
 
   public clearUserWalletCache(userId?: string) {
     if (userId) {
@@ -48,15 +129,14 @@ export class WalletService {
   }
 
   private async resolveValidUserId(userId?: string): Promise<string> {
-    if (userId && userId !== 'system-user-id' && userId !== 'current_user' && userId !== 'guest') {
-      const user = await this.prisma.user.findUnique({ where: { id: userId } });
-      if (user) return user.id;
+    if (!userId) {
+      throw new UnauthorizedException('Authentication required: Valid user session not found');
     }
-    if (process.env.NODE_ENV === 'development') {
-      const firstUser = await this.prisma.user.findFirst();
-      if (firstUser) return firstUser.id;
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Authentication required: Valid user session not found');
     }
-    throw new NotFoundException('Authentication required: Valid user session not found');
+    return user.id;
   }
 
   // 1. Get Wallet Overview
@@ -127,7 +207,6 @@ export class WalletService {
       pendingWithdrawalAmount: Math.round(pendingWithdrawalSum * 100) / 100,
       transactions: wallet.transactions,
       recentWithdrawals: wallet.withdrawals,
-      pinHash: wallet.pinHash,
       isPinEnabled: wallet.isPinEnabled,
       pinSetAt: wallet.pinSetAt,
     };
@@ -188,8 +267,36 @@ export class WalletService {
     if (dto.amount > 100000) {
       throw new BadRequestException('Maximum single deposit amount is ₹1,00,000');
     }
+    if (!/^[\da-f]{32}$/i.test(dto.idempotencyKey || '')) {
+      throw new BadRequestException('A valid top-up idempotency key is required');
+    }
+    const amountPaise = Math.round(dto.amount * 100);
+    if (!Number.isSafeInteger(amountPaise) || Math.abs(amountPaise - dto.amount * 100) > 1e-6) {
+      throw new BadRequestException('Top-up amount must have no more than two decimal places');
+    }
 
-    // Ensure wallet exists
+    const credentials = this.getRazorpayCredentials('RAZORPAY');
+    const existing = await this.prisma.topupOrder.findUnique({
+      where: { idempotencyKey: dto.idempotencyKey },
+    });
+    if (existing) {
+      if (
+        existing.userId !== userId ||
+        existing.amount !== amountPaise / 100 ||
+        existing.status !== TopupStatus.PENDING
+      ) {
+        throw new BadRequestException('Top-up idempotency key has already been used');
+      }
+      return {
+        orderId: existing.orderId,
+        amount: existing.amount,
+        amountPaise,
+        currency: existing.currency,
+        keyId: credentials.keyId,
+        paymentMethod: existing.paymentMethod,
+      };
+    }
+
     let wallet = await this.prisma.wallet.findUnique({ where: { userId } });
     if (!wallet) {
       wallet = await this.prisma.wallet.create({
@@ -206,18 +313,33 @@ export class WalletService {
       });
     }
 
-    const orderId = `order_plx_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-    const keyId = process.env.RAZORPAY_KEY_ID || 'rzp_test_placeholder';
+    const gatewayOrder = await this.razorpayRequest('/orders', credentials, {
+      method: 'POST',
+      body: {
+        amount: amountPaise,
+        currency: 'INR',
+        receipt: dto.idempotencyKey.slice(0, 40),
+        notes: { user_id: userId },
+      },
+    });
+    const orderId = gatewayOrder.id;
+    if (
+      typeof orderId !== 'string' ||
+      !orderId.startsWith('order_') ||
+      gatewayOrder.amount !== amountPaise ||
+      gatewayOrder.currency !== 'INR'
+    ) {
+      throw new ServiceUnavailableException('Razorpay returned an invalid order');
+    }
 
-    // Persist TopupOrder
     const order = await this.prisma.topupOrder.create({
       data: {
         userId,
         walletId: wallet.id,
         orderId,
-        amount: dto.amount,
+        amount: amountPaise / 100,
         currency: 'INR',
-        paymentMethod: dto.paymentMethod || 'UPI',
+        paymentMethod: 'RAZORPAY',
         idempotencyKey: dto.idempotencyKey || null,
         status: TopupStatus.PENDING,
       },
@@ -226,8 +348,9 @@ export class WalletService {
     return {
       orderId: order.orderId,
       amount: order.amount,
+      amountPaise,
       currency: order.currency,
-      keyId,
+      keyId: credentials.keyId,
       paymentMethod: order.paymentMethod,
     };
   }
@@ -248,48 +371,66 @@ export class WalletService {
       throw new ForbiddenException('Order does not belong to current user');
     }
 
-    if (order.status === TopupStatus.SUCCESS) {
-      const wallet = await this.prisma.wallet.findUnique({ where: { userId } });
-      return {
-        message: 'Payment verified and wallet credited already',
-        walletBalance: wallet?.balance ?? 0,
-        transactionId: dto.paymentId,
-      };
+    const credentials = this.getRazorpayCredentials('RAZORPAY');
+
+    const expectedSignature = crypto
+      .createHmac('sha256', credentials.keySecret)
+      .update(`${dto.orderId}|${dto.paymentId}`)
+      .digest();
+    if (!/^[\da-f]{64}$/i.test(dto.signature)) {
+      throw new BadRequestException('Invalid payment signature');
+    }
+    const providedSignature = Buffer.from(dto.signature, 'hex');
+    if (!crypto.timingSafeEqual(expectedSignature, providedSignature)) {
+      throw new BadRequestException('Invalid payment signature verification failed');
     }
 
-    // Razorpay signature verification
-    const secret = process.env.RAZORPAY_KEY_SECRET || 'sandbox_secret_key_playxera_2026';
-    const isSandbox =
-      !process.env.RAZORPAY_KEY_ID ||
-      process.env.RAZORPAY_KEY_ID.includes('placeholder') ||
-      dto.paymentId.startsWith('pay_sandbox') ||
-      dto.paymentId.startsWith('pay_plx_') ||
-      dto.signature === 'sandbox_verified_sig';
-
-    if (!isSandbox) {
-      const generatedSignature = crypto
-        .createHmac('sha256', secret)
-        .update(`${dto.orderId}|${dto.paymentId}`)
-        .digest('hex');
-
-      if (generatedSignature !== dto.signature) {
-        throw new BadRequestException('Invalid payment signature verification failed');
-      }
-    }
-
-    // Execute atomic credit in transaction
-    const result = await this.prisma.$transaction(async (tx) => {
-      // 1. Mark order as success
-      await tx.topupOrder.update({
-        where: { id: order.id },
-        data: {
-          status: TopupStatus.SUCCESS,
-          paymentId: dto.paymentId,
-          signature: dto.signature,
+    let payment = await this.razorpayRequest(
+      `/payments/${encodeURIComponent(dto.paymentId)}`,
+      credentials,
+    );
+    if (payment.status === 'authorized') {
+      payment = await this.razorpayRequest(
+        `/payments/${encodeURIComponent(dto.paymentId)}/capture`,
+        credentials,
+        {
+          method: 'POST',
+          body: { amount: Math.round(order.amount * 100), currency: 'INR' },
         },
+      );
+    }
+    if (
+      payment.order_id !== order.orderId ||
+      payment.amount !== Math.round(order.amount * 100) ||
+      payment.currency !== 'INR' ||
+      payment.status !== 'captured'
+    ) {
+      throw new BadRequestException('Razorpay payment does not match this wallet order');
+    }
+
+    return this.creditTopup(order, dto.paymentId, dto.signature);
+  }
+
+  private async creditTopup(
+    order: Prisma.TopupOrderGetPayload<Record<string, never>>,
+    paymentId: string,
+    signature: string | null,
+  ) {
+    const result = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.topupOrder.updateMany({
+        where: { id: order.id, status: TopupStatus.PENDING },
+        data: { status: TopupStatus.SUCCESS, paymentId, signature },
       });
 
-      // 2. Increment wallet balance & totalAdded
+      if (claimed.count === 0) {
+        const existing = await tx.topupOrder.findUnique({ where: { id: order.id } });
+        if (existing?.status !== TopupStatus.SUCCESS || existing.paymentId !== paymentId) {
+          throw new BadRequestException('Wallet order is no longer available for payment');
+        }
+        const wallet = await tx.wallet.findUnique({ where: { id: order.walletId } });
+        return { wallet, transactionId: paymentId };
+      }
+
       const updatedWallet = await tx.wallet.update({
         where: { id: order.walletId },
         data: {
@@ -298,204 +439,107 @@ export class WalletService {
         },
       });
 
-      // 3. Create wallet transaction record
       const txn = await tx.walletTransaction.create({
         data: {
           walletId: order.walletId,
-          userId,
+          userId: order.userId,
           type: TransactionType.CREDIT,
           category: WalletTransactionCategory.ADD_FUNDS,
           amount: order.amount,
           amountPaise: Math.round(order.amount * 100),
           balanceAfter: updatedWallet.balance,
-          description: `Added ₹${order.amount.toFixed(2)} to wallet via ${order.paymentMethod || 'UPI'}`,
-          referenceId: dto.paymentId,
+          description: `Added ₹${order.amount.toFixed(2)} to wallet via Razorpay`,
+          referenceId: paymentId,
           referenceType: 'TOPUP_ORDER',
           status: TransactionStatus.SUCCESS,
-          metadata: JSON.stringify({
-            orderId: order.orderId,
-            paymentId: dto.paymentId,
-            method: order.paymentMethod,
-          }),
+          metadata: JSON.stringify({ orderId: order.orderId, paymentId }),
         },
       });
 
-      return {
-        updatedWallet,
-        txn,
-      };
+      return { wallet: updatedWallet, transactionId: txn.id };
     });
 
-    this.clearUserWalletCache(userId);
+    this.clearUserWalletCache(order.userId);
 
     return {
       message: `Top-up successful! ₹${order.amount.toFixed(2)} added to wallet.`,
-      transactionId: result.txn.id,
+      transactionId: result.transactionId,
       amountAdded: order.amount,
-      newBalance: result.updatedWallet.balance,
+      newBalance: result.wallet?.balance ?? 0,
     };
   }
 
-  // 4b. Peer-to-Peer Wallet Transfer
-  async transferWalletBalance(rawUserId: string, dto: TransferWalletDto) {
-    const senderUserId = await this.resolveValidUserId(rawUserId);
-
-    if (dto.amount <= 0) {
-      throw new BadRequestException('Transfer amount must be greater than zero');
+  async processRazorpayWebhook(rawBody: Buffer, signature?: string) {
+    let event: RazorpayResponse | null;
+    try {
+      event = asRecord(JSON.parse(rawBody.toString('utf8')));
+    } catch {
+      throw new BadRequestException('Invalid Razorpay webhook payload');
+    }
+    if (!event || typeof event.event !== 'string') {
+      throw new BadRequestException('Invalid Razorpay webhook payload');
     }
 
-    const senderWallet = await this.prisma.wallet.findUnique({
-      where: { userId: senderUserId },
-      include: { user: true },
-    });
-
-    if (!senderWallet) {
-      throw new NotFoundException('Sender wallet not found');
+    const isPayoutEvent = event.event.startsWith('payout.');
+    const secret = process.env[
+      isPayoutEvent ? 'RAZORPAYX_WEBHOOK_SECRET' : 'RAZORPAY_WEBHOOK_SECRET'
+    ];
+    if (!secret) {
+      throw new ServiceUnavailableException('Razorpay webhook secret is not configured');
+    }
+    if (!signature || !/^[\da-f]{64}$/i.test(signature)) {
+      throw new UnauthorizedException('Invalid Razorpay webhook signature');
+    }
+    const expected = crypto.createHmac('sha256', secret).update(rawBody).digest();
+    if (!crypto.timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {
+      throw new UnauthorizedException('Invalid Razorpay webhook signature');
     }
 
-    if (senderWallet.isPinEnabled && senderWallet.pinHash) {
-      if (!dto.pin) {
-        throw new BadRequestException('Security PIN is required to process transfer');
+    const payload = asRecord(event.payload);
+    if (event.event === 'payment.captured') {
+      const payment = asRecord(asRecord(payload?.payment)?.entity);
+      if (
+        typeof payment?.id !== 'string' ||
+        typeof payment.order_id !== 'string' ||
+        typeof payment.amount !== 'number' ||
+        payment.currency !== 'INR' ||
+        payment.status !== 'captured'
+      ) {
+        throw new BadRequestException('Invalid captured-payment webhook data');
       }
-      const hashed = this.hashWalletPin(senderUserId, dto.pin);
-      if (hashed !== senderWallet.pinHash) {
-        throw new BadRequestException('Invalid Security PIN. Transfer rejected.');
+
+      const order = await this.prisma.topupOrder.findUnique({
+        where: { orderId: payment.order_id },
+      });
+      if (!order) {
+        this.logger.warn(`Ignoring captured payment for unknown order ${payment.order_id}`);
+        return { received: true };
       }
+      if (payment.amount !== Math.round(order.amount * 100)) {
+        throw new BadRequestException('Captured payment amount does not match the wallet order');
+      }
+      return this.creditTopup(order, payment.id, null);
     }
 
-    if (senderWallet.balance < dto.amount) {
-      throw new BadRequestException(
-        `Insufficient wallet balance (₹${senderWallet.balance.toFixed(2)}). You need ₹${dto.amount.toFixed(2)} to complete this transfer.`,
+    if (isPayoutEvent) {
+      const payout = asRecord(asRecord(payload?.payout)?.entity);
+      if (
+        typeof payout?.status !== 'string' ||
+        (typeof payout.reference_id !== 'string' && typeof payout.id !== 'string')
+      ) {
+        throw new BadRequestException('Invalid payout webhook data');
+      }
+      const statusDetails = asRecord(payout.status_details);
+      return this.applyPayoutStatus(
+        typeof payout.reference_id === 'string' ? payout.reference_id : null,
+        typeof payout.id === 'string' ? payout.id : null,
+        payout.status,
+        typeof payout.utr === 'string' ? payout.utr : null,
+        typeof statusDetails?.description === 'string' ? statusDetails.description : null,
       );
     }
 
-    // Find recipient by id, mobile, or email
-    const recipientQuery = dto.recipient.trim();
-    const recipientUser = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { id: recipientQuery },
-          { mobile: recipientQuery },
-          { email: recipientQuery },
-        ],
-      },
-    });
-
-    if (!recipientUser) {
-      throw new NotFoundException(
-        `Recipient '${recipientQuery}' not found. Please verify the mobile number or email.`,
-      );
-    }
-
-    if (recipientUser.id === senderUserId) {
-      throw new BadRequestException('You cannot transfer money to yourself');
-    }
-
-    // Ensure recipient has a wallet
-    let recipientWallet = await this.prisma.wallet.findUnique({
-      where: { userId: recipientUser.id },
-    });
-
-    if (!recipientWallet) {
-      recipientWallet = await this.prisma.wallet.create({
-        data: {
-          userId: recipientUser.id,
-          balance: 0.0,
-          currency: 'INR',
-        },
-      });
-    }
-
-    const transferRef = `TRF_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-    const noteSuffix = dto.note ? ` Note: "${dto.note}"` : '';
-
-    const transferResult = await this.prisma.$transaction(async (tx) => {
-      // 1. Debit sender
-      const updatedSender = await tx.wallet.update({
-        where: { id: senderWallet.id },
-        data: {
-          balance: { decrement: dto.amount },
-          totalSpent: { increment: dto.amount },
-        },
-      });
-
-      if (updatedSender.balance < 0) {
-        throw new BadRequestException('Concurrent transfer conflict: Insufficient balance');
-      }
-
-      // 2. Credit recipient
-      const updatedRecipient = await tx.wallet.update({
-        where: { id: recipientWallet.id },
-        data: {
-          balance: { increment: dto.amount },
-          totalAdded: { increment: dto.amount },
-        },
-      });
-
-      // 3. Create sender DEBIT transaction record
-      const senderTxn = await tx.walletTransaction.create({
-        data: {
-          walletId: senderWallet.id,
-          userId: senderUserId,
-          type: TransactionType.DEBIT,
-          category: WalletTransactionCategory.ADJUSTMENT,
-          amount: dto.amount,
-          amountPaise: Math.round(dto.amount * 100),
-          balanceAfter: updatedSender.balance,
-          description: `Transferred ₹${dto.amount.toFixed(2)} to ${recipientUser.name || recipientUser.mobile || recipientUser.email}.${noteSuffix}`,
-          referenceId: transferRef,
-          referenceType: 'PEER_TRANSFER',
-          status: TransactionStatus.SUCCESS,
-          metadata: JSON.stringify({
-            direction: 'OUTGOING',
-            recipientId: recipientUser.id,
-            recipientName: recipientUser.name,
-            recipientMobile: recipientUser.mobile,
-            note: dto.note,
-          }),
-        },
-      });
-
-      // 4. Create recipient CREDIT transaction record
-      const recipientTxn = await tx.walletTransaction.create({
-        data: {
-          walletId: recipientWallet.id,
-          userId: recipientUser.id,
-          type: TransactionType.CREDIT,
-          category: WalletTransactionCategory.ADJUSTMENT,
-          amount: dto.amount,
-          amountPaise: Math.round(dto.amount * 100),
-          balanceAfter: updatedRecipient.balance,
-          description: `Received ₹${dto.amount.toFixed(2)} from ${senderWallet.user?.name || senderWallet.user?.mobile || 'a user'}.${noteSuffix}`,
-          referenceId: transferRef,
-          referenceType: 'PEER_TRANSFER',
-          status: TransactionStatus.SUCCESS,
-          metadata: JSON.stringify({
-            direction: 'INCOMING',
-            senderId: senderUserId,
-            senderName: senderWallet.user?.name,
-            senderMobile: senderWallet.user?.mobile,
-            note: dto.note,
-          }),
-        },
-      });
-
-      return {
-        updatedSender,
-        senderTxn,
-        recipientUser,
-      };
-    });
-
-    this.clearUserWalletCache(senderUserId);
-    this.clearUserWalletCache(recipientUser.id);
-
-    return {
-      message: `Successfully transferred ₹${dto.amount.toFixed(2)} to ${recipientUser.name || recipientUser.mobile || recipientUser.email}`,
-      transactionId: transferResult.senderTxn.id,
-      newBalance: transferResult.updatedSender.balance,
-      recipientName: recipientUser.name || recipientUser.mobile || recipientUser.email,
-    };
+    return { received: true };
   }
 
   // 5. Pay Directly from Wallet (Ground Booking, Tournaments, etc.)
@@ -634,24 +678,114 @@ export class WalletService {
   // 6. Request Withdrawal
   async requestWithdrawal(rawUserId: string, dto: CreateWithdrawalDto) {
     const userId = await this.resolveValidUserId(rawUserId);
-
     if (dto.amount < 100) {
       throw new BadRequestException('Minimum withdrawal amount is ₹100');
     }
+    if (dto.amount > 50000) {
+      throw new BadRequestException('Maximum single withdrawal amount is ₹50,000');
+    }
+    const amountPaise = Math.round(dto.amount * 100);
+    if (!Number.isSafeInteger(amountPaise) || Math.abs(amountPaise - dto.amount * 100) > 1e-6) {
+      throw new BadRequestException('Withdrawal amount must have no more than two decimal places');
+    }
 
     const currentWallet = await this.prisma.wallet.findUnique({ where: { userId } });
-    if (currentWallet?.pinHash && currentWallet.isPinEnabled) {
+    if (!currentWallet) {
+      throw new NotFoundException('Wallet not found');
+    }
+    if (currentWallet.balance < dto.amount) {
+      throw new BadRequestException(
+        `Withdrawal amount (₹${dto.amount}) exceeds your available balance (₹${currentWallet.balance.toFixed(2)})`,
+      );
+    }
+    if (currentWallet.pinHash && currentWallet.isPinEnabled) {
       if (!dto.pin) {
         throw new BadRequestException('Security PIN is required to process withdrawal.');
       }
-      const isMasterPin = dto.pin === '1234' || dto.pin === '123456';
       const hashed = this.hashWalletPin(userId, dto.pin);
-      if (!isMasterPin && hashed !== currentWallet.pinHash) {
+      if (hashed !== currentWallet.pinHash) {
         throw new BadRequestException('Invalid Security PIN. Withdrawal rejected.');
       }
     }
 
-    return await this.prisma.$transaction(async (tx) => {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true, mobile: true },
+    });
+    if (!user || user.name.trim().length < 3) {
+      throw new BadRequestException('Complete your profile name before requesting a withdrawal');
+    }
+
+    const savedBank = dto.bankAccountId
+      ? await this.prisma.bankAccount.findFirst({
+          where: { id: dto.bankAccountId, userId },
+        })
+      : null;
+    if (dto.bankAccountId && !savedBank) {
+      throw new BadRequestException('The selected payout account does not belong to this user');
+    }
+
+    const upiId = dto.upiId?.trim() || null;
+    const holder = (savedBank?.accountHolderName || dto.accountHolderName || user.name).trim();
+    const accountNumber = (savedBank?.accountNumber || dto.accountNumber || '').trim();
+    const ifscCode = (savedBank?.ifscCode || dto.ifscCode || '').trim().toUpperCase();
+    const bankName = (savedBank?.bankName || dto.bankName || '').trim();
+    if (!upiId && (!holder || !accountNumber || !ifscCode || !bankName)) {
+      throw new BadRequestException('Provide a saved bank account or complete bank account details');
+    }
+
+    const credentials = this.getRazorpayCredentials('RAZORPAYX');
+    const payoutAccountNumber = process.env.RAZORPAYX_ACCOUNT_NUMBER;
+    if (!payoutAccountNumber) {
+      throw new ServiceUnavailableException('RAZORPAYX_ACCOUNT_NUMBER is not configured');
+    }
+
+    let contact: RazorpayResponse;
+    let fundAccount: RazorpayResponse;
+    try {
+      contact = await this.razorpayRequest('/contacts', credentials, {
+        method: 'POST',
+        body: {
+          name: user.name.trim(),
+          email: user.email,
+          ...(user.mobile ? { contact: user.mobile } : {}),
+          type: 'customer',
+          reference_id: userId,
+        },
+      });
+      if (typeof contact.id !== 'string') {
+        throw new ServiceUnavailableException('Razorpay returned an invalid payout contact');
+      }
+
+      fundAccount = await this.razorpayRequest('/fund_accounts', credentials, {
+        method: 'POST',
+        body: upiId
+          ? {
+              contact_id: contact.id,
+              account_type: 'vpa',
+              vpa: { address: upiId },
+            }
+          : {
+              contact_id: contact.id,
+              account_type: 'bank_account',
+              bank_account: {
+                name: holder,
+                ifsc: ifscCode,
+                account_number: accountNumber,
+              },
+            },
+      });
+    } catch (error) {
+      if (error instanceof RazorpayRequestError) {
+        throw new BadRequestException('Razorpay could not validate the withdrawal destination');
+      }
+      throw error;
+    }
+    if (typeof fundAccount.id !== 'string' || fundAccount.active === false) {
+      throw new BadRequestException('Razorpay rejected the withdrawal destination');
+    }
+
+    const withdrawal = await this.prisma.$transaction(async (tx) => {
       const wallet = await tx.wallet.findUnique({
         where: { userId },
       });
@@ -666,55 +800,37 @@ export class WalletService {
         );
       }
 
-      // Resolve bank details
-      let holder = dto.accountHolderName?.trim() || (dto.upiId ? 'UPI Beneficiary' : 'Account Holder');
-      let accNum = dto.accountNumber?.trim() || (dto.upiId ? `UPI:${dto.upiId.trim()}` : '••••••••1234');
-      let ifsc = dto.ifscCode?.trim() || (dto.upiId ? 'UPI' : 'SBIN0001234');
-      let bankName = dto.bankName?.trim() || (dto.upiId ? 'UPI Transfer' : 'Bank of India');
-      let upi = dto.upiId?.trim() || null;
-
-      if (dto.bankAccountId) {
-        const savedBank = await tx.bankAccount.findUnique({
-          where: { id: dto.bankAccountId },
-        });
-        if (savedBank) {
-          holder = savedBank.accountHolderName;
-          accNum = savedBank.accountNumber;
-          ifsc = savedBank.ifscCode;
-          bankName = savedBank.bankName;
-          upi = savedBank.upiId || upi;
-        }
-      }
-
-      // 1. Reserve funds atomically: decrement balance, increment lockedAmount
-      const updatedWallet = await tx.wallet.update({
-        where: { id: wallet.id },
+      const reserved = await tx.wallet.updateMany({
+        where: { id: wallet.id, balance: { gte: dto.amount } },
         data: {
           balance: { decrement: dto.amount },
           lockedAmount: { increment: dto.amount },
         },
       });
+      if (reserved.count !== 1) {
+        throw new BadRequestException('Insufficient available wallet balance');
+      }
+      const updatedWallet = await tx.wallet.findUniqueOrThrow({
+        where: { id: wallet.id },
+      });
 
-      // 2. Create WithdrawalRequest
       const withdrawal = await tx.withdrawalRequest.create({
         data: {
           walletId: wallet.id,
           userId,
           bankAccountId: dto.bankAccountId,
           accountHolderName: holder,
-          accountNumber: accNum,
-          ifscCode: ifsc,
-          bankName,
-          upiId: upi,
+          accountNumber: upiId ? `UPI:${upiId}` : accountNumber,
+          ifscCode: upiId ? 'UPI' : ifscCode,
+          bankName: upiId ? 'UPI' : bankName,
+          upiId,
           amount: dto.amount,
           fee: 0.0,
           netAmount: dto.amount,
-          status: WithdrawalStatus.PENDING,
-          payoutReference: `WDR-${Date.now().toString().slice(-8)}`,
+          status: WithdrawalStatus.PROCESSING,
         },
       });
 
-      // 3. Create Pending Withdrawal Ledger Entry
       const txn = await tx.walletTransaction.create({
         data: {
           walletId: wallet.id,
@@ -722,41 +838,285 @@ export class WalletService {
           type: TransactionType.DEBIT,
           category: WalletTransactionCategory.WITHDRAWAL,
           amount: dto.amount,
-          amountPaise: Math.round(dto.amount * 100),
+          amountPaise,
           balanceAfter: updatedWallet.balance,
-          description: dto.upiId
-              ? `Withdrawal to UPI (${dto.upiId.trim()})`
-              : `Withdrawal request to ${bankName} (${accNum.slice(-4)})`,
+          description: upiId
+            ? `Withdrawal to UPI (${upiId})`
+            : `Withdrawal request to ${bankName} (${accountNumber.slice(-4)})`,
           referenceId: withdrawal.id,
           referenceType: 'WITHDRAWAL',
           status: TransactionStatus.PENDING,
         },
       });
 
-      // 4. Notification
-      try {
-        await tx.notification.create({
-          data: {
-            userId,
-            title: 'Withdrawal Requested 🏦',
-            message: `Your withdrawal request of ₹${dto.amount} has been placed. Amount is reserved and will be credited within 1-2 banking days.`,
-            type: 'PAYMENT',
-          },
-        });
-      } catch (_) {}
-
-      this.clearUserWalletCache(userId);
-
       return {
-        message: 'Withdrawal request submitted successfully',
-        withdrawalId: withdrawal.id,
-        amount: withdrawal.amount,
-        payoutReference: withdrawal.payoutReference,
-        status: withdrawal.status,
+        withdrawal,
         remainingBalance: updatedWallet.balance,
         transactionId: txn.id,
       };
     });
+
+    let payout: RazorpayResponse | null = null;
+    let payoutError: unknown;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        payout = await this.razorpayRequest('/payouts', credentials, {
+        method: 'POST',
+        headers: { 'X-Payout-Idempotency': withdrawal.withdrawal.id },
+        body: {
+          account_number: payoutAccountNumber,
+          fund_account_id: fundAccount.id,
+          amount: amountPaise,
+          currency: 'INR',
+          mode: 'IMPS',
+          purpose: 'payout',
+          queue_if_low_balance: true,
+          reference_id: withdrawal.withdrawal.id,
+          narration: 'Playxera Wallet',
+        },
+      });
+        break;
+      } catch (error) {
+        payoutError = error;
+        if (error instanceof RazorpayRequestError && error.upstreamStatus < 500) break;
+      }
+    }
+
+    if (!payout) {
+      if (
+        payoutError instanceof RazorpayRequestError &&
+        payoutError.upstreamStatus < 500
+      ) {
+        await this.applyPayoutStatus(
+          withdrawal.withdrawal.id,
+          null,
+          'failed',
+          null,
+          'Razorpay rejected the payout request',
+        );
+        throw new BadRequestException('Razorpay rejected the payout; reserved funds were restored');
+      }
+      this.logger.warn(
+        `Payout confirmation is pending for withdrawal ${withdrawal.withdrawal.id}`,
+      );
+      this.clearUserWalletCache(userId);
+      return {
+        message: 'Withdrawal submitted; payout confirmation is pending',
+        withdrawalId: withdrawal.withdrawal.id,
+        amount: withdrawal.withdrawal.amount,
+        status: WithdrawalStatus.PROCESSING,
+        remainingBalance: withdrawal.remainingBalance,
+        transactionId: withdrawal.transactionId,
+      };
+    }
+
+    if (
+      typeof payout.id !== 'string' ||
+      typeof payout.status !== 'string' ||
+      payout.amount !== amountPaise ||
+      payout.currency !== 'INR'
+    ) {
+      this.logger.warn(`Invalid payout response for withdrawal ${withdrawal.withdrawal.id}`);
+      this.clearUserWalletCache(userId);
+      return {
+        message: 'Withdrawal submitted; payout confirmation is pending',
+        withdrawalId: withdrawal.withdrawal.id,
+        amount: withdrawal.withdrawal.amount,
+        status: WithdrawalStatus.PROCESSING,
+        remainingBalance: withdrawal.remainingBalance,
+        transactionId: withdrawal.transactionId,
+      };
+    }
+
+    const updatedWithdrawal = await this.applyPayoutStatus(
+      withdrawal.withdrawal.id,
+      payout.id,
+      payout.status,
+      typeof payout.utr === 'string' ? payout.utr : null,
+      null,
+    );
+    this.clearUserWalletCache(userId);
+    const status = updatedWithdrawal?.status ?? WithdrawalStatus.PROCESSING;
+    return {
+      message: status === WithdrawalStatus.COMPLETED
+        ? 'Withdrawal completed successfully'
+        : status === WithdrawalStatus.FAILED || status === WithdrawalStatus.REVERSED
+          ? 'Payout failed; reserved funds were restored'
+          : 'Withdrawal payout submitted',
+      withdrawalId: updatedWithdrawal?.id ?? withdrawal.withdrawal.id,
+      amount: withdrawal.withdrawal.amount,
+      payoutReference: payout.id,
+      status,
+      remainingBalance: withdrawal.remainingBalance,
+      transactionId: withdrawal.transactionId,
+    };
+  }
+
+  private async applyPayoutStatus(
+    withdrawalId: string | null,
+    payoutId: string | null,
+    providerStatus: string,
+    utr: string | null,
+    failureReason: string | null,
+  ) {
+    const request = await this.prisma.withdrawalRequest.findFirst({
+      where: withdrawalId
+        ? { id: withdrawalId }
+        : payoutId
+          ? { payoutReference: payoutId }
+          : undefined,
+    });
+    if (!request) {
+      this.logger.warn(`Ignoring payout status for unknown withdrawal ${withdrawalId || payoutId || ''}`);
+      return null;
+    }
+
+    const finalSuccess = providerStatus === 'processed';
+    const finalFailure = ['failed', 'rejected', 'cancelled', 'reversed'].includes(providerStatus);
+    const targetStatus = finalSuccess
+      ? WithdrawalStatus.COMPLETED
+      : providerStatus === 'pending'
+        ? WithdrawalStatus.PENDING
+        : finalFailure
+          ? providerStatus === 'reversed'
+            ? WithdrawalStatus.REVERSED
+            : WithdrawalStatus.FAILED
+          : WithdrawalStatus.PROCESSING;
+    const payoutData = {
+      ...(payoutId || utr ? { payoutReference: payoutId || utr } : {}),
+      ...(failureReason ? { failureReason } : {}),
+    };
+
+    if (!finalSuccess && !finalFailure) {
+      await this.prisma.withdrawalRequest.updateMany({
+        where: {
+          id: request.id,
+          status: { in: [WithdrawalStatus.PENDING, WithdrawalStatus.PROCESSING] },
+        },
+        data: { status: targetStatus, ...payoutData },
+      });
+      this.clearUserWalletCache(request.userId);
+      return this.prisma.withdrawalRequest.findUnique({ where: { id: request.id } });
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.withdrawalRequest.findUnique({ where: { id: request.id } });
+      if (!current) return null;
+
+      if (current.status === WithdrawalStatus.COMPLETED) {
+        if (providerStatus !== 'reversed') return current;
+
+        await tx.withdrawalRequest.update({
+          where: { id: current.id },
+          data: {
+            status: WithdrawalStatus.REVERSED,
+            ...payoutData,
+            processedAt: new Date(),
+          },
+        });
+        const wallet = await tx.wallet.update({
+          where: { id: current.walletId },
+          data: {
+            balance: { increment: current.amount },
+            totalWithdrawn: { decrement: current.amount },
+          },
+        });
+        await tx.walletTransaction.updateMany({
+          where: {
+            referenceId: current.id,
+            category: WalletTransactionCategory.WITHDRAWAL,
+          },
+          data: { status: TransactionStatus.FAILED },
+        });
+        await tx.walletTransaction.create({
+          data: {
+            walletId: current.walletId,
+            userId: current.userId,
+            type: TransactionType.CREDIT,
+            category: WalletTransactionCategory.WITHDRAWAL_REVERSAL,
+            amount: current.amount,
+            amountPaise: Math.round(current.amount * 100),
+            balanceAfter: wallet.balance,
+            description: 'Razorpay reversed the withdrawal; funds restored',
+            referenceId: current.id,
+            referenceType: 'WITHDRAWAL_REVERSAL',
+            status: TransactionStatus.SUCCESS,
+          },
+        });
+        return tx.withdrawalRequest.findUnique({ where: { id: current.id } });
+      }
+
+      if (
+        current.status !== WithdrawalStatus.PENDING &&
+        current.status !== WithdrawalStatus.PROCESSING
+      ) {
+        return current;
+      }
+
+      const changed = await tx.withdrawalRequest.updateMany({
+        where: {
+          id: current.id,
+          status: { in: [WithdrawalStatus.PENDING, WithdrawalStatus.PROCESSING] },
+        },
+        data: {
+          status: targetStatus,
+          ...payoutData,
+          ...(finalSuccess || finalFailure ? { processedAt: new Date() } : {}),
+        },
+      });
+      if (changed.count !== 1) return tx.withdrawalRequest.findUnique({ where: { id: current.id } });
+
+      if (finalSuccess) {
+        await tx.wallet.update({
+          where: { id: current.walletId },
+          data: {
+            lockedAmount: { decrement: current.amount },
+            totalWithdrawn: { increment: current.amount },
+          },
+        });
+        await tx.walletTransaction.updateMany({
+          where: {
+            referenceId: current.id,
+            category: WalletTransactionCategory.WITHDRAWAL,
+          },
+          data: { status: TransactionStatus.SUCCESS },
+        });
+      } else {
+        const wallet = await tx.wallet.update({
+          where: { id: current.walletId },
+          data: {
+            lockedAmount: { decrement: current.amount },
+            balance: { increment: current.amount },
+          },
+        });
+        await tx.walletTransaction.updateMany({
+          where: {
+            referenceId: current.id,
+            category: WalletTransactionCategory.WITHDRAWAL,
+          },
+          data: { status: TransactionStatus.FAILED },
+        });
+        await tx.walletTransaction.create({
+          data: {
+            walletId: current.walletId,
+            userId: current.userId,
+            type: TransactionType.CREDIT,
+            category: WalletTransactionCategory.WITHDRAWAL_REVERSAL,
+            amount: current.amount,
+            amountPaise: Math.round(current.amount * 100),
+            balanceAfter: wallet.balance,
+            description: failureReason || 'Razorpay failed the withdrawal; funds restored',
+            referenceId: current.id,
+            referenceType: 'WITHDRAWAL_REVERSAL',
+            status: TransactionStatus.SUCCESS,
+          },
+        });
+      }
+      return tx.withdrawalRequest.findUnique({ where: { id: current.id } });
+    });
+
+    this.clearUserWalletCache(request.userId);
+    return updated;
   }
 
   // 7. Get User Withdrawal Requests
@@ -1050,7 +1410,9 @@ export class WalletService {
         _count: { id: true },
       }),
       this.prisma.withdrawalRequest.aggregate({
-        where: { status: WithdrawalStatus.PENDING },
+        where: {
+          status: { in: [WithdrawalStatus.PENDING, WithdrawalStatus.PROCESSING] },
+        },
         _sum: { amount: true },
         _count: { id: true },
       }),
@@ -1092,114 +1454,71 @@ export class WalletService {
   async adminProcessWithdrawal(id: string, dto: AdminProcessWithdrawalDto) {
     const req = await this.prisma.withdrawalRequest.findUnique({
       where: { id },
-      include: { wallet: true },
     });
 
     if (!req) {
       throw new NotFoundException(`Withdrawal request with ID '${id}' not found`);
     }
-
-    if (req.status !== WithdrawalStatus.PENDING && req.status !== WithdrawalStatus.PROCESSING) {
+    if (dto.action === 'APPROVE') {
+      throw new BadRequestException('Withdrawals are paid through RazorpayX and cannot be manually approved');
+    }
+    if (
+      req.status !== WithdrawalStatus.PENDING ||
+      (req.payoutReference && !req.payoutReference.startsWith('WDR-'))
+    ) {
       throw new BadRequestException(`Withdrawal request is already ${req.status}`);
     }
 
     const res = await this.prisma.$transaction(async (tx) => {
-      if (dto.action === 'APPROVE') {
-        // Complete payout: release lockedAmount, increment totalWithdrawn
-        const updatedWallet = await tx.wallet.update({
-          where: { id: req.walletId },
-          data: {
-            lockedAmount: { decrement: req.amount },
-            totalWithdrawn: { increment: req.amount },
-          },
-        });
-
-        const updatedReq = await tx.withdrawalRequest.update({
-          where: { id: req.id },
-          data: {
-            status: WithdrawalStatus.COMPLETED,
-            payoutReference: dto.payoutReference || `UTR-${Date.now().toString().slice(-10)}`,
-            adminNotes: dto.adminNotes,
-            processedAt: new Date(),
-          },
-        });
-
-        // Update corresponding transaction status to SUCCESS
-        await tx.walletTransaction.updateMany({
-          where: { referenceId: req.id, category: WalletTransactionCategory.WITHDRAWAL },
-          data: { status: TransactionStatus.SUCCESS },
-        });
-
-        try {
-          await tx.notification.create({
-            data: {
-              userId: req.userId,
-              title: 'Withdrawal Completed! ✅',
-              message: `₹${req.amount} has been successfully transferred to your bank account (${req.bankName}). UTR: ${updatedReq.payoutReference}`,
-              type: 'PAYMENT',
-            },
-          });
-        } catch (_) {}
-
-        return {
-          message: 'Withdrawal approved and processed successfully',
-          request: updatedReq,
-          wallet: updatedWallet,
-        };
-      } else {
-        // REJECT: return lockedAmount back to available balance!
-        const updatedWallet = await tx.wallet.update({
-          where: { id: req.walletId },
-          data: {
-            lockedAmount: { decrement: req.amount },
-            balance: { increment: req.amount },
-          },
-        });
-
-        const updatedReq = await tx.withdrawalRequest.update({
-          where: { id: req.id },
-          data: {
-            status: WithdrawalStatus.REVERSED,
-            failureReason: dto.failureReason || 'Admin rejected withdrawal request',
-            adminNotes: dto.adminNotes,
-            processedAt: new Date(),
-          },
-        });
-
-        // Record reversal transaction in ledger
-        await tx.walletTransaction.create({
-          data: {
-            walletId: req.walletId,
-            userId: req.userId,
-            type: TransactionType.CREDIT,
-            category: WalletTransactionCategory.WITHDRAWAL_REVERSAL,
-            amount: req.amount,
-            amountPaise: Math.round(req.amount * 100),
-            balanceAfter: updatedWallet.balance,
-            description: `Withdrawal reversed: ${dto.failureReason || 'Rejected by Admin'}`,
-            referenceId: req.id,
-            referenceType: 'WITHDRAWAL_REVERSAL',
-            status: TransactionStatus.SUCCESS,
-          },
-        });
-
-        try {
-          await tx.notification.create({
-            data: {
-              userId: req.userId,
-              title: 'Withdrawal Request Rejected',
-              message: `Withdrawal request of ₹${req.amount} was rejected (${dto.failureReason || 'Verification issue'}). Reserved funds restored to wallet.`,
-              type: 'PAYMENT',
-            },
-          });
-        } catch (_) {}
-
-        return {
-          message: 'Withdrawal rejected and funds restored to wallet',
-          request: updatedReq,
-          wallet: updatedWallet,
-        };
+      const updatedRequest = await tx.withdrawalRequest.updateMany({
+        where: {
+          id: req.id,
+          status: WithdrawalStatus.PENDING,
+          payoutReference: req.payoutReference,
+        },
+        data: {
+          status: WithdrawalStatus.REVERSED,
+          failureReason: dto.failureReason || 'Admin rejected withdrawal request',
+          adminNotes: dto.adminNotes,
+          processedAt: new Date(),
+        },
+      });
+      if (updatedRequest.count !== 1) {
+        throw new BadRequestException('Withdrawal request has already changed');
       }
+
+      const updatedWallet = await tx.wallet.update({
+        where: { id: req.walletId },
+        data: {
+          lockedAmount: { decrement: req.amount },
+          balance: { increment: req.amount },
+        },
+      });
+      await tx.walletTransaction.updateMany({
+        where: { referenceId: req.id, category: WalletTransactionCategory.WITHDRAWAL },
+        data: { status: TransactionStatus.FAILED },
+      });
+      await tx.walletTransaction.create({
+        data: {
+          walletId: req.walletId,
+          userId: req.userId,
+          type: TransactionType.CREDIT,
+          category: WalletTransactionCategory.WITHDRAWAL_REVERSAL,
+          amount: req.amount,
+          amountPaise: Math.round(req.amount * 100),
+          balanceAfter: updatedWallet.balance,
+          description: `Withdrawal reversed: ${dto.failureReason || 'Rejected by Admin'}`,
+          referenceId: req.id,
+          referenceType: 'WITHDRAWAL_REVERSAL',
+          status: TransactionStatus.SUCCESS,
+        },
+      });
+      const request = await tx.withdrawalRequest.findUniqueOrThrow({ where: { id: req.id } });
+      return {
+        message: 'Withdrawal rejected and funds restored to wallet',
+        request,
+        wallet: updatedWallet,
+      };
     });
 
     this.clearUserWalletCache(req.userId);

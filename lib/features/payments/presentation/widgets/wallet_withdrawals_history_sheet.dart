@@ -118,17 +118,19 @@ class WalletWithdrawalsHistorySheet {
                             String statusLabel = 'In Verification';
                             IconData statusIcon = Icons.access_time_rounded;
 
-                            if (status == 'APPROVED') {
+                            if (status == 'PROCESSING' || status == 'PENDING') {
                               statusColor = Colors.blue;
-                              statusLabel = 'Approved • Processing Payout';
+                              statusLabel = 'Payout processing';
                               statusIcon = Icons.check_circle_outline_rounded;
-                            } else if (status == 'PROCESSED') {
+                            } else if (status == 'COMPLETED') {
                               statusColor = AppColors.primaryGreen;
                               statusLabel = 'Completed • Transferred';
                               statusIcon = Icons.verified_rounded;
-                            } else if (status == 'REJECTED') {
+                            } else if (status == 'FAILED' || status == 'REVERSED') {
                               statusColor = AppColors.error;
-                              statusLabel = 'Rejected';
+                              statusLabel = status == 'REVERSED'
+                                  ? 'Funds returned'
+                                  : 'Payout failed';
                               statusIcon = Icons.cancel_outlined;
                             }
 

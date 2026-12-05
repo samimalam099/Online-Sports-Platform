@@ -900,6 +900,8 @@ model Booking {
 
   @@index([groundId, bookingDate, startTime])
   @@index([groundId, resourceId, bookingDate, startTime])
+  @@index([groundId, bookingDate, status])
+  @@index([userId, status, createdAt])
   @@index([reservationId])
   @@index([userId])
   @@index([groundId])
@@ -1218,6 +1220,8 @@ model WalletTransaction {
 
   @@index([walletId])
   @@index([userId])
+  @@index([userId, category, createdAt])
+  @@index([userId, status, createdAt])
   @@index([type])
   @@index([category])
   @@index([referenceId])

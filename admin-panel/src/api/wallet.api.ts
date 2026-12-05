@@ -85,8 +85,7 @@ export const walletApi = {
   async processWithdrawal(
     id: string,
     payload: {
-      action: 'APPROVE' | 'REJECT';
-      payoutReference?: string;
+      action: 'REJECT';
       adminNotes?: string;
       failureReason?: string;
     },

@@ -200,7 +200,7 @@ class _LiveDirectionsSheetState extends State<LiveDirectionsSheet> {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.12),
+                        color: AppColors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(Icons.navigation_rounded, color: AppColors.primary, size: 20),
@@ -267,7 +267,7 @@ class _LiveDirectionsSheetState extends State<LiveDirectionsSheet> {
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
+                    color: Colors.black.withValues(alpha: 0.08),
                     blurRadius: 10,
                     offset: const Offset(0, -4),
                   ),
@@ -426,7 +426,7 @@ class _LiveDirectionsSheetState extends State<LiveDirectionsSheet> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary.withOpacity(0.12) : AppColors.surfaceContainerHigh,
+            color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : AppColors.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isSelected ? AppColors.primary : Colors.transparent,

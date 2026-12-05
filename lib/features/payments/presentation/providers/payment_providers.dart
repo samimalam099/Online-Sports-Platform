@@ -40,7 +40,7 @@ final activePartnerIdProvider = Provider<String>((ref) {
 });
 
 final paymentHistoryProvider =
-    FutureProvider<List<FinancialTransaction>>((ref) async {
+    FutureProvider.autoDispose<List<FinancialTransaction>>((ref) async {
   final userId = ref.watch(activeUserIdProvider);
   if (userId.isEmpty) return [];
 
@@ -75,20 +75,21 @@ final paymentHistoryProvider =
       id: (m['id'] ?? '').toString(),
       userId: (m['userId'] ?? userId).toString(),
       paymentIntentId: (m['referenceId'] ?? m['id'] ?? '').toString(),
-      referenceType: (m['referenceType'] ?? m['category'] ?? 'WALLET').toString(),
+      referenceType:
+          (m['referenceType'] ?? m['category'] ?? 'WALLET').toString(),
       referenceId: (m['referenceId'] ?? m['id'] ?? '').toString(),
       amountPaise: paise,
       status: status,
       providerTransactionId: (m['walletId'] ?? '').toString(),
-      createdAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ??
-          DateTime.now(),
+      createdAt:
+          DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
     );
   }).toList();
 });
 
 final walletTransactionsProvider = paymentHistoryProvider;
 
-final userInvoicesProvider = FutureProvider<List<Invoice>>((ref) async {
+final userInvoicesProvider = FutureProvider.autoDispose<List<Invoice>>((ref) async {
   final userId = ref.watch(activeUserIdProvider);
   if (userId.isEmpty) return [];
 
@@ -114,13 +115,15 @@ final userInvoicesProvider = FutureProvider<List<Invoice>>((ref) async {
       id: 'INV-${m['id'] ?? ''}',
       invoiceNumber: 'PX-${(m['id'] ?? '').toString().toUpperCase()}',
       userId: (m['userId'] ?? userId).toString(),
-      referenceType: (m['referenceType'] ?? m['category'] ?? 'WALLET').toString(),
+      referenceType:
+          (m['referenceType'] ?? m['category'] ?? 'WALLET').toString(),
       referenceId: (m['referenceId'] ?? m['id'] ?? '').toString(),
       amount: amt,
       tax: amt * 0.18,
       currency: 'INR',
       status: (m['status'] ?? 'paid').toString().toLowerCase(),
-      issuedAt: DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      issuedAt:
+          DateTime.tryParse(m['createdAt']?.toString() ?? '') ?? DateTime.now(),
     );
   }).toList();
 });
@@ -142,7 +145,7 @@ dynamic _unwrapList(dynamic res) {
   return [];
 }
 
-final userWalletProvider = FutureProvider<UserWallet>((ref) async {
+final userWalletProvider = FutureProvider.autoDispose<UserWallet>((ref) async {
   final userId = ref.watch(activeUserIdProvider);
   if (userId.isEmpty) {
     throw StateError('Please log in to view your wallet.');
@@ -167,6 +170,7 @@ class WalletActions {
     required double amount,
     String paymentMethod = 'UPI',
     String? pin,
+    String? idempotencyKey,
   }) async {
     final userId = ref.read(activeUserIdProvider);
     if (userId.isEmpty) {
@@ -174,13 +178,16 @@ class WalletActions {
     }
     final apiClient = ref.read(apiClientProvider);
     final secService = ref.read(walletSecurityServiceProvider);
-    final effectivePin = (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
+    final effectivePin =
+        (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
     final res = await apiClient.post(
       '/wallet/topup/initiate',
       data: {
         'amount': amount,
         'paymentMethod': paymentMethod,
-        if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
+        if (idempotencyKey != null) 'idempotencyKey': idempotencyKey,
+        if (effectivePin != null && effectivePin.isNotEmpty)
+          'pin': effectivePin,
         'userId': userId,
       },
     );
@@ -254,16 +261,21 @@ class WalletActions {
     }
     final apiClient = ref.read(apiClientProvider);
     final secService = ref.read(walletSecurityServiceProvider);
-    final effectivePin = (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
+    final effectivePin =
+        (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
     final res = await apiClient.post(
       '/wallet/withdraw',
       data: {
         'amount': amount,
-        if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
+        if (effectivePin != null && effectivePin.isNotEmpty)
+          'pin': effectivePin,
         'userId': userId,
-        if (bankAccountId != null && bankAccountId.isNotEmpty) 'bankAccountId': bankAccountId,
-        if (accountHolderName != null && accountHolderName.isNotEmpty) 'accountHolderName': accountHolderName,
-        if (accountNumber != null && accountNumber.isNotEmpty) 'accountNumber': accountNumber,
+        if (bankAccountId != null && bankAccountId.isNotEmpty)
+          'bankAccountId': bankAccountId,
+        if (accountHolderName != null && accountHolderName.isNotEmpty)
+          'accountHolderName': accountHolderName,
+        if (accountNumber != null && accountNumber.isNotEmpty)
+          'accountNumber': accountNumber,
         if (ifscCode != null && ifscCode.isNotEmpty) 'ifscCode': ifscCode,
         if (bankName != null && bankName.isNotEmpty) 'bankName': bankName,
         if (upiId != null && upiId.isNotEmpty) 'upiId': upiId,
@@ -305,31 +317,6 @@ class WalletActions {
     await apiClient.delete('/wallet/bank-accounts/$accountId');
     ref.invalidate(userBankAccountsProvider);
   }
-
-  Future<Map<String, dynamic>> transferBalance({
-    required String recipient,
-    required double amount,
-    String? note,
-    String? pin,
-  }) async {
-    final apiClient = ref.read(apiClientProvider);
-    final userId = ref.read(activeUserIdProvider);
-    final secService = ref.read(walletSecurityServiceProvider);
-    final effectivePin = (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
-    final res = await apiClient.post(
-      '/wallet/transfer',
-      data: {
-        'recipient': recipient,
-        'amount': amount,
-        if (note != null && note.isNotEmpty) 'note': note,
-        if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
-        if (userId.isNotEmpty) 'userId': userId,
-      },
-    );
-    ref.invalidate(userWalletProvider);
-    ref.invalidate(walletTransactionsProvider);
-    return _unwrapData(res);
-  }
 }
 
 final walletActionsProvider = Provider<WalletActions>((ref) {
@@ -337,7 +324,7 @@ final walletActionsProvider = Provider<WalletActions>((ref) {
 });
 
 final userWithdrawalsProvider =
-    FutureProvider<List<WithdrawalItem>>((ref) async {
+    FutureProvider.autoDispose<List<WithdrawalItem>>((ref) async {
   try {
     final apiClient = ref.watch(apiClientProvider);
     final userId = ref.watch(activeUserIdProvider);
@@ -357,7 +344,7 @@ final userWithdrawalsProvider =
 });
 
 final userBankAccountsProvider =
-    FutureProvider<List<UserBankAccount>>((ref) async {
+    FutureProvider.autoDispose<List<UserBankAccount>>((ref) async {
   try {
     final apiClient = ref.watch(apiClientProvider);
     final userId = ref.watch(activeUserIdProvider);

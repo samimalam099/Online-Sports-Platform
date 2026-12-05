@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -111,7 +112,9 @@ Future<void> main() async {
     }
 
     // Initialize Environment Configuration
-    final envName = dotenv.env['APP_ENV']?.toLowerCase();
+    const buildEnvironment =
+        String.fromEnvironment('APP_ENV', defaultValue: '');
+    final envName = kReleaseMode ? 'prod' : buildEnvironment.toLowerCase();
     final environment = envName == 'prod' || envName == 'production'
         ? AppEnvironment.prod
         : (envName == 'staging' ? AppEnvironment.staging : AppEnvironment.dev);

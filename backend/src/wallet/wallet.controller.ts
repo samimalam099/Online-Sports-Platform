@@ -8,8 +8,13 @@ import {
   Param,
   Query,
   Headers,
+  Req,
+  RawBodyRequest,
   UseGuards,
+  ServiceUnavailableException,
+  UnauthorizedException,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { WalletService } from './wallet.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -23,7 +28,6 @@ import {
   SetWalletPinDto,
   VerifyWalletPinDto,
   UpdateWalletPinSettingsDto,
-  TransferWalletDto,
 } from './dto/wallet.dto';
 
 @ApiTags('Wallet')
@@ -31,16 +35,21 @@ import {
 export class WalletController {
   constructor(private readonly walletService: WalletService) {}
 
+  private requireAuthenticatedUserId(userId?: string | null): string {
+    if (!userId) {
+      throw new UnauthorizedException('Authentication required');
+    }
+    return userId;
+  }
+
   @Get()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get current user wallet balance, stats, and recent transactions' })
-  @ApiQuery({ name: 'userId', required: false, type: String })
   async getWallet(
     @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.getWallet(userId);
   }
 
@@ -52,16 +61,14 @@ export class WalletController {
   @ApiQuery({ name: 'type', required: false, enum: ['CREDIT', 'DEBIT'] })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiQuery({ name: 'userId', required: false, type: String })
   async getTransactions(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Query('userId') queryUserId?: string,
     @Query('category') category?: string,
     @Query('type') type?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.getTransactionHistory(userId, {
       category,
       type,
@@ -76,9 +83,9 @@ export class WalletController {
   @ApiOperation({ summary: 'Initiate a wallet add-money order with payment gateway' })
   async initiateTopup(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: InitiateTopupDto & { userId?: string },
+    @Body() dto: InitiateTopupDto,
   ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.initiateTopup(userId, dto);
   }
 
@@ -88,10 +95,22 @@ export class WalletController {
   @ApiOperation({ summary: 'Verify payment gateway signature & credit wallet' })
   async verifyTopup(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: VerifyTopupDto & { userId?: string },
+    @Body() dto: VerifyTopupDto,
   ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.verifyTopup(userId, dto);
+  }
+
+  @Post('razorpay/webhook')
+  @ApiOperation({ summary: 'Receive signed Razorpay payment and payout status events' })
+  async razorpayWebhook(
+    @Headers('x-razorpay-signature') signature: string | undefined,
+    @Req() request: RawBodyRequest<Request>,
+  ) {
+    if (!request.rawBody) {
+      throw new ServiceUnavailableException('Webhook request body is unavailable');
+    }
+    return this.walletService.processRazorpayWebhook(request.rawBody, signature);
   }
 
   @Post('pay')
@@ -100,22 +119,10 @@ export class WalletController {
   @ApiOperation({ summary: 'Pay directly from wallet for ground booking, tournament, or coaching' })
   async payFromWallet(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: PayFromWalletDto & { userId?: string },
+    @Body() dto: PayFromWalletDto,
   ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.payFromWallet(userId, dto);
-  }
-
-  @Post('transfer')
-  @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
-  @ApiOperation({ summary: 'Transfer funds from wallet to another user by phone, email, or user ID' })
-  async transferBalance(
-    @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: TransferWalletDto & { userId?: string },
-  ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
-    return await this.walletService.transferWalletBalance(userId, dto);
   }
 
   @Post('withdraw')
@@ -124,9 +131,9 @@ export class WalletController {
   @ApiOperation({ summary: 'Submit a withdrawal request to bank account or UPI' })
   async requestWithdrawal(
     @CurrentUser('id') currentUserId: string | undefined,
-    @Body() dto: CreateWithdrawalDto & { userId?: string },
+    @Body() dto: CreateWithdrawalDto,
   ) {
-    const userId = currentUserId || dto.userId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.requestWithdrawal(userId, dto);
   }
 
@@ -134,11 +141,8 @@ export class WalletController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get user withdrawal requests and status history' })
-  async getWithdrawals(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async getWithdrawals(@CurrentUser('id') currentUserId?: string) {
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.getWithdrawals(userId);
   }
 
@@ -146,11 +150,8 @@ export class WalletController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get saved bank accounts and UPI payout destinations' })
-  async getBankAccounts(
-    @CurrentUser('id') currentUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || queryUserId || 'system-user-id';
+  async getBankAccounts(@CurrentUser('id') currentUserId?: string) {
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.getBankAccounts(userId);
   }
 
@@ -162,7 +163,7 @@ export class WalletController {
     @CurrentUser('id') currentUserId: string | undefined,
     @Body() dto: CreateBankAccountDto,
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     const account = await this.walletService.createBankAccount(userId, dto);
     return { message: 'Bank account saved successfully', data: account };
   }
@@ -175,7 +176,7 @@ export class WalletController {
     @CurrentUser('id') currentUserId: string | undefined,
     @Param('id') accountId: string,
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     const result = await this.walletService.deleteBankAccount(userId, accountId);
     return result;
   }
@@ -189,7 +190,7 @@ export class WalletController {
     @CurrentUser('id') currentUserId: string | undefined,
     @Param('registrationId') registrationId: string,
   ) {
-    const userId = currentUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     return await this.walletService.payEventRegistrationFee(userId, registrationId);
   }
 
@@ -197,12 +198,8 @@ export class WalletController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Get current user wallet PIN configuration status' })
-  async getPinStatus(
-    @CurrentUser('id') currentUserId: string | undefined,
-    @Headers('x-user-id') headerUserId?: string,
-    @Query('userId') queryUserId?: string,
-  ) {
-    const userId = currentUserId || headerUserId || queryUserId || 'system-user-id';
+  async getPinStatus(@CurrentUser('id') currentUserId: string | undefined) {
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     const data = await this.walletService.getPinStatus(userId);
     return { data };
   }
@@ -214,10 +211,8 @@ export class WalletController {
   async setWalletPin(
     @CurrentUser('id') currentUserId: string | undefined,
     @Body() dto: SetWalletPinDto,
-    @Headers('x-user-id') headerUserId?: string,
-    @Query('userId') queryUserId?: string,
   ) {
-    const userId = currentUserId || headerUserId || dto.userId || queryUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     const data = await this.walletService.setWalletPin(userId, dto);
     return { data };
   }
@@ -229,10 +224,8 @@ export class WalletController {
   async verifyWalletPin(
     @CurrentUser('id') currentUserId: string | undefined,
     @Body() dto: VerifyWalletPinDto,
-    @Headers('x-user-id') headerUserId?: string,
-    @Query('userId') queryUserId?: string,
   ) {
-    const userId = currentUserId || headerUserId || dto.userId || queryUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     const data = await this.walletService.verifyWalletPin(userId, dto);
     return { data };
   }
@@ -244,10 +237,8 @@ export class WalletController {
   async updatePinSettings(
     @CurrentUser('id') currentUserId: string | undefined,
     @Body() dto: UpdateWalletPinSettingsDto,
-    @Headers('x-user-id') headerUserId?: string,
-    @Query('userId') queryUserId?: string,
   ) {
-    const userId = currentUserId || headerUserId || dto.userId || queryUserId || 'system-user-id';
+    const userId = this.requireAuthenticatedUserId(currentUserId);
     const data = await this.walletService.updatePinSettings(userId, dto);
     return { data };
   }

@@ -75,6 +75,12 @@ String? unauthorizedRoleRedirect({
         ? null
         : defaultRouteForRole(role);
   }
+  // Enforce strict boundary: Non-player roles cannot access player home shell without switching active role
+  if ((loc == AppRoutes.home || loc == AppRoutes.player) &&
+      role != UserRole.player &&
+      role != UserRole.captain) {
+    return defaultRouteForRole(role);
+  }
   return null;
 }
 

@@ -53,7 +53,7 @@ class _ProgressComparisonPageState
                       labelText: context.tr('Sport'),
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedSportId,
+                    initialValue: _selectedSportId,
                     items: [
                       DropdownMenuItem(value: 'tennis', child: Text(context.tr('Tennis'))),
                       DropdownMenuItem(
@@ -71,7 +71,7 @@ class _ProgressComparisonPageState
                       labelText: context.tr('Analysis Type'),
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedAnalysisType,
+                    initialValue: _selectedAnalysisType,
                     items: [
                       DropdownMenuItem(value: 'serve', child: Text(context.tr('Serve'))),
                       DropdownMenuItem(

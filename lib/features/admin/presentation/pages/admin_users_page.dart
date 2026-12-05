@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/admin_user.dart';
 import '../providers/admin_providers.dart';
+import '../widgets/admin_status_badge.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 class AdminUsersPage extends ConsumerStatefulWidget {
@@ -127,16 +128,8 @@ class _AdminUsersPageState extends ConsumerState<AdminUsersPage> {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Chip(
-                              label: Text(
-                                user.status.name.toUpperCase(),
-                                style: const TextStyle(
-                                    fontSize: 10, fontWeight: FontWeight.bold),
-                              ),
-                              backgroundColor:
-                                  user.status == AccountStatus.active
-                                      ? Colors.green.shade100
-                                      : Colors.red.shade100,
+                            AdminStatusBadge(
+                              status: user.status.name,
                             ),
                             IconButton(
                               icon: const Icon(Icons.more_vert_rounded),

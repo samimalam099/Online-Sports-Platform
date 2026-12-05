@@ -13,11 +13,11 @@ import '../widgets/wallet_financial_summary_card.dart';
 import '../widgets/wallet_security_settings_sheet.dart';
 import '../widgets/wallet_transaction_card.dart';
 import '../widgets/wallet_transaction_detail_modal.dart';
-import '../widgets/wallet_transfer_sheet.dart';
 import '../widgets/wallet_withdraw_sheet.dart';
 import '../widgets/wallet_withdrawals_history_sheet.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+
 class WalletPage extends ConsumerStatefulWidget {
   const WalletPage({super.key});
 
@@ -87,15 +87,19 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isAuthError ? Icons.lock_outline_rounded : Icons.error_outline_rounded,
+                      isAuthError
+                          ? Icons.lock_outline_rounded
+                          : Icons.error_outline_rounded,
                       size: 48,
                       color: isAuthError ? AppColors.primary : AppColors.error,
                     ),
                     AppSpacing.gapMd,
                     Text(
                       isAuthError
-                          ? context.tr('Please log in to access your PlayXera wallet.')
-                          : context.tr('Failed to load wallet: {err}', {'err': '$err'}),
+                          ? context.tr(
+                              'Please log in to access your PlayXera wallet.')
+                          : context.tr(
+                              'Failed to load wallet: {err}', {'err': '$err'}),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -159,9 +163,11 @@ class _WalletPageState extends ConsumerState<WalletPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(context.tr('Ledger Transactions'), style: AppTypography.heading3),
+            Text(context.tr('Ledger Transactions'),
+                style: AppTypography.heading3),
             Text(
-              context.tr('{length} recorded', {'length': '${filteredTransactions.length}'}),
+              context.tr('{length} recorded',
+                  {'length': '${filteredTransactions.length}'}),
               style: AppTypography.caption
                   .copyWith(color: AppColors.textSecondary),
             ),
@@ -191,52 +197,25 @@ class _WalletPageState extends ConsumerState<WalletPage> {
   Widget _buildActionButtons(BuildContext context, UserWallet wallet) {
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 2,
-                ),
-                icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-                label: Text(
-                  context.tr('Add Money'),
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                ),
-                onPressed: () {
-                  WalletAddMoneySheet.show(context, ref);
-                },
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
+              elevation: 2,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 2,
-                ),
-                icon: const Icon(Icons.swap_horiz_rounded, size: 20),
-                label: Text(
-                  context.tr('Send Money'),
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                ),
-                onPressed: () {
-                  WalletTransferSheet.show(context, ref, wallet);
-                },
-              ),
+            icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
+            label: Text(
+              context.tr('Add Money'),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
             ),
-          ],
+            onPressed: () => WalletAddMoneySheet.show(context),
+          ),
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -312,7 +291,9 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  context.tr('Current balance: ₹{toStringAsFixed}. Top up to book smoothly.', {'toStringAsFixed': '${balance.toStringAsFixed(2)}'}),
+                  context.tr(
+                      'Current balance: ₹{toStringAsFixed}. Top up to book smoothly.',
+                      {'toStringAsFixed': '${balance.toStringAsFixed(2)}'}),
                   style: TextStyle(
                     fontSize: 11,
                     color: isDark ? Colors.white70 : Colors.black87,
@@ -324,7 +305,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
           const SizedBox(width: 8),
           ElevatedButton(
             onPressed: () {
-              WalletAddMoneySheet.show(context, ref);
+              WalletAddMoneySheet.show(context);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.orange,
@@ -348,7 +329,11 @@ class _WalletPageState extends ConsumerState<WalletPage> {
   Widget _buildQuickUtilityRow(BuildContext context, bool isDark) {
     final withdrawalsAsync = ref.watch(userWithdrawalsProvider);
     final pendingCount = withdrawalsAsync.asData?.value
-            .where((w) => w.status.toUpperCase() == 'PENDING')
+            .where(
+              (w) =>
+                  w.status.toUpperCase() == 'PENDING' ||
+                  w.status.toUpperCase() == 'PROCESSING',
+            )
             .length ??
         0;
 
@@ -378,7 +363,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                   Expanded(
                     child: Text(
                       pendingCount > 0
-                          ? context.tr('Withdrawals ({pendingCount} pending)', {'pendingCount': '$pendingCount'})
+                          ? context.tr('Withdrawals ({pendingCount} pending)',
+                              {'pendingCount': '$pendingCount'})
                           : context.tr('Withdrawals Tracker'),
                       style: const TextStyle(
                         fontSize: 12,
@@ -525,7 +511,8 @@ class _WalletPageState extends ConsumerState<WalletPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            context.tr('Transactions will appear here when you add money, pay for grounds, or receive refunds.'),
+            context.tr(
+                'Transactions will appear here when you add money, pay for grounds, or receive refunds.'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: Colors.grey),
           ),

@@ -8,6 +8,8 @@ import {
   Max,
   IsEnum,
   IsBoolean,
+  Matches,
+  MaxLength,
 } from 'class-validator';
 
 export class InitiateTopupDto {
@@ -25,10 +27,10 @@ export class InitiateTopupDto {
   @IsString()
   paymentMethod?: string;
 
-  @ApiPropertyOptional({ description: 'Idempotency key for preventing duplicate orders' })
-  @IsOptional()
+  @ApiProperty({ description: '32-character idempotency key for preventing duplicate orders' })
   @IsString()
-  idempotencyKey?: string;
+  @Matches(/^[\da-f]{32}$/i)
+  idempotencyKey: string;
 
   @ApiPropertyOptional({ description: '4-digit Wallet PIN' })
   @IsOptional()
@@ -37,19 +39,23 @@ export class InitiateTopupDto {
 }
 
 export class VerifyTopupDto {
-  @ApiProperty({ description: 'Gateway order ID', example: 'order_plx_1728901234567' })
+  @ApiProperty({ description: 'Razorpay order ID', example: 'order_9A33XWu170gUtm' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(40)
+  @Matches(/^order_[A-Za-z0-9]+$/)
   orderId: string;
 
-  @ApiProperty({ description: 'Gateway payment ID', example: 'pay_plx_1728901234567' })
+  @ApiProperty({ description: 'Razorpay payment ID', example: 'pay_29QQoUBi66xm2f' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(40)
+  @Matches(/^pay_[A-Za-z0-9]+$/)
   paymentId: string;
 
   @ApiProperty({ description: 'Required Razorpay payment signature' })
   @IsString()
-  @IsNotEmpty()
+  @Matches(/^[\da-f]{64}$/i)
   signature: string;
 }
 
@@ -242,34 +248,6 @@ export class UpdateWalletPinSettingsDto {
   isPinEnabled?: boolean;
 
   @ApiPropertyOptional({ description: 'Target user ID' })
-  @IsOptional()
-  @IsString()
-  userId?: string;
-}
-
-export class TransferWalletDto {
-  @ApiProperty({ description: 'Recipient phone number, email, or user ID', example: '+919876543210' })
-  @IsString()
-  @IsNotEmpty({ message: 'Recipient phone number, email, or user ID is required' })
-  recipient: string;
-
-  @ApiProperty({ description: 'Amount to transfer in INR', example: 250 })
-  @IsNumber()
-  @Min(1, { message: 'Transfer amount must be at least ₹1' })
-  @Max(25000, { message: 'Maximum single transfer limit is ₹25,000' })
-  amount: number;
-
-  @ApiPropertyOptional({ description: 'Optional message/note for the transfer', example: 'Turf match split' })
-  @IsOptional()
-  @IsString()
-  note?: string;
-
-  @ApiPropertyOptional({ description: '4-digit Wallet PIN' })
-  @IsOptional()
-  @IsString()
-  pin?: string;
-
-  @ApiPropertyOptional({ description: 'Sender user ID override (optional)' })
   @IsOptional()
   @IsString()
   userId?: string;

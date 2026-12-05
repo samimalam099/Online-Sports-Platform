@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../providers/payment_providers.dart';
+import '../utils/razorpay_wallet_topup.dart';
 import 'wallet_pin_dialog.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+
 class TopUpAndPaySheet extends ConsumerStatefulWidget {
   final double requiredAmount;
   final double currentBalance;
@@ -55,16 +57,18 @@ class TopUpAndPaySheet extends ConsumerStatefulWidget {
 class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
   late TextEditingController _amountController;
   late double _shortfall;
-  String _selectedMethod = 'UPI';
   bool _isProcessing = false;
   String? _errorMessage;
+  String? _idempotencyKey;
 
   @override
   void initState() {
     super.initState();
-    _shortfall = (widget.requiredAmount - widget.currentBalance).clamp(0, double.infinity);
+    _shortfall = (widget.requiredAmount - widget.currentBalance)
+        .clamp(0, double.infinity);
     if (_shortfall < 10) _shortfall = 10;
-    _amountController = TextEditingController(text: _shortfall.toStringAsFixed(0));
+    _amountController =
+        TextEditingController(text: _shortfall.toStringAsFixed(0));
   }
 
   @override
@@ -75,9 +79,11 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
 
   Future<void> _handleTopUpAndPay() async {
     final amountToAdd = double.tryParse(_amountController.text) ?? 0.0;
-    if (amountToAdd < _shortfall) {
+    if (amountToAdd < _shortfall || amountToAdd > 100000) {
       setState(() {
-        _errorMessage = 'Amount to add must be at least ₹${_shortfall.toStringAsFixed(2)} to cover this booking.';
+        _errorMessage = amountToAdd > 100000
+            ? 'Maximum single top-up amount is ₹1,00,000.'
+            : 'Amount to add must be at least ₹${_shortfall.toStringAsFixed(2)} to cover this booking.';
       });
       return;
     }
@@ -99,26 +105,17 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
       _errorMessage = null;
     });
 
+    var topUpCompleted = false;
     try {
       final actions = ref.read(walletActionsProvider);
-
-      // 1. Initiate Top-up
-      final initRes = await actions.initiateTopup(
+      await RazorpayWalletTopUp.pay(
         amount: amountToAdd,
-        paymentMethod: _selectedMethod,
+        actions: actions,
+        idempotencyKey: _idempotencyKey ??= RazorpayWalletTopUp.newIdempotencyKey(),
       );
-      final orderId = initRes['orderId']?.toString() ??
-          'order_plx_${DateTime.now().millisecondsSinceEpoch}';
+      topUpCompleted = true;
+      _idempotencyKey = null;
 
-      // 2. Verify Top-up
-      final payId = 'pay_plx_${DateTime.now().millisecondsSinceEpoch}';
-      await actions.verifyTopup(
-        orderId: orderId,
-        paymentId: payId,
-        signature: 'sandbox_verified_sig',
-      );
-
-      // 3. Pay directly from Wallet
       final payRes = await actions.payFromWallet(
         amount: widget.requiredAmount,
         referenceId: widget.referenceId,
@@ -126,8 +123,11 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
         description: widget.description,
       );
 
-      final txnId = payRes['transactionId']?.toString() ??
-          'WLT_${DateTime.now().millisecondsSinceEpoch}';
+      final txnId = payRes['transactionId']?.toString();
+      if (txnId == null || txnId.isEmpty) {
+        throw StateError(
+            'The wallet payment did not return a transaction reference.');
+      }
 
       if (mounted) {
         setState(() => _isProcessing = false);
@@ -139,7 +139,9 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
       if (mounted) {
         setState(() {
           _isProcessing = false;
-          _errorMessage = 'Top-Up & Payment failed: $e';
+          _errorMessage = topUpCompleted
+              ? 'Money was added to your wallet, but the booking payment failed: $e'
+              : 'Top-up failed: $e';
         });
       }
     }
@@ -205,7 +207,8 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                         style: AppTypography.heading2,
                       ),
                       Text(
-                        context.tr('Replenish balance and finish booking seamlessly'),
+                        context.tr(
+                            'Replenish balance and finish booking seamlessly'),
                         style: AppTypography.caption.copyWith(
                           color: isDark
                               ? AppColors.darkTextSecondary
@@ -227,7 +230,8 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkBackground : const Color(0xFFF8FAFC),
+                color:
+                    isDark ? AppColors.darkBackground : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
@@ -238,10 +242,12 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(context.tr('Total Booking Cost:'), style: TextStyle(fontSize: 13)),
+                      Text(context.tr('Total Booking Cost:'),
+                          style: TextStyle(fontSize: 13)),
                       Text(
                         '₹${widget.requiredAmount.toStringAsFixed(2)}',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -249,10 +255,12 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(context.tr('Current Wallet Balance:'), style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      Text(context.tr('Current Wallet Balance:'),
+                          style: TextStyle(fontSize: 13, color: Colors.grey)),
                       Text(
                         '₹${widget.currentBalance.toStringAsFixed(2)}',
-                        style: const TextStyle(fontSize: 13, color: Colors.grey),
+                        style:
+                            const TextStyle(fontSize: 13, color: Colors.grey),
                       ),
                     ],
                   ),
@@ -262,7 +270,8 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.info_outline, size: 15, color: Colors.orange),
+                          Icon(Icons.info_outline,
+                              size: 15, color: Colors.orange),
                           SizedBox(width: 6),
                           Text(
                             context.tr('Required Shortfall:'),
@@ -298,15 +307,22 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
             TextField(
               controller: _amountController,
               keyboardType: TextInputType.number,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) {
+                _idempotencyKey = null;
+                setState(() {});
+              },
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               decoration: InputDecoration(
                 prefixIcon: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 14),
-                  child: Text('₹', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  child: Text('₹',
+                      style:
+                          TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                 ),
-                prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                prefixIconConstraints:
+                    const BoxConstraints(minWidth: 0, minHeight: 0),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 isDense: true,
               ),
             ),
@@ -317,29 +333,13 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _buildQuickChip('Exact (₹${_shortfall.toStringAsFixed(0)})', _shortfall),
+                  _buildQuickChip(
+                      'Exact (₹${_shortfall.toStringAsFixed(0)})', _shortfall),
                   _buildQuickChip('+ ₹100', _shortfall + 100),
                   _buildQuickChip('+ ₹200', _shortfall + 200),
                   _buildQuickChip('+ ₹500', _shortfall + 500),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-
-            // Payment Method Selector
-            Text(
-              context.tr('Pay Shortfall via:'),
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                _buildMethodTile('UPI', Icons.mobile_friendly_rounded),
-                const SizedBox(width: 8),
-                _buildMethodTile('Card', Icons.credit_card_rounded),
-                const SizedBox(width: 8),
-                _buildMethodTile('NetBanking', Icons.account_balance_rounded),
-              ],
             ),
             const SizedBox(height: 16),
 
@@ -354,12 +354,14 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 16, color: AppColors.error),
+                    const Icon(Icons.error_outline,
+                        size: 16, color: AppColors.error),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(color: AppColors.error, fontSize: 12),
+                        style: const TextStyle(
+                            color: AppColors.error, fontSize: 12),
                       ),
                     ),
                   ],
@@ -410,7 +412,11 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
                           const Icon(Icons.lock_outline_rounded, size: 18),
                           const SizedBox(width: 8),
                           Text(
-                            context.tr('Top-Up ₹{toStringAsFixed} & Confirm Booking', {'toStringAsFixed': '${amountToAdd.toStringAsFixed(0)}'}),
+                            context.tr(
+                                'Top-Up ₹{toStringAsFixed} & Confirm Booking', {
+                              'toStringAsFixed':
+                                  '${amountToAdd.toStringAsFixed(0)}'
+                            }),
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
@@ -430,50 +436,16 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
     return Padding(
       padding: const EdgeInsets.only(right: 8.0),
       child: ActionChip(
-        label: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        label: Text(label,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
         backgroundColor: AppColors.primary.withAlpha(15),
         side: BorderSide(color: AppColors.primary.withAlpha(40)),
         onPressed: () {
           setState(() {
             _amountController.text = amount.toStringAsFixed(0);
+            _idempotencyKey = null;
           });
         },
-      ),
-    );
-  }
-
-  Widget _buildMethodTile(String name, IconData icon) {
-    final isSelected = _selectedMethod == name;
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _selectedMethod = name),
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary.withAlpha(20) : null,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected ? AppColors.primary : AppColors.border,
-              width: isSelected ? 1.5 : 1,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18, color: isSelected ? AppColors.primary : Colors.grey),
-              const SizedBox(height: 4),
-              Text(
-                name,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                  color: isSelected ? AppColors.primary : null,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

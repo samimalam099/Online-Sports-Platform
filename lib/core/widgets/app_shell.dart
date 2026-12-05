@@ -89,34 +89,26 @@ class AppShell extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withAlpha(90),
-                    blurRadius: 14,
-                    spreadRadius: 1,
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    blurRadius: 12,
+                    spreadRadius: 0,
                     offset: const Offset(0, 4),
                   ),
                 ],
-                gradient: const SweepGradient(
+                gradient: const LinearGradient(
                   colors: [
-                    Color(0xFF8A2BE2),
-                    Color(0xFF00E5FF),
-                    Color(0xFF10B981),
-                    Color(0xFFFF007F),
-                    Color(0xFF8A2BE2),
+                    AppColors.primary,
+                    AppColors.secondaryBlue,
                   ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
               ),
-              child: Container(
-                margin: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark ? AppColors.darkSurface : Colors.white,
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: AppColors.primary,
-                    size: 24,
-                  ),
+              child: const Center(
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                  size: 22,
                 ),
               ),
             ),

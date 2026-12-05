@@ -1,3 +1,4 @@
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/admin_analytics_metrics.dart';
 import '../../domain/entities/admin_user.dart';
@@ -94,7 +95,9 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
           openReports: (overview['openReports'] ?? overview['activeReports'] as num?)?.toInt() ?? 0,
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      if (e is AppException) rethrow;
+    }
     return super.getDashboardMetrics();
   }
 
@@ -261,17 +264,19 @@ class AdminRemoteDataSourceImpl extends AdminLocalDataSource {
         return rawList.whereType<Map>().map((l) {
           return AuditLog(
             id: (l['id'] ?? '').toString(),
-            actorUserId: (l['adminId'] ?? '').toString(),
+            actorUserId: (l['adminId'] ?? l['userId'] ?? '').toString(),
             action: (l['action'] ?? 'ACTION').toString(),
-            entityType: (l['resourceType'] ?? 'Resource').toString(),
-            entityId: (l['resourceId'] ?? '').toString(),
+            entityType: (l['resourceType'] ?? l['entityType'] ?? 'Resource').toString(),
+            entityId: (l['resourceId'] ?? l['entityId'] ?? '').toString(),
             timestamp: DateTime.tryParse(l['createdAt']?.toString() ?? '') ?? DateTime.now(),
-            ipMetadata: '127.0.0.1',
+            ipMetadata: (l['ipAddress'] ?? l['ip'] ?? l['clientIp'] ?? '127.0.0.1').toString(),
             reason: (l['reason'] ?? '').toString(),
           );
         }).toList();
       }
-    } catch (_) {}
+    } catch (e) {
+      if (e is AppException) rethrow;
+    }
     return super.getAuditLogs();
   }
 }

@@ -161,7 +161,7 @@ async function main() {
       onboardingCompleted: true,
       wallet: {
         create: {
-          balance: 10000,
+          balance: 0,
           currency: 'INR',
         },
       },

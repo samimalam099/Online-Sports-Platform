@@ -72,8 +72,6 @@ export const WalletManagementPage: React.FC = () => {
 
   // Modal: Process Withdrawal
   const [targetWithdrawal, setTargetWithdrawal] = useState<WithdrawalRequestItem | null>(null);
-  const [withdrawalAction, setWithdrawalAction] = useState<'APPROVE' | 'REJECT'>('APPROVE');
-  const [payoutReference, setPayoutReference] = useState('');
   const [withdrawalAdminNote, setWithdrawalAdminNote] = useState('');
   const [withdrawalFailureReason, setWithdrawalFailureReason] = useState('');
   const [withdrawalSubmitting, setWithdrawalSubmitting] = useState(false);
@@ -233,16 +231,12 @@ export const WalletManagementPage: React.FC = () => {
     setWithdrawalSubmitting(true);
     try {
       await walletService.processWithdrawal(targetWithdrawal.id, {
-        action: withdrawalAction,
-        payoutReference: payoutReference.trim() || undefined,
+        action: 'REJECT',
         adminNotes: withdrawalAdminNote.trim() || undefined,
-        failureReason: withdrawalAction === 'REJECT' ? withdrawalFailureReason.trim() : undefined,
+        failureReason: withdrawalFailureReason.trim(),
       });
 
-      showAlert(
-        `Withdrawal request ${withdrawalAction === 'APPROVE' ? 'Approved' : 'Rejected'} successfully!`,
-        'success',
-      );
+      showAlert('Withdrawal request rejected and wallet funds restored.', 'success');
       setTargetWithdrawal(null);
       fetchWithdrawals();
       fetchSummary();
@@ -604,8 +598,10 @@ export const WalletManagementPage: React.FC = () => {
               >
                 <option value="">All Statuses</option>
                 <option value="PENDING">PENDING</option>
+                <option value="PROCESSING">PROCESSING</option>
                 <option value="COMPLETED">COMPLETED</option>
-                <option value="REVERSED">REVERSED / REJECTED</option>
+                <option value="FAILED">FAILED</option>
+                <option value="REVERSED">REVERSED</option>
               </select>
             </div>
 
@@ -664,6 +660,8 @@ export const WalletManagementPage: React.FC = () => {
                               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                               : w.status === 'PENDING'
                               ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                              : w.status === 'PROCESSING'
+                              ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
                               : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                           }`}
                         >
@@ -676,27 +674,14 @@ export const WalletManagementPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4 text-center">
-                        {w.status === 'PENDING' ? (
+                        {w.status === 'PENDING' &&
+                        (!w.payoutReference || w.payoutReference.startsWith('WDR-')) ? (
                           <div className="flex items-center justify-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="primary"
-                              onClick={() => {
-                                setTargetWithdrawal(w);
-                                setWithdrawalAction('APPROVE');
-                                setPayoutReference('');
-                                setWithdrawalAdminNote('');
-                              }}
-                              className="bg-emerald-600 hover:bg-emerald-500 text-xs py-1 px-2.5"
-                            >
-                              Approve
-                            </Button>
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() => {
                                 setTargetWithdrawal(w);
-                                setWithdrawalAction('REJECT');
                                 setWithdrawalFailureReason('');
                                 setWithdrawalAdminNote('');
                               }}
@@ -989,7 +974,7 @@ export const WalletManagementPage: React.FC = () => {
       <Modal
         isOpen={!!targetWithdrawal}
         onClose={() => setTargetWithdrawal(null)}
-        title={`${withdrawalAction === 'APPROVE' ? 'Approve' : 'Reject'} Withdrawal Request`}
+        title="Reject Withdrawal Request"
         maxWidth="md"
       >
         {targetWithdrawal && (
@@ -1013,38 +998,22 @@ export const WalletManagementPage: React.FC = () => {
               </div>
             </div>
 
-            {withdrawalAction === 'APPROVE' ? (
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Bank Transfer Reference / UTR
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. UTR-20261020898877"
-                  value={payoutReference}
-                  onChange={(e) => setPayoutReference(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 font-mono focus:outline-none focus:border-blue-500"
-                />
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Rejection Reason <span className="text-rose-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Account number mismatch or IFSC invalid"
-                  value={withdrawalFailureReason}
-                  onChange={(e) => setWithdrawalFailureReason(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-rose-500"
-                />
-                <p className="text-[11px] text-amber-400/90 mt-1">
-                  Note: Rejecting will automatically unlock and restore ₹{targetWithdrawal.amount} back
-                  into the user's wallet!
-                </p>
-              </div>
-            )}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Rejection Reason <span className="text-rose-400">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Account number mismatch or IFSC invalid"
+                value={withdrawalFailureReason}
+                onChange={(e) => setWithdrawalFailureReason(e.target.value)}
+                required
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-rose-500"
+              />
+              <p className="text-[11px] text-amber-400/90 mt-1">
+                Rejection restores ₹{targetWithdrawal.amount} to the user's wallet.
+              </p>
+            </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
@@ -1072,13 +1041,9 @@ export const WalletManagementPage: React.FC = () => {
                 variant="primary"
                 type="submit"
                 isLoading={withdrawalSubmitting}
-                className={
-                  withdrawalAction === 'APPROVE'
-                    ? 'bg-emerald-600 hover:bg-emerald-500'
-                    : 'bg-rose-600 hover:bg-rose-500'
-                }
+                className="bg-rose-600 hover:bg-rose-500"
               >
-                {withdrawalAction === 'APPROVE' ? 'Confirm Approval & Release' : 'Confirm Rejection'}
+                Confirm Rejection
               </Button>
             </div>
           </form>

@@ -97,22 +97,29 @@ Each feature adheres strictly to Clean Architecture separation:
      ```bash
      flutter run
      ```
-   - **Staging / Production Build**:
+   - **Production APK / AAB**:
      ```bash
-     flutter run --target=lib/main.dart
+     flutter build apk --release
+     flutter build appbundle --release
      ```
 
 ---
 
 ## Environment Setup & Configuration
 
-Environment configurations are managed centrally via `EnvConfig` (`lib/app/config/env_config.dart`):
+`flutter run` uses the local backend (`http://localhost:3000/api/v1`; Android
+emulator: `http://10.0.2.2:3000/api/v1`). Release APK and AAB builds use
+`https://api.playxera.in/api/v1`, regardless of `API_BASE_URL` in `.env`.
 
-| Environment | Base API URL | Timeouts |
-|---|---|---|
-| **Dev** | `https://dev-api.sportsplatform.com/api/v1` | 15000 ms |
-| **Staging** | `https://staging-api.sportsplatform.com/api/v1` | 15000 ms |
-| **Prod** | `https://api.sportsplatform.com/api/v1` | 10000 ms |
+For a physical Android device on the same Wi-Fi, pass the development machine's
+LAN address explicitly:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://<LAN-IP>:3000/api/v1
+```
+
+Use `--dart-define=API_BASE_URL=...` to override the API URL in a non-release
+build; release builds always use the production API.
 
 > **Note on Secrets**: API keys (Google Maps, Firebase) are loaded dynamically or passed via environment variables during CI/CD build pipelines. Secrets must never be hardcoded into source control.
 

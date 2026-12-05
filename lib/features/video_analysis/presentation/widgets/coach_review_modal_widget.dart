@@ -70,7 +70,7 @@ class _CoachReviewModalWidgetState
                   labelText: context.tr('Select Coach'),
                   border: OutlineInputBorder(),
                 ),
-                value: _selectedCoachId,
+                initialValue: _selectedCoachId,
                 items: coaches.map((c) {
                   return DropdownMenuItem<String>(
                     value: c.id,

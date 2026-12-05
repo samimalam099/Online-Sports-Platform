@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Default [FirebaseOptions] for use with your Firebase apps.
 ///
@@ -25,19 +26,31 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo',
-    appId: '1:458117110733:android:577c634baaf67c0c33c284',
-    messagingSenderId: '458117110733',
-    projectId: 'play-ccbd7',
-    storageBucket: 'play-ccbd7.firebasestorage.app',
-  );
+  static String _env(String key, String fallback) {
+    const fromDefine = String.fromEnvironment('');
+    if (fromDefine.isNotEmpty) return fromDefine;
+    try {
+      if (dotenv.isInitialized) {
+        final val = dotenv.env[key];
+        if (val != null && val.isNotEmpty) return val;
+      }
+    } catch (_) {}
+    return fallback;
+  }
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAf9gRfI7szx4zi4cyB1bvKuG1qSPqj3Mo',
-    appId: '1:458117110733:android:9ca348831c79254233c284',
-    messagingSenderId: '458117110733',
-    projectId: 'play-ccbd7',
-    storageBucket: 'play-ccbd7.firebasestorage.app',
-  );
+  static FirebaseOptions get android => FirebaseOptions(
+        apiKey: _env('FIREBASE_API_KEY', ''),
+        appId: _env('FIREBASE_APP_ID', ''),
+        messagingSenderId: _env('FIREBASE_MESSAGING_SENDER_ID', ''),
+        projectId: _env('FIREBASE_PROJECT_ID', ''),
+        storageBucket: _env('FIREBASE_STORAGE_BUCKET', ''),
+      );
+
+  static FirebaseOptions get web => FirebaseOptions(
+        apiKey: _env('FIREBASE_API_KEY', ''),
+        appId: _env('FIREBASE_WEB_APP_ID', ''),
+        messagingSenderId: _env('FIREBASE_MESSAGING_SENDER_ID', ''),
+        projectId: _env('FIREBASE_PROJECT_ID', ''),
+        storageBucket: _env('FIREBASE_STORAGE_BUCKET', ''),
+      );
 }

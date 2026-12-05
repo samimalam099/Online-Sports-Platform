@@ -9,6 +9,9 @@ import '../../domain/entities/shipping_address.dart';
 import '../providers/marketplace_providers.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../payments/presentation/widgets/wallet_pin_dialog.dart';
+import '../widgets/checkout_address_section.dart';
+import '../widgets/checkout_order_summary_section.dart';
+import '../widgets/checkout_payment_method_section.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 class CheckoutPage extends ConsumerStatefulWidget {

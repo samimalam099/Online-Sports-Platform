@@ -107,7 +107,7 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedSport,
+              initialValue: _selectedSport,
               decoration: InputDecoration(
                 labelText: context.tr('Sport Type'),
                 border: OutlineInputBorder(),
@@ -125,7 +125,7 @@ class _VideoUploadPageState extends ConsumerState<VideoUploadPage> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<VideoVisibility>(
-              value: _visibility,
+              initialValue: _visibility,
               decoration: InputDecoration(
                 labelText: context.tr('Default Privacy Level'),
                 border: OutlineInputBorder(),

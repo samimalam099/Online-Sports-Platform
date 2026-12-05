@@ -5,6 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../marketplace/presentation/providers/marketplace_providers.dart';
+import '../widgets/admin_product_header.dart';
+import '../widgets/admin_product_grid_widget.dart';
+import '../widgets/admin_orders_tab_widget.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 class AdminMarketplacePage extends ConsumerStatefulWidget {
@@ -551,15 +554,6 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
     String category = 'Cricket';
     bool isSaving = false;
 
-    final sampleImages = {
-      'Cricket Bat': 'https://images.unsplash.com/photo-1593341646782-e0b495cff86d?w=800',
-      'Match Football': 'https://images.unsplash.com/photo-1614632537190-23e4146777db?w=800',
-      'Badminton Racket': 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800',
-      'Tennis Balls': 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800',
-      'Gym Dumbbells': 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=800',
-      'Basketball': 'https://images.unsplash.com/photo-1519766304817-4f37bda74a29?w=800',
-    };
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -715,21 +709,6 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                         ),
                         onChanged: (_) => setModalState(() {}),
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'Please provide image URL' : null,
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: sampleImages.entries.map((entry) {
-                          return ActionChip(
-                            avatar: const Icon(Icons.photo_size_select_actual_outlined, size: 14),
-                            label: Text(entry.key, style: const TextStyle(fontSize: 11)),
-                            onPressed: () {
-                              imageCtrl.text = entry.value;
-                              setModalState(() {});
-                            },
-                          );
-                        }).toList(),
                       ),
                       if (imageCtrl.text.isNotEmpty) ...[
                         const SizedBox(height: 8),

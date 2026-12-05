@@ -20,17 +20,18 @@ async function runWalletTests() {
   console.log(`Initial wallet balance: ₹${initialSummary.balance}, locked: ₹${initialSummary.lockedAmount}`);
   assert.ok(typeof initialSummary.balance === 'number');
 
-  // 3. Top-up must remain disabled until real Razorpay integration.
+  // 3. Reject top-ups without a valid idempotency key before contacting Razorpay.
   let initiateBlocked = false;
   try {
     await walletService.initiateTopup(user.id, {
       amount: 500,
-      paymentMethod: 'UPI',
+      paymentMethod: 'RAZORPAY',
+      idempotencyKey: '',
     });
   } catch (err: any) {
-    initiateBlocked = err?.getStatus?.() === 503;
+    initiateBlocked = err?.getStatus?.() === 400;
   }
-  assert.ok(initiateBlocked, 'Top-up initiation must be blocked');
+  assert.ok(initiateBlocked, 'Top-up without an idempotency key must be blocked');
 
   // 4. Fake payment verification must also be blocked.
   let verifyBlocked = false;
@@ -41,9 +42,9 @@ async function runWalletTests() {
       signature: 'sig_mock_verified',
     });
   } catch (err: any) {
-    verifyBlocked = err?.getStatus?.() === 503;
+    verifyBlocked = err?.getStatus?.() === 404;
   }
-  assert.ok(verifyBlocked, 'Fake top-up verification must be blocked');
+  assert.ok(verifyBlocked, 'Unknown top-up orders must not be credited');
 
   console.log('Top-up security checks passed: fake top-ups are blocked.');
 

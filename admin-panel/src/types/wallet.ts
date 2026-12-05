@@ -53,7 +53,7 @@ export interface WithdrawalRequestItem {
   userId: string;
   walletId: string;
   amount: number;
-  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'REJECTED' | 'REVERSED';
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'REVERSED';
   bankName: string;
   accountNumber: string;
   ifscCode: string;

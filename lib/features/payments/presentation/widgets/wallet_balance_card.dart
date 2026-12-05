@@ -52,7 +52,7 @@ class WalletBalanceCard extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        Icons.shield_rounded,
+                        Icons.account_balance_wallet_rounded,
                         color: Colors.white,
                         size: 16,
                       ),
@@ -68,36 +68,6 @@ class WalletBalanceCard extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.1,
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.sportGreen.withAlpha(40),
-                  borderRadius: BorderRadius.circular(12),
-                  border:
-                      Border.all(color: AppColors.sportGreen.withAlpha(120)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.lock_outline_rounded,
-                      size: 12,
-                      color: AppColors.sportGreen,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      context.tr('ACTIVE & VERIFIED'),
-                      style: AppTypography.caption.copyWith(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
@@ -158,7 +128,7 @@ class WalletBalanceCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    context.tr('₹{toStringAsFixed} reserved for pending withdrawal', {'toStringAsFixed': '${wallet.lockedAmount.toStringAsFixed(2)}'}),
+                    context.tr('₹{toStringAsFixed} reserved for pending withdrawal', {'toStringAsFixed': wallet.lockedAmount.toStringAsFixed(2)}),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11,
