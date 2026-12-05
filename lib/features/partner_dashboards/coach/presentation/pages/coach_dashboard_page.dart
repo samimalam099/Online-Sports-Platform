@@ -78,12 +78,14 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
         ],
         bottom: TabBar(
           controller: _tabController,
-          isScrollable: true,
+          isScrollable: false,
+          labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          unselectedLabelStyle: const TextStyle(fontSize: 12),
           tabs: [
             Tab(text: context.tr('Overview')),
-            Tab(text: context.tr('My Players')),
+            Tab(text: context.tr('Players')),
             Tab(text: context.tr('Sessions')),
-            Tab(text: context.tr('Requests & Plans')),
+            Tab(text: context.tr('Requests')),
           ],
         ),
       ),
@@ -154,19 +156,28 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                       Text(
                         currentUser?.name ?? context.tr('Head Coach'),
                         style: AppTypography.h2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
                       Text(
                         currentUser?.email ?? context.tr('Coach Workspace'),
                         style: AppTypography.caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    visualDensity: VisualDensity.compact,
+                  ),
                   onPressed: () => context.push(AppRoutes.coachAvailability),
-                  icon: const Icon(Icons.schedule_rounded, size: 16),
-                  label: Text(context.tr('Availability')),
+                  icon: const Icon(Icons.schedule_rounded, size: 15),
+                  label: Text(context.tr('Availability'), style: const TextStyle(fontSize: 12)),
                 ),
               ],
             ),
@@ -230,16 +241,24 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _showCreatePlanModal(context),
-                  icon: const Icon(Icons.note_add_outlined, size: 18),
-                  label: Text(context.tr('Create Training Plan')),
+                  icon: const Icon(Icons.note_add_outlined, size: 17),
+                  label: Text(
+                    context.tr('Add Plan'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _tabController.animateTo(3),
-                  icon: const Icon(Icons.inbox_outlined, size: 18),
-                  label: Text(context.tr('Review Requests')),
+                  icon: const Icon(Icons.inbox_outlined, size: 17),
+                  label: Text(
+                    context.tr('Requests'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],
@@ -613,12 +632,15 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(ctx.tr('Create Training Session'), style: AppTypography.h2),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: titleCtrl,
-                  decoration: InputDecoration(labelText: ctx.tr('Session Title (e.g. Morning Drill)')),
+                  decoration: InputDecoration(
+                    labelText: ctx.tr('Session Title'),
+                    hintText: ctx.tr('e.g. Morning Drill'),
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
@@ -627,13 +649,20 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                         decoration: InputDecoration(labelText: ctx.tr('Sport')),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: mode,
+                        isExpanded: true,
+                        initialValue: mode,
                         items: [
-                          DropdownMenuItem(value: 'OFFLINE', child: Text(ctx.tr('Offline (On-Court)'))),
-                          DropdownMenuItem(value: 'ONLINE', child: Text(ctx.tr('Online Video Session'))),
+                          DropdownMenuItem(
+                            value: 'OFFLINE',
+                            child: Text(ctx.tr('Offline'), overflow: TextOverflow.ellipsis),
+                          ),
+                          DropdownMenuItem(
+                            value: 'ONLINE',
+                            child: Text(ctx.tr('Online'), overflow: TextOverflow.ellipsis),
+                          ),
                         ],
                         onChanged: (val) => setModalState(() => mode = val!),
                         decoration: InputDecoration(labelText: ctx.tr('Mode')),
@@ -641,23 +670,21 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: dateCtrl,
+                  decoration: InputDecoration(labelText: ctx.tr('Date (YYYY-MM-DD)')),
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: dateCtrl,
-                        decoration: InputDecoration(labelText: ctx.tr('Date (YYYY-MM-DD)')),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: startCtrl,
                         decoration: InputDecoration(labelText: ctx.tr('Start Time')),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: endCtrl,
@@ -666,13 +693,13 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 TextField(
                   controller: locCtrl,
                   decoration: InputDecoration(
                       labelText: mode == 'ONLINE' ? ctx.tr('Meeting Link (Zoom/Google Meet)') : ctx.tr('Venue / Location')),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
