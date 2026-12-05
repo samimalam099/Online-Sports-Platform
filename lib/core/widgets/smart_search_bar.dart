@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_typography.dart';
 import '../localization/app_localizations.dart';
@@ -11,6 +9,7 @@ class SmartSearchBar extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onTap;
+  final VoidCallback? onClear;
   final String hintText;
   final bool readOnly;
 
@@ -20,7 +19,8 @@ class SmartSearchBar extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.onTap,
-    this.hintText = 'Search sports, academies, coaches, grounds...',
+    this.onClear,
+    this.hintText = 'Search sports, grounds, academies, coaches, tournaments...',
     this.readOnly = false,
   });
 
@@ -30,6 +30,8 @@ class SmartSearchBar extends StatelessWidget {
     final bg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final border =
         isDark ? AppColors.darkBorder.withAlpha(60) : AppColors.lightBorder;
+
+    final hasText = controller != null && controller!.text.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
@@ -61,43 +63,20 @@ class SmartSearchBar extends StatelessWidget {
             color: AppColors.primary,
             size: 22,
           ),
-          suffixIcon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Voice Assistant Icon
-              IconButton(
-                icon: const Icon(Icons.mic_none_rounded, size: 20),
-                color: isDark
-                    ? AppColors.darkTextSecondary
-                    : AppColors.lightTextSecondary,
-                tooltip: context.tr('Voice Assistant'),
-                onPressed: () => context.push(AppRoutes.aiVoice),
-              ),
-              // AI Assistant Sparkles Button
-              Container(
-                margin: const EdgeInsets.only(right: 8),
-                child: Material(
-                  color: AppColors.primary.withAlpha(25),
-                  shape: const CircleBorder(),
-                  child: Tooltip(
-                    message: context.tr('Ask Sports AI'),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => context.push(AppRoutes.ai),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8.0),
-                        child: Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          suffixIcon: hasText
+              ? IconButton(
+                  icon: const Icon(Icons.clear_rounded, size: 18),
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                  tooltip: context.tr('Clear Search'),
+                  onPressed: () {
+                    controller?.clear();
+                    if (onChanged != null) onChanged!('');
+                    if (onClear != null) onClear!();
+                  },
+                )
+              : null,
           border: InputBorder.none,
           focusedBorder: InputBorder.none,
           enabledBorder: InputBorder.none,

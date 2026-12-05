@@ -8,9 +8,6 @@ import '../../../features/admin/presentation/pages/admin_users_page.dart';
 import '../../../features/admin/presentation/pages/audit_logs_page.dart';
 import '../../../features/admin/presentation/pages/report_center_page.dart';
 import '../../../features/admin/presentation/pages/verification_center_page.dart';
-import '../../../features/ai_assistant/presentation/pages/ai_assistant_page.dart';
-import '../../../features/ai_assistant/presentation/pages/ai_conversation_history_page.dart';
-import '../../../features/ai_assistant/presentation/pages/ai_voice_page.dart';
 import '../../../features/marketplace/presentation/pages/cart_page.dart';
 import '../../../features/marketplace/presentation/pages/marketplace_page.dart';
 import '../../../features/marketplace/presentation/pages/order_confirmation_page.dart';
@@ -43,22 +40,6 @@ import '../../../features/sports/presentation/pages/sport_discovery_page.dart';
 import '../../../features/sports_feed/presentation/pages/followed_entities_page.dart';
 import '../../../features/sports_feed/presentation/pages/sports_feed_page.dart';
 import '../../../features/sports_feed/presentation/pages/sports_news_page.dart';
-import '../../../features/video_analysis/presentation/pages/coach_feedback_page.dart';
-import '../../../features/video_analysis/presentation/pages/my_videos_page.dart';
-import '../../../features/video_analysis/presentation/pages/performance_dashboard_page.dart';
-import '../../../features/video_analysis/presentation/pages/performance_history_page.dart';
-import '../../../features/video_analysis/presentation/pages/progress_comparison_page.dart';
-import '../../../features/video_analysis/presentation/pages/select_sport_analysis_page.dart';
-import '../../../features/video_analysis/presentation/pages/share_with_coach_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_analysis_history_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_analysis_home_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_analysis_report_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_analysis_result_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_privacy_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_processing_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_record_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_upload_page.dart';
-import '../../../features/video_analysis/presentation/pages/video_upload_preview_page.dart';
 
 final List<RouteBase> appFeatureRoutes = [
   // Sport Discovery Detail Route
@@ -107,107 +88,6 @@ final List<RouteBase> appFeatureRoutes = [
     builder: (context, state) => const MarketplaceAlertSettingsPage(),
   ),
 
-  // AI
-  GoRoute(
-    path: AppRoutes.ai,
-    builder: (context, state) => const AiAssistantPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.aiHistory,
-    builder: (context, state) => const AiConversationHistoryPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.aiVoice,
-    builder: (context, state) => const AiVoicePage(),
-  ),
-
-  // Video Analysis & Performance
-  GoRoute(
-    path: AppRoutes.videoAnalysis,
-    builder: (context, state) => const VideoAnalysisHomePage(),
-  ),
-  GoRoute(
-    path: AppRoutes.videoAnalysisUpload,
-    builder: (context, state) => const VideoUploadPreviewPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.videoAnalysisSelectSport,
-    builder: (context, state) {
-      final sportId = state.extra as String?;
-      return SelectSportAnalysisPage(initialSportId: sportId);
-    },
-  ),
-  GoRoute(
-    path: AppRoutes.videoAnalysisProcessing,
-    builder: (context, state) {
-      final id = state.pathParameters['id'] ?? '';
-      return VideoProcessingPage(sessionId: id);
-    },
-  ),
-  GoRoute(
-    path: AppRoutes.videoAnalysisReport,
-    builder: (context, state) {
-      final id = state.pathParameters['id'] ?? '';
-      return VideoAnalysisReportPage(sessionId: id);
-    },
-  ),
-  GoRoute(
-    path: AppRoutes.videoAnalysisHistory,
-    builder: (context, state) => const VideoAnalysisHistoryPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.videoAnalysisProgress,
-    builder: (context, state) => const ProgressComparisonPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.performance,
-    builder: (context, state) => const PerformanceDashboardPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.performanceHistory,
-    builder: (context, state) => const PerformanceHistoryPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.videos,
-    builder: (context, state) => const MyVideosPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.videoUpload,
-    builder: (context, state) => const VideoUploadPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.videoRecord,
-    builder: (context, state) => const VideoRecordPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.videoShare,
-    builder: (context, state) {
-      final videoId = state.pathParameters['id'] ?? 'vid_101';
-      return ShareWithCoachPage(videoId: videoId);
-    },
-  ),
-  GoRoute(
-    path: AppRoutes.videoFeedback,
-    builder: (context, state) {
-      final videoId = state.pathParameters['id'] ?? 'vid_101';
-      return CoachFeedbackPage(videoId: videoId);
-    },
-  ),
-  GoRoute(
-    path: AppRoutes.playerVideoAnalysisDetail,
-    builder: (context, state) {
-      final videoId = state.extra as String? ?? 'vid_101';
-      return VideoAnalysisResultPage(videoId: videoId);
-    },
-  ),
-  GoRoute(
-    path: AppRoutes.videoPrivacy,
-    builder: (context, state) {
-      final videoId = state.pathParameters['id'] ?? 'vid_101';
-      return VideoPrivacyPage(videoId: videoId);
-    },
-  ),
-
   // Marketplace
   GoRoute(
     path: AppRoutes.marketplace,
@@ -220,7 +100,7 @@ final List<RouteBase> appFeatureRoutes = [
   GoRoute(
     path: AppRoutes.productDetail,
     builder: (context, state) {
-      final id = state.pathParameters['id'] ?? '';
+      final id = state.pathParameters['id'] ?? 'prod_101';
       return ProductDetailPage(productId: id);
     },
   ),
@@ -233,9 +113,13 @@ final List<RouteBase> appFeatureRoutes = [
     builder: (context, state) => const WishlistPage(),
   ),
   GoRoute(
+    path: AppRoutes.checkout,
+    builder: (context, state) => const CheckoutPage(),
+  ),
+  GoRoute(
     path: AppRoutes.orderConfirmation,
     builder: (context, state) {
-      final id = state.pathParameters['id'] ?? '';
+      final id = state.pathParameters['id'] ?? 'ord_101';
       return OrderConfirmationPage(orderId: id);
     },
   ),
@@ -246,14 +130,14 @@ final List<RouteBase> appFeatureRoutes = [
   GoRoute(
     path: AppRoutes.orderDetail,
     builder: (context, state) {
-      final id = state.pathParameters['id'] ?? '';
+      final id = state.pathParameters['id'] ?? 'ord_101';
       return OrderDetailPage(orderId: id);
     },
   ),
   GoRoute(
     path: AppRoutes.sellerDetail,
     builder: (context, state) {
-      final id = state.pathParameters['id'] ?? '';
+      final id = state.pathParameters['id'] ?? 'sel_101';
       return SellerDetailPage(sellerId: id);
     },
   ),
@@ -263,25 +147,14 @@ final List<RouteBase> appFeatureRoutes = [
   ),
   GoRoute(
     path: AppRoutes.shipmentTracking,
-    builder: (context, state) {
-      final trackingNumber = state.extra as String? ?? 'TRK1001';
-      return ShipmentTrackingPage(trackingNumber: trackingNumber);
-    },
+    builder: (context, state) => const ShipmentTrackingPage(),
   ),
   GoRoute(
     path: AppRoutes.returnRequest,
-    builder: (context, state) {
-      final args = state.extra as Map<String, dynamic>? ?? {};
-      return ReturnRequestPage(
-        orderId: args['orderId'] as String? ?? '',
-        orderItemId: args['orderItemId'] as String? ?? '',
-        userId: args['userId'] as String? ?? '',
-        itemPriceInPaise: args['itemPriceInPaise'] as int? ?? 0,
-      );
-    },
+    builder: (context, state) => const ReturnRequestPage(),
   ),
 
-  // Sports Feed
+  // Sports Feed & News
   GoRoute(
     path: AppRoutes.sportsFeed,
     builder: (context, state) => const SportsFeedPage(),
@@ -295,7 +168,7 @@ final List<RouteBase> appFeatureRoutes = [
     builder: (context, state) => const FollowedEntitiesPage(),
   ),
 
-  // Admin
+  // Admin & Operations
   GoRoute(
     path: AppRoutes.admin,
     builder: (context, state) => const AdminDashboardPage(),
@@ -329,7 +202,26 @@ final List<RouteBase> appFeatureRoutes = [
     builder: (context, state) => const AdminRefundReviewPage(),
   ),
 
-  // Player Performance
+  // Legal Policies & Compliance
+  GoRoute(
+    path: AppRoutes.policies,
+    builder: (context, state) => const PolicyCenterPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.policyDetail,
+    builder: (context, state) {
+      final type = state.pathParameters['type'] ?? 'terms';
+      return PolicyDetailPage(policyType: type);
+    },
+  ),
+
+  // Settings
+  GoRoute(
+    path: AppRoutes.settings,
+    builder: (context, state) => const SettingsPage(),
+  ),
+
+  // Player Performance Intelligence
   GoRoute(
     path: AppRoutes.playerPerformance,
     builder: (context, state) => const PlayerPerformanceDashboardPage(),
@@ -349,22 +241,5 @@ final List<RouteBase> appFeatureRoutes = [
   GoRoute(
     path: AppRoutes.playerReport,
     builder: (context, state) => const PlayerPerformanceReportPage(),
-  ),
-
-  // Policies & Settings
-  GoRoute(
-    path: AppRoutes.settings,
-    builder: (context, state) => const SettingsPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.policies,
-    builder: (context, state) => const PolicyCenterPage(),
-  ),
-  GoRoute(
-    path: AppRoutes.policyDetail,
-    builder: (context, state) {
-      final type = state.pathParameters['type'] ?? 'TERMS_AND_CONDITIONS';
-      return PolicyDetailPage(policyType: type);
-    },
   ),
 ];

@@ -23,8 +23,6 @@ import { PlacesModule } from './places/places.module';
 import { WalletModule } from './wallet/wallet.module';
 import { PoliciesModule } from './policies/policies.module';
 import { CancellationModule } from './cancellation/cancellation.module';
-import { AiModule } from './ai/ai.module';
-import { VideoAnalysisModule } from './video-analysis/video-analysis.module';
 
 @Module({
   imports: [
@@ -54,8 +52,6 @@ import { VideoAnalysisModule } from './video-analysis/video-analysis.module';
     WalletModule,
     PoliciesModule,
     CancellationModule,
-    AiModule,
-    VideoAnalysisModule,
   ],
 })
 export class AppModule {}
