@@ -289,7 +289,7 @@ export class GroundsService {
       payment.type !== TransactionType.DEBIT ||
       payment.category !== WalletTransactionCategory.BOOKING_PAYMENT ||
       payment.status !== TransactionStatus.SUCCESS ||
-      payment.referenceType !== 'GROUND_BOOKING' ||
+      !['GROUND_BOOKING', 'GROUND_RESERVATION'].includes(payment.referenceType || '') ||
       payment.referenceId !== reservationId
     ) {
       throw new BadRequestException('A matching successful wallet payment is required');
@@ -314,7 +314,7 @@ export class GroundsService {
           id: reservationId,
           userId,
           groundId,
-          status: { in: ['HELD', 'REFUND_PENDING'] },
+          status: { in: ['HELD', 'PAID_PENDING_CONFIRMATION', 'REFUND_PENDING'] },
         },
         data: { status: 'REFUND_PENDING' },
       }),
@@ -358,13 +358,19 @@ export class GroundsService {
     const reservation = await tx.groundBookingReservation.findUnique({
       where: { id: reservationId },
     });
+    const isHeldOrPaid =
+      reservation?.status === 'HELD' ||
+      reservation?.status === 'PAID_PENDING_CONFIRMATION';
+    const isExpiredHeld =
+      reservation?.status === 'HELD' && reservation.expiresAt <= new Date();
+
     if (
       !reservation ||
       reservation.userId !== userId ||
       reservation.groundId !== groundId ||
       reservation.resourceId !== resourceId ||
-      reservation.status !== 'HELD' ||
-      reservation.expiresAt <= new Date() ||
+      !isHeldOrPaid ||
+      isExpiredHeld ||
       reservation.totalAmountPaise !== amountPaise ||
       JSON.stringify(this.normalizeReservationSlots(reservation.slots as GroundReservationSlot[])) !==
         JSON.stringify(this.normalizeReservationSlots(requestedSlots))

@@ -10,6 +10,7 @@ import {
   IsIn,
   IsBoolean,
   Matches,
+  Length,
   MaxLength,
 } from 'class-validator';
 
@@ -79,8 +80,6 @@ export class PayFromWalletDto {
       'GROUND_RESERVATION',
       'TOURNAMENT_REGISTRATION',
       'MARKETPLACE_ORDER',
-      'ACADEMY_ENROLLMENT',
-      'COACH_BOOKING',
     ],
     example: 'GROUND_BOOKING',
   })
@@ -90,8 +89,6 @@ export class PayFromWalletDto {
     'GROUND_RESERVATION',
     'TOURNAMENT_REGISTRATION',
     'MARKETPLACE_ORDER',
-    'ACADEMY_ENROLLMENT',
-    'COACH_BOOKING',
   ])
   referenceType: string;
 
@@ -100,10 +97,11 @@ export class PayFromWalletDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Unique idempotency key' })
-  @IsOptional()
+  @ApiProperty({ description: 'Unique idempotency key (8-128 chars)' })
   @IsString()
-  idempotencyKey?: string;
+  @IsNotEmpty()
+  @Length(8, 128)
+  idempotencyKey: string;
 
   @ApiPropertyOptional({ description: 'Wallet PIN when PIN protection is enabled' })
   @IsOptional()

@@ -166,7 +166,7 @@ describe('GroundsService slot reservations', () => {
     expect(refundTx.groundBookingReservation.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          status: { in: ['HELD', 'REFUND_PENDING'] },
+          status: { in: ['HELD', 'PAID_PENDING_CONFIRMATION', 'REFUND_PENDING'] },
         }),
         data: { status: 'REFUND_PENDING' },
       }),

@@ -201,6 +201,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 1,
         referenceId: 'reg-1',
         referenceType: 'TOURNAMENT_REGISTRATION',
+        idempotencyKey: 'idem-key-tamper-1',
       }),
     ).rejects.toThrow('Payment amount mismatch with server-calculated payable amount');
     expect(tx.wallet.updateMany).not.toHaveBeenCalled();
@@ -300,6 +301,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 500,
         referenceId: 'res-1',
         referenceType: 'GROUND_RESERVATION',
+        idempotencyKey: 'idem-key-exp-1',
       }),
     ).rejects.toThrow('Reservation has expired. Please select your slots again.');
     expect(tx.wallet.updateMany).not.toHaveBeenCalled();
@@ -330,6 +332,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 500,
         referenceId: 'res-1',
         referenceType: 'GROUND_RESERVATION',
+        idempotencyKey: 'idem-key-own-1',
       }),
     ).rejects.toThrow('You are not authorized to pay for this reservation');
   });
@@ -358,6 +361,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 1000,
         referenceId: 'ord-1',
         referenceType: 'MARKETPLACE_ORDER',
+        idempotencyKey: 'idem-key-ord-1',
       }),
     ).rejects.toThrow('Order is already paid');
   });
@@ -396,6 +400,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 500,
         referenceId: 'ord-2',
         referenceType: 'MARKETPLACE_ORDER',
+        idempotencyKey: 'idem-key-pin-1',
       }),
     ).rejects.toThrow('Wallet PIN is required to complete this payment.');
     expect(tx.wallet.updateMany).not.toHaveBeenCalled();
@@ -419,6 +424,95 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
     await expect(
       service.verifyWalletPin('user-id', { pin: '1234' }),
     ).rejects.toThrow('Wallet PIN temporarily locked due to too many failed attempts');
+  });
+
+  it('transitions HELD ground reservation to PAID_PENDING_CONFIRMATION (not CONFIRMED) on wallet pay', async () => {
+    const resUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const tx = {
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'txn-res-1' }),
+      },
+      groundBookingReservation: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'res-1',
+          userId: 'user-id',
+          status: 'HELD',
+          expiresAt: new Date(Date.now() + 60_000),
+          totalAmountPaise: 50000,
+        }),
+        updateMany: resUpdateMany,
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          userId: 'user-id',
+          balance: 1000,
+          isPinEnabled: false,
+          pinHash: null,
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          balance: 500,
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      notification: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    const out = await service.payFromWallet('user-id', {
+      amount: 500,
+      referenceId: 'res-1',
+      referenceType: 'GROUND_BOOKING',
+      idempotencyKey: 'idem-key-grd-1',
+    });
+
+    expect(out.transactionId).toBe('txn-res-1');
+    expect(resUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'res-1', status: 'HELD' }),
+        data: { status: 'PAID_PENDING_CONFIRMATION' },
+      }),
+    );
+  });
+
+  it('rejects tournament payment when tournament registration deadline has expired', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      tournamentRegistration: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'reg-exp',
+          status: 'PENDING',
+          paymentStatus: 'UNPAID',
+          paymentAmount: 500,
+          team: { organizerId: 'user-id' },
+          tournament: {
+            status: 'REGISTRATION_OPEN',
+            entryFee: 500,
+            registrationEnd: new Date(Date.now() - 60_000),
+          },
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'reg-exp',
+        referenceType: 'TOURNAMENT_REGISTRATION',
+        idempotencyKey: 'idem-key-tourn-exp',
+      }),
+    ).rejects.toThrow('Tournament registration deadline has expired');
   });
 });
 
@@ -480,6 +574,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 1,
         referenceId: 'reg-1',
         referenceType: 'TOURNAMENT_REGISTRATION',
+        idempotencyKey: 'idem-key-tamper-1',
       }),
     ).rejects.toThrow('Payment amount mismatch with server-calculated payable amount');
     expect(tx.wallet.updateMany).not.toHaveBeenCalled();
@@ -579,6 +674,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 500,
         referenceId: 'res-1',
         referenceType: 'GROUND_RESERVATION',
+        idempotencyKey: 'idem-key-exp-1',
       }),
     ).rejects.toThrow('Reservation has expired. Please select your slots again.');
     expect(tx.wallet.updateMany).not.toHaveBeenCalled();
@@ -609,6 +705,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 500,
         referenceId: 'res-1',
         referenceType: 'GROUND_RESERVATION',
+        idempotencyKey: 'idem-key-own-1',
       }),
     ).rejects.toThrow('You are not authorized to pay for this reservation');
   });
@@ -637,6 +734,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 1000,
         referenceId: 'ord-1',
         referenceType: 'MARKETPLACE_ORDER',
+        idempotencyKey: 'idem-key-ord-1',
       }),
     ).rejects.toThrow('Order is already paid');
   });
@@ -675,6 +773,7 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
         amount: 500,
         referenceId: 'ord-2',
         referenceType: 'MARKETPLACE_ORDER',
+        idempotencyKey: 'idem-key-pin-1',
       }),
     ).rejects.toThrow('Wallet PIN is required to complete this payment.');
     expect(tx.wallet.updateMany).not.toHaveBeenCalled();
@@ -698,5 +797,94 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
     await expect(
       service.verifyWalletPin('user-id', { pin: '1234' }),
     ).rejects.toThrow('Wallet PIN temporarily locked due to too many failed attempts');
+  });
+
+  it('transitions HELD ground reservation to PAID_PENDING_CONFIRMATION (not CONFIRMED) on wallet pay', async () => {
+    const resUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const tx = {
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'txn-res-1' }),
+      },
+      groundBookingReservation: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'res-1',
+          userId: 'user-id',
+          status: 'HELD',
+          expiresAt: new Date(Date.now() + 60_000),
+          totalAmountPaise: 50000,
+        }),
+        updateMany: resUpdateMany,
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          userId: 'user-id',
+          balance: 1000,
+          isPinEnabled: false,
+          pinHash: null,
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          balance: 500,
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      notification: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    const out = await service.payFromWallet('user-id', {
+      amount: 500,
+      referenceId: 'res-1',
+      referenceType: 'GROUND_BOOKING',
+      idempotencyKey: 'idem-key-grd-1',
+    });
+
+    expect(out.transactionId).toBe('txn-res-1');
+    expect(resUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'res-1', status: 'HELD' }),
+        data: { status: 'PAID_PENDING_CONFIRMATION' },
+      }),
+    );
+  });
+
+  it('rejects tournament payment when tournament registration deadline has expired', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      tournamentRegistration: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'reg-exp',
+          status: 'PENDING',
+          paymentStatus: 'UNPAID',
+          paymentAmount: 500,
+          team: { organizerId: 'user-id' },
+          tournament: {
+            status: 'REGISTRATION_OPEN',
+            entryFee: 500,
+            registrationEnd: new Date(Date.now() - 60_000),
+          },
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'reg-exp',
+        referenceType: 'TOURNAMENT_REGISTRATION',
+        idempotencyKey: 'idem-key-tourn-exp',
+      }),
+    ).rejects.toThrow('Tournament registration deadline has expired');
   });
 });

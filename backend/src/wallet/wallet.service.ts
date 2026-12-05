@@ -543,34 +543,50 @@ export class WalletService {
     return { received: true };
   }
 
-  // 5. Pay Directly from Wallet (Server-authoritative amount, ownership, PIN, idempotency)
+  // 5. Pay Directly from Wallet (Server-authoritative amount, ownership, PIN, mandatory idempotency)
   async payFromWallet(rawUserId: string, dto: PayFromWalletDto) {
     const userId = await this.resolveValidUserId(rawUserId);
+    const idempotencyKey = dto.idempotencyKey?.trim();
+    if (!idempotencyKey || idempotencyKey.length < 8) {
+      throw new BadRequestException(
+        'A valid idempotencyKey (minimum 8 characters) is required for wallet payments',
+      );
+    }
 
-    const result = await this.prisma.$transaction(async (tx) => {
+    let result: {
+      message: string;
+      transactionId: string;
+      amount: number;
+      remainingBalance: number;
+      referenceId: string | null;
+      referenceType?: string | null;
+      idempotent?: boolean;
+    };
+
+    try {
+      result = await this.prisma.$transaction(async (tx) => {
       // 1. Idempotency check inside transaction
-      if (dto.idempotencyKey) {
-        const existing = await tx.walletTransaction.findFirst({
-          where: { userId, idempotencyKey: dto.idempotencyKey },
-        });
-        if (existing) {
-          if (
-            existing.referenceId !== dto.referenceId ||
-            existing.referenceType !== dto.referenceType
-          ) {
-            throw new ConflictException(
-              'Idempotency key already used for a different payment reference',
-            );
-          }
-          return {
-            message: 'Payment already completed (idempotent)',
-            transactionId: existing.id,
-            amount: existing.amount,
-            remainingBalance: existing.balanceAfter ?? 0,
-            referenceId: existing.referenceId,
-            idempotent: true,
-          };
+      const existing = await tx.walletTransaction.findFirst({
+        where: { userId, idempotencyKey },
+      });
+      if (existing) {
+        if (
+          existing.referenceId !== dto.referenceId ||
+          existing.referenceType !== dto.referenceType
+        ) {
+          throw new ConflictException(
+            'Idempotency key already used for a different payment reference',
+          );
         }
+        return {
+          message: 'Payment already completed (idempotent)',
+          transactionId: existing.id,
+          amount: existing.amount,
+          remainingBalance: existing.balanceAfter ?? 0,
+          referenceId: existing.referenceId,
+          referenceType: existing.referenceType,
+          idempotent: true,
+        };
       }
 
       // 2. Resolve authoritative reference, verify ownership & status, compute server price
@@ -595,9 +611,31 @@ export class WalletService {
             `Tournament registration '${dto.referenceId}' not found`,
           );
         }
-        if (reg.team && reg.team.organizerId !== userId) {
+        if (!reg.team || reg.team.organizerId !== userId) {
           throw new ForbiddenException(
             'You are not authorized to pay for this tournament registration',
+          );
+        }
+        if (!reg.tournament) {
+          throw new NotFoundException('Associated tournament not found');
+        }
+        const tStatus = String(reg.tournament.status || '');
+        if (tStatus === 'CANCELLED' || tStatus === 'COMPLETED') {
+          throw new BadRequestException(
+            'Tournament is no longer accepting registration payments',
+          );
+        }
+        if (reg.status === 'REJECTED' || (reg.status as string) === 'CANCELLED') {
+          throw new BadRequestException(
+            'Cannot pay for a cancelled or rejected registration',
+          );
+        }
+        if (
+          reg.tournament.registrationEnd &&
+          reg.tournament.registrationEnd < new Date()
+        ) {
+          throw new BadRequestException(
+            'Tournament registration deadline has expired',
           );
         }
         if (reg.paymentStatus === 'PAID') {
@@ -608,7 +646,7 @@ export class WalletService {
         const fee =
           reg.paymentAmount > 0
             ? reg.paymentAmount
-            : reg.tournament?.entryFee ?? 0;
+            : reg.tournament.entryFee ?? 0;
         amountPaise = Math.round(fee * 100);
       } else if (
         dto.referenceType === 'GROUND_BOOKING' ||
@@ -624,9 +662,13 @@ export class WalletService {
               'You are not authorized to pay for this reservation',
             );
           }
-          if (reservation.status === 'CONFIRMED') {
+          if (
+            reservation.status === 'PAID_PENDING_CONFIRMATION' ||
+            reservation.status === 'CONSUMED' ||
+            reservation.status === 'CONFIRMED'
+          ) {
             throw new BadRequestException(
-              'Reservation is already paid and confirmed',
+              'Reservation is already paid',
             );
           }
           if (reservation.status !== 'HELD') {
@@ -771,39 +813,67 @@ export class WalletService {
             `Payment for ${dto.referenceType} (${dto.referenceId})`,
           referenceId: dto.referenceId,
           referenceType: dto.referenceType,
-          idempotencyKey: dto.idempotencyKey || null,
+          idempotencyKey,
           status: TransactionStatus.SUCCESS,
         },
       });
 
-      // 6. Atomically update underlying target record (no silent catches!)
+      // 6. Atomically claim and update underlying target record (prevents duplicate settlement across different keys!)
       if (targetKind === 'TOURNAMENT_REGISTRATION') {
-        await tx.tournamentRegistration.update({
-          where: { id: dto.referenceId },
+        const claimed = await tx.tournamentRegistration.updateMany({
+          where: { id: dto.referenceId, paymentStatus: { not: 'PAID' } },
           data: {
             paymentStatus: 'PAID',
             transactionId: txn.id,
           },
         });
+        if (claimed.count !== 1) {
+          throw new ConflictException('Tournament registration has already been paid');
+        }
       } else if (targetKind === 'GROUND_RESERVATION') {
-        await tx.groundBookingReservation.update({
-          where: { id: dto.referenceId },
-          data: { status: 'CONFIRMED' },
+        const claimed = await tx.groundBookingReservation.updateMany({
+          where: {
+            id: dto.referenceId,
+            userId,
+            status: 'HELD',
+            expiresAt: { gt: new Date() },
+          },
+          data: { status: 'PAID_PENDING_CONFIRMATION' },
         });
+        if (claimed.count !== 1) {
+          throw new ConflictException(
+            'Ground reservation expired or was already paid concurrently',
+          );
+        }
       } else if (targetKind === 'GROUND_BOOKING') {
-        await tx.booking.update({
-          where: { id: dto.referenceId },
+        const claimed = await tx.booking.updateMany({
+          where: {
+            id: dto.referenceId,
+            userId,
+            status: BookingStatus.PENDING,
+          },
           data: { status: BookingStatus.CONFIRMED },
         });
+        if (claimed.count !== 1) {
+          throw new ConflictException('Booking has already been paid or cancelled');
+        }
       } else if (targetKind === 'MARKETPLACE_ORDER') {
-        await tx.order.update({
-          where: { id: dto.referenceId },
+        const claimed = await tx.order.updateMany({
+          where: {
+            id: dto.referenceId,
+            userId,
+            paymentStatus: { not: 'PAID' },
+            status: { not: 'CANCELLED' },
+          },
           data: {
             paymentStatus: 'PAID',
             status: 'CONFIRMED',
             paymentId: txn.id,
           },
         });
+        if (claimed.count !== 1) {
+          throw new ConflictException('Order has already been paid or cancelled');
+        }
       }
 
       return {
@@ -815,6 +885,33 @@ export class WalletService {
         referenceType: dto.referenceType,
       };
     });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        const existing = await this.prisma.walletTransaction.findFirst({
+          where: { userId, idempotencyKey },
+        });
+        if (existing) {
+          if (
+            existing.referenceId !== dto.referenceId ||
+            existing.referenceType !== dto.referenceType
+          ) {
+            throw new ConflictException(
+              'Idempotency key already used for a different payment reference',
+            );
+          }
+          return {
+            message: 'Payment already completed (idempotent)',
+            transactionId: existing.id,
+            amount: existing.amount,
+            remainingBalance: existing.balanceAfter ?? 0,
+            referenceId: existing.referenceId,
+            referenceType: existing.referenceType,
+            idempotent: true,
+          };
+        }
+      }
+      throw err;
+    }
 
     this.clearUserWalletCache(userId);
 

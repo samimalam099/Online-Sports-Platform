@@ -236,6 +236,10 @@ class WalletActions {
     final secService = ref.read(walletSecurityServiceProvider);
     final effectivePin =
         (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
+    final effectiveIdempotencyKey =
+        (idempotencyKey != null && idempotencyKey.trim().length >= 8)
+            ? idempotencyKey.trim()
+            : 'wlt_${referenceType}_${referenceId}_$userId';
     final res = await apiClient.post(
       '/wallet/pay',
       data: {
@@ -244,8 +248,7 @@ class WalletActions {
         'referenceType': referenceType,
         'description': description,
         if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
-        if (idempotencyKey != null && idempotencyKey.isNotEmpty)
-          'idempotencyKey': idempotencyKey,
+        'idempotencyKey': effectiveIdempotencyKey,
       },
     );
     ref.invalidate(userWalletProvider);

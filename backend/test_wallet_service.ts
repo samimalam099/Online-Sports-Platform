@@ -54,6 +54,7 @@ async function runWalletTests() {
     referenceId: `book_test_${Date.now()}`,
     referenceType: 'GROUND_BOOKING',
     description: 'Test turf booking payment',
+    idempotencyKey: `test_pay_${Date.now()}`,
   });
   console.log(`Payment successful: debited ₹${payResult.amount}, remaining balance: ₹${payResult.remainingBalance}`);
   assert.strictEqual(payResult.amount, 150);
@@ -64,6 +65,7 @@ async function runWalletTests() {
       amount: 99999999,
       referenceId: 'fail_test',
       referenceType: 'GROUND_BOOKING',
+      idempotencyKey: `test_fail_${Date.now()}`,
     });
     assert.fail('Should have thrown BadRequestException for insufficient funds');
   } catch (err: any) {
