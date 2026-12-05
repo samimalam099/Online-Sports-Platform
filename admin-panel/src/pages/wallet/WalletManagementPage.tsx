@@ -72,6 +72,8 @@ export const WalletManagementPage: React.FC = () => {
 
   // Modal: Process Withdrawal
   const [targetWithdrawal, setTargetWithdrawal] = useState<WithdrawalRequestItem | null>(null);
+  const [withdrawalAction, setWithdrawalAction] = useState<'APPROVE' | 'REJECT'>('APPROVE');
+  const [withdrawalPayoutRef, setWithdrawalPayoutRef] = useState('');
   const [withdrawalAdminNote, setWithdrawalAdminNote] = useState('');
   const [withdrawalFailureReason, setWithdrawalFailureReason] = useState('');
   const [withdrawalSubmitting, setWithdrawalSubmitting] = useState(false);
@@ -224,6 +226,14 @@ export const WalletManagementPage: React.FC = () => {
     }
   };
 
+  const openWithdrawalModal = (w: WithdrawalRequestItem, action: 'APPROVE' | 'REJECT' = 'APPROVE') => {
+    setTargetWithdrawal(w);
+    setWithdrawalAction(action);
+    setWithdrawalPayoutRef(w.payoutReference || '');
+    setWithdrawalFailureReason('');
+    setWithdrawalAdminNote(w.adminNotes || '');
+  };
+
   const handleProcessWithdrawal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetWithdrawal) return;
@@ -231,15 +241,22 @@ export const WalletManagementPage: React.FC = () => {
     setWithdrawalSubmitting(true);
     try {
       await walletService.processWithdrawal(targetWithdrawal.id, {
-        action: 'REJECT',
+        action: withdrawalAction,
+        payoutReference: withdrawalAction === 'APPROVE' ? (withdrawalPayoutRef.trim() || undefined) : undefined,
         adminNotes: withdrawalAdminNote.trim() || undefined,
-        failureReason: withdrawalFailureReason.trim(),
+        failureReason: withdrawalAction === 'REJECT' ? withdrawalFailureReason.trim() : undefined,
       });
 
-      showAlert('Withdrawal request rejected and wallet funds restored.', 'success');
+      showAlert(
+        withdrawalAction === 'APPROVE'
+          ? 'Withdrawal approved and marked as paid.'
+          : 'Withdrawal request rejected and wallet funds restored.',
+        'success',
+      );
       setTargetWithdrawal(null);
       fetchWithdrawals();
       fetchSummary();
+      fetchWallets();
     } catch (err: any) {
       showAlert(err.response?.data?.message || 'Failed to process withdrawal', 'error');
     } finally {
@@ -674,27 +691,36 @@ export const WalletManagementPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4 text-center">
-                        {w.status === 'PENDING' &&
-                        (!w.payoutReference || w.payoutReference.startsWith('WDR-')) ? (
-                          <div className="flex items-center justify-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setTargetWithdrawal(w);
-                                setWithdrawalFailureReason('');
-                                setWithdrawalAdminNote('');
-                              }}
-                              className="border-rose-700/60 text-rose-400 hover:bg-rose-950/40 text-xs py-1 px-2.5"
-                            >
-                              Reject
-                            </Button>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-500 font-mono">
-                            {w.payoutReference || 'Processed'}
-                          </span>
-                        )}
+                        <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openWithdrawalModal(w, 'APPROVE')}
+                            className="border-slate-700 text-slate-300 hover:bg-slate-800 text-xs py-1 px-2"
+                          >
+                            Details
+                          </Button>
+                          {(w.status === 'PENDING' || w.status === 'PROCESSING') && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openWithdrawalModal(w, 'APPROVE')}
+                                className="border-emerald-700/60 text-emerald-400 hover:bg-emerald-950/40 text-xs py-1 px-2"
+                              >
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openWithdrawalModal(w, 'REJECT')}
+                                className="border-rose-700/60 text-rose-400 hover:bg-rose-950/40 text-xs py-1 px-2"
+                              >
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -970,19 +996,29 @@ export const WalletManagementPage: React.FC = () => {
         </div>
       </Modal>
 
-      {/* MODAL 3: Process Withdrawal */}
+      {/* MODAL 3: Withdrawal Details & Review */}
       <Modal
         isOpen={!!targetWithdrawal}
         onClose={() => setTargetWithdrawal(null)}
-        title="Reject Withdrawal Request"
+        title="Withdrawal Request Details & Review"
         maxWidth="md"
       >
         {targetWithdrawal && (
           <form onSubmit={handleProcessWithdrawal} className="space-y-4">
-            <div className="p-3.5 rounded-lg bg-slate-800/80 border border-slate-700/80 text-xs space-y-1">
+            <div className="p-3.5 rounded-lg bg-slate-800/80 border border-slate-700/80 text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Request ID:</span>
+                <span className="font-mono text-slate-300">{targetWithdrawal.id}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Status:</span>
+                <span className="font-semibold uppercase text-amber-400">{targetWithdrawal.status}</span>
+              </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">User:</span>
-                <span className="font-semibold text-slate-200">{targetWithdrawal.user?.name}</span>
+                <span className="font-semibold text-slate-200">
+                  {targetWithdrawal.user?.name} ({targetWithdrawal.user?.mobile || targetWithdrawal.user?.email})
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Requested Amount:</span>
@@ -991,61 +1027,140 @@ export const WalletManagementPage: React.FC = () => {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Target Bank:</span>
-                <span className="text-slate-200">
-                  {targetWithdrawal.bankName} (A/C: {targetWithdrawal.accountNumber})
+                <span className="text-slate-400">Destination:</span>
+                <span className="text-slate-200 font-mono text-right">
+                  {targetWithdrawal.upiId
+                    ? `UPI: ${targetWithdrawal.upiId}`
+                    : `${targetWithdrawal.bankName} • ${targetWithdrawal.accountNumber} (${targetWithdrawal.ifscCode})`}
                 </span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Account Holder:</span>
+                <span className="text-slate-200">{targetWithdrawal.accountHolderName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Requested On:</span>
+                <span className="text-slate-300">{formatDate(targetWithdrawal.createdAt)}</span>
+              </div>
+              {targetWithdrawal.payoutReference && (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Payout / UTR Ref:</span>
+                  <span className="font-mono text-emerald-400">{targetWithdrawal.payoutReference}</span>
+                </div>
+              )}
+              {targetWithdrawal.failureReason && (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Rejection Reason:</span>
+                  <span className="text-rose-400">{targetWithdrawal.failureReason}</span>
+                </div>
+              )}
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Rejection Reason <span className="text-rose-400">*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Account number mismatch or IFSC invalid"
-                value={withdrawalFailureReason}
-                onChange={(e) => setWithdrawalFailureReason(e.target.value)}
-                required
-                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-rose-500"
-              />
-              <p className="text-[11px] text-amber-400/90 mt-1">
-                Rejection restores ₹{targetWithdrawal.amount} to the user's wallet.
-              </p>
-            </div>
+            {(targetWithdrawal.status === 'PENDING' || targetWithdrawal.status === 'PROCESSING') ? (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setWithdrawalAction('APPROVE')}
+                    className={`py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                      withdrawalAction === 'APPROVE'
+                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                        : 'bg-slate-800 border-slate-700 text-slate-400'
+                    }`}
+                  >
+                    Approve & Mark Paid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWithdrawalAction('REJECT')}
+                    className={`py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                      withdrawalAction === 'REJECT'
+                        ? 'bg-rose-600/20 border-rose-500 text-rose-300'
+                        : 'bg-slate-800 border-slate-700 text-slate-400'
+                    }`}
+                  >
+                    Reject & Restore Funds
+                  </button>
+                </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Internal Admin Note (Optional)
-              </label>
-              <input
-                type="text"
-                placeholder="Optional notes for audit logs..."
-                value={withdrawalAdminNote}
-                onChange={(e) => setWithdrawalAdminNote(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500"
-              />
-            </div>
+                {withdrawalAction === 'APPROVE' ? (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                      Bank / UPI UTR Reference (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. UTR1234567890"
+                      value={withdrawalPayoutRef}
+                      onChange={(e) => setWithdrawalPayoutRef(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                    />
+                    <p className="text-[11px] text-emerald-400/90 mt-1">
+                      Approving marks {formatCurrency(targetWithdrawal.amount)} as paid and releases the locked hold.
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                      Rejection Reason <span className="text-rose-400">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Account number mismatch or IFSC invalid"
+                      value={withdrawalFailureReason}
+                      onChange={(e) => setWithdrawalFailureReason(e.target.value)}
+                      required
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-rose-500"
+                    />
+                    <p className="text-[11px] text-amber-400/90 mt-1">
+                      Rejection restores ₹{targetWithdrawal.amount} to the user's wallet.
+                    </p>
+                  </div>
+                )}
 
-            <div className="flex justify-end gap-3 pt-2">
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => setTargetWithdrawal(null)}
-                disabled={withdrawalSubmitting}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                type="submit"
-                isLoading={withdrawalSubmitting}
-                className="bg-rose-600 hover:bg-rose-500"
-              >
-                Confirm Rejection
-              </Button>
-            </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Internal Admin Note (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Optional notes for audit logs..."
+                    value={withdrawalAdminNote}
+                    onChange={(e) => setWithdrawalAdminNote(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => setTargetWithdrawal(null)}
+                    disabled={withdrawalSubmitting}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    isLoading={withdrawalSubmitting}
+                    className={
+                      withdrawalAction === 'APPROVE'
+                        ? 'bg-emerald-600 hover:bg-emerald-500'
+                        : 'bg-rose-600 hover:bg-rose-500'
+                    }
+                  >
+                    {withdrawalAction === 'APPROVE' ? 'Confirm Approval & Payout' : 'Confirm Rejection'}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="flex justify-end pt-2">
+                <Button variant="outline" type="button" onClick={() => setTargetWithdrawal(null)}>
+                  Close
+                </Button>
+              </div>
+            )}
           </form>
         )}
       </Modal>
