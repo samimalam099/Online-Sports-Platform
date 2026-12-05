@@ -137,6 +137,10 @@ class _LiveDirectionsSheetState extends State<LiveDirectionsSheet> {
       'https://www.google.com/maps/dir/?api=1&origin=$originParam&destination=${widget.destinationLat},${widget.destinationLng}&travelmode=$travelMode',
     );
 
+    final geoUri = Uri.parse(
+      'geo:${widget.destinationLat},${widget.destinationLng}?q=${widget.destinationLat},${widget.destinationLng}(${Uri.encodeComponent(widget.destinationTitle)})',
+    );
+
     try {
       if (await canLaunchUrl(intentUri)) {
         await launchUrl(intentUri, mode: LaunchMode.externalApplication);
@@ -144,15 +148,23 @@ class _LiveDirectionsSheetState extends State<LiveDirectionsSheet> {
       }
     } catch (_) {}
 
-    // Fallback to standard Google Maps URL
-    if (await canLaunchUrl(webUrl)) {
-      await launchUrl(webUrl, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open Google Maps navigation app')),
-        );
+    try {
+      if (await canLaunchUrl(geoUri)) {
+        await launchUrl(geoUri, mode: LaunchMode.externalApplication);
+        return;
       }
+    } catch (_) {}
+
+    // Fallback to standard Google Maps URL
+    try {
+      final launched = await launchUrl(webUrl, mode: LaunchMode.externalApplication);
+      if (launched) return;
+    } catch (_) {}
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open Google Maps navigation app')),
+      );
     }
   }
 

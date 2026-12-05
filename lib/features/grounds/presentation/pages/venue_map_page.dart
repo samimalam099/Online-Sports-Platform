@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,14 +26,42 @@ class VenueMapPage extends ConsumerStatefulWidget {
 class _VenueMapPageState extends ConsumerState<VenueMapPage> {
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   SportsVenue? _selectedVenue;
+  String _lastFittedSignature = '';
 
   static const LatLng _defaultCenter = LatLng(26.8920, 75.8050); // Jaipur default
 
   @override
+  void initState() {
+    super.initState();
+    final initialQuery = ref.read(venueSearchQueryProvider);
+    if (initialQuery.isNotEmpty) {
+      _searchController.text = initialQuery;
+    }
+  }
+
+  @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String val) {
+    setState(() {});
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      ref.read(venueSearchQueryProvider.notifier).state = val.trim();
+    });
+  }
+
+  void _selectAndMoveTo(SportsVenue venue, {double zoom = 14.2}) {
+    setState(() => _selectedVenue = venue);
+    try {
+      _mapController.move(LatLng(venue.latitude, venue.longitude), zoom);
+    } catch (_) {}
   }
 
   @override
@@ -60,7 +89,13 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
           IconButton(
             icon: const Icon(Icons.list_rounded),
             tooltip: context.tr('List View'),
-            onPressed: () => context.go('/grounds'),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/grounds');
+              }
+            },
           ),
         ],
       ),
@@ -70,7 +105,31 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
             data: (venues) {
               // Only include grounds with valid coordinates
               final validVenues = venues.where((v) => v.latitude != 0.0 && v.longitude != 0.0).toList();
-              final activeVenue = _selectedVenue ?? (validVenues.isNotEmpty ? validVenues.first : null);
+              final selectedStillValid = _selectedVenue != null &&
+                  validVenues.any((v) => v.id == _selectedVenue!.id);
+              final activeVenue = selectedStillValid
+                  ? validVenues.firstWhere((v) => v.id == _selectedVenue!.id)
+                  : (validVenues.isNotEmpty ? validVenues.first : null);
+
+              final resultsSig = '${ref.read(venueSearchQueryProvider)}|${validVenues.length}|${validVenues.isNotEmpty ? validVenues.first.id : ''}';
+              if (validVenues.isNotEmpty && _lastFittedSignature != resultsSig) {
+                _lastFittedSignature = resultsSig;
+                if (!selectedStillValid || ref.read(venueSearchQueryProvider).isNotEmpty) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted) return;
+                    final target = activeVenue ?? validVenues.first;
+                    if (_selectedVenue?.id != target.id) {
+                      setState(() => _selectedVenue = target);
+                    }
+                    try {
+                      _mapController.move(
+                        LatLng(target.latitude, target.longitude),
+                        validVenues.length == 1 ? 14.5 : 13.0,
+                      );
+                    } catch (_) {}
+                  });
+                }
+              }
 
               final initialCenter = activeVenue != null
                   ? LatLng(activeVenue.latitude, activeVenue.longitude)
@@ -89,10 +148,8 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                     title: venue.name,
                     isSelected: isSelected,
                     onTap: () {
-                      setState(() {
-                        _selectedVenue = venue;
-                      });
-                      _mapController.move(LatLng(venue.latitude, venue.longitude), 14.5);
+                      FocusScope.of(context).unfocus();
+                      _selectAndMoveTo(venue, zoom: 14.5);
                     },
                   );
                 }),
@@ -106,6 +163,8 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                 userLocation: userLatLng,
                 showControls: true,
                 showLayerToggle: true,
+                controlsBottomOffset: validVenues.isEmpty ? 96.0 : 210.0,
+                onTap: (_) => FocusScope.of(context).unfocus(),
                 onRecenterUser: () {
                   if (userLatLng != null) {
                     _mapController.move(userLatLng, 14.5);
@@ -117,7 +176,24 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
             error: (err, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
-                child: Text(context.tr('Unable to load grounds: {err}', {'err': '$err'}), textAlign: TextAlign.center),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.map_outlined, size: 42, color: Colors.grey),
+                    const SizedBox(height: 12),
+                    Text(
+                      context.tr('Unable to load grounds right now.'),
+                      style: AppTypography.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: () => ref.invalidate(venuesListProvider),
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: Text(context.tr('Retry')),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -139,6 +215,7 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                     Expanded(
                       child: TextField(
                         controller: _searchController,
+                        textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
                           hintText: context.tr('Search grounds (e.g. Cricket, Jaipur)...'),
                           border: InputBorder.none,
@@ -146,14 +223,18 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                               ? IconButton(
                                   icon: const Icon(Icons.clear, size: 18),
                                   onPressed: () {
+                                    _searchDebounce?.cancel();
                                     _searchController.clear();
+                                    setState(() => _selectedVenue = null);
                                     ref.read(venueSearchQueryProvider.notifier).state = '';
                                   },
                                 )
                               : null,
                         ),
-                        onChanged: (val) {
-                          ref.read(venueSearchQueryProvider.notifier).state = val;
+                        onChanged: _onSearchChanged,
+                        onSubmitted: (val) {
+                          _searchDebounce?.cancel();
+                          ref.read(venueSearchQueryProvider.notifier).state = val.trim();
                         },
                       ),
                     ),
@@ -191,7 +272,11 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                 );
               }
 
-              final activeVenue = _selectedVenue ?? validVenues.first;
+              final selectedIdx = _selectedVenue != null
+                  ? validVenues.indexWhere((v) => v.id == _selectedVenue!.id)
+                  : 0;
+              final safeIdx = selectedIdx >= 0 ? selectedIdx : 0;
+              final activeVenue = validVenues[safeIdx];
               final startingPrice = GroundBookingPriceCalculator.formatPaiseToRupees(
                 activeVenue.startingPriceInPaise,
               );
@@ -209,6 +294,46 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (validVenues.length > 1) ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${safeIdx + 1} / ${validVenues.length} ${context.tr('grounds')}',
+                                style: AppTypography.caption.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    onTap: () {
+                                      final prevIdx = (safeIdx - 1 + validVenues.length) % validVenues.length;
+                                      _selectAndMoveTo(validVenues[prevIdx]);
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4.0),
+                                      child: Icon(Icons.chevron_left_rounded, size: 20),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () {
+                                      final nextIdx = (safeIdx + 1) % validVenues.length;
+                                      _selectAndMoveTo(validVenues[nextIdx]);
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4.0),
+                                      child: Icon(Icons.chevron_right_rounded, size: 20),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                        ],
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [

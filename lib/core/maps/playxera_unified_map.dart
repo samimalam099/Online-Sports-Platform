@@ -16,6 +16,7 @@ class PlayxeraUnifiedMap extends StatefulWidget {
   final LatLng? userLocation;
   final PlayxeraMapType defaultMapType;
   final VoidCallback? onRecenterUser;
+  final double controlsBottomOffset;
 
   const PlayxeraUnifiedMap({
     super.key,
@@ -30,6 +31,7 @@ class PlayxeraUnifiedMap extends StatefulWidget {
     this.userLocation,
     this.defaultMapType = PlayxeraMapType.googleStreets,
     this.onRecenterUser,
+    this.controlsBottomOffset = 16.0,
   });
 
   @override
@@ -123,7 +125,7 @@ class _PlayxeraUnifiedMapState extends State<PlayxeraUnifiedMap> {
         if (widget.showControls)
           Positioned(
             right: 12,
-            bottom: 16,
+            bottom: widget.controlsBottomOffset,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

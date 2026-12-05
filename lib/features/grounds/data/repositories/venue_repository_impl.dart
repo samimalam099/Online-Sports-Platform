@@ -42,23 +42,24 @@ class VenueRepositoryImpl implements VenueRepository {
     }
 
     if (filter != null) {
-      // 1. Search Query (Case-insensitive matching across name, description, facilityType, city, address, sports)
+      // 1. Search Query (Case-insensitive multi-term matching across name, description, facilityType, city, address, sports)
       if (filter.searchQuery.trim().isNotEmpty) {
-        final query = filter.searchQuery.trim().toLowerCase();
+        final terms = filter.searchQuery
+            .trim()
+            .toLowerCase()
+            .split(RegExp(r'[\s,]+'))
+            .where((t) => t.isNotEmpty)
+            .toList();
         list = list.where((v) {
-          final matchesName = v.name.toLowerCase().contains(query);
-          final matchesDesc = v.description.toLowerCase().contains(query);
-          final matchesType = v.facilityType.toLowerCase().contains(query);
-          final matchesCity = v.city.toLowerCase().contains(query);
-          final matchesAddress = v.address.toLowerCase().contains(query);
-          final matchesSport =
-              v.sports.any((s) => s.toLowerCase().contains(query));
-          return matchesName ||
-              matchesDesc ||
-              matchesType ||
-              matchesCity ||
-              matchesAddress ||
-              matchesSport;
+          final haystack = [
+            v.name,
+            v.description,
+            v.facilityType,
+            v.city,
+            v.address,
+            ...v.sports,
+          ].join(' ').toLowerCase();
+          return terms.every((term) => haystack.contains(term));
         }).toList();
       }
 

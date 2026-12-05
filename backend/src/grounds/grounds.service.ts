@@ -169,18 +169,36 @@ export class GroundsService {
       where.groundType = query.groundType.toUpperCase();
     }
 
-    if (query?.search) {
-      where.OR = [
-        { name: { contains: query.search } },
-        { address: { contains: query.search } },
-        { city: { contains: query.search } },
-      ];
-    }
-
     let grounds = await this.prisma.ground.findMany({
       where,
       orderBy: { createdAt: 'desc' },
     });
+
+    if (query?.search && query.search.trim().length > 0) {
+      const terms = query.search
+        .trim()
+        .toLowerCase()
+        .split(/[\s,]+/)
+        .filter(Boolean);
+      grounds = grounds.filter((g) => {
+        const sportsText = Array.isArray(g.sports)
+          ? (g.sports as unknown[]).map((s) => String(s)).join(' ')
+          : String(g.sports || '');
+        const haystack = [
+          g.name,
+          g.address,
+          g.city,
+          g.state,
+          g.groundType,
+          g.description,
+          sportsText,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return terms.every((t) => haystack.includes(t));
+      });
+    }
 
     if (query?.sport && query.sport.trim() !== '' && query.sport.toLowerCase() !== 'all') {
       const s = query.sport.toLowerCase().replace(/_/g, '-');
