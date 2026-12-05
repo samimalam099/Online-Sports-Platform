@@ -362,7 +362,11 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+      error: (_, __) => _buildErrorState(
+        context,
+        context.tr('Unable to load connected players.'),
+        () => ref.invalidate(coachPlayersProvider),
+      ),
     );
   }
 
@@ -400,7 +404,11 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+      error: (_, __) => _buildErrorState(
+        context,
+        context.tr('Unable to load training sessions.'),
+        () => ref.invalidate(coachSessionsProvider),
+      ),
     );
   }
 
@@ -444,7 +452,11 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               );
             },
             loading: () => const LinearProgressIndicator(),
-            error: (err, _) => Text(context.tr('Error loading requests: {err}', {'err': '$err'})),
+            error: (_, __) => _buildErrorState(
+              context,
+              context.tr('Unable to load player requests.'),
+              () => ref.invalidate(coachRequestsProvider),
+            ),
           ),
 
           AppSpacing.gapLg,
@@ -478,7 +490,11 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               );
             },
             loading: () => const LinearProgressIndicator(),
-            error: (err, _) => Text(context.tr('Error loading plans: {err}', {'err': '$err'})),
+            error: (_, __) => _buildErrorState(
+              context,
+              context.tr('Unable to load training plans.'),
+              () => ref.invalidate(coachPlansProvider),
+            ),
           ),
         ],
       ),
@@ -488,6 +504,27 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
   // ---------------------------------------------------------------------------
   // HELPER WIDGETS
   // ---------------------------------------------------------------------------
+  Widget _buildErrorState(BuildContext context, String message, VoidCallback onRetry) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_rounded, size: 42, color: Colors.grey),
+            const SizedBox(height: 12),
+            Text(message, style: AppTypography.bodyMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(context.tr('Retry')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
     return Card(
       elevation: 2,
