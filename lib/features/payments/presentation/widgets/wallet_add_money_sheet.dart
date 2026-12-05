@@ -144,6 +144,7 @@ class _WalletAddMoneySheetState extends ConsumerState<WalletAddMoneySheet> {
                   onPressed: _isProcessing
                       ? null
                       : () {
+                          _idempotencyKey = null;
                           _amountController.text = value.toString();
                           setState(() => _errorMessage = null);
                         },

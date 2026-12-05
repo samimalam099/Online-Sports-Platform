@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   ServiceUnavailableException,
   ForbiddenException,
   UnauthorizedException,
@@ -542,16 +543,172 @@ export class WalletService {
     return { received: true };
   }
 
-  // 5. Pay Directly from Wallet (Ground Booking, Tournaments, etc.)
+  // 5. Pay Directly from Wallet (Server-authoritative amount, ownership, PIN, idempotency)
   async payFromWallet(rawUserId: string, dto: PayFromWalletDto) {
     const userId = await this.resolveValidUserId(rawUserId);
 
-    if (dto.amount <= 0) {
-      throw new BadRequestException('Amount must be greater than zero');
-    }
+    const result = await this.prisma.$transaction(async (tx) => {
+      // 1. Idempotency check inside transaction
+      if (dto.idempotencyKey) {
+        const existing = await tx.walletTransaction.findFirst({
+          where: { userId, idempotencyKey: dto.idempotencyKey },
+        });
+        if (existing) {
+          if (
+            existing.referenceId !== dto.referenceId ||
+            existing.referenceType !== dto.referenceType
+          ) {
+            throw new ConflictException(
+              'Idempotency key already used for a different payment reference',
+            );
+          }
+          return {
+            message: 'Payment already completed (idempotent)',
+            transactionId: existing.id,
+            amount: existing.amount,
+            remainingBalance: existing.balanceAfter ?? 0,
+            referenceId: existing.referenceId,
+            idempotent: true,
+          };
+        }
+      }
 
-    return await this.prisma.$transaction(async (tx) => {
-      // 1. Fetch wallet with current balance
+      // 2. Resolve authoritative reference, verify ownership & status, compute server price
+      let amountPaise = 0;
+      let category: WalletTransactionCategory =
+        WalletTransactionCategory.BOOKING_PAYMENT;
+      let targetKind:
+        | 'TOURNAMENT_REGISTRATION'
+        | 'GROUND_RESERVATION'
+        | 'GROUND_BOOKING'
+        | 'MARKETPLACE_ORDER' = 'GROUND_BOOKING';
+
+      if (dto.referenceType === 'TOURNAMENT_REGISTRATION') {
+        category = WalletTransactionCategory.TOURNAMENT_PAYMENT;
+        targetKind = 'TOURNAMENT_REGISTRATION';
+        const reg = await tx.tournamentRegistration.findUnique({
+          where: { id: dto.referenceId },
+          include: { tournament: true, team: true },
+        });
+        if (!reg) {
+          throw new NotFoundException(
+            `Tournament registration '${dto.referenceId}' not found`,
+          );
+        }
+        if (reg.team && reg.team.organizerId !== userId) {
+          throw new ForbiddenException(
+            'You are not authorized to pay for this tournament registration',
+          );
+        }
+        if (reg.paymentStatus === 'PAID') {
+          throw new BadRequestException(
+            'Tournament registration is already paid',
+          );
+        }
+        const fee =
+          reg.paymentAmount > 0
+            ? reg.paymentAmount
+            : reg.tournament?.entryFee ?? 0;
+        amountPaise = Math.round(fee * 100);
+      } else if (
+        dto.referenceType === 'GROUND_BOOKING' ||
+        dto.referenceType === 'GROUND_RESERVATION'
+      ) {
+        const reservation = await tx.groundBookingReservation.findUnique({
+          where: { id: dto.referenceId },
+        });
+        if (reservation) {
+          targetKind = 'GROUND_RESERVATION';
+          if (reservation.userId !== userId) {
+            throw new ForbiddenException(
+              'You are not authorized to pay for this reservation',
+            );
+          }
+          if (reservation.status === 'CONFIRMED') {
+            throw new BadRequestException(
+              'Reservation is already paid and confirmed',
+            );
+          }
+          if (reservation.status !== 'HELD') {
+            throw new BadRequestException('Reservation is no longer active');
+          }
+          if (reservation.expiresAt <= new Date()) {
+            throw new BadRequestException(
+              'Reservation has expired. Please select your slots again.',
+            );
+          }
+          amountPaise = reservation.totalAmountPaise;
+        } else {
+          targetKind = 'GROUND_BOOKING';
+          const booking = await tx.booking.findUnique({
+            where: { id: dto.referenceId },
+          });
+          if (!booking) {
+            throw new NotFoundException(
+              `Ground booking or reservation '${dto.referenceId}' not found`,
+            );
+          }
+          if (booking.userId !== userId) {
+            throw new ForbiddenException(
+              'You are not authorized to pay for this booking',
+            );
+          }
+          if (
+            booking.status === BookingStatus.CONFIRMED ||
+            booking.status === BookingStatus.COMPLETED
+          ) {
+            throw new BadRequestException('Booking is already paid');
+          }
+          if (booking.status === BookingStatus.CANCELLED) {
+            throw new BadRequestException('Cannot pay for a cancelled booking');
+          }
+          amountPaise =
+            booking.groundBaseAmountPaise ?? Math.round(booking.amount * 100);
+        }
+      } else if (dto.referenceType === 'MARKETPLACE_ORDER') {
+        targetKind = 'MARKETPLACE_ORDER';
+        const order = await tx.order.findUnique({
+          where: { id: dto.referenceId },
+        });
+        if (!order) {
+          throw new NotFoundException(`Order '${dto.referenceId}' not found`);
+        }
+        if (order.userId !== userId) {
+          throw new ForbiddenException(
+            'You are not authorized to pay for this order',
+          );
+        }
+        if (order.paymentStatus === 'PAID') {
+          throw new BadRequestException('Order is already paid');
+        }
+        if (order.status === 'CANCELLED') {
+          throw new BadRequestException('Cannot pay for a cancelled order');
+        }
+        amountPaise = Math.round(order.totalAmount * 100);
+      } else {
+        throw new BadRequestException(
+          `Unsupported wallet payment referenceType: ${dto.referenceType}`,
+        );
+      }
+
+      if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+        throw new BadRequestException(
+          'Calculated payable amount must be greater than zero',
+        );
+      }
+
+      if (dto.amount !== undefined && dto.amount !== null) {
+        const clientPaise = Math.round(dto.amount * 100);
+        if (Math.abs(clientPaise - amountPaise) > 1) {
+          throw new BadRequestException(
+            'Payment amount mismatch with server-calculated payable amount',
+          );
+        }
+      }
+
+      const amountRupees = amountPaise / 100;
+
+      // 3. Fetch wallet & enforce PIN if enabled
       const wallet = await tx.wallet.findUnique({
         where: { userId },
       });
@@ -560,118 +717,175 @@ export class WalletService {
         throw new NotFoundException('Wallet not found');
       }
 
-      if (wallet.balance < dto.amount) {
-        const shortfall = dto.amount - wallet.balance;
-        throw new BadRequestException(
-          `Insufficient wallet balance (₹${wallet.balance.toFixed(2)}). Total payable is ₹${dto.amount.toFixed(2)}. Shortfall: ₹${shortfall.toFixed(2)}. Please add money.`,
+      if (wallet.isPinEnabled && wallet.pinHash) {
+        if (!dto.pin) {
+          throw new BadRequestException(
+            'Wallet PIN is required to complete this payment.',
+          );
+        }
+        await this.assertAndVerifyWalletPin(
+          wallet,
+          userId,
+          dto.pin,
+          'Invalid Wallet PIN. Payment rejected.',
         );
       }
 
-      // 2. Decrement balance & increment totalSpent
-      const updatedWallet = await tx.wallet.update({
-        where: { id: wallet.id },
+      const walletBalancePaise = Math.round(wallet.balance * 100);
+      if (walletBalancePaise < amountPaise) {
+        const shortfall = (amountPaise - walletBalancePaise) / 100;
+        throw new BadRequestException(
+          `Insufficient wallet balance (₹${wallet.balance.toFixed(2)}). Total payable is ₹${amountRupees.toFixed(2)}. Shortfall: ₹${shortfall.toFixed(2)}. Please add money.`,
+        );
+      }
+
+      // 4. Atomic conditional balance deduction
+      const deducted = await tx.wallet.updateMany({
+        where: { id: wallet.id, balance: { gte: amountRupees } },
         data: {
-          balance: { decrement: dto.amount },
-          totalSpent: { increment: dto.amount },
+          balance: { decrement: amountRupees },
+          totalSpent: { increment: amountRupees },
         },
       });
-
-      if (updatedWallet.balance < 0) {
+      if (deducted.count !== 1) {
         throw new BadRequestException(
           'Concurrent transaction conflict: Insufficient wallet balance.',
         );
       }
+      const updatedWallet = await tx.wallet.findUniqueOrThrow({
+        where: { id: wallet.id },
+      });
 
-      // Determine category
-      let category: WalletTransactionCategory = WalletTransactionCategory.BOOKING_PAYMENT;
-      if (dto.referenceType.toUpperCase().includes('TOURNAMENT')) {
-        category = WalletTransactionCategory.TOURNAMENT_PAYMENT;
-      } else if (dto.referenceType.toUpperCase().includes('COACH')) {
-        category = WalletTransactionCategory.COACH_PAYMENT;
-      }
-
-      // 3. Create immutable ledger record
+      // 5. Create immutable ledger record
       const txn = await tx.walletTransaction.create({
         data: {
           walletId: wallet.id,
           userId,
           type: TransactionType.DEBIT,
           category,
-          amount: dto.amount,
-          amountPaise: Math.round(dto.amount * 100),
+          amount: amountRupees,
+          amountPaise,
           balanceAfter: updatedWallet.balance,
-          description: dto.description || `Payment for ${dto.referenceType} (${dto.referenceId})`,
+          description:
+            dto.description ||
+            `Payment for ${dto.referenceType} (${dto.referenceId})`,
           referenceId: dto.referenceId,
           referenceType: dto.referenceType,
+          idempotencyKey: dto.idempotencyKey || null,
           status: TransactionStatus.SUCCESS,
         },
       });
 
-      // 4. Update underlying booking or registration if applicable
-      if (dto.referenceType === 'TOURNAMENT_REGISTRATION') {
-        try {
-          await tx.tournamentRegistration.update({
-            where: { id: dto.referenceId },
-            data: {
-              paymentStatus: 'PAID',
-              transactionId: txn.id,
-            },
-          });
-        } catch (_) {}
-      } else if (dto.referenceType === 'GROUND_BOOKING') {
-        try {
-          await tx.booking.update({
-            where: { id: dto.referenceId },
-            data: {
-              status: BookingStatus.CONFIRMED,
-            },
-          });
-        } catch (_) {}
-      }
-
-      // 5. Send Notification
-      try {
-        await tx.notification.create({
+      // 6. Atomically update underlying target record (no silent catches!)
+      if (targetKind === 'TOURNAMENT_REGISTRATION') {
+        await tx.tournamentRegistration.update({
+          where: { id: dto.referenceId },
           data: {
-            userId,
-            title: 'Payment Successful! 💳',
-            message: `Paid ₹${dto.amount.toFixed(2)} for ${dto.referenceType}. Transaction ID: ${txn.id}. New balance: ₹${updatedWallet.balance.toFixed(2)}.`,
-            type: 'PAYMENT',
+            paymentStatus: 'PAID',
+            transactionId: txn.id,
           },
         });
-      } catch (_) {}
-
-      this.clearUserWalletCache(userId);
+      } else if (targetKind === 'GROUND_RESERVATION') {
+        await tx.groundBookingReservation.update({
+          where: { id: dto.referenceId },
+          data: { status: 'CONFIRMED' },
+        });
+      } else if (targetKind === 'GROUND_BOOKING') {
+        await tx.booking.update({
+          where: { id: dto.referenceId },
+          data: { status: BookingStatus.CONFIRMED },
+        });
+      } else if (targetKind === 'MARKETPLACE_ORDER') {
+        await tx.order.update({
+          where: { id: dto.referenceId },
+          data: {
+            paymentStatus: 'PAID',
+            status: 'CONFIRMED',
+            paymentId: txn.id,
+          },
+        });
+      }
 
       return {
         message: 'Payment completed successfully from Playxera Wallet',
         transactionId: txn.id,
-        amount: dto.amount,
+        amount: amountRupees,
         remainingBalance: updatedWallet.balance,
         referenceId: dto.referenceId,
+        referenceType: dto.referenceType,
       };
     });
+
+    this.clearUserWalletCache(userId);
+
+    // Non-fatal notification after transaction commits
+    if (!('idempotent' in result && result.idempotent)) {
+      this.prisma.notification
+        .create({
+          data: {
+            userId,
+            title: 'Payment Successful! 💳',
+            message: `Paid ₹${result.amount.toFixed(2)} for ${dto.referenceType}. Transaction ID: ${result.transactionId}. New balance: ₹${result.remainingBalance.toFixed(2)}.`,
+            type: 'PAYMENT',
+          },
+        })
+        .catch((err) =>
+          this.logger.warn(`Failed to create payment notification: ${err?.message}`),
+        );
+    }
+
+    return result;
   }
 
-  async payEventRegistrationFee(rawUserId: string, registrationId: string) {
+  async payEventRegistrationFee(
+    rawUserId: string,
+    registrationId: string,
+    pin?: string,
+    idempotencyKey?: string,
+  ) {
     const userId = await this.resolveValidUserId(rawUserId);
     const reg = await this.prisma.tournamentRegistration.findUnique({
       where: { id: registrationId },
-      include: { tournament: true },
+      include: { tournament: true, team: true },
     });
     if (!reg) {
-      throw new NotFoundException(`Tournament registration '${registrationId}' not found`);
+      throw new NotFoundException(
+        `Tournament registration '${registrationId}' not found`,
+      );
+    }
+    if (reg.team && reg.team.organizerId !== userId) {
+      throw new ForbiddenException(
+        'You are not authorized to pay for this tournament registration',
+      );
+    }
+    if (reg.paymentStatus === 'PAID') {
+      throw new BadRequestException('Tournament registration is already paid');
     }
 
-    const feeAmount = reg.paymentAmount > 0
-      ? reg.paymentAmount
-      : (reg.tournament?.entryFee || 0);
+    const feeAmount =
+      reg.paymentAmount > 0
+        ? reg.paymentAmount
+        : reg.tournament?.entryFee || 0;
+
+    if (feeAmount <= 0) {
+      const updated = await this.prisma.tournamentRegistration.update({
+        where: { id: registrationId },
+        data: { paymentStatus: 'PAID' },
+      });
+      return {
+        message: 'Free tournament registration confirmed',
+        amount: 0,
+        referenceId: updated.id,
+      };
+    }
 
     return await this.payFromWallet(userId, {
       amount: feeAmount,
       referenceId: registrationId,
       referenceType: 'TOURNAMENT_REGISTRATION',
       description: `Tournament entry fee payment: ${reg.tournament?.name || 'Tournament'}`,
+      pin,
+      idempotencyKey: idempotencyKey || `tourn_reg_${registrationId}`,
     });
   }
 
@@ -702,10 +916,12 @@ export class WalletService {
       if (!dto.pin) {
         throw new BadRequestException('Security PIN is required to process withdrawal.');
       }
-      const hashed = this.hashWalletPin(userId, dto.pin);
-      if (hashed !== currentWallet.pinHash) {
-        throw new BadRequestException('Invalid Security PIN. Withdrawal rejected.');
-      }
+      await this.assertAndVerifyWalletPin(
+        currentWallet,
+        userId,
+        dto.pin,
+        'Invalid Security PIN. Withdrawal rejected.',
+      );
     }
 
     const user = await this.prisma.user.findUnique({
@@ -1183,21 +1399,29 @@ export class WalletService {
     const amountRupees = Math.round((amountPaise / 100) * 100) / 100;
     if (amountRupees <= 0) return null;
 
-    // Check if refund already processed for this cancellation to prevent double refund
-    const existing = await this.prisma.walletTransaction.findFirst({
-      where: {
-        userId,
-        referenceId: cancellationRequestId,
-        category: WalletTransactionCategory.REFUND,
-      },
-    });
-
-    if (existing) {
-      this.logger.warn(`Refund for cancellation ${cancellationRequestId} already credited to wallet`);
-      return existing;
-    }
-
     return await this.prisma.$transaction(async (tx) => {
+      const idempotencyKey = `refund_${cancellationRequestId}`;
+      // Check inside transaction if refund already processed to prevent double refund
+      const existing = await tx.walletTransaction.findFirst({
+        where: {
+          userId,
+          OR: [
+            { idempotencyKey },
+            {
+              referenceId: cancellationRequestId,
+              category: WalletTransactionCategory.REFUND,
+            },
+          ],
+        },
+      });
+
+      if (existing) {
+        this.logger.warn(
+          `Refund for cancellation ${cancellationRequestId} already credited to wallet`,
+        );
+        return existing;
+      }
+
       let wallet = await tx.wallet.findUnique({ where: { userId } });
       if (!wallet) {
         wallet = await tx.wallet.create({
@@ -1225,20 +1449,10 @@ export class WalletService {
           description: `Refund credited for cancellation: ${reason}`,
           referenceId: cancellationRequestId,
           referenceType: 'CANCELLATION_REFUND',
+          idempotencyKey,
           status: TransactionStatus.SUCCESS,
         },
       });
-
-      try {
-        await tx.notification.create({
-          data: {
-            userId,
-            title: 'Refund Credited to Wallet! 🔄',
-            message: `₹${amountRupees.toFixed(2)} has been refunded to your Playxera Wallet. New balance: ₹${updatedWallet.balance.toFixed(2)}.`,
-            type: 'REFUND',
-          },
-        });
-      } catch (_) {}
 
       this.clearUserWalletCache(userId);
       return txn;
@@ -1256,20 +1470,25 @@ export class WalletService {
   }) {
     if (!data.ownerId || data.amount <= 0) return null;
 
-    // Idempotency check: don't double-credit the same booking to the partner
-    const existing = await this.prisma.walletTransaction.findFirst({
-      where: {
-        userId: data.ownerId,
-        referenceId: data.bookingId,
-        type: TransactionType.CREDIT,
-      },
-    });
-
-    if (existing) {
-      return existing;
-    }
-
     return await this.prisma.$transaction(async (tx) => {
+      const idempotencyKey = `partner_credit_${data.bookingType}_${data.bookingId}`;
+      const existing = await tx.walletTransaction.findFirst({
+        where: {
+          userId: data.ownerId,
+          OR: [
+            { idempotencyKey },
+            {
+              referenceId: data.bookingId,
+              type: TransactionType.CREDIT,
+            },
+          ],
+        },
+      });
+
+      if (existing) {
+        return existing;
+      }
+
       let wallet = await tx.wallet.findUnique({ where: { userId: data.ownerId } });
       if (!wallet) {
         wallet = await tx.wallet.create({
@@ -1289,11 +1508,14 @@ export class WalletService {
         },
       });
 
-      const refType = data.bookingType === 'GROUND'
-        ? 'GROUND_BOOKING'
-        : (data.bookingType === 'ACADEMY'
+      const refType =
+        data.bookingType === 'GROUND'
+          ? 'GROUND_BOOKING'
+          : data.bookingType === 'ACADEMY'
             ? 'ACADEMY_ENROLLMENT'
-            : (data.bookingType === 'TOURNAMENT' ? 'TOURNAMENT_REGISTRATION' : 'COACH_BOOKING'));
+            : data.bookingType === 'TOURNAMENT'
+              ? 'TOURNAMENT_REGISTRATION'
+              : 'COACH_BOOKING';
 
       const txn = await tx.walletTransaction.create({
         data: {
@@ -1307,25 +1529,10 @@ export class WalletService {
           description: `Booking Earnings: ${data.itemName}${data.customerName ? ` booked by ${data.customerName}` : ''}`,
           referenceId: data.bookingId,
           referenceType: refType,
+          idempotencyKey,
           status: TransactionStatus.SUCCESS,
         },
       });
-
-      try {
-        await tx.notification.create({
-          data: {
-            userId: data.ownerId,
-            title: 'Booking Payment Received! 💰',
-            message: `₹${data.amount.toFixed(2)} earnings for ${data.itemName} credited to your wallet. New balance: ₹${updatedWallet.balance.toFixed(2)}.`,
-            type: 'PAYMENT',
-            metadata: {
-              bookingId: data.bookingId,
-              bookingType: data.bookingType,
-              amount: data.amount,
-            },
-          },
-        });
-      } catch (_) {}
 
       this.clearUserWalletCache(data.ownerId);
       return txn;
@@ -1341,18 +1548,24 @@ export class WalletService {
   }) {
     if (!data.ownerId || data.refundAmountRupees <= 0) return null;
 
-    const existing = await this.prisma.walletTransaction.findFirst({
-      where: {
-        userId: data.ownerId,
-        referenceId: data.cancellationId,
-        type: TransactionType.DEBIT,
-        category: WalletTransactionCategory.REFUND,
-      },
-    });
-    if (existing) return existing;
-
     return await this.prisma.$transaction(async (tx) => {
-      let wallet = await tx.wallet.findUnique({ where: { userId: data.ownerId } });
+      const idempotencyKey = `partner_refund_debit_${data.cancellationId}`;
+      const existing = await tx.walletTransaction.findFirst({
+        where: {
+          userId: data.ownerId,
+          OR: [
+            { idempotencyKey },
+            {
+              referenceId: data.cancellationId,
+              type: TransactionType.DEBIT,
+              category: WalletTransactionCategory.REFUND,
+            },
+          ],
+        },
+      });
+      if (existing) return existing;
+
+      const wallet = await tx.wallet.findUnique({ where: { userId: data.ownerId } });
       if (!wallet) return null;
 
       const updatedWallet = await tx.wallet.update({
@@ -1375,20 +1588,10 @@ export class WalletService {
           description: `Booking Cancellation Refund Deduction: ${data.itemName}`,
           referenceId: data.cancellationId,
           referenceType: 'CANCELLATION_REFUND_DEDUCTION',
+          idempotencyKey,
           status: TransactionStatus.SUCCESS,
         },
       });
-
-      try {
-        await tx.notification.create({
-          data: {
-            userId: data.ownerId,
-            title: 'Booking Refund Adjusted 🔄',
-            message: `₹${data.refundAmountRupees.toFixed(2)} refunded to customer for cancelled booking of ${data.itemName}. New wallet balance: ₹${updatedWallet.balance.toFixed(2)}.`,
-            type: 'REFUND',
-          },
-        });
-      } catch (_) {}
 
       this.clearUserWalletCache(data.ownerId);
       return txn;
@@ -1462,10 +1665,10 @@ export class WalletService {
     if (dto.action === 'APPROVE') {
       throw new BadRequestException('Withdrawals are paid through RazorpayX and cannot be manually approved');
     }
-    if (
-      req.status !== WithdrawalStatus.PENDING ||
-      (req.payoutReference && !req.payoutReference.startsWith('WDR-'))
-    ) {
+    const canReject =
+      req.status === WithdrawalStatus.PENDING ||
+      req.status === WithdrawalStatus.PROCESSING;
+    if (!canReject) {
       throw new BadRequestException(`Withdrawal request is already ${req.status}`);
     }
 
@@ -1473,8 +1676,7 @@ export class WalletService {
       const updatedRequest = await tx.withdrawalRequest.updateMany({
         where: {
           id: req.id,
-          status: WithdrawalStatus.PENDING,
-          payoutReference: req.payoutReference,
+          status: req.status,
         },
         data: {
           status: WithdrawalStatus.REVERSED,
@@ -1660,7 +1862,7 @@ export class WalletService {
       walletId: u.wallet?.id || null,
       balance: u.wallet?.balance ?? 0,
       lockedAmount: u.wallet?.lockedAmount ?? 0,
-      availableBalance: Math.max(0, (u.wallet?.balance ?? 0) - (u.wallet?.lockedAmount ?? 0)),
+      availableBalance: Math.max(0, u.wallet?.balance ?? 0),
       currency: u.wallet?.currency || 'INR',
       totalAdded: u.wallet?.totalAdded ?? 0,
       totalSpent: u.wallet?.totalSpent ?? 0,
@@ -1708,11 +1910,90 @@ export class WalletService {
   }
 
   /**
-   * Hashes a wallet PIN with user-specific cryptographic salt so each user/organizer/ground owner has unique, non-overlapping PIN hash
+   * Hashes a wallet PIN using scrypt with a random 16-byte salt.
    */
-  private hashWalletPin(userId: string, pin: string): string {
-    const salt = `playxera_wallet_user_${userId}_salt_secure`;
-    return crypto.createHmac('sha256', salt).update(pin.trim()).digest('hex');
+  private hashWalletPin(pin: string): string {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(pin.trim(), salt, 32).toString('hex');
+    return `scrypt:${salt}:${derived}`;
+  }
+
+  /**
+   * Verifies a wallet PIN against either scrypt:salt:hash or legacy HMAC-SHA256 hashes using constant-time comparison.
+   */
+  private verifyPinAgainstHash(
+    userId: string,
+    pin: string,
+    storedHash: string,
+  ): boolean {
+    const cleanPin = pin.trim();
+    if (storedHash.startsWith('scrypt:')) {
+      const parts = storedHash.split(':');
+      if (parts.length !== 3) return false;
+      const [, salt, expectedHex] = parts;
+      const derived = crypto.scryptSync(cleanPin, salt, 32);
+      const expected = Buffer.from(expectedHex, 'hex');
+      if (derived.length !== expected.length) return false;
+      return crypto.timingSafeEqual(derived, expected);
+    }
+
+    // Legacy HMAC-SHA256 compatibility
+    const legacySalt = `playxera_wallet_user_${userId}_salt_secure`;
+    const legacyDigest = crypto
+      .createHmac('sha256', legacySalt)
+      .update(cleanPin)
+      .digest('hex');
+    const a = Buffer.from(legacyDigest, 'hex');
+    const b = Buffer.from(storedHash, 'hex');
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  }
+
+  private async assertAndVerifyWalletPin(
+    wallet: {
+      id?: string;
+      pinHash: string | null;
+      pinFailedAttempts?: number;
+      pinLockedUntil?: Date | null;
+    },
+    userId: string,
+    pin: string,
+    invalidMessage: string,
+  ): Promise<void> {
+    if (!wallet.pinHash) {
+      throw new BadRequestException('No wallet PIN is configured.');
+    }
+    if (wallet.pinLockedUntil && wallet.pinLockedUntil > new Date()) {
+      throw new ForbiddenException(
+        'Wallet PIN temporarily locked due to too many failed attempts. Please try again later.',
+      );
+    }
+
+    const isValid = this.verifyPinAgainstHash(userId, pin, wallet.pinHash);
+    if (!isValid) {
+      const nextAttempts = (wallet.pinFailedAttempts ?? 0) + 1;
+      const lockedUntil =
+        nextAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+      if (wallet.id && this.prisma.wallet?.update) {
+        await this.prisma.wallet.update({
+          where: { id: wallet.id },
+          data: {
+            pinFailedAttempts: nextAttempts,
+            pinLockedUntil: lockedUntil,
+          },
+        });
+      }
+      throw new BadRequestException(invalidMessage);
+    }
+
+    if ((wallet.pinFailedAttempts ?? 0) > 0 || wallet.pinLockedUntil) {
+      if (wallet.id && this.prisma.wallet?.update) {
+        await this.prisma.wallet.update({
+          where: { id: wallet.id },
+          data: { pinFailedAttempts: 0, pinLockedUntil: null },
+        });
+      }
+    }
   }
 
   /**
@@ -1725,16 +2006,18 @@ export class WalletService {
       isPinSet: Boolean(wallet?.pinHash && wallet.pinHash.length > 0),
       isPinEnabled: Boolean(wallet?.isPinEnabled && wallet.pinHash),
       pinSetAt: wallet?.pinSetAt,
+      isLocked: Boolean(wallet?.pinLockedUntil && wallet.pinLockedUntil > new Date()),
+      pinLockedUntil: wallet?.pinLockedUntil ?? null,
     };
   }
 
   /**
-   * Set or update wallet PIN for current user (PLAYER, ORGANIZER, GROUND_OWNER, ADMIN)
+   * Set or update wallet PIN for current user
    */
   async setWalletPin(rawUserId: string, dto: SetWalletPinDto) {
     const userId = await this.resolveValidUserId(rawUserId);
-    if (!dto.pin || dto.pin.trim().length < 4) {
-      throw new BadRequestException('Wallet PIN must be at least 4 digits');
+    if (!dto.pin || !/^\d{4,6}$/.test(dto.pin.trim())) {
+      throw new BadRequestException('Wallet PIN must be 4 to 6 numeric digits');
     }
 
     let wallet = await this.prisma.wallet.findUnique({ where: { userId } });
@@ -1743,15 +2026,22 @@ export class WalletService {
       wallet = await this.prisma.wallet.findUnique({ where: { userId } });
     }
 
-    // If a PIN is already set and user provides oldPin, verify it
-    if (wallet?.pinHash && dto.oldPin) {
-      const hashedOld = this.hashWalletPin(userId, dto.oldPin);
-      if (hashedOld !== wallet.pinHash) {
-        throw new BadRequestException('Incorrect existing PIN');
+    // Require existing PIN when updating an already-configured PIN
+    if (wallet?.pinHash) {
+      if (!dto.oldPin) {
+        throw new BadRequestException(
+          'Existing PIN is required to update your wallet PIN',
+        );
       }
+      await this.assertAndVerifyWalletPin(
+        wallet,
+        userId,
+        dto.oldPin,
+        'Incorrect existing PIN',
+      );
     }
 
-    const newHashedPin = this.hashWalletPin(userId, dto.pin);
+    const newHashedPin = this.hashWalletPin(dto.pin);
 
     const updated = await this.prisma.wallet.update({
       where: { userId },
@@ -1759,6 +2049,8 @@ export class WalletService {
         pinHash: newHashedPin,
         isPinEnabled: true,
         pinSetAt: new Date(),
+        pinFailedAttempts: 0,
+        pinLockedUntil: null,
       },
     });
 
@@ -1786,12 +2078,12 @@ export class WalletService {
       };
     }
 
-    const hashedInput = this.hashWalletPin(userId, dto.pin);
-    const isValid = hashedInput === wallet.pinHash;
-
-    if (!isValid) {
-      throw new BadRequestException('Invalid Wallet PIN. Please try again.');
-    }
+    await this.assertAndVerifyWalletPin(
+      wallet,
+      userId,
+      dto.pin,
+      'Invalid Wallet PIN. Please try again.',
+    );
 
     return {
       verified: true,
@@ -1813,13 +2105,30 @@ export class WalletService {
     }
 
     if (dto.isPinEnabled && !wallet.pinHash) {
-      throw new BadRequestException('Cannot enable PIN requirement without setting a PIN first');
+      throw new BadRequestException(
+        'Cannot enable PIN requirement without setting a PIN first',
+      );
+    }
+
+    if (dto.isPinEnabled === false && wallet.pinHash) {
+      if (!dto.pin) {
+        throw new BadRequestException(
+          'Current wallet PIN is required to disable PIN protection',
+        );
+      }
+      await this.assertAndVerifyWalletPin(
+        wallet,
+        userId,
+        dto.pin,
+        'Invalid Wallet PIN. Cannot disable PIN protection.',
+      );
     }
 
     const updated = await this.prisma.wallet.update({
       where: { userId },
       data: {
-        isPinEnabled: dto.isPinEnabled !== undefined ? dto.isPinEnabled : wallet.isPinEnabled,
+        isPinEnabled:
+          dto.isPinEnabled !== undefined ? dto.isPinEnabled : wallet.isPinEnabled,
       },
     });
 

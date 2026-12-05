@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/payment_local_data_source.dart';
-import '../../data/repositories/mock_payment_provider.dart';
 import '../../domain/entities/coupon.dart';
 import '../../domain/entities/financial_transaction.dart';
 import '../../domain/entities/invoice.dart';
@@ -20,7 +19,9 @@ final paymentDataSourceProvider = Provider<PaymentLocalDataSource>((ref) {
 });
 
 final paymentGatewayProvider = Provider<PaymentProvider>((ref) {
-  return MockPaymentProvider();
+  throw UnsupportedError(
+    'Direct mock PaymentProvider is disabled. Use Razorpay/Wallet backend endpoints.',
+  );
 });
 
 final activeUserIdProvider = Provider<String>((ref) {
@@ -224,12 +225,17 @@ class WalletActions {
     required String referenceId,
     required String referenceType,
     String? description,
+    String? pin,
+    String? idempotencyKey,
   }) async {
     final userId = ref.read(activeUserIdProvider);
     if (userId.isEmpty) {
       throw StateError('Please log in to continue.');
     }
     final apiClient = ref.read(apiClientProvider);
+    final secService = ref.read(walletSecurityServiceProvider);
+    final effectivePin =
+        (pin != null && pin.isNotEmpty) ? pin : secService.lastVerifiedPin;
     final res = await apiClient.post(
       '/wallet/pay',
       data: {
@@ -237,7 +243,9 @@ class WalletActions {
         'referenceId': referenceId,
         'referenceType': referenceType,
         'description': description,
-        'userId': userId,
+        if (effectivePin != null && effectivePin.isNotEmpty) 'pin': effectivePin,
+        if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+          'idempotencyKey': idempotencyKey,
       },
     );
     ref.invalidate(userWalletProvider);
@@ -325,41 +333,33 @@ final walletActionsProvider = Provider<WalletActions>((ref) {
 
 final userWithdrawalsProvider =
     FutureProvider.autoDispose<List<WithdrawalItem>>((ref) async {
-  try {
-    final apiClient = ref.watch(apiClientProvider);
-    final userId = ref.watch(activeUserIdProvider);
-    final res = await apiClient.get(
-      '/wallet/withdrawals',
-      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
-    );
-    final list = _unwrapList(res);
-    if (list is List) {
-      return list
-          .map((e) =>
-              WithdrawalItem.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
-    }
-  } catch (_) {}
+  final apiClient = ref.watch(apiClientProvider);
+  final userId = ref.watch(activeUserIdProvider);
+  if (userId.isEmpty) return [];
+  final res = await apiClient.get('/wallet/withdrawals');
+  final list = _unwrapList(res);
+  if (list is List) {
+    return list
+        .map((e) =>
+            WithdrawalItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
   return [];
 });
 
 final userBankAccountsProvider =
     FutureProvider.autoDispose<List<UserBankAccount>>((ref) async {
-  try {
-    final apiClient = ref.watch(apiClientProvider);
-    final userId = ref.watch(activeUserIdProvider);
-    final res = await apiClient.get(
-      '/wallet/bank-accounts',
-      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
-    );
-    final list = _unwrapList(res);
-    if (list is List) {
-      return list
-          .map((e) =>
-              UserBankAccount.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
-    }
-  } catch (_) {}
+  final apiClient = ref.watch(apiClientProvider);
+  final userId = ref.watch(activeUserIdProvider);
+  if (userId.isEmpty) return [];
+  final res = await apiClient.get('/wallet/bank-accounts');
+  final list = _unwrapList(res);
+  if (list is List) {
+    return list
+        .map((e) =>
+            UserBankAccount.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
   return [];
 });
 

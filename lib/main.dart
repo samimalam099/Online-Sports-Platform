@@ -12,7 +12,6 @@ import 'app/config/env_config.dart';
 import 'core/providers/core_providers.dart';
 import 'core/storage/storage_service.dart';
 import 'core/utils/logger.dart';
-import 'features/payments/presentation/utils/upi_utils.dart';
 import 'firebase_options.dart';
 import 'features/notifications/presentation/providers/notification_providers.dart';
 
@@ -27,11 +26,6 @@ Future<void> main() async {
     } catch (e) {
       AppLogger.warning('No .env file found or failed to load, fallback used: $e');
     }
-
-    // Load saved merchant UPI settings
-    try {
-      await UpiUtils.loadPersistedMerchantVpa();
-    } catch (_) {}
 
     // Global Widget Render Error Boundary - Prevents red screen of death
     ErrorWidget.builder = (FlutterErrorDetails details) {

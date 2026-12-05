@@ -328,6 +328,8 @@ class WalletWithdrawSheet {
                                 return;
                               }
 
+                              setModalState(() => isSubmitting = true);
+
                               // Check if PIN is configured/required
                               final secService = ref.read(walletSecurityServiceProvider);
                               final userId = ref.read(activeUserIdProvider);
@@ -344,11 +346,13 @@ class WalletWithdrawSheet {
                                       'Enter your 4-digit Wallet PIN to proceed with ₹${amt.toStringAsFixed(2)} withdrawal',
                                 );
                                 if (enteredPin == null) {
+                                  if (context.mounted) {
+                                    setModalState(() => isSubmitting = false);
+                                  }
                                   return;
                                 }
                               }
 
-                              setModalState(() => isSubmitting = true);
                               try {
                                 final actions = ref.read(walletActionsProvider);
                                 await actions.requestWithdrawal(

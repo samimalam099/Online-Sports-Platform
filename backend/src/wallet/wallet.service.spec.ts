@@ -175,6 +175,107 @@ describe('WalletService.verifyTopup', () => {
   });
 });
 
+describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
+  it('rejects client amount tampering against server-authoritative registration fee', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      tournamentRegistration: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'reg-1',
+          paymentStatus: 'UNPAID',
+          paymentAmount: 500,
+          team: { organizerId: 'user-id' },
+          tournament: { entryFee: 500 },
+        }),
+      },
+      wallet: { findUnique: jest.fn(), updateMany: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 1,
+        referenceId: 'reg-1',
+        referenceType: 'TOURNAMENT_REGISTRATION',
+      }),
+    ).rejects.toThrow('Payment amount mismatch with server-calculated payable amount');
+    expect(tx.wallet.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects idempotencyKey reuse across different payment references', async () => {
+    const tx = {
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'txn-1',
+          referenceId: 'reg-1',
+          referenceType: 'TOURNAMENT_REGISTRATION',
+          amount: 500,
+          balanceAfter: 100,
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'reg-2',
+        referenceType: 'TOURNAMENT_REGISTRATION',
+        idempotencyKey: 'idem-key-1',
+      }),
+    ).rejects.toThrow('Idempotency key already used for a different payment reference');
+  });
+
+  it('requires oldPin when updating an existing wallet PIN', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'wallet-1',
+          userId: 'user-id',
+          pinHash: 'existing-hash',
+        }),
+        update: jest.fn(),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.setWalletPin('user-id', { pin: '5678' }),
+    ).rejects.toThrow('Existing PIN is required to update your wallet PIN');
+    expect(prisma.wallet.update).not.toHaveBeenCalled();
+  });
+
+  it('requires current PIN when disabling wallet PIN protection', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'wallet-1',
+          userId: 'user-id',
+          pinHash: 'existing-hash',
+          isPinEnabled: true,
+        }),
+        update: jest.fn(),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.updatePinSettings('user-id', { isPinEnabled: false }),
+    ).rejects.toThrow('Current wallet PIN is required to disable PIN protection');
+    expect(prisma.wallet.update).not.toHaveBeenCalled();
+  });
+});
+
 describe('WalletService.initiateTopup', () => {
   it('fails closed when Razorpay credentials are missing, including in development', async () => {
     const previousKeyId = process.env.RAZORPAY_KEY_ID;
@@ -204,5 +305,106 @@ describe('WalletService.initiateTopup', () => {
       if (previousSecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
       else process.env.RAZORPAY_KEY_SECRET = previousSecret;
     }
+  });
+});
+
+describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
+  it('rejects client amount tampering against server-authoritative registration fee', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      tournamentRegistration: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'reg-1',
+          paymentStatus: 'UNPAID',
+          paymentAmount: 500,
+          team: { organizerId: 'user-id' },
+          tournament: { entryFee: 500 },
+        }),
+      },
+      wallet: { findUnique: jest.fn(), updateMany: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 1,
+        referenceId: 'reg-1',
+        referenceType: 'TOURNAMENT_REGISTRATION',
+      }),
+    ).rejects.toThrow('Payment amount mismatch with server-calculated payable amount');
+    expect(tx.wallet.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects idempotencyKey reuse across different payment references', async () => {
+    const tx = {
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'txn-1',
+          referenceId: 'reg-1',
+          referenceType: 'TOURNAMENT_REGISTRATION',
+          amount: 500,
+          balanceAfter: 100,
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'reg-2',
+        referenceType: 'TOURNAMENT_REGISTRATION',
+        idempotencyKey: 'idem-key-1',
+      }),
+    ).rejects.toThrow('Idempotency key already used for a different payment reference');
+  });
+
+  it('requires oldPin when updating an existing wallet PIN', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'wallet-1',
+          userId: 'user-id',
+          pinHash: 'existing-hash',
+        }),
+        update: jest.fn(),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.setWalletPin('user-id', { pin: '5678' }),
+    ).rejects.toThrow('Existing PIN is required to update your wallet PIN');
+    expect(prisma.wallet.update).not.toHaveBeenCalled();
+  });
+
+  it('requires current PIN when disabling wallet PIN protection', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'wallet-1',
+          userId: 'user-id',
+          pinHash: 'existing-hash',
+          isPinEnabled: true,
+        }),
+        update: jest.fn(),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.updatePinSettings('user-id', { isPinEnabled: false }),
+    ).rejects.toThrow('Current wallet PIN is required to disable PIN protection');
+    expect(prisma.wallet.update).not.toHaveBeenCalled();
   });
 });

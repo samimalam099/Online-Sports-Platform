@@ -7,8 +7,8 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../domain/entities/fee_breakdown.dart';
-import '../../domain/entities/payment_intent.dart';
 import '../providers/payment_providers.dart';
+import '../utils/razorpay_wallet_topup.dart';
 import '../widgets/top_up_and_pay_sheet.dart';
 import '../widgets/wallet_pin_dialog.dart';
 
@@ -45,13 +45,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   Future<void> _processPayment(FeeBreakdown feeBreakdown) async {
     setState(() => _isProcessing = true);
     try {
-      final currentUser = ref.read(currentUserProvider);
-      final userId = (currentUser?.id != null && currentUser!.id.isNotEmpty)
-          ? currentUser.id
-          : ref.read(activeUserIdProvider);
-      final effectiveUserId = userId.isNotEmpty ? userId : (currentUser?.id ?? '');
-      final dataSource = ref.read(paymentDataSourceProvider);
-
       if (_selectedMethod == 'wallet') {
         final pinOk = await WalletPinDialog.promptPinIfRequired(
           context,
@@ -81,40 +74,39 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         }
 
         // Pay directly from backend wallet ledger
-        final res = await ref.read(walletActionsProvider).payFromWallet(
+        final actions = ref.read(walletActionsProvider);
+        final res = await actions.payFromWallet(
           amount: feeBreakdown.grossAmount,
           referenceId: widget.referenceId,
           referenceType: widget.purpose,
           description: 'Payment for ${widget.purpose} (${widget.referenceId})',
+          idempotencyKey: 'chk_${widget.purpose}_${widget.referenceId}',
         );
-        _lastTxnId = res['transactionId']?.toString() ??
-            'WLT_${DateTime.now().millisecondsSinceEpoch}';
-      } else {
-        PaymentPurpose purposeEnum = PaymentPurpose.groundBooking;
-        for (final p in PaymentPurpose.values) {
-          if (p.name.toLowerCase() == widget.purpose.toLowerCase()) {
-            purposeEnum = p;
-            break;
-          }
+        final txnId = res['transactionId']?.toString();
+        if (txnId == null || txnId.isEmpty) {
+          throw StateError('Payment did not return a verified transaction ID.');
         }
-
-        // 1. Create Payment Intent
-        final intent = await dataSource.createPaymentIntent(
-          userId: effectiveUserId,
-          purpose: purposeEnum,
-          referenceType: widget.purpose,
+        _lastTxnId = txnId;
+      } else {
+        // Complete payment through real Razorpay checkout + server-verified wallet settlement
+        final actions = ref.read(walletActionsProvider);
+        await RazorpayWalletTopUp.pay(
+          amount: feeBreakdown.grossAmount,
+          actions: actions,
+          idempotencyKey: RazorpayWalletTopUp.newIdempotencyKey(),
+        );
+        final res = await actions.payFromWallet(
+          amount: feeBreakdown.grossAmount,
           referenceId: widget.referenceId,
-          amountRupees: feeBreakdown.grossAmount,
-          provider: 'razorpay',
+          referenceType: widget.purpose,
+          description: 'Razorpay payment for ${widget.purpose} (${widget.referenceId})',
+          idempotencyKey: 'chk_rzp_${widget.purpose}_${widget.referenceId}',
         );
-
-        // 2. Verify and Complete Payment
-        final txnId = 'PAY_${DateTime.now().millisecondsSinceEpoch}';
-        final txn = await dataSource.verifyAndCompletePayment(
-          paymentIntentId: intent.id,
-          providerTransactionId: txnId,
-        );
-        _lastTxnId = txn.providerTransactionId;
+        final txnId = res['transactionId']?.toString();
+        if (txnId == null || txnId.isEmpty) {
+          throw StateError('Payment did not return a verified transaction ID.');
+        }
+        _lastTxnId = txnId;
       }
 
       await _showPaymentSuccessDialog(feeBreakdown);

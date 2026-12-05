@@ -7,6 +7,7 @@ import {
   Min,
   Max,
   IsEnum,
+  IsIn,
   IsBoolean,
   Matches,
   MaxLength,
@@ -60,22 +61,38 @@ export class VerifyTopupDto {
 }
 
 export class PayFromWalletDto {
-  @ApiProperty({ description: 'Amount to deduct from wallet in INR', example: 450.0 })
+  @ApiPropertyOptional({ description: 'Optional client-displayed amount in INR (server computes authoritative amount)', example: 450.0 })
+  @IsOptional()
   @IsNumber()
-  @Min(1, { message: 'Amount must be at least ₹1' })
-  amount: number;
+  @Min(0)
+  amount?: number;
 
-  @ApiProperty({ description: 'Booking or Registration reference ID' })
+  @ApiProperty({ description: 'Booking, Registration, or Order reference ID' })
   @IsString()
   @IsNotEmpty()
   referenceId: string;
 
   @ApiProperty({
-    description: 'Type of reference: GROUND_BOOKING, TOURNAMENT_REGISTRATION, COACHING, MATCH',
+    description: 'Type of reference',
+    enum: [
+      'GROUND_BOOKING',
+      'GROUND_RESERVATION',
+      'TOURNAMENT_REGISTRATION',
+      'MARKETPLACE_ORDER',
+      'ACADEMY_ENROLLMENT',
+      'COACH_BOOKING',
+    ],
     example: 'GROUND_BOOKING',
   })
   @IsString()
-  @IsNotEmpty()
+  @IsIn([
+    'GROUND_BOOKING',
+    'GROUND_RESERVATION',
+    'TOURNAMENT_REGISTRATION',
+    'MARKETPLACE_ORDER',
+    'ACADEMY_ENROLLMENT',
+    'COACH_BOOKING',
+  ])
   referenceType: string;
 
   @ApiPropertyOptional({ description: 'Description of transaction' })
@@ -87,6 +104,11 @@ export class PayFromWalletDto {
   @IsOptional()
   @IsString()
   idempotencyKey?: string;
+
+  @ApiPropertyOptional({ description: 'Wallet PIN when PIN protection is enabled' })
+  @IsOptional()
+  @IsString()
+  pin?: string;
 }
 
 export class CreateWithdrawalDto {
@@ -208,37 +230,22 @@ export class AdminWalletAdjustmentDto {
 
 
 export class SetWalletPinDto {
-  @ApiProperty({ description: '4 or 6 digit wallet PIN', example: '1234' })
+  @ApiProperty({ description: '4 to 6 digit numeric wallet PIN', example: '1234' })
   @IsString()
-  @IsNotEmpty()
+  @Matches(/^\d{4,6}$/, { message: 'Wallet PIN must be 4 to 6 digits' })
   pin: string;
 
-  @ApiPropertyOptional({ description: 'Existing PIN if updating', example: '1234' })
+  @ApiPropertyOptional({ description: 'Existing PIN (required when updating an existing PIN)', example: '1234' })
   @IsOptional()
   @IsString()
   oldPin?: string;
-
-  @ApiPropertyOptional({ description: 'Force reset without old pin if requested' })
-  @IsOptional()
-  @IsBoolean()
-  reset?: boolean;
-
-  @ApiPropertyOptional({ description: 'Target user ID' })
-  @IsOptional()
-  @IsString()
-  userId?: string;
 }
 
 export class VerifyWalletPinDto {
-  @ApiProperty({ description: 'Wallet PIN to verify', example: '1234' })
+  @ApiProperty({ description: '4 to 6 digit numeric wallet PIN to verify', example: '1234' })
   @IsString()
-  @IsNotEmpty()
+  @Matches(/^\d{4,6}$/, { message: 'Wallet PIN must be 4 to 6 digits' })
   pin: string;
-
-  @ApiPropertyOptional({ description: 'Target user ID' })
-  @IsOptional()
-  @IsString()
-  userId?: string;
 }
 
 export class UpdateWalletPinSettingsDto {
@@ -247,8 +254,8 @@ export class UpdateWalletPinSettingsDto {
   @IsBoolean()
   isPinEnabled?: boolean;
 
-  @ApiPropertyOptional({ description: 'Target user ID' })
+  @ApiPropertyOptional({ description: 'Current wallet PIN (required when disabling PIN protection)' })
   @IsOptional()
   @IsString()
-  userId?: string;
+  pin?: string;
 }

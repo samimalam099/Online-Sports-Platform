@@ -88,6 +88,11 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
       return;
     }
 
+    setState(() {
+      _isProcessing = true;
+      _errorMessage = null;
+    });
+
     // Authorize with Wallet PIN BEFORE connecting to backend
     final pinOk = await WalletPinDialog.promptPinIfRequired(
       context,
@@ -97,13 +102,11 @@ class _TopUpAndPaySheetState extends ConsumerState<TopUpAndPaySheet> {
       subtitle: 'Enter your 4-digit Security PIN to confirm payment',
     );
     if (!pinOk) {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
       return;
     }
-
-    setState(() {
-      _isProcessing = true;
-      _errorMessage = null;
-    });
 
     var topUpCompleted = false;
     try {

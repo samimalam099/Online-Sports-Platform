@@ -1187,9 +1187,11 @@ model Wallet {
   totalSpent     Float               @default(0)
   totalRefunded  Float               @default(0)
   totalWithdrawn Float               @default(0)
-  pinHash        String?             @db.Text
-  isPinEnabled   Boolean             @default(false)
-  pinSetAt       DateTime?
+  pinHash           String?             @db.Text
+  isPinEnabled      Boolean             @default(false)
+  pinSetAt          DateTime?
+  pinFailedAttempts Int                 @default(0)
+  pinLockedUntil    DateTime?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1212,12 +1214,14 @@ model WalletTransaction {
   description   String?                    @db.Text
   referenceId   String?
   referenceType String?
-  status        TransactionStatus          @default(SUCCESS)
-  metadata      String?                    @db.Text
+  status         TransactionStatus          @default(SUCCESS)
+  idempotencyKey String?
+  metadata       String?                    @db.Text
   createdAt     DateTime                   @default(now())
   wallet        Wallet                     @relation(fields: [walletId], references: [id], onDelete: Cascade)
   user          User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, idempotencyKey])
   @@index([walletId])
   @@index([userId])
   @@index([userId, category, createdAt])
@@ -1293,6 +1297,7 @@ model TopupOrder {
   user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@unique([userId, idempotencyKey])
   @@index([walletId])
   @@index([status])
   @@map("topup_orders")
