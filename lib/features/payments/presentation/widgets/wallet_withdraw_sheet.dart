@@ -21,6 +21,9 @@ class WalletWithdrawSheet {
     final ifscController = TextEditingController();
     final bankNameController = TextEditingController();
     final upiController = TextEditingController();
+    String payoutMode = 'UPI'; // 'UPI' or 'BANK'
+    String? selectedAccountId;
+    bool saveForFuture = true;
     bool isSubmitting = false;
 
     showModalBottomSheet(
@@ -128,38 +131,67 @@ class WalletWithdrawSheet {
                             ),
                             const SizedBox(height: 6),
                             ...accounts.map(
-                              (acc) => Container(
-                                margin: const EdgeInsets.only(bottom: 6),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: ListTile(
-                                  dense: true,
-                                  leading: const Icon(
-                                    Icons.account_balance_rounded,
-                                    color: AppColors.primary,
+                              (acc) {
+                                final isSelected = selectedAccountId == acc.id;
+                                final isUpiOnly = acc.upiId != null &&
+                                    acc.upiId!.isNotEmpty &&
+                                    (acc.bankName == 'UPI' ||
+                                        acc.accountNumber.startsWith('UPI:'));
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primary.withAlpha(15)
+                                        : null,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : AppColors.border,
+                                      width: isSelected ? 1.5 : 1,
+                                    ),
                                   ),
-                                  title: Text(
-                                    '${acc.bankName} (${acc.accountNumber})',
+                                  child: ListTile(
+                                    dense: true,
+                                    leading: Icon(
+                                      isUpiOnly
+                                          ? Icons.qr_code_2_rounded
+                                          : Icons.account_balance_rounded,
+                                      color: AppColors.primary,
+                                    ),
+                                    title: Text(
+                                      isUpiOnly
+                                          ? 'UPI: ${acc.upiId}'
+                                          : '${acc.bankName} (${acc.accountNumber})',
+                                    ),
+                                    subtitle: Text(
+                                      isUpiOnly
+                                          ? acc.accountHolderName
+                                          : ctx.tr('{accountHolderName} • IFSC: {ifscCode}', {'accountHolderName': acc.accountHolderName, 'ifscCode': acc.ifscCode}),
+                                    ),
+                                    trailing: isSelected
+                                        ? const Icon(Icons.check_circle,
+                                            color: AppColors.primary, size: 20)
+                                        : null,
+                                    onTap: () {
+                                      setModalState(() {
+                                        selectedAccountId = acc.id;
+                                        payoutMode = isUpiOnly ? 'UPI' : 'BANK';
+                                        holderController.text =
+                                            acc.accountHolderName;
+                                        accNumController.text = isUpiOnly
+                                            ? ''
+                                            : acc.accountNumber;
+                                        ifscController.text =
+                                            isUpiOnly ? '' : acc.ifscCode;
+                                        bankNameController.text =
+                                            isUpiOnly ? '' : acc.bankName;
+                                        upiController.text = acc.upiId ?? '';
+                                      });
+                                    },
                                   ),
-                                  subtitle: Text(
-                                    ctx.tr('{accountHolderName} • IFSC: {ifscCode}', {'accountHolderName': '${acc.accountHolderName}', 'ifscCode': '${acc.ifscCode}'}),
-                                  ),
-                                  onTap: () {
-                                    setModalState(() {
-                                      holderController.text =
-                                          acc.accountHolderName;
-                                      accNumController.text = acc.accountNumber;
-                                      ifscController.text = acc.ifscCode;
-                                      bankNameController.text = acc.bankName;
-                                      if (acc.upiId != null) {
-                                        upiController.text = acc.upiId!;
-                                      }
-                                    });
-                                  },
-                                ),
-                              ),
+                                );
+                              },
                             ),
                             const Divider(height: 20),
                           ],
@@ -171,80 +203,126 @@ class WalletWithdrawSheet {
                     error: (_, __) => const SizedBox.shrink(),
                   ),
 
-                  // Bank details fields
-                  Text(
-                    ctx.tr('Bank Account Details'),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: holderController,
-                    decoration: InputDecoration(
-                      labelText: ctx.tr('Account Holder Name'),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      isDense: true,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: accNumController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: ctx.tr('Bank Account Number'),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      isDense: true,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+                  // Payout Method Toggle (UPI Only vs Bank Account)
                   Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          controller: ifscController,
-                          textCapitalization: TextCapitalization.characters,
-                          decoration: InputDecoration(
-                            labelText: ctx.tr('IFSC Code'),
-                            hintText: ctx.tr('SBIN0001234'),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            isDense: true,
-                          ),
+                        child: ChoiceChip(
+                          label: Center(child: Text(ctx.tr('UPI Only (Fast)'))),
+                          selected: payoutMode == 'UPI',
+                          onSelected: (_) => setModalState(() {
+                            payoutMode = 'UPI';
+                            selectedAccountId = null;
+                          }),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: TextField(
-                          controller: bankNameController,
-                          decoration: InputDecoration(
-                            labelText: ctx.tr('Bank Name'),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            isDense: true,
-                          ),
+                        child: ChoiceChip(
+                          label: Center(child: Text(ctx.tr('Bank Account'))),
+                          selected: payoutMode == 'BANK',
+                          onSelected: (_) => setModalState(() {
+                            payoutMode = 'BANK';
+                            selectedAccountId = null;
+                          }),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: upiController,
-                    onChanged: (_) => setModalState(() {}),
-                    decoration: InputDecoration(
-                      labelText: ctx.tr('UPI ID (Optional for fast payout)'),
-                      hintText: ctx.tr('player@upi (e.g. mobile@paytm or name@ybl)'),
-                      prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                  const SizedBox(height: 12),
+
+                  if (payoutMode == 'UPI') ...[
+                    TextField(
+                      controller: upiController,
+                      onChanged: (_) => setModalState(() => selectedAccountId = null),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('UPI ID'),
+                        hintText: ctx.tr('player@upi (e.g. mobile@paytm or name@ybl)'),
+                        prefixIcon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        isDense: true,
                       ),
-                      isDense: true,
                     ),
-                  ),
+                  ] else ...[
+                    Text(
+                      ctx.tr('Bank Account Details'),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: holderController,
+                      onChanged: (_) => setModalState(() => selectedAccountId = null),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Account Holder Name'),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: accNumController,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setModalState(() => selectedAccountId = null),
+                      decoration: InputDecoration(
+                        labelText: ctx.tr('Bank Account Number'),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: ifscController,
+                            textCapitalization: TextCapitalization.characters,
+                            onChanged: (_) => setModalState(() => selectedAccountId = null),
+                            decoration: InputDecoration(
+                              labelText: ctx.tr('IFSC Code'),
+                              hintText: ctx.tr('SBIN0001234'),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: bankNameController,
+                            onChanged: (_) => setModalState(() => selectedAccountId = null),
+                            decoration: InputDecoration(
+                              labelText: ctx.tr('Bank Name'),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (selectedAccountId == null)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: saveForFuture,
+                      onChanged: (v) =>
+                          setModalState(() => saveForFuture = v ?? true),
+                      title: Text(
+                        ctx.tr('Save these details for future withdrawals'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
                   Builder(
                     builder: (_) {
                       final detected = UpiUtils.detectUpiApp(upiController.text);
@@ -311,12 +389,14 @@ class WalletWithdrawSheet {
                               }
                               final hasValidBank =
                                   accNumController.text.trim().isNotEmpty &&
-                                      ifscController.text.trim().isNotEmpty;
+                                      ifscController.text.trim().isNotEmpty &&
+                                      bankNameController.text.trim().isNotEmpty;
                               final hasValidUpi =
                                   upiController.text.trim().isNotEmpty &&
                                       upiController.text.contains('@');
 
-                              if (!hasValidBank && !hasValidUpi) {
+                              if ((payoutMode == 'UPI' && !hasValidUpi) ||
+                                  (payoutMode == 'BANK' && !hasValidBank)) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
@@ -355,8 +435,35 @@ class WalletWithdrawSheet {
 
                               try {
                                 final actions = ref.read(walletActionsProvider);
+                                String? bankAccountIdToUse = selectedAccountId;
+                                if (bankAccountIdToUse == null && saveForFuture) {
+                                  try {
+                                    final saved = await actions.addBankAccount(
+                                      accountHolderName:
+                                          holderController.text.trim().isNotEmpty
+                                              ? holderController.text.trim()
+                                              : (payoutMode == 'UPI'
+                                                  ? 'UPI Beneficiary'
+                                                  : 'Player'),
+                                      accountNumber: payoutMode == 'BANK'
+                                          ? accNumController.text.trim()
+                                          : null,
+                                      ifscCode: payoutMode == 'BANK'
+                                          ? ifscController.text.trim().toUpperCase()
+                                          : null,
+                                      bankName: payoutMode == 'BANK'
+                                          ? bankNameController.text.trim()
+                                          : null,
+                                      upiId: payoutMode == 'UPI'
+                                          ? upiController.text.trim()
+                                          : null,
+                                    );
+                                    bankAccountIdToUse = saved.id;
+                                  } catch (_) {}
+                                }
                                 await actions.requestWithdrawal(
                                   amount: amt,
+                                  bankAccountId: bankAccountIdToUse,
                                   accountHolderName:
                                       holderController.text.trim().isNotEmpty
                                           ? holderController.text.trim()
@@ -364,19 +471,24 @@ class WalletWithdrawSheet {
                                               ? 'UPI Beneficiary'
                                               : 'Player'),
                                   accountNumber:
-                                      accNumController.text.trim().isNotEmpty
+                                      payoutMode == 'BANK' &&
+                                              accNumController.text
+                                                  .trim()
+                                                  .isNotEmpty
                                           ? accNumController.text.trim()
                                           : null,
-                                  ifscCode: ifscController.text
-                                          .trim()
-                                          .isNotEmpty
+                                  ifscCode: payoutMode == 'BANK' &&
+                                          ifscController.text.trim().isNotEmpty
                                       ? ifscController.text.trim().toUpperCase()
                                       : null,
-                                  bankName:
-                                      bankNameController.text.trim().isNotEmpty
-                                          ? bankNameController.text.trim()
-                                          : null,
-                                  upiId: upiController.text.trim().isNotEmpty
+                                  bankName: payoutMode == 'BANK' &&
+                                          bankNameController.text
+                                              .trim()
+                                              .isNotEmpty
+                                      ? bankNameController.text.trim()
+                                      : null,
+                                  upiId: payoutMode == 'UPI' &&
+                                          upiController.text.trim().isNotEmpty
                                       ? upiController.text.trim()
                                       : null,
                                   pin: enteredPin,

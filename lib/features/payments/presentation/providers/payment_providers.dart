@@ -299,10 +299,10 @@ class WalletActions {
   }
 
   Future<UserBankAccount> addBankAccount({
-    required String accountHolderName,
-    required String accountNumber,
-    required String ifscCode,
-    required String bankName,
+    String? accountHolderName,
+    String? accountNumber,
+    String? ifscCode,
+    String? bankName,
     String? upiId,
     bool isDefault = false,
   }) async {
@@ -310,11 +310,13 @@ class WalletActions {
     final res = await apiClient.post(
       '/wallet/bank-accounts',
       data: {
-        'accountHolderName': accountHolderName,
-        'accountNumber': accountNumber,
-        'ifscCode': ifscCode,
-        'bankName': bankName,
-        if (upiId != null) 'upiId': upiId,
+        if (accountHolderName != null && accountHolderName.isNotEmpty)
+          'accountHolderName': accountHolderName,
+        if (accountNumber != null && accountNumber.isNotEmpty)
+          'accountNumber': accountNumber,
+        if (ifscCode != null && ifscCode.isNotEmpty) 'ifscCode': ifscCode,
+        if (bankName != null && bankName.isNotEmpty) 'bankName': bankName,
+        if (upiId != null && upiId.isNotEmpty) 'upiId': upiId,
         'isDefault': isDefault,
       },
     );

@@ -153,25 +153,25 @@ export class CreateWithdrawalDto {
 }
 
 export class CreateBankAccountDto {
-  @ApiProperty({ description: 'Account Holder Name as per bank records', example: 'Rahul Sharma' })
+  @ApiPropertyOptional({ description: 'Account Holder Name as per bank records', example: 'Rahul Sharma' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  accountHolderName: string;
+  accountHolderName?: string;
 
-  @ApiProperty({ description: 'Bank Account Number', example: '918273645019' })
+  @ApiPropertyOptional({ description: 'Bank Account Number', example: '918273645019' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  accountNumber: string;
+  accountNumber?: string;
 
-  @ApiProperty({ description: 'Bank IFSC Code', example: 'SBIN0001234' })
+  @ApiPropertyOptional({ description: 'Bank IFSC Code', example: 'SBIN0001234' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  ifscCode: string;
+  ifscCode?: string;
 
-  @ApiProperty({ description: 'Bank Name', example: 'State Bank of India' })
+  @ApiPropertyOptional({ description: 'Bank Name', example: 'State Bank of India' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  bankName: string;
+  bankName?: string;
 
   @ApiPropertyOptional({ description: 'Optional UPI ID', example: 'rahul@okhdfcbank' })
   @IsOptional()

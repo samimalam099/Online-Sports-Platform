@@ -1562,6 +1562,16 @@ export class WalletService {
 
   async createBankAccount(rawUserId: string, dto: CreateBankAccountDto) {
     const userId = await this.resolveValidUserId(rawUserId);
+    const cleanUpi = dto.upiId?.trim() || null;
+    const cleanAcc = dto.accountNumber?.trim() || '';
+    const cleanIfsc = dto.ifscCode?.trim().toUpperCase() || '';
+    const cleanBank = dto.bankName?.trim() || '';
+
+    const hasUpi = !!cleanUpi && cleanUpi.includes('@');
+    const hasBank = !!cleanAcc && !!cleanIfsc && !!cleanBank;
+    if (!hasUpi && !hasBank) {
+      throw new BadRequestException('Provide complete bank account details or a valid UPI ID');
+    }
 
     if (dto.isDefault) {
       await this.prisma.bankAccount.updateMany({
@@ -1573,11 +1583,11 @@ export class WalletService {
     return await this.prisma.bankAccount.create({
       data: {
         userId,
-        accountHolderName: dto.accountHolderName,
-        accountNumber: dto.accountNumber,
-        ifscCode: dto.ifscCode.toUpperCase(),
-        bankName: dto.bankName,
-        upiId: dto.upiId,
+        accountHolderName: dto.accountHolderName?.trim() || (hasUpi ? 'UPI Beneficiary' : 'Account Holder'),
+        accountNumber: hasBank ? cleanAcc : `UPI:${cleanUpi}`,
+        ifscCode: hasBank ? cleanIfsc : 'UPI',
+        bankName: hasBank ? cleanBank : 'UPI',
+        upiId: cleanUpi,
         isDefault: dto.isDefault ?? false,
         isVerified: true,
       },
@@ -1894,6 +1904,10 @@ export class WalletService {
     }
 
     if (dto.action === 'APPROVE') {
+      const utr = dto.payoutReference?.trim();
+      if (!utr || utr.length < 4) {
+        throw new BadRequestException('UTR / Payout reference number is required to approve a withdrawal');
+      }
       const res = await this.prisma.$transaction(async (tx) => {
         const updatedRequest = await tx.withdrawalRequest.updateMany({
           where: {
@@ -1902,7 +1916,7 @@ export class WalletService {
           },
           data: {
             status: WithdrawalStatus.COMPLETED,
-            payoutReference: dto.payoutReference || req.payoutReference,
+            payoutReference: utr,
             adminNotes: dto.adminNotes,
             processedAt: new Date(),
           },
@@ -1920,7 +1934,12 @@ export class WalletService {
         });
         await tx.walletTransaction.updateMany({
           where: { referenceId: req.id, category: WalletTransactionCategory.WITHDRAWAL },
-          data: { status: TransactionStatus.SUCCESS },
+          data: {
+            status: TransactionStatus.SUCCESS,
+            description: req.upiId
+              ? `Withdrawal paid to UPI (${req.upiId}) • UTR: ${utr}`
+              : `Withdrawal paid to ${req.bankName} (${req.accountNumber.slice(-4)}) • UTR: ${utr}`,
+          },
         });
         const request = await tx.withdrawalRequest.findUniqueOrThrow({ where: { id: req.id } });
         return {

@@ -1086,17 +1086,19 @@ export const WalletManagementPage: React.FC = () => {
                 {withdrawalAction === 'APPROVE' ? (
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                      Bank / UPI UTR Reference (Optional)
+                      Bank / UPI UTR Reference <span className="text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
                       placeholder="e.g. UTR1234567890"
                       value={withdrawalPayoutRef}
                       onChange={(e) => setWithdrawalPayoutRef(e.target.value)}
+                      required
+                      minLength={4}
                       className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
                     />
                     <p className="text-[11px] text-emerald-400/90 mt-1">
-                      Approving marks {formatCurrency(targetWithdrawal.amount)} as paid and releases the locked hold.
+                      Approving marks {formatCurrency(targetWithdrawal.amount)} as paid, releases the locked hold, and shows this UTR to the player.
                     </p>
                   </div>
                 ) : (

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -217,6 +218,56 @@ class WalletWithdrawalsHistorySheet {
                                       color: Colors.grey,
                                     ),
                                   ),
+                                  if (w.payoutReference != null &&
+                                      w.payoutReference!.isNotEmpty &&
+                                      !w.payoutReference!.startsWith('WDR-')) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primaryGreen.withAlpha(20),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.receipt_long_rounded,
+                                              size: 14,
+                                              color: AppColors.primaryGreen),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              'UTR / Ref: ${w.payoutReference}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.primaryGreen,
+                                              ),
+                                            ),
+                                          ),
+                                          InkWell(
+                                            onTap: () {
+                                              Clipboard.setData(ClipboardData(
+                                                  text: w.payoutReference!));
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                  content: Text('UTR copied'),
+                                                  duration:
+                                                      Duration(seconds: 1),
+                                                ),
+                                              );
+                                            },
+                                            child: const Icon(
+                                              Icons.copy_rounded,
+                                              size: 14,
+                                              color: AppColors.primaryGreen,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                   if (w.failureReason != null &&
                                       w.failureReason!.isNotEmpty) ...[
                                     const SizedBox(height: 8),
