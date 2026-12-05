@@ -663,7 +663,7 @@ export class MatchesService {
   ) {
     const match = await this.findOne(matchId);
 
-    if (role !== Role.ADMIN && match.organizerId !== userId && userId !== 'system-organizer') {
+    if (role !== Role.ADMIN && match.organizerId !== userId) {
       throw new ForbiddenException('You do not have permission to update scores for this match');
     }
 
@@ -971,10 +971,13 @@ export class MatchesService {
     });
   }
 
-  async remove(id: string) {
+  async remove(id: string, userId?: string, role?: Role) {
     const match = await this.prisma.match.findUnique({ where: { id } });
     if (!match) {
       throw new NotFoundException(`Match with ID '${id}' not found`);
+    }
+    if (role !== Role.ADMIN && userId && match.organizerId !== userId) {
+      throw new ForbiddenException('You do not have permission to delete this match');
     }
 
     await this.prisma.matchPlayer.deleteMany({ where: { matchId: id } }).catch(() => null);

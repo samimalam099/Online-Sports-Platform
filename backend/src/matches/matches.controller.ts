@@ -362,8 +362,12 @@ export class MatchesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ORGANIZER, Role.ADMIN)
   @ApiOperation({ summary: 'Delete match (ORGANIZER & ADMIN)' })
-  async remove(@Param('id') id: string) {
-    await this.matchesService.remove(id);
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') userRole: Role,
+  ) {
+    await this.matchesService.remove(id, userId, userRole);
     return { message: 'Match deleted successfully' };
   }
 }

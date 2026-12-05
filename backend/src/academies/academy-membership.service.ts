@@ -104,26 +104,26 @@ export class AcademyMembershipService {
       update: {},
     }).catch(() => null);
 
-    const existing = await this.prisma.academyMembership.findFirst({
-      where: {
-        academyId,
-        playerId: playerProfile.id,
-        sportId: targetSportId,
-        status: { in: ['PENDING', 'ACTIVE'] as any },
-      },
-      include: {
-        academy: true,
-        sport: true,
-      },
-    });
-
     const initialStatus = academy.requiresApproval ? 'PENDING' : 'ACTIVE';
-    let membership: any;
+    const membership = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.academyMembership.findFirst({
+        where: {
+          academyId,
+          playerId: playerProfile.id,
+          sportId: targetSportId,
+          status: { in: ['PENDING', 'ACTIVE'] as any },
+        },
+        include: {
+          academy: true,
+          sport: true,
+        },
+      });
 
-    if (existing) {
-      return existing;
-    } else {
-      membership = await this.prisma.academyMembership.create({
+      if (existing) {
+        return existing;
+      }
+
+      return tx.academyMembership.create({
         data: {
           academyId,
           playerId: playerProfile.id,
@@ -137,7 +137,7 @@ export class AcademyMembershipService {
           sport: true,
         },
       });
-    }
+    });
 
     await this.notificationsService.createNotification({
       userId,

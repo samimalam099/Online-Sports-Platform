@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
@@ -56,43 +57,45 @@ export class TournamentRegistrationService {
       throw new BadRequestException('Team sport is incompatible with tournament sport');
     }
 
-    const totalRegistrations = await this.prisma.tournamentRegistration.count({
-      where: {
-        tournamentId,
-        status: { in: ['PENDING', 'APPROVED'] },
-      },
-    });
-
-    if (totalRegistrations >= tournament.maxTeams) {
-      throw new BadRequestException(
-        `Tournament registration capacity (${tournament.maxTeams} teams) has been reached`,
-      );
-    }
-
-    const existing = await this.prisma.tournamentRegistration.findUnique({
-      where: {
-        tournamentId_teamId: { tournamentId, teamId },
-      },
-    });
-
-    if (existing && (existing.status as string) !== 'CANCELLED') {
-      throw new BadRequestException('Team is already registered for this tournament');
-    }
-
-    if (existing && (existing.status as string) === 'CANCELLED') {
-      return this.prisma.tournamentRegistration.update({
-        where: { id: existing.id },
-        data: { status: 'PENDING', registeredAt: new Date() },
+    return this.prisma.$transaction(async (tx) => {
+      const totalRegistrations = await tx.tournamentRegistration.count({
+        where: {
+          tournamentId,
+          status: { in: ['PENDING', 'APPROVED'] },
+        },
       });
-    }
 
-    return this.prisma.tournamentRegistration.create({
-      data: {
-        tournamentId,
-        teamId,
-        status: 'PENDING',
-      },
-      include: { team: true },
+      if (totalRegistrations >= tournament.maxTeams) {
+        throw new BadRequestException(
+          `Tournament registration capacity (${tournament.maxTeams} teams) has been reached`,
+        );
+      }
+
+      const existing = await tx.tournamentRegistration.findUnique({
+        where: {
+          tournamentId_teamId: { tournamentId, teamId },
+        },
+      });
+
+      if (existing && (existing.status as string) !== 'CANCELLED') {
+        throw new BadRequestException('Team is already registered for this tournament');
+      }
+
+      if (existing && (existing.status as string) === 'CANCELLED') {
+        return tx.tournamentRegistration.update({
+          where: { id: existing.id },
+          data: { status: 'PENDING', registeredAt: new Date() },
+        });
+      }
+
+      return tx.tournamentRegistration.create({
+        data: {
+          tournamentId,
+          teamId,
+          status: 'PENDING',
+        },
+        include: { team: true },
+      });
     });
   }
 
@@ -126,14 +129,7 @@ export class TournamentRegistrationService {
     }
 
     if (tournament.registrationEnd && new Date() > tournament.registrationEnd) {
-      if (tournament.endDate && new Date() > tournament.endDate) {
-        throw new BadRequestException('Tournament has already concluded');
-      }
-      // If organizer explicitly kept REGISTRATION_OPEN, auto-extend deadline
-      await this.prisma.tournament.update({
-        where: { id: tournamentId },
-        data: { registrationEnd: tournament.endDate || new Date(Date.now() + 7 * 86400000) },
-      }).catch(() => {});
+      throw new BadRequestException('Tournament registration deadline has passed');
     }
 
     const totalRegistrations = await this.prisma.tournamentRegistration.count({
@@ -150,23 +146,21 @@ export class TournamentRegistrationService {
     }
 
     // 1. Find or Create Captain's Team
-    let validCaptainId = captainUserId;
-    if (captainUserId) {
-      const userExists = await this.prisma.user.findUnique({
-        where: { id: captainUserId },
-      });
-      if (!userExists) {
-        validCaptainId = tournament.organizerId;
-      } else if (dto.captainName && dto.captainName.trim().length > 0) {
-        try {
-          await this.prisma.user.update({
-            where: { id: captainUserId },
-            data: { name: dto.captainName.trim() },
-          });
-        } catch (_) {}
-      }
-    } else {
-      validCaptainId = tournament.organizerId;
+    if (!captainUserId || captainUserId === 'system-user-id') {
+      throw new UnauthorizedException('Authentication required for tournament registration');
+    }
+    const captainUser = await this.prisma.user.findUnique({
+      where: { id: captainUserId },
+    });
+    if (!captainUser) {
+      throw new UnauthorizedException('Authenticated captain account not found');
+    }
+    const validCaptainId = captainUser.id;
+    if (dto.captainName && dto.captainName.trim().length > 0) {
+      await this.prisma.user.update({
+        where: { id: validCaptainId },
+        data: { name: dto.captainName.trim() },
+      }).catch(() => null);
     }
 
     let team = await this.prisma.team.findFirst({
@@ -188,7 +182,7 @@ export class TournamentRegistrationService {
       });
     }
 
-    // 2. Add Registered Playxera Players to Team (Resilient Validation)
+    // 2. Add Registered Playxera Players to Team
     for (const userId of dto.playerUserIds) {
       let userExists = await this.prisma.user.findUnique({ where: { id: userId } });
       if (!userExists) {
@@ -202,21 +196,9 @@ export class TournamentRegistrationService {
         });
       }
       if (!userExists) {
-        let playerName = 'Team Player';
-        if (Array.isArray(dto.rosterDetails)) {
-          const item = dto.rosterDetails.find(
-            (r: any) => r.userId === userId || r.id === userId,
-          );
-          if (item?.name) playerName = item.name;
-        }
-        userExists = await this.prisma.user.create({
-          data: {
-            name: playerName,
-            email: `player_${Date.now()}_${Math.floor(Math.random() * 1000)}@playxera.com`,
-            role: Role.PLAYER,
-            passwordHash: 'hashed_password_placeholder',
-          },
-        });
+        throw new BadRequestException(
+          `Player '${userId}' is not a registered Playxera user`,
+        );
       }
 
       const validPlayerUserId = userExists.id;
@@ -261,16 +243,16 @@ export class TournamentRegistrationService {
       });
     }
 
-    // 3. Create or Update Tournament Registration with payment status
+    // 3. Create or Update Tournament Registration — never trust client amountPaid
     const existingReg = await this.prisma.tournamentRegistration.findUnique({
       where: {
         tournamentId_teamId: { tournamentId, teamId: team.id },
       },
     });
 
-    const isPaid = (dto.amountPaid && dto.amountPaid > 0) || (tournament.entryFee === 0);
-    const paymentStatus = isPaid ? 'PAID' : (tournament.entryFee > 0 ? 'UNPAID' : 'PAID');
-    const paymentAmount = (dto.amountPaid && dto.amountPaid > 0) ? dto.amountPaid : tournament.entryFee;
+    const paymentStatus = tournament.entryFee <= 0 ? 'PAID' : 'UNPAID';
+    const isPaid = paymentStatus === 'PAID';
+    const paymentAmount = tournament.entryFee;
 
     let reg;
     if (existingReg) {

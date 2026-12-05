@@ -216,6 +216,12 @@ export class ScoringService {
       throw new NotFoundException(`Match with ID '${matchId}' not found`);
     }
 
+    if (userRole !== Role.ADMIN && match.organizerId !== scorerId) {
+      throw new ForbiddenException(
+        'Only the match organizer or an admin can record live scoring events',
+      );
+    }
+
     const meta = dto.metadata || {};
     const strikerId = meta.strikerId || dto.playerId;
     const nonStrikerId = meta.nonStrikerId || dto.secondaryPlayerId;
