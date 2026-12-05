@@ -1,5 +1,5 @@
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'app_environment.dart';
 
@@ -92,9 +92,30 @@ class EnvConfig {
       }
     }
 
+    final envApiUrl =
+        dotenv.isInitialized ? (dotenv.env['API_BASE_URL'] ?? '').trim() : '';
+    final isLocalEnvUrl = envApiUrl.contains('localhost') ||
+        envApiUrl.contains('127.0.0.1') ||
+        envApiUrl.contains('10.0.2.2') ||
+        envApiUrl.startsWith('http://192.168.') ||
+        envApiUrl.startsWith('http://10.');
+
+    final String effectiveApiUrl;
+    if (dartDefineUrl.isNotEmpty) {
+      effectiveApiUrl = dartDefineUrl;
+    } else if (kReleaseMode || environment == AppEnvironment.prod) {
+      // Release APK builds must always connect to the production API backend
+      effectiveApiUrl = productionApiBaseUrl;
+    } else if (environment == AppEnvironment.dev) {
+      // Development mode must always connect to the local backend
+      effectiveApiUrl = isLocalEnvUrl ? envApiUrl : defaultApiUrl();
+    } else {
+      effectiveApiUrl = envApiUrl.isNotEmpty ? envApiUrl : defaultApiUrl();
+    }
+
     final apiBaseUrl = environment == AppEnvironment.prod
-        ? productionApiBaseUrl
-        : (dartDefineUrl.isNotEmpty ? dartDefineUrl : defaultApiUrl());
+        ? (envApiUrl.isNotEmpty ? envApiUrl : productionApiBaseUrl)
+        : effectiveApiUrl;
 
     switch (environment) {
       case AppEnvironment.dev:

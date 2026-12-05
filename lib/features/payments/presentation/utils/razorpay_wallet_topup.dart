@@ -67,6 +67,44 @@ class RazorpayWalletTopUp {
     }
   }
 
+  static Future<Map<String, String>> openGatewayOrderCheckout({
+    required String keyId,
+    required String orderId,
+    required int amountPaise,
+  }) async {
+    if (!keyId.startsWith('rzp_')) {
+      throw StateError('The server returned an invalid Razorpay key.');
+    }
+    if (!orderId.startsWith('order_') || amountPaise <= 0) {
+      throw StateError('The server returned an invalid Razorpay order.');
+    }
+    final razorpay = Razorpay();
+    try {
+      final response = await _openCheckout(
+        razorpay,
+        keyId: keyId,
+        orderId: orderId,
+        amountPaise: amountPaise,
+      );
+      final paymentId = response.paymentId;
+      final signature = response.signature;
+      if (paymentId == null || signature == null) {
+        throw StateError(
+            'Razorpay did not return payment verification details.');
+      }
+      if (response.orderId != null && response.orderId != orderId) {
+        throw StateError('Razorpay returned a different order than requested.');
+      }
+      return {
+        'orderId': orderId,
+        'paymentId': paymentId,
+        'signature': signature,
+      };
+    } finally {
+      razorpay.clear();
+    }
+  }
+
   static Future<PaymentSuccessResponse> _openCheckout(
     Razorpay razorpay, {
     required String keyId,

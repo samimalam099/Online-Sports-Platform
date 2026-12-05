@@ -54,6 +54,7 @@ class ProductCard extends ConsumerWidget {
                             ? Image.network(
                                 product.images.first.url,
                                 fit: BoxFit.cover,
+                                cacheWidth: 400,
                                 errorBuilder: (ctx, err, stack) => _buildPlaceholderIcon(),
                               )
                             : _buildPlaceholderIcon(),

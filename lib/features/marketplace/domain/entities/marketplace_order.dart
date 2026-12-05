@@ -49,6 +49,10 @@ class MarketplaceOrder {
   final MarketplacePaymentStatus paymentStatus;
   final MarketplaceOrderStatus orderStatus;
   final String? cancellationReason;
+  final int refundAmountInPaise;
+  final String? refundStatus;
+  final int walletAmountAppliedInPaise;
+  final String? paymentMethod;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -69,6 +73,10 @@ class MarketplaceOrder {
     required this.paymentStatus,
     required this.orderStatus,
     this.cancellationReason,
+    this.refundAmountInPaise = 0,
+    this.refundStatus,
+    this.walletAmountAppliedInPaise = 0,
+    this.paymentMethod,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -96,6 +104,10 @@ class MarketplaceOrder {
     MarketplacePaymentStatus? paymentStatus,
     MarketplaceOrderStatus? orderStatus,
     String? cancellationReason,
+    int? refundAmountInPaise,
+    String? refundStatus,
+    int? walletAmountAppliedInPaise,
+    String? paymentMethod,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -116,6 +128,11 @@ class MarketplaceOrder {
       paymentStatus: paymentStatus ?? this.paymentStatus,
       orderStatus: orderStatus ?? this.orderStatus,
       cancellationReason: cancellationReason ?? this.cancellationReason,
+      refundAmountInPaise: refundAmountInPaise ?? this.refundAmountInPaise,
+      refundStatus: refundStatus ?? this.refundStatus,
+      walletAmountAppliedInPaise:
+          walletAmountAppliedInPaise ?? this.walletAmountAppliedInPaise,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

@@ -1,6 +1,7 @@
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/image_url_helper.dart';
+import '../../../payments/presentation/utils/razorpay_wallet_topup.dart';
 import '../../domain/entities/brand.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../domain/entities/marketplace_category.dart';
@@ -886,15 +887,37 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       deliveryFeeInPaise: (deliveryNum * 100).round(),
       taxInPaise: (taxNum * 100).round(),
       totalInPaise: totalInPaise,
-      paymentId: (o['paymentId'] ?? 'pay_confirmed').toString(),
-      paymentStatus: (o['paymentStatus'] == 'PAID'
-          ? MarketplacePaymentStatus.paid
-          : MarketplacePaymentStatus.pending),
+      paymentId: (o['gatewayPaymentId'] ?? o['paymentId'] ?? '').toString(),
+      paymentStatus: _mapPaymentStatus(
+        o['paymentStatus']?.toString(),
+        o['refundStatus']?.toString(),
+      ),
       orderStatus: _mapOrderStatus(o['status']?.toString()),
       cancellationReason: o['cancelReason']?.toString(),
+      refundAmountInPaise: (((o['refundAmount'] as num?)?.toDouble() ?? 0.0) * 100).round(),
+      refundStatus: o['refundStatus']?.toString(),
+      walletAmountAppliedInPaise:
+          (((o['walletAmountApplied'] as num?)?.toDouble() ?? 0.0) * 100).round(),
+      paymentMethod: o['paymentMethod']?.toString(),
       createdAt: DateTime.tryParse(o['createdAt']?.toString() ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(o['updatedAt']?.toString() ?? '') ?? DateTime.now(),
     );
+  }
+
+  MarketplacePaymentStatus _mapPaymentStatus(String? status, String? refundStatus) {
+    if (refundStatus?.toUpperCase() == 'REFUNDED') {
+      return MarketplacePaymentStatus.refunded;
+    }
+    switch (status?.toUpperCase()) {
+      case 'PAID':
+        return MarketplacePaymentStatus.paid;
+      case 'FAILED':
+        return MarketplacePaymentStatus.failed;
+      case 'REFUNDED':
+        return MarketplacePaymentStatus.refunded;
+      default:
+        return MarketplacePaymentStatus.pending;
+    }
   }
 
   @override
@@ -940,47 +963,53 @@ class MarketplaceRemoteDataSourceImpl extends MarketplaceLocalDataSource
       );
 
       final obj = _unwrapObject(res);
-      if (obj != null) {
-        final order = _mapOrder(obj, userId);
-        saveOrder(order);
-        return order;
+      if (obj == null) {
+        throw StateError('Invalid order response from server');
       }
+
+      var order = _mapOrder(obj, userId);
+
+      // If backend returned a Razorpay gateway order, open Razorpay Checkout and verify server-side
+      final gatewayOrder = res is Map ? res['gatewayOrder'] : null;
+      if (gatewayOrder is Map) {
+        final keyId = gatewayOrder['keyId']?.toString() ?? '';
+        final gwOrderId = gatewayOrder['orderId']?.toString() ?? '';
+        final amountPaise = (gatewayOrder['amountPaise'] as num?)?.toInt() ?? 0;
+
+        try {
+          final gwResult = await RazorpayWalletTopUp.openGatewayOrderCheckout(
+            keyId: keyId,
+            orderId: gwOrderId,
+            amountPaise: amountPaise,
+          );
+          final verifyRes = await _apiClient.post(
+            '/marketplace/orders/${order.id}/verify-payment',
+            data: {
+              'razorpayOrderId': gwResult['orderId'],
+              'razorpayPaymentId': gwResult['paymentId'],
+              'razorpaySignature': gwResult['signature'],
+            },
+          );
+          final verifiedObj = _unwrapObject(verifyRes);
+          if (verifiedObj != null) {
+            order = _mapOrder(verifiedObj, userId);
+          }
+        } catch (e) {
+          await _apiClient.post(
+            '/marketplace/orders/${order.id}/payment-failed',
+            data: {'reason': e.toString()},
+          ).catchError((_) => <String, dynamic>{});
+          rethrow;
+        }
+      }
+
+      saveOrder(order);
+      return order;
     } catch (e) {
       // Re-throw meaningful backend exceptions
       if (e is AppException) rethrow;
       rethrow;
     }
-
-    final totalInPaise = items.fold<int>(0, (sum, i) => sum + i.subtotalInPaise);
-    final fallbackOrder = MarketplaceOrder(
-      id: 'ord_${DateTime.now().millisecondsSinceEpoch}',
-      orderNumber: 'PLX-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-      userId: userId,
-      items: items.map((ci) => MarketplaceOrderItem(
-        id: 'item_${ci.id}',
-        orderId: 'ord_${DateTime.now().millisecondsSinceEpoch}',
-        sellerId: ci.sellerId,
-        productId: ci.productId,
-        variantId: ci.variantId,
-        productNameSnapshot: ci.productSnapshot.name,
-        productImageSnapshot: ci.productSnapshot.primaryImageUrl,
-        unitPriceInPaise: ci.unitPriceInPaise,
-        quantity: ci.quantity,
-      )).toList(),
-      shippingAddress: shippingAddress,
-      subtotalInPaise: totalInPaise,
-      discountInPaise: 0,
-      deliveryFeeInPaise: totalInPaise >= 99900 ? 0 : 4900,
-      taxInPaise: (totalInPaise * 0.05).round(),
-      totalInPaise: totalInPaise >= 99900 ? totalInPaise : totalInPaise + 4900,
-      paymentId: 'pay_confirmed',
-      paymentStatus: MarketplacePaymentStatus.paid,
-      orderStatus: MarketplaceOrderStatus.confirmed,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
-
-    return saveOrder(fallbackOrder);
   }
 
   @override

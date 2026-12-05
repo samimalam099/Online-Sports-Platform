@@ -450,27 +450,22 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
         return null;
       }
 
-      // Step 1: Create Order via real backend or repo
-      final order = await _orderRepo.createOrder(
+      // Step 1: Create Order via real backend (handles Wallet, COD, or Razorpay + server verification)
+      final finalOrder = await _orderRepo.createOrder(
         userId: _userId,
         items: items,
         shippingAddress: state.selectedAddress!,
         paymentMethod: state.paymentMethod,
       );
 
-      MarketplaceOrder finalOrder = order;
-      if (order.orderStatus == MarketplaceOrderStatus.pending &&
-          state.paymentMethod.toUpperCase() != 'COD') {
-        finalOrder = await _orderRepo.verifyPaymentAndConfirmOrder(
-          orderId: order.id,
-          paymentId: 'pay_tx_${DateTime.now().millisecondsSinceEpoch}',
-        );
-      }
-
       state = state.copyWith(isProcessing: false, createdOrder: finalOrder);
       return finalOrder;
     } catch (e) {
-      state = state.copyWith(isProcessing: false, error: e.toString());
+      final cleanError = e
+          .toString()
+          .replaceFirst(RegExp(r'^(Exception|Bad state|StateError): '), '')
+          .trim();
+      state = state.copyWith(isProcessing: false, error: cleanError);
       return null;
     }
   }

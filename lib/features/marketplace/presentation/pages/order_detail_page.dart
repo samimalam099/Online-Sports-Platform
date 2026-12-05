@@ -142,12 +142,53 @@ class OrderDetailPage extends ConsumerWidget {
                                 style: AppTypography.caption),
                             Text(
                               order.paymentStatus.name.toUpperCase(),
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: order.paymentStatus ==
+                                        MarketplacePaymentStatus.paid
+                                    ? Colors.green
+                                    : order.paymentStatus ==
+                                            MarketplacePaymentStatus.failed
+                                        ? AppColors.error
+                                        : order.paymentStatus ==
+                                                MarketplacePaymentStatus.refunded
+                                            ? Colors.blue
+                                            : Colors.orange.shade700,
+                              ),
                             ),
                           ],
                         ),
+                        if (order.refundStatus != null &&
+                            order.refundStatus != 'NONE') ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(context.tr('Refund Status'),
+                                  style: AppTypography.caption),
+                              Text(
+                                order.refundStatus == 'GATEWAY_REFUND_PENDING'
+                                    ? context.tr('Gateway Refund Pending')
+                                    : order.refundStatus ==
+                                            'GATEWAY_REFUND_FAILED'
+                                        ? context.tr('Gateway Refund Failed')
+                                        : order.refundStatus == 'REFUNDED'
+                                            ? context.tr(
+                                                'Refunded (₹${(order.refundAmountInPaise / 100).toStringAsFixed(0)})')
+                                            : order.refundStatus!,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: order.refundStatus == 'REFUNDED'
+                                      ? Colors.green
+                                      : order.refundStatus ==
+                                              'GATEWAY_REFUND_FAILED'
+                                          ? AppColors.error
+                                          : Colors.orange.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 4),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,

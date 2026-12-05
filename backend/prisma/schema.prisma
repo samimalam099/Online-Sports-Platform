@@ -1037,6 +1037,9 @@ model Order {
   paymentMethod         String      @default("WALLET")
   paymentStatus         String      @default("PAID")
   paymentId             String?
+  gatewayOrderId        String?
+  gatewayPaymentId      String?
+  gatewayRefundId       String?
   shippingAddress       Json?
   courierName           String?
   trackingNumber        String?

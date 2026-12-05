@@ -678,4 +678,54 @@ describe('Real MySQL Integration Suite (playxera_test)', () => {
     expect((scorecard.activeState as any).strikerId).toBe(pl1.id);
     expect((scorecard.activeState as any).bowlerId).toBe(bl1.id);
   });
+
+  it('MKT-SETTLEMENT: credits seller wallet exactly once with 2% fee & proportional coupon discount on DELIVERED', async () => {
+    const buyer = await prisma.user.create({
+      data: { name: 'Settle Buyer', email: `sb_${Date.now()}@test.local`, passwordHash: 'hash', role: Role.PLAYER },
+    });
+    const sellerA = await prisma.user.create({
+      data: { name: 'Seller A', email: `sa_${Date.now()}@test.local`, passwordHash: 'hash', role: Role.PLAYER },
+    });
+    const sellerB = await prisma.user.create({
+      data: { name: 'Seller B', email: `sb2_${Date.now()}@test.local`, passwordHash: 'hash', role: Role.PLAYER },
+    });
+    await prisma.wallet.create({ data: { userId: sellerA.id, balance: 0, currency: 'INR' } });
+
+    const prodA = await prisma.product.create({
+      data: { name: 'Settle Bat', category: 'Cricket', price: 1000, stock: 5, sellerId: sellerA.id },
+    });
+    const prodB = await prisma.product.create({
+      data: { name: 'Settle Shoes', category: 'Footwear', price: 1000, stock: 5, sellerId: sellerB.id },
+    });
+
+    const mktSvc = new MarketplaceService(prisma as unknown as PrismaService, walletService);
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: `ORD-SET-${Date.now()}`,
+        userId: buyer.id,
+        subtotal: 2000,
+        couponDiscount: 200,
+        walletAmountApplied: 0,
+        totalAmount: 1800,
+        status: OrderStatus.SHIPPED,
+        paymentMethod: 'RAZORPAY',
+        paymentStatus: 'PAID',
+        items: {
+          create: [
+            { productId: prodA.id, sellerId: sellerA.id, quantity: 1, unitPrice: 1000, price: 1000, fulfillmentStatus: OrderStatus.SHIPPED },
+            { productId: prodB.id, sellerId: sellerB.id, quantity: 1, unitPrice: 1000, price: 1000, fulfillmentStatus: OrderStatus.CONFIRMED },
+          ],
+        },
+      },
+    });
+
+    await mktSvc.updateSellerOrderStatus(sellerA.id, order.id, { status: OrderStatus.DELIVERED });
+    // Duplicate delivery status call must be idempotent
+    await mktSvc.updateSellerOrderStatus(sellerA.id, order.id, { status: OrderStatus.DELIVERED });
+
+    const wA = await prisma.wallet.findUnique({ where: { userId: sellerA.id } });
+    expect(wA?.balance).toBe(882); // 1000 - 100 coupon share = 900; minus 2% (18) = 882
+    const wB = await prisma.wallet.findUnique({ where: { userId: sellerB.id } });
+    expect(wB).toBeNull(); // seller B has not delivered yet
+  });
 });

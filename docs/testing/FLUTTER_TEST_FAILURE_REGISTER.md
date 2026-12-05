@@ -1,8 +1,8 @@
 # Flutter Test Failure Register
 
-**Baseline:** `204 passed, 91 failed` across `flutter test`  
+**Full Suite (`flutter test --no-pub --reporter compact`):** `208 passed, 91 failed` (299 total across 56 failing test files)  
 **Targeted Deterministic Regression Suite:** `7/7 passed` (`router_rbac_and_search_test.dart`, `widget_test.dart`, `env_config_test.dart`)  
-**Flutter Static Analysis (`flutter analyze --no-pub`):** `0` compile-time errors; `1,967` pre-existing `info`/`warning` lints.
+**Flutter Static Analysis (`flutter analyze --no-pub`):** `0` compile-time errors; `1,708` pre-existing `info`/`warning` lints.
 
 ---
 
@@ -10,6 +10,6 @@
 
 | Category | Count | Root Cause | Affected Suites / Examples | Action |
 | :--- | :---: | :--- | :--- | :--- |
-| **Obsolete Mock Expectations** | ~84 | Legacy unit tests in `test/features/*` assert hardcoded seed/mock items (e.g., `TournamentRepository` returning `>= 3` items, `AcademyRepository` returning pre-populated mock lists, `AdminDashboardPage` metric text) after production repositories were switched to real backend API calls that return empty lists without a live backend. | `test/features/tournaments/tournament_search_and_filter_test.dart`, `tournament_level_and_scoring_test.dart`, `test/features/academies/*`, `test/features/marketplace/*`, `test/core/localization/app_language_and_localization_test.dart:230` | Update tests to inject deterministic mock/stub API responses rather than relying on removed in-memory seed data. |
-| **Network-Dependent Test** | ~7 | `live_backend_connection_test.dart` and `directions_service_test.dart` attempt live HTTP connections to `localhost` / `api.playxera.in` / `pub.dev` when no server or external DNS is available. | `test/core/network/live_backend_connection_test.dart`, `test/core/maps/directions_service_test.dart` | Separate into `integration_test/` or inject `MockClient` / `Dio` adapter for deterministic unit runs. |
-| **Genuine Application Defects** | 0 remaining | Compile errors in `app_feature_routes.dart`, `checkout_address_section.dart`, `app_router.dart`, and `universal_search_page.dart` were fixed and verified (`0` analyzer errors). | Fixed in commits `d1a9804c`, `d7fd4a8b`, `1d844c2c`. | **FIXED AND VERIFIED** |
+| **Obsolete Mock / Seed Expectations** | ~84 | Legacy tests in `test/features/*` expect removed in-memory mock seed items (e.g., `Product prod_1 not found` in `checkout_and_order_creation_test.dart`, `TournamentRepository` returning `>= 3` items, `AdminDashboardPage` metrics before API load, or `AuthNotifier.sendOtp` emitting `ProfileIncomplete` instead of `OtpSent`). | `test/features/auth/auth_notifier_test.dart:206`, `test/features/marketplace/checkout_and_order_creation_test.dart`, `test/features/tournaments/*`, `test/features/academies/*`, `test/core/localization/app_language_and_localization_test.dart:230` | Documented as test debt; do not delete tests. Refactor to inject `Dio`/repository stubs in a dedicated test-modernization pass. |
+| **Network-Dependent Tests** | ~7 | Attempt live HTTP calls to `localhost` / `api.playxera.in` without a running server. | `test/core/network/live_backend_connection_test.dart`, `test/core/maps/directions_service_test.dart` | Separate into `integration_test/` or inject `MockClient` / `Dio` adapter. |
+| **Genuine Application Defects** | 0 remaining | All compile errors and navigation/payment/AI-route defects fixed (`0` analyzer errors). | Verified via `flutter analyze --no-pub` and deterministic regression suite. | **FIXED AND VERIFIED** |

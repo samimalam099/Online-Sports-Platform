@@ -319,4 +319,150 @@ describe('MarketplaceService order validation', () => {
     expect(res.data.refundAmount).toBe(2000);
     expect(res.data.refundStatus).toBe('GATEWAY_REFUND_PENDING');
   });
+
+  it('verifies Razorpay payment signature/amount and confirms pending marketplace order', async () => {
+    const orderUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(user) },
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ord-gw-1',
+          userId: 'user-id',
+          status: 'PENDING',
+          paymentMethod: 'RAZORPAY',
+          paymentStatus: 'PENDING',
+          gatewayOrderId: 'order_rzp_1',
+          walletAmountApplied: 200,
+          totalAmount: 1200,
+          items: [],
+        }),
+        updateMany: orderUpdateMany,
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ord-gw-1',
+          status: 'CONFIRMED',
+          paymentStatus: 'PAID',
+          gatewayPaymentId: 'pay_rzp_1',
+        }),
+      },
+    };
+    const walletStub = {
+      verifyAndCaptureGatewayPayment: jest.fn().mockResolvedValue({
+        paymentId: 'pay_rzp_1',
+        status: 'captured',
+        amountPaise: 100000,
+      }),
+    } as any;
+    const service = new MarketplaceService(prisma as unknown as PrismaService, walletStub);
+
+    const res = await service.verifyOrderPayment('user-id', 'ord-gw-1', {
+      razorpayOrderId: 'order_rzp_1',
+      razorpayPaymentId: 'pay_rzp_1',
+      razorpaySignature: 'a'.repeat(64),
+    });
+
+    expect(walletStub.verifyAndCaptureGatewayPayment).toHaveBeenCalledWith({
+      orderId: 'order_rzp_1',
+      paymentId: 'pay_rzp_1',
+      signature: 'a'.repeat(64),
+      expectedAmountPaise: 100000,
+    });
+    expect(orderUpdateMany).toHaveBeenCalled();
+    expect(res.data?.paymentStatus).toBe('PAID');
+    expect(res.data?.status).toBe('CONFIRMED');
+  });
+
+  it('restores stock and refunds wallet portion when gateway payment fails', async () => {
+    const prodUpdate = jest.fn().mockResolvedValue({});
+    const walletUpdate = jest.fn().mockResolvedValue({ id: 'w1', balance: 400 });
+    const tx = {
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'ord-fail-1',
+          orderNumber: 'PLX-FAIL-1',
+          userId: 'user-id',
+          status: 'PENDING',
+          paymentStatus: 'PENDING',
+          walletAmountApplied: 300,
+          items: [{ productId: 'p1', quantity: 2 }],
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        update: jest.fn().mockImplementation(({ data }) =>
+          Promise.resolve({ id: 'ord-fail-1', status: 'CANCELLED', paymentStatus: 'FAILED', ...data, items: [] }),
+        ),
+      },
+      product: { update: prodUpdate },
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'txn-r1' }),
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'w1', userId: 'user-id', balance: 100 }),
+        update: walletUpdate,
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(user) },
+      $transaction: jest.fn((cb) => cb(tx)),
+    };
+    const service = new MarketplaceService(prisma as unknown as PrismaService);
+
+    const res = await service.markOrderPaymentFailed('user-id', 'ord-fail-1', 'User dismissed Razorpay');
+    expect(prodUpdate).toHaveBeenCalledWith({
+      where: { id: 'p1' },
+      data: { stock: { increment: 2 } },
+    });
+    expect(walletUpdate).toHaveBeenCalled();
+    expect(res.data?.refundStatus).toBe('REFUNDED');
+  });
+
+  it('credits seller wallet with 2% commission and proportional coupon discount on DELIVERED, never on unpaid orders', async () => {
+    const creditSpy = jest.fn().mockResolvedValue({ id: 'txn-s1' });
+    const prisma = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ord-settle-1',
+          orderNumber: 'PLX-SET-1',
+          status: 'SHIPPED',
+          paymentMethod: 'RAZORPAY',
+          paymentStatus: 'PAID',
+          subtotal: 2000,
+          couponDiscount: 200,
+          items: [
+            { id: 'i1', sellerId: 'seller-1', price: 1000, fulfillmentStatus: 'SHIPPED', product: { sellerId: 'seller-1' } },
+            { id: 'i2', sellerId: 'seller-2', price: 1000, fulfillmentStatus: 'CONFIRMED', product: { sellerId: 'seller-2' } },
+          ],
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'ord-settle-1', status: 'PROCESSING' }),
+      },
+      orderItem: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const walletStub = { creditMarketplaceSellerEarnings: creditSpy } as any;
+    const service = new MarketplaceService(prisma as unknown as PrismaService, walletStub);
+
+    await service.updateSellerOrderStatus('seller-1', 'ord-settle-1', { status: 'DELIVERED' as any });
+    // seller-1 subtotal 1000 (50% of 2000) -> 50% of 200 coupon = 100 -> taxable 900 -> 2% fee (18) -> net 882 (88200 paise)
+    expect(creditSpy).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({
+        sellerId: 'seller-1',
+        orderId: 'ord-settle-1',
+        amountPaise: 88200,
+      }),
+    );
+
+    // Unpaid non-COD order must NEVER credit seller
+    creditSpy.mockClear();
+    prisma.order.findUnique.mockResolvedValueOnce({
+      id: 'ord-unpaid',
+      orderNumber: 'PLX-UNP',
+      status: 'SHIPPED',
+      paymentMethod: 'RAZORPAY',
+      paymentStatus: 'PENDING',
+      subtotal: 1000,
+      couponDiscount: 0,
+      items: [{ id: 'i3', sellerId: 'seller-1', price: 1000, fulfillmentStatus: 'SHIPPED', product: { sellerId: 'seller-1' } }],
+    });
+    await service.updateSellerOrderStatus('seller-1', 'ord-unpaid', { status: 'DELIVERED' as any });
+    expect(creditSpy).not.toHaveBeenCalled();
+  });
 });

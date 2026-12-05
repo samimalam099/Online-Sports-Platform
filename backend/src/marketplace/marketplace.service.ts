@@ -5,9 +5,12 @@ import {
   ConflictException,
   ForbiddenException,
   UnauthorizedException,
+  ServiceUnavailableException,
+  Optional,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { WalletService } from '../wallet/wallet.service';
 import {
   ProductStatus,
   OrderStatus,
@@ -21,7 +24,10 @@ import type { Product } from '@prisma/client';
 export class MarketplaceService {
   private readonly logger = new Logger(MarketplaceService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly walletService?: WalletService,
+  ) {}
 
   public async resolveValidUserId(userId?: string): Promise<string> {
     if (
@@ -787,8 +793,11 @@ export class MarketplaceService {
       throw new BadRequestException('Each order item must have a positive integer quantity');
     }
 
-    const paymentMethod = (dto.paymentMethod || 'WALLET').trim().toUpperCase();
-    if (!['WALLET', 'COD'].includes(paymentMethod)) {
+    const rawMethod = (dto.paymentMethod || 'WALLET').trim().toUpperCase();
+    const paymentMethod = ['UPI', 'CARD', 'ONLINE', 'RAZORPAY'].includes(rawMethod)
+      ? 'RAZORPAY'
+      : rawMethod;
+    if (!['WALLET', 'COD', 'RAZORPAY'].includes(paymentMethod)) {
       throw new BadRequestException('This payment method is not currently available');
     }
 
@@ -815,7 +824,7 @@ export class MarketplaceService {
       throw new BadRequestException('A valid shipping address is required');
     }
 
-    return await this.prisma.$transaction(async (tx) => {
+    const txResult: any = await this.prisma.$transaction(async (tx) => {
       // 1. Validate items and stock
       let subtotal = 0;
       let originalSubtotal = 0;
@@ -927,7 +936,11 @@ export class MarketplaceService {
 
       const couponDiscount = this.calculateCouponDiscount(dto.couponCode, subtotal);
 
-      const totalBeforeWallet = Math.max(0, subtotal + deliveryFee + tax - couponDiscount);
+      const totalBeforeWalletPaise = Math.max(
+        0,
+        Math.round((subtotal + deliveryFee + tax - couponDiscount) * 100),
+      );
+      const totalBeforeWallet = totalBeforeWalletPaise / 100;
       let walletAmountApplied = 0;
       let walletTransactionId: string | null = null;
 
@@ -941,56 +954,67 @@ export class MarketplaceService {
           });
         }
 
-        const needed = paymentMethod === 'WALLET' ? totalBeforeWallet : Math.min(wallet.balance, totalBeforeWallet);
-        if (wallet.balance < needed && paymentMethod === 'WALLET') {
-          const shortfall = needed - wallet.balance;
+        const walletBalancePaise = Math.max(0, Math.round(wallet.balance * 100));
+        const neededPaise =
+          paymentMethod === 'WALLET'
+            ? totalBeforeWalletPaise
+            : Math.min(walletBalancePaise, totalBeforeWalletPaise);
+        const needed = neededPaise / 100;
+        if (walletBalancePaise < neededPaise && paymentMethod === 'WALLET') {
+          const shortfall = (neededPaise - walletBalancePaise) / 100;
           throw new BadRequestException(
             `Insufficient wallet balance (₹${wallet.balance.toFixed(2)}). Need ₹${needed.toFixed(2)}. Shortfall: ₹${shortfall.toFixed(2)}.`,
           );
         }
 
-        walletAmountApplied = needed;
-        const walletUpdate = await tx.wallet.updateMany({
-          where: { id: wallet.id, balance: { gte: walletAmountApplied } },
-          data: {
-            balance: { decrement: walletAmountApplied },
-            totalSpent: { increment: walletAmountApplied },
-          },
-        });
-        if (walletUpdate.count !== 1) {
-          throw new BadRequestException('Wallet balance changed during checkout; please retry');
-        }
-        const updatedWallet = await tx.wallet.findUnique({
-          where: { id: wallet.id },
-        });
-        if (!updatedWallet) {
-          throw new NotFoundException('Wallet not found during checkout');
-        }
+        if (neededPaise > 0) {
+          walletAmountApplied = needed;
+          const walletUpdate = await tx.wallet.updateMany({
+            where: { id: wallet.id, balance: { gte: walletAmountApplied } },
+            data: {
+              balance: { decrement: walletAmountApplied },
+              totalSpent: { increment: walletAmountApplied },
+            },
+          });
+          if (walletUpdate.count !== 1) {
+            throw new BadRequestException('Wallet balance changed during checkout; please retry');
+          }
+          const updatedWallet = await tx.wallet.findUnique({
+            where: { id: wallet.id },
+          });
+          if (!updatedWallet) {
+            throw new NotFoundException('Wallet not found during checkout');
+          }
 
-        // Create transaction record
-        const walletTransaction = await tx.walletTransaction.create({
-          data: {
-            walletId: wallet.id,
-            userId,
-            type: TransactionType.DEBIT,
-            category: WalletTransactionCategory.MARKETPLACE_PAYMENT,
-            amount: walletAmountApplied,
-            amountPaise: Math.round(walletAmountApplied * 100),
-            balanceAfter: updatedWallet.balance,
-            description: `Payment for Playxera Sports Order #${orderNumber} (${orderItemsData.length} items)`,
-            referenceType: 'MARKETPLACE_ORDER',
-            referenceId: orderNumber,
-            status: TransactionStatus.SUCCESS,
-          },
-        });
-        walletTransactionId = walletTransaction.id;
+          // Create transaction record
+          const walletTransaction = await tx.walletTransaction.create({
+            data: {
+              walletId: wallet.id,
+              userId,
+              type: TransactionType.DEBIT,
+              category: WalletTransactionCategory.MARKETPLACE_PAYMENT,
+              amount: walletAmountApplied,
+              amountPaise: neededPaise,
+              balanceAfter: updatedWallet.balance,
+              description: `Payment for Playxera Sports Order #${orderNumber} (${orderItemsData.length} items)`,
+              referenceType: 'MARKETPLACE_ORDER',
+              referenceId: orderNumber,
+              status: TransactionStatus.SUCCESS,
+            },
+          });
+          walletTransactionId = walletTransaction.id;
+        }
       }
 
-      const finalPayable = Math.max(0, totalBeforeWallet - walletAmountApplied);
+      const finalPayablePaise = Math.max(
+        0,
+        totalBeforeWalletPaise - Math.round(walletAmountApplied * 100),
+      );
+      const finalPayable = finalPayablePaise / 100;
 
       // Status
-      const paymentStatus = finalPayable === 0 ? 'PAID' : 'PENDING';
-      const orderStatus = finalPayable > 0
+      const paymentStatus = finalPayablePaise === 0 ? 'PAID' : 'PENDING';
+      const orderStatus = finalPayablePaise > 0
         ? OrderStatus.PENDING
         : OrderStatus.CONFIRMED;
 
@@ -1035,8 +1059,248 @@ export class MarketplaceService {
       });
 
       return {
-        data: order,
-        message: 'Order placed successfully!',
+        order,
+        finalPayablePaise,
+      };
+    });
+
+    let finalOrder = txResult?.order ?? txResult;
+    const finalPayablePaise = txResult?.finalPayablePaise ?? 0;
+
+    const walletSvc = this.walletService;
+    if (paymentMethod === 'RAZORPAY' && finalPayablePaise > 0) {
+      if (!walletSvc) {
+        await this.markOrderPaymentFailed(userId, finalOrder.id, 'Payment gateway unavailable');
+        throw new ServiceUnavailableException('Payment gateway is not configured');
+      }
+      try {
+        const gatewayOrder = await walletSvc.createGatewayOrder({
+          amountPaise: finalPayablePaise,
+          receipt: finalOrder.orderNumber,
+          notes: {
+            order_id: finalOrder.id,
+            order_number: finalOrder.orderNumber,
+            user_id: userId,
+            type: 'MARKETPLACE_ORDER',
+          },
+        });
+        finalOrder = await this.prisma.order.update({
+          where: { id: finalOrder.id },
+          data: { gatewayOrderId: gatewayOrder.orderId },
+          include: { items: { include: { product: true } } },
+        });
+        return {
+          data: finalOrder,
+          gatewayOrder,
+          message: 'Order created. Complete Razorpay payment to confirm.',
+        };
+      } catch (err) {
+        await this.markOrderPaymentFailed(
+          userId,
+          finalOrder.id,
+          'Payment gateway order creation failed',
+        ).catch(() => null);
+        throw err;
+      }
+    }
+
+    return {
+      data: finalOrder,
+      message: 'Order placed successfully!',
+    };
+  }
+
+  async verifyOrderPayment(
+    rawUserId: string,
+    orderId: string,
+    dto: {
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      razorpaySignature: string;
+    },
+  ) {
+    const userId = await this.resolveValidUserId(rawUserId);
+    if (!dto?.razorpayOrderId || !dto?.razorpayPaymentId || !dto?.razorpaySignature) {
+      throw new BadRequestException('razorpayOrderId, razorpayPaymentId and razorpaySignature are required');
+    }
+
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, userId },
+      include: { items: { include: { product: true } } },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (order.paymentStatus === 'PAID') {
+      if (order.gatewayPaymentId === dto.razorpayPaymentId || order.paymentId === dto.razorpayPaymentId) {
+        return { data: order, message: 'Payment already verified' };
+      }
+      throw new ConflictException('Order has already been paid with a different payment reference');
+    }
+
+    if (order.status === OrderStatus.CANCELLED || order.paymentStatus === 'FAILED') {
+      throw new BadRequestException('Order is no longer valid for payment');
+    }
+
+    if (order.gatewayOrderId && order.gatewayOrderId !== dto.razorpayOrderId) {
+      throw new BadRequestException('Razorpay order ID does not match this order');
+    }
+
+    const expectedPaise = Math.max(
+      0,
+      Math.round((order.totalAmount - (order.walletAmountApplied || 0)) * 100),
+    );
+    if (expectedPaise <= 0) {
+      throw new BadRequestException('Order has no remaining gateway balance to verify');
+    }
+    if (!this.walletService) {
+      throw new ServiceUnavailableException('Payment verification service is unavailable');
+    }
+
+    await this.walletService.verifyAndCaptureGatewayPayment({
+      orderId: dto.razorpayOrderId,
+      paymentId: dto.razorpayPaymentId,
+      signature: dto.razorpaySignature,
+      expectedAmountPaise: expectedPaise,
+    });
+
+    const claimed = await this.prisma.order.updateMany({
+      where: {
+        id: order.id,
+        userId,
+        paymentStatus: 'PENDING',
+        status: { not: OrderStatus.CANCELLED },
+      },
+      data: {
+        paymentStatus: 'PAID',
+        status: OrderStatus.CONFIRMED,
+        gatewayOrderId: order.gatewayOrderId ?? dto.razorpayOrderId,
+        gatewayPaymentId: dto.razorpayPaymentId,
+        paymentId: order.paymentId ?? dto.razorpayPaymentId,
+      },
+    });
+
+    if (claimed.count === 0) {
+      const latest = await this.prisma.order.findUnique({
+        where: { id: order.id },
+        include: { items: { include: { product: true } } },
+      });
+      if (latest?.paymentStatus === 'PAID' && latest.gatewayPaymentId === dto.razorpayPaymentId) {
+        return { data: latest, message: 'Payment already verified' };
+      }
+      throw new ConflictException('Order state changed during payment verification');
+    }
+
+    const updated = await this.prisma.order.findUnique({
+      where: { id: order.id },
+      include: { items: { include: { product: true } } },
+    });
+    return {
+      data: updated,
+      message: 'Payment verified and order confirmed!',
+    };
+  }
+
+  async markOrderPaymentFailed(rawUserId: string, orderId: string, reason?: string) {
+    const userId = await this.resolveValidUserId(rawUserId);
+
+    return await this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, userId },
+        include: { items: true },
+      });
+      if (!order) {
+        throw new NotFoundException('Order not found');
+      }
+      if (order.paymentStatus === 'PAID') {
+        throw new BadRequestException('Cannot mark a paid order as failed');
+      }
+      if (order.status === OrderStatus.CANCELLED && order.paymentStatus === 'FAILED') {
+        return { data: order, message: 'Order payment already marked as failed' };
+      }
+
+      const claimed = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          userId,
+          paymentStatus: 'PENDING',
+          status: OrderStatus.PENDING,
+        },
+        data: {
+          paymentStatus: 'FAILED',
+          status: OrderStatus.CANCELLED,
+          cancelReason: reason || 'Payment failed or cancelled',
+          cancelledAt: new Date(),
+        },
+      });
+      if (claimed.count !== 1) {
+        const latest = await tx.order.findUnique({
+          where: { id: order.id },
+          include: { items: true },
+        });
+        return { data: latest, message: 'Order already updated' };
+      }
+
+      for (const item of order.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { increment: item.quantity } },
+        });
+      }
+
+      const walletPaidPaise = Math.max(0, Math.round((order.walletAmountApplied || 0) * 100));
+      let refundStatus = 'NONE';
+      if (walletPaidPaise > 0) {
+        const walletPaid = walletPaidPaise / 100;
+        const idempotencyKey = `mkt_refund_${order.id}`;
+        const existingRefund = await tx.walletTransaction.findFirst({
+          where: { userId, idempotencyKey },
+        });
+        if (!existingRefund) {
+          let wallet = await tx.wallet.findUnique({ where: { userId } });
+          if (!wallet) {
+            wallet = await tx.wallet.create({ data: { userId, balance: 0 } });
+          }
+          const updatedWallet = await tx.wallet.update({
+            where: { id: wallet.id },
+            data: {
+              balance: { increment: walletPaid },
+              totalRefunded: { increment: walletPaid },
+            },
+          });
+          await tx.walletTransaction.create({
+            data: {
+              walletId: wallet.id,
+              userId,
+              type: TransactionType.CREDIT,
+              category: WalletTransactionCategory.REFUND,
+              amount: walletPaid,
+              amountPaise: walletPaidPaise,
+              balanceAfter: updatedWallet.balance,
+              description: `Wallet refund for failed payment order (${order.orderNumber})`,
+              referenceType: 'MARKETPLACE_REFUND',
+              referenceId: order.id,
+              idempotencyKey,
+              status: TransactionStatus.SUCCESS,
+            },
+          });
+        }
+        refundStatus = 'REFUNDED';
+      }
+
+      const updatedOrder = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          refundAmount: walletPaidPaise / 100,
+          refundStatus,
+        },
+        include: { items: true },
+      });
+
+      return {
+        data: updatedOrder,
+        message: 'Order payment failed; stock restored.',
       };
     });
   }
@@ -1092,7 +1356,7 @@ export class MarketplaceService {
   async cancelOrder(rawUserId: string, orderId: string, reason: string) {
     const userId = await this.resolveValidUserId(rawUserId);
 
-    return await this.prisma.$transaction(async (tx) => {
+    const res: any = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, userId },
         include: { items: true },
@@ -1242,9 +1506,46 @@ export class MarketplaceService {
 
       return {
         data: updatedOrder,
+        gatewayPaidPaise: Math.round(gatewayPaid * 100),
+        gatewayPaymentIdForRefund:
+          (order as any).gatewayPaymentId ||
+          (order.paymentId?.startsWith('pay_') ? order.paymentId : null),
+        orderNumber: order.orderNumber,
         message: `Order cancelled successfully.${refundMsg}`,
       };
     });
+
+    const walletSvc = this.walletService;
+    if (
+      res.gatewayPaidPaise > 0 &&
+      res.gatewayPaymentIdForRefund &&
+      walletSvc
+    ) {
+      try {
+        const gwRefund = await walletSvc.initiateGatewayRefund({
+          paymentId: res.gatewayPaymentIdForRefund,
+          amountPaise: res.gatewayPaidPaise,
+          notes: { order_id: res.data.id, order_number: res.orderNumber },
+        });
+        const nextStatus =
+          gwRefund.status === 'processed' ? 'REFUNDED' : 'GATEWAY_REFUND_PENDING';
+        const updatedWithRefund = await this.prisma.order.update({
+          where: { id: res.data.id },
+          data: {
+            gatewayRefundId: gwRefund.refundId || undefined,
+            refundStatus: nextStatus,
+          },
+          include: { items: true },
+        });
+        return { data: updatedWithRefund, message: res.message };
+      } catch (err: any) {
+        this.logger.warn(
+          `Gateway refund initiation deferred for order ${res.data.id}: ${err?.message}`,
+        );
+      }
+    }
+
+    return { data: res.data, message: res.message };
   }
 
   // ==========================================
@@ -1541,18 +1842,6 @@ export class MarketplaceService {
     const sellerItemIds = sellerItems.map((i: any) => i.id).filter(Boolean);
     const isMultiSeller = sellerItems.length < order.items.length;
 
-    // Update only this seller's items
-    if (this.prisma.orderItem?.updateMany && sellerItemIds.length > 0) {
-      await this.prisma.orderItem.updateMany({
-        where: { id: { in: sellerItemIds }, orderId },
-        data: {
-          fulfillmentStatus: body.status,
-          ...(body.courierName ? { courierName: body.courierName } : {}),
-          ...(body.trackingNumber ? { trackingNumber: body.trackingNumber } : {}),
-        },
-      });
-    }
-
     // Derive overall customer order status across all fulfillments
     const derivedStatuses = order.items.map((item: any) =>
       sellerItemIds.includes(item.id)
@@ -1594,10 +1883,68 @@ export class MarketplaceService {
       }
     }
 
-    const updated = await this.prisma.order.update({
-      where: { id: orderId },
-      data: updateData,
-    });
+    const applyUpdateAndSettlement = async (tx: any) => {
+      if (tx.orderItem?.updateMany && sellerItemIds.length > 0) {
+        await tx.orderItem.updateMany({
+          where: { id: { in: sellerItemIds }, orderId },
+          data: {
+            fulfillmentStatus: body.status,
+            ...(body.courierName ? { courierName: body.courierName } : {}),
+            ...(body.trackingNumber ? { trackingNumber: body.trackingNumber } : {}),
+          },
+        });
+      }
+
+      const updatedOrder = await tx.order.update({
+        where: { id: orderId },
+        data: updateData,
+      });
+
+      const isConfirmedPaid =
+        order.paymentStatus === 'PAID' ||
+        (order.paymentMethod === 'COD' && derivedOrderStatus === OrderStatus.DELIVERED);
+      const hasDeliverableItems = sellerItems.some(
+        (i: any) => i.fulfillmentStatus !== OrderStatus.CANCELLED,
+      );
+
+      if (
+        body.status === OrderStatus.DELIVERED &&
+        isConfirmedPaid &&
+        hasDeliverableItems &&
+        this.walletService?.creditMarketplaceSellerEarnings
+      ) {
+        const orderSubtotalPaise = Math.max(0, Math.round((order.subtotal || 0) * 100));
+        const sellerSubtotalPaise = sellerItems.reduce(
+          (sum: number, i: any) =>
+            sum + Math.round(((i.price ?? i.unitPrice * i.quantity) || 0) * 100),
+          0,
+        );
+        const couponDiscountPaise = Math.max(0, Math.round((order.couponDiscount || 0) * 100));
+        const sellerDiscountSharePaise =
+          orderSubtotalPaise > 0 && couponDiscountPaise > 0
+            ? Math.round((couponDiscountPaise * sellerSubtotalPaise) / orderSubtotalPaise)
+            : 0;
+        const sellerTaxablePaise = Math.max(0, sellerSubtotalPaise - sellerDiscountSharePaise);
+        const commissionPaise = Math.round(sellerTaxablePaise * 0.02);
+        const sellerNetPaise = Math.max(0, sellerTaxablePaise - commissionPaise);
+
+        if (sellerNetPaise > 0) {
+          await this.walletService.creditMarketplaceSellerEarnings(tx, {
+            sellerId,
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            amountPaise: sellerNetPaise,
+            description: `Seller earnings for Order #${order.orderNumber} (net of 2% platform fee)`,
+          });
+        }
+      }
+
+      return updatedOrder;
+    };
+
+    const updated = this.prisma.$transaction
+      ? await this.prisma.$transaction((tx) => applyUpdateAndSettlement(tx))
+      : await applyUpdateAndSettlement(this.prisma);
 
     return {
       data: updated,

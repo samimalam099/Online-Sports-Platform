@@ -8,13 +8,39 @@ import 'academy_form_dialog.dart';
 import 'ground_and_academy_booking_policy_modal.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-class PartnerAcademyCard extends ConsumerWidget {
+class PartnerAcademyCard extends ConsumerStatefulWidget {
   final AcademyModel academy;
 
   const PartnerAcademyCard({super.key, required this.academy});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PartnerAcademyCard> createState() => _PartnerAcademyCardState();
+}
+
+class _PartnerAcademyCardState extends ConsumerState<PartnerAcademyCard> {
+  late Future<List<Map<String, dynamic>>> _membershipsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _membershipsFuture = ref
+        .read(academyRemoteDataSourceProvider)
+        .fetchAcademyMemberships(widget.academy.id);
+  }
+
+  @override
+  void didUpdateWidget(covariant PartnerAcademyCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.academy.id != widget.academy.id) {
+      _membershipsFuture = ref
+          .read(academyRemoteDataSourceProvider)
+          .fetchAcademyMemberships(widget.academy.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final academy = widget.academy;
     final isVerified = academy.isVerified;
     final statusColor =
         isVerified ? Colors.green.shade700 : Colors.amber.shade900;
@@ -207,9 +233,7 @@ class PartnerAcademyCard extends ConsumerWidget {
                   border: Border.all(color: Colors.purple.withAlpha(30)),
                 ),
                 child: FutureBuilder(
-                  future: ref
-                      .read(academyRemoteDataSourceProvider)
-                      .fetchAcademyMemberships(academy.id),
+                  future: _membershipsFuture,
                   builder: (context,
                       AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
                     final enrolledCount = snapshot.data?.length ?? 0;

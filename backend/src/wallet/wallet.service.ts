@@ -516,8 +516,33 @@ export class WalletService {
         where: { orderId: payment.order_id },
       });
       if (!order) {
-        this.logger.warn(`Ignoring captured payment for unknown order ${payment.order_id}`);
-        return { received: true };
+        const mktOrder = await this.prisma.order.findFirst({
+          where: { gatewayOrderId: payment.order_id },
+        });
+        if (!mktOrder) {
+          this.logger.warn(`Ignoring captured payment for unknown order ${payment.order_id}`);
+          return { received: true };
+        }
+        const expectedPaise = Math.max(
+          0,
+          Math.round((mktOrder.totalAmount - (mktOrder.walletAmountApplied || 0)) * 100),
+        );
+        if (payment.amount !== expectedPaise) {
+          throw new BadRequestException('Captured payment amount does not match the marketplace order');
+        }
+        if (mktOrder.paymentStatus === 'PAID') {
+          return { received: true, orderId: mktOrder.id, alreadyPaid: true };
+        }
+        await this.prisma.order.updateMany({
+          where: { id: mktOrder.id, paymentStatus: 'PENDING' },
+          data: {
+            paymentStatus: 'PAID',
+            status: mktOrder.status === 'PENDING' ? 'CONFIRMED' : mktOrder.status,
+            gatewayPaymentId: payment.id,
+            paymentId: mktOrder.paymentId ?? payment.id,
+          },
+        });
+        return { received: true, orderId: mktOrder.id, paymentStatus: 'PAID' };
       }
       if (payment.amount !== Math.round(order.amount * 100)) {
         throw new BadRequestException('Captured payment amount does not match the wallet order');
@@ -552,10 +577,16 @@ export class WalletService {
         event.event === 'refund.processed' ? 'REFUNDED' : 'GATEWAY_REFUND_FAILED';
       const updated = await this.prisma.order.updateMany({
         where: {
-          paymentId: refund.payment_id,
+          OR: [
+            { gatewayPaymentId: refund.payment_id },
+            { paymentId: refund.payment_id },
+          ],
           refundStatus: 'GATEWAY_REFUND_PENDING',
         },
-        data: { refundStatus: nextRefundStatus },
+        data: {
+          refundStatus: nextRefundStatus,
+          ...(typeof refund.id === 'string' ? { gatewayRefundId: refund.id } : {}),
+        },
       });
       return {
         received: true,
@@ -565,6 +596,191 @@ export class WalletService {
     }
 
     return { received: true };
+  }
+
+  async createGatewayOrder(params: {
+    amountPaise: number;
+    receipt: string;
+    notes?: Record<string, string>;
+  }): Promise<{ orderId: string; amountPaise: number; currency: string; keyId: string }> {
+    const amountPaise = Math.round(params.amountPaise);
+    if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+      throw new BadRequestException('Gateway order amount must be greater than zero');
+    }
+    const credentials = this.getRazorpayCredentials('RAZORPAY');
+    const gatewayOrder = await this.razorpayRequest('/orders', credentials, {
+      method: 'POST',
+      body: {
+        amount: amountPaise,
+        currency: 'INR',
+        receipt: params.receipt.slice(0, 40),
+        ...(params.notes ? { notes: params.notes } : {}),
+      },
+    });
+    const orderId = gatewayOrder.id;
+    if (
+      typeof orderId !== 'string' ||
+      !orderId.startsWith('order_') ||
+      gatewayOrder.amount !== amountPaise ||
+      gatewayOrder.currency !== 'INR'
+    ) {
+      throw new ServiceUnavailableException('Razorpay returned an invalid order');
+    }
+    return {
+      orderId,
+      amountPaise,
+      currency: 'INR',
+      keyId: credentials.keyId,
+    };
+  }
+
+  async verifyAndCaptureGatewayPayment(params: {
+    orderId: string;
+    paymentId: string;
+    signature: string;
+    expectedAmountPaise: number;
+  }): Promise<{ paymentId: string; status: string; amountPaise: number }> {
+    const credentials = this.getRazorpayCredentials('RAZORPAY');
+    const expectedSignature = crypto
+      .createHmac('sha256', credentials.keySecret)
+      .update(`${params.orderId}|${params.paymentId}`)
+      .digest();
+    if (!/^[\da-f]{64}$/i.test(params.signature || '')) {
+      throw new BadRequestException('Invalid payment signature');
+    }
+    const providedSignature = Buffer.from(params.signature, 'hex');
+    if (
+      expectedSignature.length !== providedSignature.length ||
+      !crypto.timingSafeEqual(expectedSignature, providedSignature)
+    ) {
+      throw new BadRequestException('Invalid payment signature verification failed');
+    }
+
+    const expectedAmountPaise = Math.round(params.expectedAmountPaise);
+    let payment = await this.razorpayRequest(
+      `/payments/${encodeURIComponent(params.paymentId)}`,
+      credentials,
+    );
+    if (payment.status === 'authorized') {
+      payment = await this.razorpayRequest(
+        `/payments/${encodeURIComponent(params.paymentId)}/capture`,
+        credentials,
+        {
+          method: 'POST',
+          body: { amount: expectedAmountPaise, currency: 'INR' },
+        },
+      );
+    }
+    if (
+      payment.order_id !== params.orderId ||
+      payment.amount !== expectedAmountPaise ||
+      payment.currency !== 'INR' ||
+      payment.status !== 'captured'
+    ) {
+      throw new BadRequestException('Razorpay payment does not match this order');
+    }
+    return {
+      paymentId: params.paymentId,
+      status: 'captured',
+      amountPaise: expectedAmountPaise,
+    };
+  }
+
+  async initiateGatewayRefund(params: {
+    paymentId: string;
+    amountPaise: number;
+    notes?: Record<string, string>;
+  }): Promise<{ refundId: string; status: string }> {
+    const amountPaise = Math.round(params.amountPaise);
+    if (!params.paymentId || !Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+      throw new BadRequestException('Invalid gateway refund parameters');
+    }
+    const credentials = this.getRazorpayCredentials('RAZORPAY');
+    const refund = await this.razorpayRequest(
+      `/payments/${encodeURIComponent(params.paymentId)}/refund`,
+      credentials,
+      {
+        method: 'POST',
+        body: {
+          amount: amountPaise,
+          ...(params.notes ? { notes: params.notes } : {}),
+        },
+      },
+    );
+    const refundId = typeof refund.id === 'string' ? refund.id : '';
+    const status = typeof refund.status === 'string' ? refund.status : 'pending';
+    return { refundId, status };
+  }
+
+  async creditMarketplaceSellerEarnings(
+    tx: Prisma.TransactionClient,
+    params: {
+      sellerId: string;
+      orderId: string;
+      orderNumber: string;
+      amountPaise: number;
+      description: string;
+    },
+  ) {
+    const grossPaise = Math.round(params.amountPaise);
+    if (!params.sellerId || grossPaise <= 0) return null;
+
+    const idempotencyKey = `mkt_seller_earn_${params.orderId}_${params.sellerId}`;
+    const existing = await tx.walletTransaction.findFirst({
+      where: { userId: params.sellerId, idempotencyKey },
+    });
+    if (existing) return existing;
+
+    const sellerUser = await tx.user.findUnique({
+      where: { id: params.sellerId },
+      select: { id: true },
+    });
+    if (!sellerUser) {
+      this.logger.warn(`Skipping seller settlement: seller user ${params.sellerId} not found`);
+      return null;
+    }
+
+    let wallet = await tx.wallet.findUnique({ where: { userId: params.sellerId } });
+    if (!wallet) {
+      wallet = await tx.wallet.create({
+        data: { userId: params.sellerId, balance: 0, currency: 'INR' },
+      });
+    }
+
+    const liabilityPaise = wallet.refundLiabilityPaise ?? 0;
+    const offsetPaise = Math.min(liabilityPaise, grossPaise);
+    const netCreditPaise = grossPaise - offsetPaise;
+    const netCreditRupees = netCreditPaise / 100;
+    const grossRupees = grossPaise / 100;
+
+    const updatedWallet = await tx.wallet.update({
+      where: { id: wallet.id },
+      data: {
+        ...(netCreditRupees > 0 ? { balance: { increment: netCreditRupees } } : {}),
+        ...(offsetPaise > 0 ? { refundLiabilityPaise: { decrement: offsetPaise } } : {}),
+        totalAdded: { increment: grossRupees },
+      },
+    });
+
+    return await tx.walletTransaction.create({
+      data: {
+        walletId: wallet.id,
+        userId: params.sellerId,
+        type: TransactionType.CREDIT,
+        category: WalletTransactionCategory.BOOKING_PAYMENT,
+        amount: grossRupees,
+        amountPaise: grossPaise,
+        balanceAfter: updatedWallet.balance,
+        description:
+          offsetPaise > 0
+            ? `${params.description} (₹${(offsetPaise / 100).toFixed(2)} applied to refund liability)`
+            : params.description,
+        referenceType: 'MARKETPLACE_SETTLEMENT',
+        referenceId: params.orderId,
+        idempotencyKey,
+        status: TransactionStatus.SUCCESS,
+      },
+    });
   }
 
   // 5. Pay Directly from Wallet (Server-authoritative amount, ownership, PIN, mandatory idempotency)

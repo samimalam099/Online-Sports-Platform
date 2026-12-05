@@ -11,13 +11,39 @@ import 'ground_slots_modal.dart';
 import 'ground_and_academy_booking_policy_modal.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-class PartnerGroundCard extends ConsumerWidget {
+class PartnerGroundCard extends ConsumerStatefulWidget {
   final SportsVenue venue;
 
   const PartnerGroundCard({super.key, required this.venue});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PartnerGroundCard> createState() => _PartnerGroundCardState();
+}
+
+class _PartnerGroundCardState extends ConsumerState<PartnerGroundCard> {
+  late Future<List<Map<String, dynamic>>> _bookingsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _bookingsFuture = ref
+        .read(groundRemoteDataSourceProvider)
+        .fetchOwnerBookings(widget.venue.id);
+  }
+
+  @override
+  void didUpdateWidget(covariant PartnerGroundCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.venue.id != widget.venue.id) {
+      _bookingsFuture = ref
+          .read(groundRemoteDataSourceProvider)
+          .fetchOwnerBookings(widget.venue.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final venue = widget.venue;
     final status = venue.verificationStatus;
     Color statusColor = Colors.amber.shade900;
     String statusText = status.isNotEmpty ? status : 'PENDING';
@@ -255,9 +281,7 @@ class PartnerGroundCard extends ConsumerWidget {
                   border: Border.all(color: AppColors.primary.withAlpha(30)),
                 ),
                 child: FutureBuilder(
-                  future: ref
-                      .read(groundRemoteDataSourceProvider)
-                      .fetchOwnerBookings(venue.id),
+                  future: _bookingsFuture,
                   builder: (context,
                       AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
                     final bookingsCount = snapshot.data?.length ?? 0;

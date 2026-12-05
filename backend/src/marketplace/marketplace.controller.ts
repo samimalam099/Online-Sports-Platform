@@ -259,6 +259,34 @@ export class MarketplaceController {
     return this.marketplaceService.createOrder(userId, body);
   }
 
+  @Post('orders/:id/verify-payment')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Verify Razorpay payment signature & confirm marketplace order' })
+  async verifyOrderPayment(
+    @Param('id') id: string,
+    @Body() body: {
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      razorpaySignature: string;
+    },
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.marketplaceService.verifyOrderPayment(userId, id, body);
+  }
+
+  @Post('orders/:id/payment-failed')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Mark unpaid marketplace gateway order as failed, restock items & refund wallet portion' })
+  async markOrderPaymentFailed(
+    @Param('id') id: string,
+    @Body() body: { reason?: string },
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.marketplaceService.markOrderPaymentFailed(userId, id, body?.reason);
+  }
+
   // ==========================================
   // 7. ORDER HISTORY & DETAILS
   // ==========================================
