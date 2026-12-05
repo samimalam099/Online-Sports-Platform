@@ -192,7 +192,7 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
             AppSpacing.gapLg,
 
             // Recent Video Analyses Section
-            Text(context.tr('Recent AI Video Analyses'), style: AppTypography.heading3),
+            Text(context.tr('Recent Match Videos'), style: AppTypography.heading3),
             AppSpacing.gapSm,
 
             videosAsync.when(
@@ -206,9 +206,6 @@ class PlayerPerformanceDashboardPage extends ConsumerWidget {
                       title: Text(v.title),
                       subtitle: Text(
                           context.tr('Status: {name} • {durationSeconds}s', {'name': '${v.status.name}', 'durationSeconds': '${v.durationSeconds}'})),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push(
-                          '/player/video-analysis-detail?videoId=${v.id}'),
                     ),
                   );
                 }).toList(),

@@ -990,7 +990,7 @@ export class MarketplaceService {
 
       // Status
       const paymentStatus = finalPayable === 0 ? 'PAID' : 'PENDING';
-      const orderStatus = paymentMethod === 'COD' && finalPayable > 0
+      const orderStatus = finalPayable > 0
         ? OrderStatus.PENDING
         : OrderStatus.CONFIRMED;
 
@@ -1231,9 +1231,18 @@ export class MarketplaceService {
         include: { items: true },
       });
 
+      let refundMsg = '';
+      if (walletPaid > 0 && gatewayPaid > 0) {
+        refundMsg = ` ₹${walletPaid} refunded to your Playxera Wallet; ₹${gatewayPaid} gateway refund initiated (pending confirmation).`;
+      } else if (walletPaid > 0) {
+        refundMsg = ` ₹${walletPaid} has been refunded to your Playxera Wallet.`;
+      } else if (gatewayPaid > 0) {
+        refundMsg = ` ₹${gatewayPaid} gateway refund initiated (pending confirmation).`;
+      }
+
       return {
         data: updatedOrder,
-        message: `Order cancelled successfully.${refundAmount > 0 ? ` ₹${refundAmount} has been refunded to your Playxera Wallet.` : ''}`,
+        message: `Order cancelled successfully.${refundMsg}`,
       };
     });
   }

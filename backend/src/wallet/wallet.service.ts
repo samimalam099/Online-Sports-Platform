@@ -543,6 +543,27 @@ export class WalletService {
       );
     }
 
+    if (event.event === 'refund.processed' || event.event === 'refund.failed') {
+      const refund = asRecord(asRecord(payload?.refund)?.entity);
+      if (typeof refund?.payment_id !== 'string' || typeof refund.amount !== 'number') {
+        throw new BadRequestException('Invalid refund webhook data');
+      }
+      const nextRefundStatus =
+        event.event === 'refund.processed' ? 'REFUNDED' : 'GATEWAY_REFUND_FAILED';
+      const updated = await this.prisma.order.updateMany({
+        where: {
+          paymentId: refund.payment_id,
+          refundStatus: 'GATEWAY_REFUND_PENDING',
+        },
+        data: { refundStatus: nextRefundStatus },
+      });
+      return {
+        received: true,
+        reconciledOrders: updated.count,
+        refundStatus: nextRefundStatus,
+      };
+    }
+
     return { received: true };
   }
 

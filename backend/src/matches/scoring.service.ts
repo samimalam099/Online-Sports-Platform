@@ -124,6 +124,30 @@ export class ScoringService {
     return cached || [];
   }
 
+  private async ensureActiveStateLoaded(matchId: string): Promise<ActivePlayerState | undefined> {
+    const cached = this.activePlayerStateStore.get(matchId);
+    if (cached) return cached;
+    if (this.prisma.matchActivePlayerState?.findUnique) {
+      const dbState = await this.prisma.matchActivePlayerState.findUnique({
+        where: { matchId },
+      });
+      if (dbState) {
+        const mapped: ActivePlayerState = {
+          strikerId: dbState.strikerId || undefined,
+          nonStrikerId: dbState.nonStrikerId || undefined,
+          bowlerId: dbState.bowlerId || undefined,
+          innings: dbState.innings || 'INNINGS_1',
+          battingTeamId: dbState.battingTeamId || undefined,
+          bowlingTeamId: dbState.bowlingTeamId || undefined,
+          maxOvers: dbState.maxOvers ?? undefined,
+        };
+        this.activePlayerStateStore.set(matchId, mapped);
+        return mapped;
+      }
+    }
+    return undefined;
+  }
+
   private getStrategy(gameType?: string): ISportScoringStrategy {
     const type = (gameType || '').toUpperCase();
     if (type.includes('CRICKET')) return this.cricketStrategy;
@@ -228,7 +252,10 @@ export class ScoringService {
       where: { id: matchId },
       include: {
         sport: true,
-        matchTeams: { include: { team: true } },
+        matchTeams: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          include: { team: true },
+        },
       },
     });
 
@@ -266,7 +293,7 @@ export class ScoringService {
     }
 
     // Part 19: Save Active Player State in snapshot store
-    const currentState = this.activePlayerStateStore.get(matchId) || {};
+    const currentState = (await this.ensureActiveStateLoaded(matchId)) || {};
     let nextStrikerId = strikerId || currentState.strikerId;
     let nextNonStrikerId = nonStrikerId || currentState.nonStrikerId;
     let nextBowlerId = bowlerId || currentState.bowlerId;
@@ -296,6 +323,7 @@ export class ScoringService {
       innings: dto.period || currentState.innings || 'INNINGS_1',
       battingTeamId: meta.battingTeamId || currentState.battingTeamId,
       bowlingTeamId: meta.bowlingTeamId || currentState.bowlingTeamId,
+      maxOvers: currentState.maxOvers,
     };
     this.activePlayerStateStore.set(matchId, updatedActiveState);
     this.saveActiveStateMap();
@@ -396,23 +424,58 @@ export class ScoringService {
     this.saveEventsMap();
 
     if (this.prisma.matchScoringEvent?.create) {
-      await this.prisma.matchScoringEvent.create({
-        data: {
-          id: newEvent.id,
-          matchId,
-          gameType: newEvent.gameType,
-          teamId: newEvent.teamId,
-          playerId: newEvent.playerId,
-          secondaryPlayerId: newEvent.secondaryPlayerId,
-          eventType: newEvent.eventType,
-          eventValue: newEvent.eventValue,
-          period: newEvent.period,
-          sequenceNumber: newEvent.sequenceNumber,
-          metadata: newEvent.metadata,
-          clientEventId: newEvent.clientEventId || null,
-          isReversed: false,
-        },
-      }).catch((err) => this.logger.warn(`Failed to persist scoring event to DB: ${err?.message}`));
+      try {
+        await this.prisma.matchScoringEvent.create({
+          data: {
+            id: newEvent.id,
+            matchId,
+            gameType: newEvent.gameType,
+            teamId: newEvent.teamId,
+            playerId: newEvent.playerId,
+            secondaryPlayerId: newEvent.secondaryPlayerId,
+            eventType: newEvent.eventType,
+            eventValue: newEvent.eventValue,
+            period: newEvent.period,
+            sequenceNumber: newEvent.sequenceNumber,
+            metadata: newEvent.metadata,
+            clientEventId: newEvent.clientEventId || null,
+            isReversed: false,
+          },
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          if (dto.clientEventId) {
+            this.matchEventsStore.delete(matchId);
+            return this.getLiveScorecard(matchId);
+          }
+          const latest = await this.prisma.matchScoringEvent.findFirst({
+            where: { matchId },
+            orderBy: { sequenceNumber: 'desc' },
+            select: { sequenceNumber: true },
+          });
+          newEvent.sequenceNumber = (latest?.sequenceNumber ?? newEvent.sequenceNumber) + 1;
+          await this.prisma.matchScoringEvent.create({
+            data: {
+              id: newEvent.id,
+              matchId,
+              gameType: newEvent.gameType,
+              teamId: newEvent.teamId,
+              playerId: newEvent.playerId,
+              secondaryPlayerId: newEvent.secondaryPlayerId,
+              eventType: newEvent.eventType,
+              eventValue: newEvent.eventValue,
+              period: newEvent.period,
+              sequenceNumber: newEvent.sequenceNumber,
+              metadata: newEvent.metadata,
+              clientEventId: newEvent.clientEventId || null,
+              isReversed: false,
+            },
+          });
+        } else {
+          this.logger.error(`Failed to persist scoring event to DB: ${err?.message}`);
+          throw err;
+        }
+      }
     }
 
     const strategy = this.getStrategy(gameType);
@@ -536,7 +599,13 @@ export class ScoringService {
     const activeEvents = events.filter((e) => !e.isReversed);
     const match = await this.prisma.match.findUnique({
       where: { id: matchId },
-      include: { sport: true, matchTeams: { include: { team: true } } },
+      include: {
+        sport: true,
+        matchTeams: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          include: { team: true },
+        },
+      },
     });
 
     let sportName = match?.sport?.name || match?.sportId || 'CRICKET';
@@ -576,7 +645,7 @@ export class ScoringService {
       reversedEventId: eventId,
       matchId,
       score: scoreResult,
-      activeState: this.activePlayerStateStore.get(matchId),
+      activeState: await this.ensureActiveStateLoaded(matchId),
       timestamp: new Date().toISOString(),
     };
 
@@ -598,6 +667,7 @@ export class ScoringService {
           },
         },
         matchTeams: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           include: {
             team: {
               include: {
@@ -635,6 +705,7 @@ export class ScoringService {
     const awayTeamName = match.matchTeams[1]?.team?.name || 'Away team';
     const homeTeamId = match.matchTeams[0]?.teamId;
     const awayTeamId = match.matchTeams[1]?.teamId;
+    await this.ensureActiveStateLoaded(matchId);
     const maxOvers = this.extractMaxOvers(match);
     const allEvents = await this.ensureMatchEventsLoaded(matchId);
     const events = allEvents.filter((e) => !e.isReversed);
@@ -947,7 +1018,7 @@ export class ScoringService {
       }
     }
 
-    const activeState = this.activePlayerStateStore.get(matchId) || {};
+    const activeState = (await this.ensureActiveStateLoaded(matchId)) || {};
 
     const isCompleted = match.status === 'COMPLETED';
     let finalStatusText = scoreResult.statusText;
@@ -1015,7 +1086,7 @@ export class ScoringService {
       throw new ForbiddenException('Only the match organizer or admin can update active players');
     }
 
-    const currentState = this.activePlayerStateStore.get(matchId) || {};
+    const currentState = (await this.ensureActiveStateLoaded(matchId)) || {};
     const inningsChanged = !!(body.innings && currentState.innings && body.innings !== currentState.innings);
     const battingChanged = !!(body.battingTeamId && currentState.battingTeamId && body.battingTeamId !== currentState.battingTeamId);
     const shouldResetRosters = inningsChanged || battingChanged;
