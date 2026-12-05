@@ -827,7 +827,7 @@ class HomePage extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                locationAsync.valueOrNull?.displayName ?? 'Jaipur, Rajasthan',
+                                locationAsync.valueOrNull?.displayName ?? context.tr('Select your city'),
                                 style: const TextStyle(
                                     fontSize: 12, color: Colors.grey),
                                 overflow: TextOverflow.ellipsis,

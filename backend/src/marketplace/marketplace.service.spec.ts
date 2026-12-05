@@ -235,4 +235,88 @@ describe('MarketplaceService order validation', () => {
     expect(res.data.refundAmount).toBe(0);
     expect(res.data.refundStatus).toBe('NONE');
   });
+
+  it('prevents one seller from marking a multi-seller order DELIVERED while another seller item is pending', async () => {
+    const orderUpdate = jest.fn().mockResolvedValue({ id: 'order-ms', status: 'PROCESSING' });
+    const itemUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-ms',
+          status: 'CONFIRMED',
+          paymentMethod: 'WALLET',
+          items: [
+            { id: 'item-a', sellerId: 'seller-a', fulfillmentStatus: 'SHIPPED', product: { sellerId: 'seller-a' } },
+            { id: 'item-b', sellerId: 'seller-b', fulfillmentStatus: 'CONFIRMED', product: { sellerId: 'seller-b' } },
+          ],
+        }),
+        update: orderUpdate,
+      },
+      orderItem: { updateMany: itemUpdateMany },
+    };
+    const service = new MarketplaceService(prisma as unknown as PrismaService);
+
+    const res = await service.updateSellerOrderStatus('seller-a', 'order-ms', {
+      status: 'DELIVERED' as any,
+    });
+
+    expect(itemUpdateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: ['item-a'] }, orderId: 'order-ms' },
+        data: expect.objectContaining({ fulfillmentStatus: 'DELIVERED' }),
+      }),
+    );
+    expect(orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'PROCESSING' }),
+      }),
+    );
+    expect(res.isMultiSeller).toBe(true);
+  });
+
+  it('tracks full refundAmount including gateway portion on mixed-payment order cancellation', async () => {
+    const walletUpdate = jest.fn().mockResolvedValue({ id: 'w1', balance: 600 });
+    const tx = {
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'order-mix',
+          orderNumber: 'ORD-MIX-1',
+          userId: 'user-id',
+          status: 'CONFIRMED',
+          paymentMethod: 'RAZORPAY',
+          paymentStatus: 'PAID',
+          walletAmountApplied: 500,
+          totalAmount: 2000,
+          items: [{ productId: 'p1', quantity: 1 }],
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        update: jest.fn().mockImplementation(({ data }) =>
+          Promise.resolve({ id: 'order-mix', status: 'CANCELLED', ...data, items: [] }),
+        ),
+      },
+      product: { update: jest.fn() },
+      walletTransaction: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'txn-mix' }),
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'w1', userId: 'user-id', balance: 100 }),
+        update: walletUpdate,
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(user) },
+      $transaction: jest.fn((cb) => cb(tx)),
+    };
+    const service = new MarketplaceService(prisma as unknown as PrismaService);
+
+    const res = await service.cancelOrder('user-id', 'order-mix', 'Cancel mixed');
+    expect(walletUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { balance: { increment: 500 }, totalRefunded: { increment: 500 } },
+      }),
+    );
+    expect(res.data.refundAmount).toBe(2000);
+    expect(res.data.refundStatus).toBe('GATEWAY_REFUND_PENDING');
+  });
 });

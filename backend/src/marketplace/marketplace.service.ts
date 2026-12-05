@@ -1163,59 +1163,63 @@ export class MarketplaceService {
         }
       }
 
-      // Refund only prepaid / wallet-funded amounts (never COD)
+      // Refund verified paid amounts (wallet + gateway breakdown; never refund COD)
       let refundAmount = 0;
       let refundStatus = 'NONE';
+      const walletPaid = Math.max(0, order.walletAmountApplied || 0);
+      const isPaidNonCod =
+        order.paymentStatus === 'PAID' && order.paymentMethod !== 'COD';
+      const gatewayPaid = isPaidNonCod
+        ? Math.max(0, Math.round((order.totalAmount - walletPaid) * 100) / 100)
+        : 0;
+      const totalRefundable =
+        Math.round((walletPaid + gatewayPaid) * 100) / 100;
 
-      if (
-        order.walletAmountApplied > 0 ||
-        (order.paymentStatus === 'PAID' && order.paymentMethod !== 'COD')
-      ) {
-        refundAmount =
-          order.walletAmountApplied > 0
-            ? order.walletAmountApplied
-            : order.totalAmount;
+      if (totalRefundable > 0) {
+        refundAmount = totalRefundable;
 
-        const idempotencyKey = `mkt_refund_${order.id}`;
-        const existingRefund = await tx.walletTransaction.findFirst({
-          where: { userId, idempotencyKey },
-        });
+        if (walletPaid > 0) {
+          const idempotencyKey = `mkt_refund_${order.id}`;
+          const existingRefund = await tx.walletTransaction.findFirst({
+            where: { userId, idempotencyKey },
+          });
 
-        if (!existingRefund && refundAmount > 0) {
-          let wallet = await tx.wallet.findUnique({ where: { userId } });
-          if (!wallet) {
-            wallet = await tx.wallet.create({
-              data: { userId, balance: 0 },
+          if (!existingRefund) {
+            let wallet = await tx.wallet.findUnique({ where: { userId } });
+            if (!wallet) {
+              wallet = await tx.wallet.create({
+                data: { userId, balance: 0 },
+              });
+            }
+
+            const updatedWallet = await tx.wallet.update({
+              where: { id: wallet.id },
+              data: {
+                balance: { increment: walletPaid },
+                totalRefunded: { increment: walletPaid },
+              },
+            });
+
+            await tx.walletTransaction.create({
+              data: {
+                walletId: wallet.id,
+                userId,
+                type: TransactionType.CREDIT,
+                category: WalletTransactionCategory.REFUND,
+                amount: walletPaid,
+                amountPaise: Math.round(walletPaid * 100),
+                balanceAfter: updatedWallet.balance,
+                description: `Wallet refund for cancelled marketplace order (${order.orderNumber})`,
+                referenceType: 'MARKETPLACE_REFUND',
+                referenceId: order.id,
+                idempotencyKey,
+                status: TransactionStatus.SUCCESS,
+              },
             });
           }
-
-          const updatedWallet = await tx.wallet.update({
-            where: { id: wallet.id },
-            data: {
-              balance: { increment: refundAmount },
-              totalRefunded: { increment: refundAmount },
-            },
-          });
-
-          await tx.walletTransaction.create({
-            data: {
-              walletId: wallet.id,
-              userId,
-              type: TransactionType.CREDIT,
-              category: WalletTransactionCategory.REFUND,
-              amount: refundAmount,
-              amountPaise: Math.round(refundAmount * 100),
-              balanceAfter: updatedWallet.balance,
-              description: `Full refund for cancelled marketplace order (${order.orderNumber})`,
-              referenceType: 'MARKETPLACE_REFUND',
-              referenceId: order.id,
-              idempotencyKey,
-              status: TransactionStatus.SUCCESS,
-            },
-          });
         }
 
-        refundStatus = 'REFUNDED';
+        refundStatus = gatewayPaid > 0 ? 'GATEWAY_REFUND_PENDING' : 'REFUNDED';
       }
 
       const updatedOrder = await tx.order.update({
@@ -1494,10 +1498,12 @@ export class MarketplaceService {
 
     if (!order) throw new NotFoundException('Order not found');
 
-    const ownsItem = order.items.some(
-      (item) => item.product?.sellerId && item.product.sellerId === sellerId,
+    const sellerItems = order.items.filter(
+      (item: any) =>
+        (item.sellerId && item.sellerId === sellerId) ||
+        (item.product?.sellerId && item.product.sellerId === sellerId),
     );
-    if (!ownsItem) {
+    if (sellerItems.length === 0) {
       throw new ForbiddenException(
         'You are not authorized to update fulfillment status for this order',
       );
@@ -1514,18 +1520,65 @@ export class MarketplaceService {
       [OrderStatus.RETURN_REQUESTED]: [OrderStatus.RETURNED],
     };
 
-    const allowedNext = allowedTransitions[order.status] || [];
-    if (body.status !== order.status && !allowedNext.includes(body.status)) {
+    const currentSellerStatus: OrderStatus =
+      (sellerItems[0] as any).fulfillmentStatus || order.status;
+    const allowedNext = allowedTransitions[currentSellerStatus] || [];
+    if (body.status !== currentSellerStatus && !allowedNext.includes(body.status)) {
       throw new BadRequestException(
-        `Invalid order status transition from '${order.status}' to '${body.status}'`,
+        `Invalid order status transition from '${currentSellerStatus}' to '${body.status}'`,
       );
     }
 
-    const updateData: any = { status: body.status };
-    if (body.courierName) updateData.courierName = body.courierName;
-    if (body.trackingNumber) updateData.trackingNumber = body.trackingNumber;
+    const sellerItemIds = sellerItems.map((i: any) => i.id).filter(Boolean);
+    const isMultiSeller = sellerItems.length < order.items.length;
 
-    if (body.status === OrderStatus.DELIVERED) {
+    // Update only this seller's items
+    if (this.prisma.orderItem?.updateMany && sellerItemIds.length > 0) {
+      await this.prisma.orderItem.updateMany({
+        where: { id: { in: sellerItemIds }, orderId },
+        data: {
+          fulfillmentStatus: body.status,
+          ...(body.courierName ? { courierName: body.courierName } : {}),
+          ...(body.trackingNumber ? { trackingNumber: body.trackingNumber } : {}),
+        },
+      });
+    }
+
+    // Derive overall customer order status across all fulfillments
+    const derivedStatuses = order.items.map((item: any) =>
+      sellerItemIds.includes(item.id)
+        ? body.status
+        : (item.fulfillmentStatus || order.status),
+    );
+
+    let derivedOrderStatus: OrderStatus = body.status;
+    if (isMultiSeller) {
+      if (derivedStatuses.every((s) => s === OrderStatus.DELIVERED)) {
+        derivedOrderStatus = OrderStatus.DELIVERED;
+      } else if (derivedStatuses.every((s) => s === OrderStatus.CANCELLED)) {
+        derivedOrderStatus = OrderStatus.CANCELLED;
+      } else if (
+        derivedStatuses.every((s) =>
+          [OrderStatus.SHIPPED, OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED].includes(s),
+        )
+      ) {
+        derivedOrderStatus = OrderStatus.SHIPPED;
+      } else if (
+        derivedStatuses.some((s) =>
+          [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.PACKED, OrderStatus.SHIPPED, OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED].includes(s),
+        )
+      ) {
+        derivedOrderStatus = OrderStatus.PROCESSING;
+      }
+    }
+
+    const updateData: any = { status: derivedOrderStatus };
+    if (!isMultiSeller) {
+      if (body.courierName) updateData.courierName = body.courierName;
+      if (body.trackingNumber) updateData.trackingNumber = body.trackingNumber;
+    }
+
+    if (derivedOrderStatus === OrderStatus.DELIVERED) {
       updateData.deliveredAt = new Date();
       if (order.paymentMethod === 'COD') {
         updateData.paymentStatus = 'PAID';
@@ -1537,6 +1590,11 @@ export class MarketplaceService {
       data: updateData,
     });
 
-    return { data: updated, message: `Seller updated order to ${body.status}` };
+    return {
+      data: updated,
+      sellerFulfillmentStatus: body.status,
+      isMultiSeller,
+      message: `Seller updated fulfillment to ${body.status}`,
+    };
   }
 }

@@ -104,6 +104,26 @@ export class ScoringService {
     }
   }
 
+  private async ensureMatchEventsLoaded(matchId: string): Promise<any[]> {
+    const cached = this.matchEventsStore.get(matchId);
+    if (cached && cached.length > 0) return cached;
+    if (this.prisma.matchScoringEvent?.findMany) {
+      const dbEvents = await this.prisma.matchScoringEvent.findMany({
+        where: { matchId },
+        orderBy: { sequenceNumber: 'asc' },
+      });
+      if (dbEvents.length > 0) {
+        const mapped = dbEvents.map((e) => ({
+          ...e,
+          createdAt: e.createdAt instanceof Date ? e.createdAt.toISOString() : e.createdAt,
+        }));
+        this.matchEventsStore.set(matchId, mapped);
+        return mapped;
+      }
+    }
+    return cached || [];
+  }
+
   private getStrategy(gameType?: string): ISportScoringStrategy {
     const type = (gameType || '').toUpperCase();
     if (type.includes('CRICKET')) return this.cricketStrategy;
@@ -269,17 +289,26 @@ export class ScoringService {
       nextBowlerId = meta.newBowlerId || bowlerId || dto.playerId;
     }
 
-    this.activePlayerStateStore.set(matchId, {
+    const updatedActiveState: ActivePlayerState = {
       strikerId: nextStrikerId,
       nonStrikerId: nextNonStrikerId,
       bowlerId: nextBowlerId,
       innings: dto.period || currentState.innings || 'INNINGS_1',
       battingTeamId: meta.battingTeamId || currentState.battingTeamId,
       bowlingTeamId: meta.bowlingTeamId || currentState.bowlingTeamId,
-    });
+    };
+    this.activePlayerStateStore.set(matchId, updatedActiveState);
     this.saveActiveStateMap();
 
-    const events = this.matchEventsStore.get(matchId) || [];
+    if (this.prisma.matchActivePlayerState?.upsert) {
+      await this.prisma.matchActivePlayerState.upsert({
+        where: { matchId },
+        create: { matchId, ...updatedActiveState },
+        update: { ...updatedActiveState },
+      }).catch((err) => this.logger.warn(`Failed to persist active player state: ${err?.message}`));
+    }
+
+    const events = await this.ensureMatchEventsLoaded(matchId);
 
     // Idempotency check
     if (dto.clientEventId && events.some((e) => e.clientEventId === dto.clientEventId)) {
@@ -365,6 +394,26 @@ export class ScoringService {
     events.push(newEvent);
     this.matchEventsStore.set(matchId, events);
     this.saveEventsMap();
+
+    if (this.prisma.matchScoringEvent?.create) {
+      await this.prisma.matchScoringEvent.create({
+        data: {
+          id: newEvent.id,
+          matchId,
+          gameType: newEvent.gameType,
+          teamId: newEvent.teamId,
+          playerId: newEvent.playerId,
+          secondaryPlayerId: newEvent.secondaryPlayerId,
+          eventType: newEvent.eventType,
+          eventValue: newEvent.eventValue,
+          period: newEvent.period,
+          sequenceNumber: newEvent.sequenceNumber,
+          metadata: newEvent.metadata,
+          clientEventId: newEvent.clientEventId || null,
+          isReversed: false,
+        },
+      }).catch((err) => this.logger.warn(`Failed to persist scoring event to DB: ${err?.message}`));
+    }
 
     const strategy = this.getStrategy(gameType);
     const homeTeamName = match.matchTeams[0]?.team?.name || 'Home team';
@@ -471,11 +520,18 @@ export class ScoringService {
       throw new ForbiddenException('Only the match organizer or admin can undo scoring events');
     }
 
-    const events = this.matchEventsStore.get(matchId) || [];
+    const events = await this.ensureMatchEventsLoaded(matchId);
     const target = events.find((e) => e.id === eventId);
     if (!target) throw new NotFoundException('Scoring event not found');
     target.isReversed = true;
     this.saveEventsMap();
+
+    if (this.prisma.matchScoringEvent?.updateMany) {
+      await this.prisma.matchScoringEvent.updateMany({
+        where: { id: eventId, matchId },
+        data: { isReversed: true },
+      }).catch((err) => this.logger.warn(`Failed to persist undo event to DB: ${err?.message}`));
+    }
 
     const activeEvents = events.filter((e) => !e.isReversed);
     const match = await this.prisma.match.findUnique({
@@ -580,7 +636,8 @@ export class ScoringService {
     const homeTeamId = match.matchTeams[0]?.teamId;
     const awayTeamId = match.matchTeams[1]?.teamId;
     const maxOvers = this.extractMaxOvers(match);
-    const events = (this.matchEventsStore.get(matchId) || []).filter((e) => !e.isReversed);
+    const allEvents = await this.ensureMatchEventsLoaded(matchId);
+    const events = allEvents.filter((e) => !e.isReversed);
     const strategy = this.getStrategy(sportName);
     let scoreResult = strategy.calculateScore(events, {
       homeTeamName,
@@ -974,6 +1031,13 @@ export class ScoringService {
     };
     this.activePlayerStateStore.set(matchId, updated);
     this.saveActiveStateMap();
+    if (this.prisma.matchActivePlayerState?.upsert) {
+      await this.prisma.matchActivePlayerState.upsert({
+        where: { matchId },
+        create: { matchId, ...updated },
+        update: { ...updated },
+      }).catch((err) => this.logger.warn(`Failed to persist active player state: ${err?.message}`));
+    }
     const scorecard = await this.getLiveScorecard(matchId);
     this.scoringGateway.broadcastMatchScoreUpdated(matchId, {
       success: true,
@@ -986,6 +1050,7 @@ export class ScoringService {
   }
 
   async getMatchEvents(matchId: string) {
-    return (this.matchEventsStore.get(matchId) || []).filter((e) => !e.isReversed);
+    const events = await this.ensureMatchEventsLoaded(matchId);
+    return events.filter((e) => !e.isReversed);
   }
 }
