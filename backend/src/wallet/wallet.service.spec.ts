@@ -274,6 +274,152 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
     ).rejects.toThrow('Current wallet PIN is required to disable PIN protection');
     expect(prisma.wallet.update).not.toHaveBeenCalled();
   });
+
+  it('rejects expired ground reservations in payFromWallet', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      groundBookingReservation: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'res-1',
+          userId: 'user-id',
+          status: 'HELD',
+          expiresAt: new Date(Date.now() - 60_000),
+          totalAmountPaise: 50000,
+        }),
+      },
+      wallet: { updateMany: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'res-1',
+        referenceType: 'GROUND_RESERVATION',
+      }),
+    ).rejects.toThrow('Reservation has expired. Please select your slots again.');
+    expect(tx.wallet.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects unauthorized ground reservation ownership in payFromWallet', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      groundBookingReservation: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'res-1',
+          userId: 'other-user',
+          status: 'HELD',
+          expiresAt: new Date(Date.now() + 60_000),
+          totalAmountPaise: 50000,
+        }),
+      },
+      wallet: { updateMany: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'res-1',
+        referenceType: 'GROUND_RESERVATION',
+      }),
+    ).rejects.toThrow('You are not authorized to pay for this reservation');
+  });
+
+  it('rejects already-paid marketplace orders in payFromWallet', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ord-1',
+          userId: 'user-id',
+          paymentStatus: 'PAID',
+          status: 'CONFIRMED',
+          totalAmount: 1000,
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 1000,
+        referenceId: 'ord-1',
+        referenceType: 'MARKETPLACE_ORDER',
+      }),
+    ).rejects.toThrow('Order is already paid');
+  });
+
+  it('enforces wallet PIN on payFromWallet when isPinEnabled is true', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ord-2',
+          userId: 'user-id',
+          paymentStatus: 'PENDING',
+          status: 'PENDING',
+          totalAmount: 500,
+        }),
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          userId: 'user-id',
+          balance: 1000,
+          isPinEnabled: true,
+          pinHash: 'scrypt:salt:hash',
+        }),
+        updateMany: jest.fn(),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'ord-2',
+        referenceType: 'MARKETPLACE_ORDER',
+      }),
+    ).rejects.toThrow('Wallet PIN is required to complete this payment.');
+    expect(tx.wallet.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('locks wallet PIN verification when pinLockedUntil is in the future', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          userId: 'user-id',
+          pinHash: 'scrypt:salt:hash',
+          pinFailedAttempts: 5,
+          pinLockedUntil: new Date(Date.now() + 60_000),
+        }),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.verifyWalletPin('user-id', { pin: '1234' }),
+    ).rejects.toThrow('Wallet PIN temporarily locked due to too many failed attempts');
+  });
 });
 
 describe('WalletService.initiateTopup', () => {
@@ -406,5 +552,151 @@ describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {
       service.updatePinSettings('user-id', { isPinEnabled: false }),
     ).rejects.toThrow('Current wallet PIN is required to disable PIN protection');
     expect(prisma.wallet.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects expired ground reservations in payFromWallet', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      groundBookingReservation: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'res-1',
+          userId: 'user-id',
+          status: 'HELD',
+          expiresAt: new Date(Date.now() - 60_000),
+          totalAmountPaise: 50000,
+        }),
+      },
+      wallet: { updateMany: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'res-1',
+        referenceType: 'GROUND_RESERVATION',
+      }),
+    ).rejects.toThrow('Reservation has expired. Please select your slots again.');
+    expect(tx.wallet.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects unauthorized ground reservation ownership in payFromWallet', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      groundBookingReservation: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'res-1',
+          userId: 'other-user',
+          status: 'HELD',
+          expiresAt: new Date(Date.now() + 60_000),
+          totalAmountPaise: 50000,
+        }),
+      },
+      wallet: { updateMany: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'res-1',
+        referenceType: 'GROUND_RESERVATION',
+      }),
+    ).rejects.toThrow('You are not authorized to pay for this reservation');
+  });
+
+  it('rejects already-paid marketplace orders in payFromWallet', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ord-1',
+          userId: 'user-id',
+          paymentStatus: 'PAID',
+          status: 'CONFIRMED',
+          totalAmount: 1000,
+        }),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 1000,
+        referenceId: 'ord-1',
+        referenceType: 'MARKETPLACE_ORDER',
+      }),
+    ).rejects.toThrow('Order is already paid');
+  });
+
+  it('enforces wallet PIN on payFromWallet when isPinEnabled is true', async () => {
+    const tx = {
+      walletTransaction: { findFirst: jest.fn().mockResolvedValue(null) },
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'ord-2',
+          userId: 'user-id',
+          paymentStatus: 'PENDING',
+          status: 'PENDING',
+          totalAmount: 500,
+        }),
+      },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          userId: 'user-id',
+          balance: 1000,
+          isPinEnabled: true,
+          pinHash: 'scrypt:salt:hash',
+        }),
+        updateMany: jest.fn(),
+      },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      $transaction: jest.fn((fn) => fn(tx)),
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.payFromWallet('user-id', {
+        amount: 500,
+        referenceId: 'ord-2',
+        referenceType: 'MARKETPLACE_ORDER',
+      }),
+    ).rejects.toThrow('Wallet PIN is required to complete this payment.');
+    expect(tx.wallet.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('locks wallet PIN verification when pinLockedUntil is in the future', async () => {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'w-1',
+          userId: 'user-id',
+          pinHash: 'scrypt:salt:hash',
+          pinFailedAttempts: 5,
+          pinLockedUntil: new Date(Date.now() + 60_000),
+        }),
+      },
+    };
+    const service = new WalletService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.verifyWalletPin('user-id', { pin: '1234' }),
+    ).rejects.toThrow('Wallet PIN temporarily locked due to too many failed attempts');
   });
 });

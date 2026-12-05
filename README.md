@@ -1,18 +1,15 @@
-# Sports Platform - All-in-One Sports Ecosystem
+# PlayXera — Online Sports Platform
 
-Sports Platform is a production-ready, scalable Flutter application designed as a comprehensive sports super-platform across India. The application enables users to discover sports, book academies, reserve grounds/courts, hire certified coaches, track local matches & tournaments, interact with an AI sports assistant (text & voice), run AI video performance analysis, purchase gear via a sports marketplace, and manage player profiles.
+PlayXera is a full-stack Flutter and NestJS sports ecosystem across India. The application enables users to discover sports, search across all entities, book academies, reserve grounds/courts, hire certified coaches, track local matches & tournaments, purchase gear via a sports marketplace, and manage wallets, bookings, and player profiles.
 
 ---
 
 ## Technology Stack
 
-- **Frontend**: Flutter (v3.22+) / Dart (v3.4+) with Material 3 Design
-- **State Management**: Flutter Riverpod (`flutter_riverpod`)
-- **Navigation**: GoRouter (`go_router`) with `StatefulShellRoute` persistent navigation
-- **Networking**: Dio (`dio`) with interceptors and custom error transformation
-- **Local Storage**: `shared_preferences` & `flutter_secure_storage`
-- **Code Generation**: `freezed` & `json_serializable`
-- **Backend (Target Architecture)**: REST API via NestJS with PostgreSQL & Firebase Auth / JWT (Integration in future phases)
+- **Frontend**: Flutter / Dart with Material 3 Design (`flutter_riverpod`, `go_router`, `dio`)
+- **Backend**: NestJS & TypeScript with Prisma ORM and MySQL
+- **Payments**: PlayXera Wallet & Razorpay
+- **Notifications & Auth**: Firebase Cloud Messaging, JWT + Refresh Token Rotation, Google Sign-In
 
 ---
 
@@ -178,10 +175,9 @@ Centralized design system located in `lib/app/theme/`:
 
 ---
 
-## Future Roadmap
+## Core Modules
 
-- **Phase 2**: Authentication & User Profile Management (Firebase Auth + JWT integration)
-- **Phase 3**: Academy & Ground Booking Engines
-- **Phase 4**: Coach Hiring & Matchmaking
-- **Phase 5**: AI Assistant & AI Video Analysis Integration
-- **Phase 6**: Sports Equipment Marketplace & Tournaments Management
+- **Authentication & RBAC**: Role-based access across Player, Captain, Coach, Academy Owner, Ground Owner, Organizer, Seller, and Admin.
+- **Universal Search**: Debounced, categorized backend search across sports, grounds, academies, coaches, matches, tournaments, and marketplace products.
+- **Bookings & Tournaments**: Ground slot reservations, academy memberships, coach sessions, live scoring, and tournament management.
+- **Wallet & Marketplace**: Server-authoritative wallet ledger, PIN security, Razorpay top-ups, seller fulfillment, and policy-based cancellations.

@@ -303,4 +303,53 @@ describe('AuthService', () => {
       expect(res.user.name).toBe('Verified Google Name');
     });
   });
+
+  describe('session rotation, logoutAll & OTP lockout', () => {
+    it('revokes all user sessions when a revoked refresh token is reused', async () => {
+      mockPrismaService.refreshSession.findUnique.mockResolvedValueOnce({
+        id: 'sess-1',
+        userId: 'user-1',
+        revokedAt: new Date('2026-01-01T00:00:00Z'),
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+      mockPrismaService.refreshSession.updateMany.mockResolvedValueOnce({ count: 2 });
+
+      await expect(
+        service.refreshTokens({ refreshToken: 'reused-token' }),
+      ).rejects.toThrow('Refresh token reuse detected. All sessions revoked.');
+
+      expect(mockPrismaService.refreshSession.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-1', revokedAt: null },
+        }),
+      );
+    });
+
+    it('revokes all active sessions on logoutAll', async () => {
+      mockPrismaService.refreshSession.updateMany.mockResolvedValueOnce({ count: 3 });
+
+      const res = await service.logoutAll('user-1');
+
+      expect(res.message).toBe('Logged out from all devices');
+      expect(mockPrismaService.refreshSession.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-1', revokedAt: null },
+        }),
+      );
+    });
+
+    it('locks out OTP after 5 failed verification attempts', async () => {
+      await service.sendOtp({ phone: '+91 9876543210' });
+
+      for (let i = 0; i < 4; i++) {
+        await expect(
+          service.verifyOtp({ phone: '9876543210', otp: '000000' }),
+        ).rejects.toThrow('Invalid or expired OTP');
+      }
+
+      await expect(
+        service.verifyOtp({ phone: '9876543210', otp: '000000' }),
+      ).rejects.toThrow('Too many invalid OTP attempts. Please request a new OTP.');
+    });
+  });
 });

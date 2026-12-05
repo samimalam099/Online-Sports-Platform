@@ -126,4 +126,113 @@ describe('MarketplaceService order validation', () => {
       }),
     );
   });
+
+  it('rejects updateSellerOrderStatus when seller owns no item in the order', async () => {
+    const prisma = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          status: 'CONFIRMED',
+          items: [{ product: { sellerId: 'other-seller' } }],
+        }),
+        update: jest.fn(),
+      },
+    };
+    const service = new MarketplaceService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.updateSellerOrderStatus('attacker-seller', 'order-1', {
+        status: 'SHIPPED' as any,
+      }),
+    ).rejects.toThrow('You are not authorized to update fulfillment status for this order');
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid order state transition in updateSellerOrderStatus', async () => {
+    const prisma = {
+      order: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          status: 'CANCELLED',
+          items: [{ product: { sellerId: 'seller-1' } }],
+        }),
+        update: jest.fn(),
+      },
+    };
+    const service = new MarketplaceService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.updateSellerOrderStatus('seller-1', 'order-1', {
+        status: 'DELIVERED' as any,
+      }),
+    ).rejects.toThrow("Invalid order status transition from 'CANCELLED' to 'DELIVERED'");
+    expect(prisma.order.update).not.toHaveBeenCalled();
+  });
+
+  it('prevents concurrent double-cancel in cancelOrder using atomic transition', async () => {
+    const tx = {
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'order-1',
+          userId: 'user-id',
+          status: 'CONFIRMED',
+          paymentMethod: 'WALLET',
+          paymentStatus: 'PAID',
+          walletAmountApplied: 500,
+          totalAmount: 500,
+          items: [{ productId: 'p1', quantity: 1 }],
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      wallet: { update: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(user) },
+      $transaction: jest.fn((cb) => cb(tx)),
+    };
+    const service = new MarketplaceService(prisma as unknown as PrismaService);
+
+    await expect(
+      service.cancelOrder('user-id', 'order-1', 'Changed mind'),
+    ).rejects.toThrow('Order has already been cancelled or updated');
+    expect(tx.wallet.update).not.toHaveBeenCalled();
+  });
+
+  it('does not refund COD orders on cancellation', async () => {
+    const tx = {
+      order: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'order-cod',
+          orderNumber: 'ORD-COD-1',
+          userId: 'user-id',
+          status: 'CONFIRMED',
+          paymentMethod: 'COD',
+          paymentStatus: 'PENDING',
+          walletAmountApplied: 0,
+          totalAmount: 500,
+          items: [{ productId: 'p1', quantity: 1 }],
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        update: jest.fn().mockResolvedValue({
+          id: 'order-cod',
+          status: 'CANCELLED',
+          refundAmount: 0,
+          refundStatus: 'NONE',
+          items: [],
+        }),
+      },
+      product: { update: jest.fn() },
+      wallet: { update: jest.fn() },
+    };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue(user) },
+      $transaction: jest.fn((cb) => cb(tx)),
+    };
+    const service = new MarketplaceService(prisma as unknown as PrismaService);
+
+    const res = await service.cancelOrder('user-id', 'order-cod', 'Cancel COD');
+    expect(tx.wallet.update).not.toHaveBeenCalled();
+    expect(res.data.refundAmount).toBe(0);
+    expect(res.data.refundStatus).toBe('NONE');
+  });
 });
