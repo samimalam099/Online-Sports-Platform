@@ -42,8 +42,36 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
     ref.invalidate(coachPlansProvider);
   }
 
+  Future<void> _confirmAndLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ctx.tr('Logout')),
+        content: Text(ctx.tr('Are you sure you want to sign out of your coach account?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ctx.tr('Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text(ctx.tr('Logout')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(authNotifierProvider.notifier).signOut();
+      if (context.mounted) {
+        context.go(AppRoutes.login);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentUser = ref.watch(currentUserProvider);
     final statsAsync = ref.watch(coachDashboardStatsProvider);
 
@@ -53,6 +81,8 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text(context.tr('Coach Dashboard')),
+        elevation: 0,
+        scrolledUnderElevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.account_balance_wallet_outlined),
@@ -75,18 +105,110 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
             tooltip: context.tr('Settings'),
             onPressed: () => context.push(AppRoutes.settings),
           ),
+          IconButton(
+            icon: const Icon(Icons.logout_rounded),
+            tooltip: context.tr('Logout'),
+            onPressed: () => _confirmAndLogout(context),
+          ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: false,
-          labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          unselectedLabelStyle: const TextStyle(fontSize: 12),
-          tabs: [
-            Tab(text: context.tr('Overview')),
-            Tab(text: context.tr('Players')),
-            Tab(text: context.tr('Sessions')),
-            Tab(text: context.tr('Requests')),
-          ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Container(
+              height: 44,
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurfaceVariant : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? AppColors.darkBorder : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                padding: const EdgeInsets.all(3),
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(9),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withAlpha(50),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                labelColor: Colors.white,
+                unselectedLabelColor: isDark ? Colors.white70 : const Color(0xFF64748B),
+                labelStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+                unselectedLabelStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+                tabs: [
+                  Tab(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.dashboard_outlined, size: 15),
+                          const SizedBox(width: 6),
+                          Text(context.tr('Overview')),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Tab(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.groups_outlined, size: 15),
+                          const SizedBox(width: 6),
+                          Text(context.tr('Players')),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Tab(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.event_note_outlined, size: 15),
+                          const SizedBox(width: 6),
+                          Text(context.tr('Sessions')),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Tab(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.inbox_outlined, size: 15),
+                          const SizedBox(width: 6),
+                          Text(context.tr('Requests & Plans')),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
       body: TabBarView(
