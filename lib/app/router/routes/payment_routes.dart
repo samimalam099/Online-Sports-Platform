@@ -15,13 +15,13 @@ final List<RouteBase> paymentRoutes = [
     builder: (context, state) => const central_payments.PaymentHistoryPage(),
   ),
   GoRoute(
-    path: AppRoutes.checkout,
+    path: '/payment/checkout',
     builder: (context, state) {
-      final purpose = state.uri.queryParameters['purpose'] ?? 'groundBooking';
-      final refId = state.uri.queryParameters['referenceId'] ?? 'GRD-101';
+      final purpose = state.uri.queryParameters['purpose'] ?? '';
+      final refId = state.uri.queryParameters['referenceId'] ?? '';
       final baseAmt =
-          double.tryParse(state.uri.queryParameters['baseAmount'] ?? '800.0') ??
-              800.0;
+          double.tryParse(state.uri.queryParameters['baseAmount'] ?? '0') ??
+              0.0;
       return central_checkout.CheckoutPage(
         purpose: purpose,
         referenceId: refId,

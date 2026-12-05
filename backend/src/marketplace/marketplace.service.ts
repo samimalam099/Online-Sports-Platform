@@ -2,6 +2,9 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -21,13 +24,19 @@ export class MarketplaceService {
   constructor(private readonly prisma: PrismaService) {}
 
   public async resolveValidUserId(userId?: string): Promise<string> {
-    if (userId && userId !== 'system-user-id' && userId !== 'current_user' && userId !== 'guest') {
-      const user = await this.prisma.user.findUnique({ where: { id: userId } });
-      if (user) return user.id;
+    if (
+      !userId ||
+      userId === 'system-user-id' ||
+      userId === 'current_user' ||
+      userId === 'guest'
+    ) {
+      throw new UnauthorizedException('Valid authenticated user is required');
     }
-    const firstUser = await this.prisma.user.findFirst();
-    if (firstUser) return firstUser.id;
-    throw new NotFoundException('No valid user found in the system');
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('Authenticated user not found');
+    }
+    return user.id;
   }
 
   // ==========================================
@@ -575,6 +584,13 @@ export class MarketplaceService {
   async updateAddress(rawUserId: string, addressId: string, data: any) {
     const userId = await this.resolveValidUserId(rawUserId);
 
+    const existing = await this.prisma.userAddress.findFirst({
+      where: { id: addressId, userId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Address not found');
+    }
+
     if (data.isDefault) {
       await this.prisma.userAddress.updateMany({
         where: { userId },
@@ -583,7 +599,7 @@ export class MarketplaceService {
     }
 
     const address = await this.prisma.userAddress.update({
-      where: { id: addressId },
+      where: { id: existing.id },
       data: {
         name: data.name,
         phone: data.phone,
@@ -1100,51 +1116,104 @@ export class MarketplaceService {
         );
       }
 
-      // Restock products
+      // Atomic state transition to prevent concurrent double-cancel / double-refund
+      const transitioned = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          userId,
+          status: { notIn: nonCancellableStatuses },
+        },
+        data: {
+          status: OrderStatus.CANCELLED,
+          cancelReason: reason || 'Customer requested cancellation',
+          cancelledAt: new Date(),
+        },
+      });
+      if (transitioned.count !== 1) {
+        throw new ConflictException('Order has already been cancelled or updated');
+      }
+
+      // Restock products and matching variants
       for (const item of order.items) {
         await tx.product.update({
           where: { id: item.productId },
           data: { stock: { increment: item.quantity } },
         });
+        if (item.variantId) {
+          const prod = await tx.product.findUnique({
+            where: { id: item.productId },
+            select: { variants: true },
+          });
+          if (prod && Array.isArray(prod.variants)) {
+            const updatedVariants = (prod.variants as any[]).map((v) => {
+              if (
+                v &&
+                (v.id === item.variantId || v.sku === item.variantId) &&
+                typeof v.stock === 'number'
+              ) {
+                return { ...v, stock: v.stock + item.quantity };
+              }
+              return v;
+            });
+            await tx.product.update({
+              where: { id: item.productId },
+              data: { variants: updatedVariants },
+            });
+          }
+        }
       }
 
-      // Refund if paid via wallet
+      // Refund only prepaid / wallet-funded amounts (never COD)
       let refundAmount = 0;
       let refundStatus = 'NONE';
 
-      if (order.walletAmountApplied > 0 || order.paymentStatus === 'PAID') {
-        refundAmount = order.walletAmountApplied > 0 ? order.walletAmountApplied : order.totalAmount;
+      if (
+        order.walletAmountApplied > 0 ||
+        (order.paymentStatus === 'PAID' && order.paymentMethod !== 'COD')
+      ) {
+        refundAmount =
+          order.walletAmountApplied > 0
+            ? order.walletAmountApplied
+            : order.totalAmount;
 
-        let wallet = await tx.wallet.findUnique({ where: { userId } });
-        if (!wallet) {
-          wallet = await tx.wallet.create({
-            data: { userId, balance: 0 },
+        const idempotencyKey = `mkt_refund_${order.id}`;
+        const existingRefund = await tx.walletTransaction.findFirst({
+          where: { userId, idempotencyKey },
+        });
+
+        if (!existingRefund && refundAmount > 0) {
+          let wallet = await tx.wallet.findUnique({ where: { userId } });
+          if (!wallet) {
+            wallet = await tx.wallet.create({
+              data: { userId, balance: 0 },
+            });
+          }
+
+          const updatedWallet = await tx.wallet.update({
+            where: { id: wallet.id },
+            data: {
+              balance: { increment: refundAmount },
+              totalRefunded: { increment: refundAmount },
+            },
+          });
+
+          await tx.walletTransaction.create({
+            data: {
+              walletId: wallet.id,
+              userId,
+              type: TransactionType.CREDIT,
+              category: WalletTransactionCategory.REFUND,
+              amount: refundAmount,
+              amountPaise: Math.round(refundAmount * 100),
+              balanceAfter: updatedWallet.balance,
+              description: `Full refund for cancelled marketplace order (${order.orderNumber})`,
+              referenceType: 'MARKETPLACE_REFUND',
+              referenceId: order.id,
+              idempotencyKey,
+              status: TransactionStatus.SUCCESS,
+            },
           });
         }
-
-        const updatedWallet = await tx.wallet.update({
-          where: { id: wallet.id },
-          data: {
-            balance: { increment: refundAmount },
-            totalRefunded: { increment: refundAmount },
-          },
-        });
-
-        await tx.walletTransaction.create({
-          data: {
-            walletId: wallet.id,
-            userId,
-            type: TransactionType.CREDIT,
-            category: WalletTransactionCategory.REFUND,
-            amount: refundAmount,
-            amountPaise: Math.round(refundAmount * 100),
-            balanceAfter: updatedWallet.balance,
-            description: `Full refund for cancelled marketplace order (${order.orderNumber})`,
-            referenceType: 'MARKETPLACE_REFUND',
-            referenceId: order.id,
-            status: TransactionStatus.SUCCESS,
-          },
-        });
 
         refundStatus = 'REFUNDED';
       }
@@ -1152,9 +1221,6 @@ export class MarketplaceService {
       const updatedOrder = await tx.order.update({
         where: { id: order.id },
         data: {
-          status: OrderStatus.CANCELLED,
-          cancelReason: reason || 'Customer requested cancellation',
-          cancelledAt: new Date(),
           refundAmount,
           refundStatus,
         },
@@ -1363,7 +1429,7 @@ export class MarketplaceService {
         ? o.items.filter((i) => productIds.includes(i.productId))
         : o.items;
 
-      const subtotal = relevantItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      const subtotal = relevantItems.reduce((sum, item) => sum + item.price, 0);
       const commission = Math.round(subtotal * 0.02 * 100) / 100;
       const net = subtotal - commission;
 
@@ -1386,7 +1452,7 @@ export class MarketplaceService {
           productName: item.productName || item.product?.name || 'Product',
           quantity: item.quantity,
           unitPriceInPaise: Math.round(item.unitPrice * 100),
-          totalPriceInPaise: Math.round(item.price * item.quantity * 100),
+          totalPriceInPaise: Math.round(item.price * 100),
         })),
         createdAt: o.createdAt.toISOString(),
       };
@@ -1423,9 +1489,37 @@ export class MarketplaceService {
   ) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
+      include: { items: { include: { product: { select: { sellerId: true } } } } },
     });
 
     if (!order) throw new NotFoundException('Order not found');
+
+    const ownsItem = order.items.some(
+      (item) => item.product?.sellerId && item.product.sellerId === sellerId,
+    );
+    if (!ownsItem) {
+      throw new ForbiddenException(
+        'You are not authorized to update fulfillment status for this order',
+      );
+    }
+
+    const allowedTransitions: Record<string, OrderStatus[]> = {
+      [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.CANCELLED],
+      [OrderStatus.CONFIRMED]: [OrderStatus.PROCESSING, OrderStatus.PACKED, OrderStatus.SHIPPED, OrderStatus.CANCELLED],
+      [OrderStatus.PROCESSING]: [OrderStatus.PACKED, OrderStatus.SHIPPED, OrderStatus.CANCELLED],
+      [OrderStatus.PACKED]: [OrderStatus.SHIPPED, OrderStatus.OUT_FOR_DELIVERY],
+      [OrderStatus.SHIPPED]: [OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED],
+      [OrderStatus.OUT_FOR_DELIVERY]: [OrderStatus.DELIVERED],
+      [OrderStatus.DELIVERED]: [OrderStatus.RETURN_REQUESTED],
+      [OrderStatus.RETURN_REQUESTED]: [OrderStatus.RETURNED],
+    };
+
+    const allowedNext = allowedTransitions[order.status] || [];
+    if (body.status !== order.status && !allowedNext.includes(body.status)) {
+      throw new BadRequestException(
+        `Invalid order status transition from '${order.status}' to '${body.status}'`,
+      );
+    }
 
     const updateData: any = { status: body.status };
     if (body.courierName) updateData.courierName = body.courierName;

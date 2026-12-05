@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../app_routes.dart';
+import '../../../features/auth/presentation/providers/auth_notifier.dart';
 import '../../../features/academies/presentation/pages/academy_admin_dashboard_page.dart';
 import '../../../features/academies/presentation/pages/player_academy_dashboard_page.dart';
 import '../../../features/auth/presentation/pages/login_page.dart';
@@ -136,28 +138,52 @@ final List<RouteBase> partnerRoutes = [
   GoRoute(
     path: AppRoutes.sellerDashboard,
     builder: (context, state) {
-      final sellerId = state.extra as String? ?? 'seller_1';
+      final extra = state.extra;
+      final sellerId = (extra is String && extra.isNotEmpty)
+          ? extra
+          : (ProviderScope.containerOf(context, listen: false)
+                  .read(currentUserProvider)
+                  ?.id ??
+              '');
       return marketplace_seller.SellerDashboardPage(sellerId: sellerId);
     },
   ),
   GoRoute(
     path: AppRoutes.sellerProducts,
     builder: (context, state) {
-      final sellerId = state.extra as String? ?? 'seller_1';
+      final extra = state.extra;
+      final sellerId = (extra is String && extra.isNotEmpty)
+          ? extra
+          : (ProviderScope.containerOf(context, listen: false)
+                  .read(currentUserProvider)
+                  ?.id ??
+              '');
       return SellerProductsPage(sellerId: sellerId);
     },
   ),
   GoRoute(
     path: AppRoutes.sellerInventory,
     builder: (context, state) {
-      final sellerId = state.extra as String? ?? 'seller_1';
+      final extra = state.extra;
+      final sellerId = (extra is String && extra.isNotEmpty)
+          ? extra
+          : (ProviderScope.containerOf(context, listen: false)
+                  .read(currentUserProvider)
+                  ?.id ??
+              '');
       return SellerInventoryPage(sellerId: sellerId);
     },
   ),
   GoRoute(
     path: AppRoutes.sellerOrders,
     builder: (context, state) {
-      final sellerId = state.extra as String? ?? 'seller_1';
+      final extra = state.extra;
+      final sellerId = (extra is String && extra.isNotEmpty)
+          ? extra
+          : (ProviderScope.containerOf(context, listen: false)
+                  .read(currentUserProvider)
+                  ?.id ??
+              '');
       return SellerOrdersPage(sellerId: sellerId);
     },
   ),

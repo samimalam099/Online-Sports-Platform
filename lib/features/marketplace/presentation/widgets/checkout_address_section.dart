@@ -101,7 +101,7 @@ class CheckoutAddressSection extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      selectedAddress!.fullName,
+                      selectedAddress!.name,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -118,7 +118,7 @@ class CheckoutAddressSection extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        context.tr(selectedAddress!.label.toUpperCase()),
+                        context.tr(selectedAddress!.addressType.toUpperCase()),
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -130,12 +130,12 @@ class CheckoutAddressSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${selectedAddress!.street}, ${selectedAddress!.city}, ${selectedAddress!.state} - ${selectedAddress!.zipCode}',
+                  '${selectedAddress!.addressLine1}, ${selectedAddress!.city}, ${selectedAddress!.state} - ${selectedAddress!.postalCode}',
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  context.tr('Phone: {phone}', {'phone': selectedAddress!.phoneNumber}),
+                  context.tr('Phone: {phone}', {'phone': selectedAddress!.phone}),
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],

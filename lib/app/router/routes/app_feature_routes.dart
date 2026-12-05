@@ -9,6 +9,7 @@ import '../../../features/admin/presentation/pages/audit_logs_page.dart';
 import '../../../features/admin/presentation/pages/report_center_page.dart';
 import '../../../features/admin/presentation/pages/verification_center_page.dart';
 import '../../../features/marketplace/presentation/pages/cart_page.dart';
+import '../../../features/marketplace/presentation/pages/checkout_page.dart';
 import '../../../features/marketplace/presentation/pages/marketplace_page.dart';
 import '../../../features/marketplace/presentation/pages/order_confirmation_page.dart';
 import '../../../features/marketplace/presentation/pages/order_detail_page.dart';
@@ -156,11 +157,30 @@ final List<RouteBase> appFeatureRoutes = [
   ),
   GoRoute(
     path: AppRoutes.shipmentTracking,
-    builder: (context, state) => const ShipmentTrackingPage(),
+    builder: (context, state) {
+      final extra = state.extra is Map
+          ? Map<String, dynamic>.from(state.extra as Map)
+          : <String, dynamic>{};
+      final trackingNumber = (extra['trackingNumber'] ??
+              state.uri.queryParameters['trackingNumber'] ??
+              '')
+          .toString();
+      return ShipmentTrackingPage(trackingNumber: trackingNumber);
+    },
   ),
   GoRoute(
     path: AppRoutes.returnRequest,
-    builder: (context, state) => const ReturnRequestPage(),
+    builder: (context, state) {
+      final extra = state.extra is Map
+          ? Map<String, dynamic>.from(state.extra as Map)
+          : <String, dynamic>{};
+      return ReturnRequestPage(
+        orderId: (extra['orderId'] ?? state.uri.queryParameters['orderId'] ?? '').toString(),
+        orderItemId: (extra['orderItemId'] ?? state.uri.queryParameters['orderItemId'] ?? '').toString(),
+        userId: (extra['userId'] ?? state.uri.queryParameters['userId'] ?? '').toString(),
+        itemPriceInPaise: (extra['itemPriceInPaise'] as num?)?.toInt() ?? 0,
+      );
+    },
   ),
 
   // Sports Feed & News
