@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../app/router/app_routes.dart';
+import '../../../../../app/theme/app_colors.dart';
 import '../../../../../app/theme/app_spacing.dart';
 import '../../../../../app/theme/app_typography.dart';
-import '../../../../../core/utils/navigation_utils.dart';
 import '../../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../../coaches/domain/entities/coach_dashboard_models.dart';
 import '../../../../coaches/presentation/providers/coach_dashboard_providers.dart';
@@ -47,30 +47,43 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
     final currentUser = ref.watch(currentUserProvider);
     final statsAsync = ref.watch(coachDashboardStatsProvider);
 
+    final hasMultipleWorkspaces = (currentUser?.roles.length ?? 0) > 1;
+
     return Scaffold(
       appBar: AppBar(
-        leading: const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
+        automaticallyImplyLeading: false,
         title: Text(context.tr('Coach Dashboard')),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            tooltip: context.tr('Wallet & Earnings'),
+            onPressed: () => context.push(AppRoutes.coachEarnings),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: context.tr('Refresh Data'),
             onPressed: _refreshAll,
           ),
+          if (hasMultipleWorkspaces)
+            IconButton(
+              icon: const Icon(Icons.swap_horiz_rounded),
+              tooltip: context.tr('Switch Workspace'),
+              onPressed: () => context.push(AppRoutes.workspaceSelection),
+            ),
           IconButton(
-            icon: const Icon(Icons.swap_horiz_rounded),
-            tooltip: context.tr('Switch Workspace'),
-            onPressed: () => context.push(AppRoutes.workspaceSelection),
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: context.tr('Settings'),
+            onPressed: () => context.push(AppRoutes.settings),
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
           tabs: [
-            Tab(icon: Icon(Icons.dashboard_rounded), text: context.tr('Overview')),
-            Tab(icon: Icon(Icons.people_rounded), text: context.tr('My Players')),
-            Tab(icon: Icon(Icons.event_note_rounded), text: context.tr('Sessions')),
-            Tab(icon: Icon(Icons.assignment_rounded), text: context.tr('Plans & Requests')),
+            Tab(text: context.tr('Overview')),
+            Tab(text: context.tr('My Players')),
+            Tab(text: context.tr('Sessions')),
+            Tab(text: context.tr('Requests & Plans')),
           ],
         ),
       ),
@@ -87,7 +100,8 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
         onPressed: () => _showCreateSessionModal(context),
         icon: const Icon(Icons.add_rounded),
         label: Text(context.tr('New Session')),
-        backgroundColor: Colors.orange,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
       ),
     );
   }
@@ -97,31 +111,28 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
   // ---------------------------------------------------------------------------
   Widget _buildOverviewTab(
       BuildContext context, dynamic currentUser, AsyncValue<CoachDashboardStats> statsAsync) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SingleChildScrollView(
       padding: AppSpacing.insetAllLg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Card
+          // Clean Coach Profile Header
           Container(
             width: double.infinity,
             padding: AppSpacing.insetAllMd,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.orange.shade700, Colors.deepOrange.shade900],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+              color: isDark ? AppColors.darkSurface : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
               ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
-                BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4))
-              ],
             ),
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Colors.white24,
+                  radius: 26,
+                  backgroundColor: AppColors.primary.withAlpha(25),
                   backgroundImage: currentUser?.profileImageUrl != null &&
                           currentUser!.profileImageUrl!.isNotEmpty &&
                           (currentUser.profileImageUrl!.startsWith('http://') ||
@@ -132,7 +143,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                           currentUser!.profileImageUrl!.isEmpty ||
                           (!currentUser.profileImageUrl!.startsWith('http://') &&
                               !currentUser.profileImageUrl!.startsWith('https://'))
-                      ? const Icon(Icons.sports_rounded, color: Colors.white, size: 28)
+                      ? const Icon(Icons.sports_rounded, color: AppColors.primary, size: 26)
                       : null,
                 ),
                 AppSpacing.gapMd,
@@ -142,27 +153,28 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     children: [
                       Text(
                         currentUser?.name ?? context.tr('Head Coach'),
-                        style: AppTypography.h2.copyWith(color: Colors.white),
+                        style: AppTypography.h2,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        context.tr('Sports Platform Certified Coach'),
-                        style: AppTypography.caption.copyWith(color: Colors.white70),
+                        currentUser?.email ?? context.tr('Coach Workspace'),
+                        style: AppTypography.caption,
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit_note_rounded, color: Colors.white),
-                  onPressed: () => context.push(AppRoutes.profileSetup),
+                OutlinedButton.icon(
+                  onPressed: () => context.push(AppRoutes.coachAvailability),
+                  icon: const Icon(Icons.schedule_rounded, size: 16),
+                  label: Text(context.tr('Availability')),
                 ),
               ],
             ),
           ),
           AppSpacing.gapLg,
 
-          // Stats Grid
-          Text(context.tr('Key Metrics'), style: AppTypography.h2),
+          // Stats Grid (Unified 2x2 clean cards)
+          Text(context.tr('Overview'), style: AppTypography.h3),
           AppSpacing.gapSm,
 
           statsAsync.when(
@@ -170,73 +182,65 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: MediaQuery.of(context).size.width > 600 ? 4 : 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.35,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.55,
               children: [
-                _buildStatCard('Active Trainees', '${stats.totalPlayers} Players',
-                    Icons.groups_rounded, Colors.blue),
-                _buildStatCard("Today's Sessions", '${stats.todaysSessions} Active',
-                    Icons.event_available_rounded, Colors.orange),
-                _buildStatCard('Pending Requests', '${stats.pendingRequests} New',
-                    Icons.person_add_rounded, Colors.amber),
-                _buildStatCard('Attendance Rate', '${stats.attendanceRate.toStringAsFixed(1)}%',
-                    Icons.check_circle_rounded, Colors.green),
-                _buildStatCard('Upcoming Sessions', '${stats.upcomingSessions}',
-                    Icons.schedule_rounded, Colors.purple),
+                _buildStatCard('Active Trainees', '${stats.totalPlayers}',
+                    Icons.groups_outlined, AppColors.primary),
+                _buildStatCard("Today's Sessions", '${stats.todaysSessions}',
+                    Icons.event_available_outlined, AppColors.primary),
+                _buildStatCard('Pending Requests', '${stats.pendingRequests}',
+                    Icons.person_add_outlined, Colors.amber.shade700),
                 _buildStatCard(
                     'Monthly Earnings',
                     '₹${(stats.monthlyEarningsInPaise / 100).toStringAsFixed(0)}',
-                    Icons.payments_rounded,
-                    Colors.teal),
+                    Icons.payments_outlined,
+                    AppColors.primaryGreen),
               ],
             ),
             loading: () => const Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: EdgeInsets.all(24),
                 child: CircularProgressIndicator(),
               ),
             ),
-            error: (err, _) => Container(
-              padding: const EdgeInsets.all(16),
-              color: Colors.red.shade50,
-              child: Text(context.tr('Failed to load metrics: {err}', {'err': '$err'}),
-                  style: const TextStyle(color: Colors.red)),
+            error: (_, __) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: AppColors.error),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(context.tr('Unable to load coach metrics.'))),
+                    TextButton(
+                      onPressed: _refreshAll,
+                      child: Text(context.tr('Retry')),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
           AppSpacing.gapLg,
 
           // Quick Actions
-          Text(context.tr('Quick Operations'), style: AppTypography.h2),
-          AppSpacing.gapSm,
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          Row(
             children: [
-              ActionChip(
-                avatar: const Icon(Icons.person_add_outlined, size: 18),
-                label: Text(context.tr('Requests')),
-                onPressed: () => _tabController.animateTo(3),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _showCreatePlanModal(context),
+                  icon: const Icon(Icons.note_add_outlined, size: 18),
+                  label: Text(context.tr('Create Training Plan')),
+                ),
               ),
-              ActionChip(
-                avatar: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                label: Text(context.tr('Add Session')),
-                onPressed: () => _showCreateSessionModal(context),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.note_add_outlined, size: 18),
-                label: Text(context.tr('Add Plan')),
-                onPressed: () => _showCreatePlanModal(context),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.schedule_rounded, size: 18),
-                label: Text(context.tr('Manage Availability')),
-                onPressed: () => context.push(AppRoutes.coachAvailability),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.payments_outlined, size: 18),
-                label: Text(context.tr('Earnings')),
-                onPressed: () => context.push(AppRoutes.coachEarnings),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _tabController.animateTo(3),
+                  icon: const Icon(Icons.inbox_outlined, size: 18),
+                  label: Text(context.tr('Review Requests')),
+                ),
               ),
             ],
           ),
