@@ -92,12 +92,16 @@ Future<void> main() async {
       return !kReleaseMode;
     };
 
-    // Initialize Firebase (Safe fallback for all environments)
+    // Initialize Firebase (Safe fallback with timeout so LaunchTheme never hangs)
     try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      AppLogger.info('Firebase initialized successfully');
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        ).timeout(const Duration(seconds: 4));
+        AppLogger.info('Firebase initialized successfully');
+      } else {
+        AppLogger.info('Firebase already initialized');
+      }
     } catch (e) {
       AppLogger.warning('Firebase initialization skipped/fallback: $e');
     }
@@ -124,19 +128,23 @@ Future<void> main() async {
       ],
     );
 
-    // Initialize Push Notifications
-    try {
-      final pushService = container.read(pushNotificationServiceProvider);
-      await pushService.initialize();
-    } catch (e) {
-      AppLogger.warning('Push notification initialization skipped: $e');
-    }
-
     runApp(
       UncontrolledProviderScope(
         container: container,
         child: const SportsPlatformApp(),
       ),
+    );
+
+    // Initialize Push Notifications after first frame so splash never stalls
+    unawaited(
+      Future.microtask(() async {
+        try {
+          final pushService = container.read(pushNotificationServiceProvider);
+          await pushService.initialize();
+        } catch (e) {
+          AppLogger.warning('Push notification initialization skipped: $e');
+        }
+      }),
     );
   }, (error, stackTrace) {
     AppLogger.error(

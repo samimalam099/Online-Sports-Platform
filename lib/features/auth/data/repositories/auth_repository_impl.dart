@@ -228,7 +228,9 @@ class AuthRepositoryImpl implements AuthRepository {
       // If we have a cached user, use it immediately and attempt background sync
       if (cachedUser != null) {
         try {
-          final freshUser = await _remoteDataSource.fetchCurrentUser(cachedUser.id);
+          final freshUser = await _remoteDataSource
+              .fetchCurrentUser(cachedUser.id)
+              .timeout(const Duration(seconds: 4));
           await _localDataSource.cacheUser(freshUser);
           if (freshUser.onboardingCompleted && !_localDataSource.isOnboardingCompleted()) {
             await _localDataSource.saveOnboardingCompleted(true);

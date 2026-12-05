@@ -224,21 +224,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> checkAuthStatus() async {
-    final result = await _repository.getCurrentUser();
-    result.fold(
-      onSuccess: (user) {
-        if (user == null) {
+    try {
+      final result = await _repository.getCurrentUser();
+      result.fold(
+        onSuccess: (user) {
+          if (user == null) {
+            state = const Unauthenticated();
+          } else if (!user.isProfileCompleted) {
+            state = ProfileIncomplete(user: user);
+          } else {
+            state = Authenticated(user: user, activeRole: user.activeRole);
+          }
+        },
+        onFailure: (failure) {
           state = const Unauthenticated();
-        } else if (!user.isProfileCompleted) {
-          state = ProfileIncomplete(user: user);
-        } else {
-          state = Authenticated(user: user, activeRole: user.activeRole);
-        }
-      },
-      onFailure: (failure) {
-        state = const Unauthenticated();
-      },
-    );
+        },
+      );
+    } catch (_) {
+      state = const Unauthenticated();
+    }
   }
 
   Future<bool> sendOtp(String phone) async {
