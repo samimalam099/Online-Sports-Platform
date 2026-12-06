@@ -97,42 +97,6 @@ class LocationHeader extends StatelessWidget {
           },
         ),
 
-        const SizedBox(width: 6),
-
-        // Language Selector Pill Button
-        Consumer(
-          builder: (context, ref, _) {
-            final currentLang = ref.watch(currentLanguageProvider);
-            return InkWell(
-              onTap: () => showLanguageSelectorModal(context, ref),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withAlpha(18),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.primary.withAlpha(50)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(currentLang.flag, style: const TextStyle(fontSize: 13)),
-                    const SizedBox(width: 4),
-                    Text(
-                      currentLang.code.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-
         const SizedBox(width: 4),
 
         // Notification Icon with Badge

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
@@ -867,8 +868,8 @@ class _GroundsPageState extends ConsumerState<GroundsPage> {
                     },
                     loading: () =>
                         const Center(child: CircularProgressIndicator()),
-                    error: (err, stack) => Center(
-                      child: Text(context.tr('Failed to load grounds: {error}', {'error': '$err'})),
+                    error: (err, stack) => AppErrorView(
+                      message: AppErrorView.friendlyMessage(err),
                     ),
                   ),
           ),

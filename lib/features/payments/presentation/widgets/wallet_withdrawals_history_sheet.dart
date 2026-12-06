@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -294,8 +295,8 @@ class WalletWithdrawalsHistorySheet {
                       },
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (err, _) => Center(
-                        child: Text(ctx.tr('Failed to load withdrawals: {err}', {'err': '$err'})),
+                      error: (err, _) => AppErrorView(
+                        message: AppErrorView.friendlyMessage(err),
                       ),
                     ),
                   ),

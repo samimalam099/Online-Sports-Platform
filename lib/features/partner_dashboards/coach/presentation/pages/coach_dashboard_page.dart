@@ -931,6 +931,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   value: type,
                   items: [
                     DropdownMenuItem(value: 'DAILY', child: Text(ctx.tr('Daily Routine'))),

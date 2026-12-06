@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -533,7 +534,7 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, __) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+        error: (err, __) => AppErrorView(message: AppErrorView.friendlyMessage(err)),
       ),
     );
   }

@@ -204,6 +204,7 @@ class _GroundCardState extends State<GroundCard> {
       url,
       height: 160,
       width: double.infinity,
+      cacheWidth: 600,
       fit: BoxFit.cover,
       loadingBuilder: (context, child, progress) {
         if (progress == null) return child;

@@ -4,13 +4,18 @@ import '../../../academies/data/models/academy_model.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_error_view.dart';
 class AcademyBookingsModal {
   static void show(BuildContext context, WidgetRef ref, AcademyModel academy) {
+    var membershipsFuture = ref
+        .read(academyRemoteDataSourceProvider)
+        .fetchAcademyMemberships(academy.id);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (modalCtx) => Container(
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (stCtx, setSheetState) => Container(
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -57,9 +62,7 @@ class AcademyBookingsModal {
                 const Divider(),
                 const SizedBox(height: 8),
                 FutureBuilder(
-                  future: ref
-                      .read(academyRemoteDataSourceProvider)
-                      .fetchAcademyMemberships(academy.id),
+                  future: membershipsFuture,
                   builder: (context,
                       AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
@@ -68,6 +71,16 @@ class AcademyBookingsModal {
                           padding: EdgeInsets.all(30.0),
                           child: CircularProgressIndicator(),
                         ),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return AppErrorView(
+                        message: AppErrorView.friendlyMessage(snapshot.error!),
+                        onRetry: () => setSheetState(() {
+                          membershipsFuture = ref
+                              .read(academyRemoteDataSourceProvider)
+                              .fetchAcademyMemberships(academy.id);
+                        }),
                       );
                     }
 

@@ -44,6 +44,7 @@ class AcademyCard extends ConsumerWidget {
                 child: Image.network(
                   ImageUrlHelper.normalize(academy.coverImage),
                   fit: BoxFit.cover,
+                  cacheWidth: 500,
                   errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                 ),
               ),

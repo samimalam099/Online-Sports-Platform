@@ -169,6 +169,7 @@ class TournamentCard extends StatelessWidget {
         height: 120,
         width: double.infinity,
         fit: BoxFit.cover,
+        cacheWidth: 600,
         errorBuilder: (_, __, ___) => _buildFallback(),
       );
     }
@@ -184,6 +185,7 @@ class TournamentCard extends StatelessWidget {
           height: 120,
           width: double.infinity,
           fit: BoxFit.cover,
+          cacheWidth: 600,
           errorBuilder: (_, __, ___) => _buildFallback(),
         ),
       );
@@ -195,11 +197,13 @@ class TournamentCard extends StatelessWidget {
       height: 120,
       width: double.infinity,
       fit: BoxFit.cover,
+      cacheWidth: 600,
       errorBuilder: (_, __, ___) => Image.network(
         SportImageResolver.getSportImageUrl(tournament.sportName),
         height: 120,
         width: double.infinity,
         fit: BoxFit.cover,
+        cacheWidth: 600,
         errorBuilder: (_, __, ___) => _buildFallback(),
       ),
     );

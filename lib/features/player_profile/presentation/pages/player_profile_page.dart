@@ -51,6 +51,7 @@ class PlayerProfilePage extends ConsumerWidget {
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     value: SportPositions.allSports
                             .any((s) => s.sportName == selectedSport)
                         ? selectedSport

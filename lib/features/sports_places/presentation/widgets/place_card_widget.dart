@@ -41,7 +41,7 @@ class PlaceCardWidget extends StatelessWidget {
         : 'Nearby';
 
     return AppCard(
-      onTap: onTap ?? () => context.push('/place/${place.id}'),
+      onTap: onTap ?? () => context.push('/place/${place.id}', extra: place),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,7 +141,7 @@ class PlaceCardWidget extends StatelessWidget {
                 child: AppButton(
                   text: context.tr('View Details'),
                   variant: AppButtonVariant.outlined,
-                  onPressed: () => context.push('/place/${place.id}'),
+                  onPressed: () => context.push('/place/${place.id}', extra: place),
                 ),
               ),
               AppSpacing.gapSm,

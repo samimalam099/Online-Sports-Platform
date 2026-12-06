@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -53,7 +54,7 @@ class MyCoachBookingsPage extends ConsumerWidget {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, __) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+          error: (err, __) => AppErrorView(message: AppErrorView.friendlyMessage(err)),
         ),
       ),
     );

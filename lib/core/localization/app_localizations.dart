@@ -25,12 +25,6 @@ class AppLocalizations {
   static const List<Locale> supportedLocales = [
     Locale('en'),
     Locale('hi'),
-    Locale('mr'),
-    Locale('bn'),
-    Locale('gu'),
-    Locale('ta'),
-    Locale('te'),
-    Locale('pa'),
   ];
 
   static final Map<String, Map<String, String>> _localizedValues = {

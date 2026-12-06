@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -692,7 +693,7 @@ class GroundDetailPage extends ConsumerWidget {
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (err, __) => Scaffold(
         appBar: AppBar(title: Text(context.tr('Ground Details'))),
-        body: Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+        body: AppErrorView(message: AppErrorView.friendlyMessage(err)),
       ),
     );
   }

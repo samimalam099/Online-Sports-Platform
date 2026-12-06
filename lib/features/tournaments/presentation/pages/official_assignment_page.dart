@@ -93,6 +93,7 @@ class _OfficialAssignmentPageState
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<OfficialRole>(
+              isExpanded: true,
               value: _selectedRole,
               decoration: InputDecoration(
                 labelText: context.tr('Role *'),

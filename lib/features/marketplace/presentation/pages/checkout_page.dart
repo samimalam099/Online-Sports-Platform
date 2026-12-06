@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -1437,7 +1438,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+        error: (err, _) => AppErrorView(message: AppErrorView.friendlyMessage(err)),
       ),
     );
   }

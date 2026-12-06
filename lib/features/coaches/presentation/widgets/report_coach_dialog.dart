@@ -46,6 +46,7 @@ class _ReportCoachDialogState extends ConsumerState<ReportCoachDialog> {
             ),
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<ReportCategory>(
+              isExpanded: true,
               value: _selectedCategory,
               decoration: InputDecoration(
                 labelText: context.tr('Reason for Report'),

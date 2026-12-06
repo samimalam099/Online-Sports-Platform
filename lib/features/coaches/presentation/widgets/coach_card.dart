@@ -61,6 +61,7 @@ class CoachCard extends StatelessWidget {
                             width: 72,
                             height: 72,
                             fit: BoxFit.cover,
+                            cacheWidth: 200,
                             errorBuilder: (_, __, ___) => Container(
                               width: 72,
                               height: 72,

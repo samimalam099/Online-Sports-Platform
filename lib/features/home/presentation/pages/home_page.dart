@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -125,7 +126,7 @@ class HomePage extends ConsumerWidget {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Text(context.tr('Error: {error}', {'error': '$err'})),
+                  error: (err, _) => Text(AppErrorView.friendlyMessage(err)),
                 ),
               ] else ...[
 
@@ -150,6 +151,7 @@ class HomePage extends ConsumerWidget {
                               child: Image.network(
                                 bannerData['bgUrl'] as String,
                                 fit: BoxFit.cover,
+                                cacheWidth: 800,
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(
                                     decoration: const BoxDecoration(
@@ -681,7 +683,7 @@ class HomePage extends ConsumerWidget {
                       child: CircularProgressIndicator(),
                     ),
                   ),
-                  error: (err, _) => Text(context.tr('Error: {error}', {'error': '$err'})),
+                  error: (err, _) => Text(AppErrorView.friendlyMessage(err)),
                 ),
                 const SizedBox(height: 24),
 
@@ -746,7 +748,7 @@ class HomePage extends ConsumerWidget {
                                       : Colors.blue.shade50,
                                   child: Center(
                                     child: Text(
-                                      context.tr('Map error: {error}', {'error': '$err'}),
+                                      AppErrorView.friendlyMessage(err),
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: isDark
@@ -1052,6 +1054,7 @@ class HomePage extends ConsumerWidget {
         child: Image.network(
           url,
           fit: BoxFit.cover,
+          cacheWidth: 500,
           errorBuilder: (context, error, stackTrace) {
             return Container(
               color: const Color(0xFF003882),

@@ -225,6 +225,7 @@ class SportImageResolver {
       width: size,
       height: size,
       fit: fit,
+      cacheWidth: 500,
       errorBuilder: (_, __, ___) => assetWidget,
     );
   }

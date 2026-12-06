@@ -612,6 +612,7 @@ class _AdminMarketplacePageState extends ConsumerState<AdminMarketplacePage>
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
+                              isExpanded: true,
                               value: category,
                               decoration: InputDecoration(
                                 labelText: ctx.tr('Category *'),

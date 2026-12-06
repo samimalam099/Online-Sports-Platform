@@ -1,4 +1,5 @@
 import '../../domain/entities/product_filter.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_empty_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -319,7 +320,7 @@ class MarketplacePage extends ConsumerWidget {
               featuredAsync.when(
                 data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Text(context.tr('Error: {err}', {'err': '$err'})),
+                error: (err, _) => Text(AppErrorView.friendlyMessage(err)),
               ),
               AppSpacing.gapLg,
 
@@ -341,7 +342,7 @@ class MarketplacePage extends ConsumerWidget {
               offersAsync.when(
                 data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Text(context.tr('Error: {err}', {'err': '$err'})),
+                error: (err, _) => Text(AppErrorView.friendlyMessage(err)),
               ),
               AppSpacing.gapLg,
 
@@ -363,7 +364,7 @@ class MarketplacePage extends ConsumerWidget {
               popularAsync.when(
                 data: (products) => _buildHorizontalProductList(context, products, activeSport.name),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Text(context.tr('Error: {err}', {'err': '$err'})),
+                error: (err, _) => Text(AppErrorView.friendlyMessage(err)),
               ),
             ],
             AppSpacing.gapLg,

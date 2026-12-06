@@ -88,6 +88,7 @@ class AdminProductGridWidget extends StatelessWidget {
                         child: Image.network(
                           image,
                           fit: BoxFit.cover,
+                          cacheWidth: 400,
                           errorBuilder: (_, __, ___) => Container(
                             color: Colors.grey.shade200,
                             child: const Icon(

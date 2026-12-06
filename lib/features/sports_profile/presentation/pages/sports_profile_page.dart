@@ -615,120 +615,197 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Sleek Header Banner: Sports Identity Card
-                PremiumCard(
-                  child: Row(
+                // 1. Pro Athlete Identity Card (Sports Passport)
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(40),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                    border: Border.all(color: AppColors.primary.withAlpha(80), width: 1.5),
+                  ),
+                  child: Column(
                     children: [
-                      GestureDetector(
-                        onTap: _showPhotoPickerBottomSheet,
-                        child: Stack(
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Row(
                           children: [
-                            Container(
-                              width: 64,
-                              height: 64,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.primary.withAlpha(30),
-                                border: Border.all(
-                                  color: AppColors.primary,
-                                  width: 2.0,
-                                ),
-                                image: (_profileImagePath != null && File(_profileImagePath!).existsSync())
-                                    ? DecorationImage(
-                                        image: FileImage(File(_profileImagePath!)),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
-                              ),
-                              child: (_profileImagePath == null || !File(_profileImagePath!).existsSync())
-                                  ? Center(
-                                      child: Text(
-                                        _customAvatar ?? '🏏',
-                                        style: const TextStyle(fontSize: 30),
+                            GestureDetector(
+                              onTap: _showPhotoPickerBottomSheet,
+                              child: Stack(
+                                children: [
+                                  Container(
+                                    width: 72,
+                                    height: 72,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.primary.withAlpha(40),
+                                      border: Border.all(
+                                        color: AppColors.primary,
+                                        width: 2.5,
                                       ),
-                                    )
-                                  : null,
+                                      image: (_profileImagePath != null && File(_profileImagePath!).existsSync())
+                                          ? DecorationImage(
+                                              image: FileImage(File(_profileImagePath!)),
+                                              fit: BoxFit.cover,
+                                            )
+                                          : null,
+                                    ),
+                                    child: (_profileImagePath == null || !File(_profileImagePath!).existsSync())
+                                        ? Center(
+                                            child: Text(
+                                              _customAvatar ?? '🏏',
+                                              style: const TextStyle(fontSize: 34),
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt_rounded,
+                                        size: 13,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: AppColors.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.camera_alt_rounded,
-                                  size: 12,
-                                  color: Colors.white,
-                                ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: GestureDetector(
+                                          onTap: () => _showEditNameDialog(displayName),
+                                          child: Text(
+                                            displayName,
+                                            style: const TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.verified_rounded,
+                                        size: 18,
+                                        color: Colors.amber,
+                                      ),
+                                      IconButton(
+                                        padding: const EdgeInsets.only(left: 6),
+                                        constraints: const BoxConstraints(),
+                                        icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.white70),
+                                        tooltip: context.tr('Edit Name'),
+                                        onPressed: () => _showEditNameDialog(displayName),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary,
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          context.tr(primarySport),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white12,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: Colors.white24),
+                                        ),
+                                        child: Text(
+                                          context.tr(skillLevel),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.amber,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.location_on_rounded, size: 13, color: Colors.white70),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        user.city ?? 'Bengaluru, KA',
+                                        style: const TextStyle(fontSize: 12, color: Colors.white70),
+                                      ),
+                                      const Spacer(),
+                                      Text(
+                                        'ID: PX-${userId.length >= 5 ? userId.substring(0, 5).toUpperCase() : "10099"}',
+                                        style: const TextStyle(fontSize: 11, color: Colors.white38, fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      const Divider(height: 1, color: Colors.white12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => _showEditNameDialog(displayName),
-                                    child: Text(
-                                      displayName,
-                                      style: AppTypography.h2,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  constraints: const BoxConstraints(),
-                                  icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
-                                  tooltip: context.tr('Edit Name'),
-                                  onPressed: () => _showEditNameDialog(displayName),
-                                ),
-                              ],
+                            _buildCardActionButton(
+                              icon: Icons.edit_note_rounded,
+                              label: context.tr('Edit Goals'),
+                              onTap: _showEditPreferencesModal,
                             ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    context.tr(primarySport),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '• ${context.tr(skillLevel)}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primary,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
+                            _buildCardActionButton(
+                              icon: Icons.qr_code_2_rounded,
+                              label: context.tr('Sports ID'),
+                              onTap: () => context.push('/players/$userId'),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '📍 ${user.city ?? 'Bengaluru'}',
-                              style: AppTypography.caption,
+                            _buildCardActionButton(
+                              icon: Icons.settings_rounded,
+                              label: context.tr('Settings'),
+                              onTap: () => context.push(AppRoutes.settings),
                             ),
                           ],
                         ),
@@ -818,6 +895,35 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
         },
         loading: () => AppLoading(message: context.tr('Loading sports identity...')),
         error: (err, _) => AppErrorView(message: err.toString()),
+      ),
+    );
+  }
+
+  Widget _buildCardActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: Colors.white70),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

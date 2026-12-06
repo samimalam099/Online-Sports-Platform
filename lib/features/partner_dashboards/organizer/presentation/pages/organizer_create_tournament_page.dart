@@ -65,6 +65,7 @@ class _OrganizerCreateTournamentPageState
             ),
             AppSpacing.gapMd,
             DropdownButtonFormField<String>(
+              isExpanded: true,
               value: _selectedFormat,
               decoration: InputDecoration(
                 labelText: context.tr('Tournament Format *'),

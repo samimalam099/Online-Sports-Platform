@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
@@ -227,7 +228,7 @@ class CartPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+        error: (err, _) => AppErrorView(message: AppErrorView.friendlyMessage(err)),
       ),
     );
   }

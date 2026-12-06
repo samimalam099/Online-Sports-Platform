@@ -7,12 +7,20 @@ import '../../../grounds/domain/entities/time_slot.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_error_view.dart';
 class GroundSlotsModal {
   static final Map<String, TimeSlot> _groundSlotOverrides = {};
   static final Map<String, double> _groundBasePriceOverrides = {};
 
   static void show(BuildContext context, WidgetRef ref, SportsVenue venue) {
     String selectedDateStr = DateTime.now().toString().split(' ').first;
+    final remoteDs = ref.read(groundRemoteDataSourceProvider);
+    Future<dynamic> availabilityFuture = remoteDs.getAvailability(
+      resourceId: venue.id,
+      date: selectedDateStr,
+    );
+    Future<List<Map<String, dynamic>>> ownerBookingsFuture =
+        remoteDs.fetchOwnerBookings(venue.id);
 
     showModalBottomSheet(
       context: context,
@@ -20,7 +28,6 @@ class GroundSlotsModal {
       backgroundColor: Colors.transparent,
       builder: (modalCtx) => StatefulBuilder(
         builder: (stCtx, setSheetState) {
-          final remoteDs = ref.read(groundRemoteDataSourceProvider);
 
           return Container(
             decoration: BoxDecoration(
@@ -152,7 +159,14 @@ class GroundSlotsModal {
                               ),
                               onSelected: (sel) {
                                 if (sel) {
-                                  setSheetState(() => selectedDateStr = dStr);
+                                  setSheetState(() {
+                                    selectedDateStr = dStr;
+                                    availabilityFuture =
+                                        remoteDs.getAvailability(
+                                      resourceId: venue.id,
+                                      date: selectedDateStr,
+                                    );
+                                  });
                                 }
                               },
                             ),
@@ -165,11 +179,8 @@ class GroundSlotsModal {
                     // Live slot status from backend
                     FutureBuilder(
                       future: Future.wait([
-                        remoteDs.getAvailability(
-                          resourceId: venue.id,
-                          date: selectedDateStr,
-                        ),
-                        remoteDs.fetchOwnerBookings(venue.id),
+                        availabilityFuture,
+                        ownerBookingsFuture,
                       ]),
                       builder:
                           (context, AsyncSnapshot<List<dynamic>> snapshot) {
@@ -180,6 +191,20 @@ class GroundSlotsModal {
                               padding: EdgeInsets.all(30.0),
                               child: CircularProgressIndicator(),
                             ),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return AppErrorView(
+                            message:
+                                AppErrorView.friendlyMessage(snapshot.error!),
+                            onRetry: () => setSheetState(() {
+                              availabilityFuture = remoteDs.getAvailability(
+                                resourceId: venue.id,
+                                date: selectedDateStr,
+                              );
+                              ownerBookingsFuture =
+                                  remoteDs.fetchOwnerBookings(venue.id);
+                            }),
                           );
                         }
 

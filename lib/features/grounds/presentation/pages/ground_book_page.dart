@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -381,8 +382,7 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                       },
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (err, __) => Text(context
-                          .tr('Failed to load slots: {err}', {'err': '$err'})),
+                      error: (err, __) => Text(AppErrorView.friendlyMessage(err)),
                     ),
                     const Divider(height: AppSpacing.lg),
 

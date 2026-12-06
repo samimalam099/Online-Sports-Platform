@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -250,7 +251,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
       ),
       error: (err, _) => Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+        body: AppErrorView(message: AppErrorView.friendlyMessage(err)),
       ),
     );
   }
@@ -514,7 +515,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+      error: (err, _) => AppErrorView(message: AppErrorView.friendlyMessage(err)),
     );
   }
 
@@ -909,7 +910,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Center(child: Text(context.tr('Error: {err}', {'err': '$err'}))),
+      error: (err, _) => AppErrorView(message: AppErrorView.friendlyMessage(err)),
     ),
     );
   }

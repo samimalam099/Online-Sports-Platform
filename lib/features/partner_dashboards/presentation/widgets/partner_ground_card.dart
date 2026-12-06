@@ -81,6 +81,7 @@ class _PartnerGroundCardState extends ConsumerState<PartnerGroundCard> {
                     ImageUrlHelper.normalize(venue.coverImage),
                     width: 76,
                     height: 76,
+                    cacheWidth: 300,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       width: 76,

@@ -223,6 +223,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 value: _selectedSportId,
                 decoration: InputDecoration(
                   labelText: context.tr('Sport *'),
@@ -262,6 +263,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<TournamentLevel>(
+                isExpanded: true,
                 value: _selectedLevel,
                 decoration: InputDecoration(
                   labelText: context.tr('Tournament Level *'),
@@ -279,6 +281,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<ParticipantType>(
+                isExpanded: true,
                 value: _selectedParticipantType,
                 decoration: InputDecoration(
                   labelText: context.tr('Participant Category *'),
@@ -298,6 +301,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<TournamentType>(
+                isExpanded: true,
                 value: _selectedTournamentType,
                 decoration: InputDecoration(
                   labelText: context.tr('Match Format *'),

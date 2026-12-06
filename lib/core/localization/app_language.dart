@@ -30,48 +30,6 @@ class AppLanguage {
       flag: '🇮🇳',
       locale: Locale('hi'),
     ),
-    AppLanguage(
-      code: 'mr',
-      name: 'Marathi',
-      nativeName: 'मराठी',
-      flag: '🇮🇳',
-      locale: Locale('mr'),
-    ),
-    AppLanguage(
-      code: 'bn',
-      name: 'Bengali',
-      nativeName: 'বাংলা',
-      flag: '🇮🇳',
-      locale: Locale('bn'),
-    ),
-    AppLanguage(
-      code: 'gu',
-      name: 'Gujarati',
-      nativeName: 'ગુજરાતી',
-      flag: '🇮🇳',
-      locale: Locale('gu'),
-    ),
-    AppLanguage(
-      code: 'ta',
-      name: 'Tamil',
-      nativeName: 'தமிழ்',
-      flag: '🇮🇳',
-      locale: Locale('ta'),
-    ),
-    AppLanguage(
-      code: 'te',
-      name: 'Telugu',
-      nativeName: 'తెలుగు',
-      flag: '🇮🇳',
-      locale: Locale('te'),
-    ),
-    AppLanguage(
-      code: 'pa',
-      name: 'Punjabi',
-      nativeName: 'ਪੰਜਾਬੀ',
-      flag: '🇮🇳',
-      locale: Locale('pa'),
-    ),
   ];
 
   static AppLanguage fromCode(String code) {

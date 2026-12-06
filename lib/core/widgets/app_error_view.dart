@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
+import '../errors/app_exception.dart';
 import '../localization/app_localizations.dart';
 import 'app_button.dart';
 
@@ -17,6 +18,27 @@ class AppErrorView extends StatelessWidget {
     this.onRetry,
     this.icon = Icons.error_outline_rounded,
   });
+
+  static String friendlyMessage(Object error) {
+    if (error is AppException) return error.message;
+    var text = error.toString().trim();
+    text = text.replaceFirst(
+      RegExp(
+          r'^(Exception|NetworkError|ServerError|UnauthorizedError|ValidationError|NotFoundError|UnknownError):\s*'),
+      '',
+    );
+    text = text
+        .replaceAll(RegExp(r'\s*\(statusCode:\s*(?:null|\d+)\)$'), '')
+        .trim();
+    if (text.isEmpty ||
+        text.contains('SocketException') ||
+        text.contains('DioException') ||
+        text.contains('HandshakeException') ||
+        text.contains('ClientException')) {
+      return 'Unable to connect. Please check your internet connection and try again.';
+    }
+    return text;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +63,7 @@ class AppErrorView extends StatelessWidget {
             ),
             AppSpacing.gapXs,
             Text(
-              context.tr(message),
+              context.tr(friendlyMessage(message)),
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),

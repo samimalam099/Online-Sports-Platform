@@ -1136,6 +1136,7 @@ class _CreateEventStepperPageState
 
         // Tournament Format Dropdown
         DropdownButtonFormField<String>(
+          isExpanded: true,
           value: _tournamentType,
           decoration: InputDecoration(
             labelText: context.tr('Tournament Structure / Type *'),
@@ -1603,6 +1604,7 @@ class _CreateEventStepperPageState
         ),
         const SizedBox(height: 20),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           value: _eventStatus,
           decoration: InputDecoration(
             labelText: context.tr('Publish Status *'),

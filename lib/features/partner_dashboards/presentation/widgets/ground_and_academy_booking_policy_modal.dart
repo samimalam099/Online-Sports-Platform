@@ -593,6 +593,7 @@ class _GroundAndAcademyBookingPolicyModalState
                           const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<SportsVenue>(
+                    isExpanded: true,
                     value: _selectedGround ?? grounds.first,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
@@ -650,6 +651,7 @@ class _GroundAndAcademyBookingPolicyModalState
                           const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<dynamic>(
+                    isExpanded: true,
                     value: _selectedAcademy ?? academies.first,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(

@@ -12,6 +12,7 @@ import '../../../features/grounds/presentation/pages/ground_detail_page.dart';
 import '../../../features/grounds/presentation/pages/my_ground_bookings_page.dart';
 import '../../../features/grounds/presentation/pages/venue_map_page.dart';
 import '../../../features/partner_dashboards/presentation/pages/ground_and_academies_dashboard_page.dart';
+import '../../../features/sports_places/domain/entities/sports_place.dart';
 import '../../../features/sports_places/presentation/pages/google_nearby_sports_page.dart';
 import '../../../features/sports_places/presentation/pages/map_discovery_page.dart';
 import '../../../features/sports_places/presentation/pages/place_detail_placeholder_page.dart';
@@ -25,7 +26,8 @@ final List<RouteBase> groundRoutes = [
     path: AppRoutes.placeDetail,
     builder: (context, state) {
       final id = state.pathParameters['id'] ?? 'unknown';
-      return PlaceDetailPlaceholderPage(placeId: id);
+      final place = state.extra is SportsPlace ? state.extra as SportsPlace : null;
+      return PlaceDetailPage(placeId: id, place: place);
     },
   ),
   GoRoute(

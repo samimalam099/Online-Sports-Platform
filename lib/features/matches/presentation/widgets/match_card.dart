@@ -337,6 +337,7 @@ class MatchCard extends StatelessWidget {
           ? Image.network(
               logo,
               fit: BoxFit.cover,
+              cacheWidth: 150,
               errorBuilder: (_, __, ___) => _buildFallbackInitial(name),
             )
           : (logo.isNotEmpty

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_error_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -98,8 +99,7 @@ class _WalletPageState extends ConsumerState<WalletPage> {
                       isAuthError
                           ? context.tr(
                               'Please log in to access your PlayXera wallet.')
-                          : context.tr(
-                              'Failed to load wallet: {err}', {'err': '$err'}),
+                          : AppErrorView.friendlyMessage(err),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),

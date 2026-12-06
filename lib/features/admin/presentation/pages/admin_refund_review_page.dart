@@ -295,6 +295,7 @@ class _AdminRefundReviewPageState extends ConsumerState<AdminRefundReviewPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       value: selectedAction,
                       decoration: InputDecoration(labelText: ctx.tr('Action')),
                       items: [

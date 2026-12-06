@@ -140,6 +140,7 @@ class _VenueInspectionModalState extends State<VenueInspectionModal> {
                           child: Image.network(
                             venue.coverImage,
                             fit: BoxFit.cover,
+                            cacheWidth: 500,
                             errorBuilder: (_, __, ___) => Container(
                               color: Colors.grey.shade200,
                               child: const Icon(

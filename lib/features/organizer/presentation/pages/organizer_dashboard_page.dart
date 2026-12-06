@@ -250,6 +250,7 @@ class _OrganizerDashboardPageState
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     value: selectedTournamentId,
                     decoration: InputDecoration(
                       labelText: ctx.tr('Select Tournament'),
@@ -467,6 +468,7 @@ class _OrganizerDashboardPageState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       value: selectedTournamentId,
                       decoration: InputDecoration(
                         labelText: ctx.tr('Select Tournament *'),
@@ -495,6 +497,7 @@ class _OrganizerDashboardPageState
                     // Team A Selector
                     if (registeredTeamNames.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         decoration: InputDecoration(
                           labelText: ctx.tr('Select Home Team (Team A) *'),
                           prefixIcon: const Icon(Icons.shield_outlined),
@@ -530,6 +533,7 @@ class _OrganizerDashboardPageState
                     // Team B Selector
                     if (registeredTeamNames.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         decoration: InputDecoration(
                           labelText: ctx.tr('Select Away Team (Team B) *'),
                           prefixIcon: const Icon(Icons.shield_outlined),

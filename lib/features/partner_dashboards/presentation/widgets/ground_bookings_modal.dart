@@ -5,13 +5,18 @@ import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/app_error_view.dart';
 class GroundBookingsModal {
   static void show(BuildContext context, WidgetRef ref, SportsVenue venue) {
+    var bookingsFuture = ref
+        .read(groundRemoteDataSourceProvider)
+        .fetchOwnerBookings(venue.id);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (modalCtx) => Container(
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (stCtx, setSheetState) => Container(
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -58,9 +63,7 @@ class GroundBookingsModal {
                 const Divider(),
                 const SizedBox(height: 8),
                 FutureBuilder(
-                  future: ref
-                      .read(groundRemoteDataSourceProvider)
-                      .fetchOwnerBookings(venue.id),
+                  future: bookingsFuture,
                   builder: (context,
                       AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
@@ -69,6 +72,16 @@ class GroundBookingsModal {
                           padding: EdgeInsets.all(30.0),
                           child: CircularProgressIndicator(),
                         ),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return AppErrorView(
+                        message: AppErrorView.friendlyMessage(snapshot.error!),
+                        onRetry: () => setSheetState(() {
+                          bookingsFuture = ref
+                              .read(groundRemoteDataSourceProvider)
+                              .fetchOwnerBookings(venue.id);
+                        }),
                       );
                     }
 

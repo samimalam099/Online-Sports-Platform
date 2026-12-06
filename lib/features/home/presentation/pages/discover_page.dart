@@ -20,24 +20,8 @@ class DiscoverPage extends ConsumerStatefulWidget {
 }
 
 class _DiscoverPageState extends ConsumerState<DiscoverPage> {
-  String _selectedCategorySlug = 'all';
   bool _isGridView = false;
   String _activeTypeFilter = 'all'; // 'all', 'popular', 'team', 'individual', 'racket', 'outdoor', 'indoor'
-
-  final List<Map<String, dynamic>> _categories = const [
-    {'id': 'all', 'name': 'All', 'icon': Icons.apps_rounded},
-    {'id': 'sports', 'name': 'Sports', 'icon': Icons.sports_cricket_rounded},
-    {'id': 'academies', 'name': 'Academies', 'icon': Icons.school_rounded},
-    {'id': 'coaches', 'name': 'Coaches', 'icon': Icons.person_rounded},
-    {'id': 'grounds', 'name': 'Grounds', 'icon': Icons.stadium_rounded},
-    {'id': 'matches', 'name': 'Matches', 'icon': Icons.sports_soccer_rounded},
-    {
-      'id': 'tournaments',
-      'name': 'Tournaments',
-      'icon': Icons.emoji_events_rounded
-    },
-    {'id': 'products', 'name': 'Products', 'icon': Icons.shopping_bag_rounded},
-  ];
 
   final List<Map<String, String>> _typeFilters = const [
     {'id': 'all', 'label': 'All Sports'},
@@ -83,61 +67,6 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
               onTap: () => context.push(AppRoutes.search),
             ),
             const SizedBox(height: 14),
-
-            // Horizontal Module Navigation Chips
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _categories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final cat = _categories[index];
-                  final isSelected = _selectedCategorySlug == cat['id'];
-                  return ChoiceChip(
-                    avatar: Icon(
-                      cat['icon'] as IconData,
-                      size: 16,
-                      color: isSelected ? Colors.white : AppColors.primary,
-                    ),
-                    label: Text(context.tr(cat['name'] as String)),
-                    selected: isSelected,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: isDark
-                        ? AppColors.darkSurface
-                        : AppColors.lightSurfaceVariant,
-                    labelStyle: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      color: isSelected
-                          ? Colors.white
-                          : (isDark ? Colors.white : AppColors.darkBackground),
-                    ),
-                    onSelected: (val) {
-                      setState(() {
-                        _selectedCategorySlug = cat['id'] as String;
-                      });
-
-                      // Direct route navigation for specific categories
-                      if (cat['id'] == 'academies') {
-                        context.push(AppRoutes.academies);
-                      } else if (cat['id'] == 'coaches') {
-                        context.push(AppRoutes.coaches);
-                      } else if (cat['id'] == 'grounds') {
-                        context.push(AppRoutes.grounds);
-                      } else if (cat['id'] == 'matches') {
-                        context.push(AppRoutes.matches);
-                      } else if (cat['id'] == 'tournaments') {
-                        context.push(AppRoutes.tournaments);
-                      } else if (cat['id'] == 'products') {
-                        context.push(AppRoutes.marketplace);
-                      }
-                    },
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
 
             // Secondary Quick Filter Tabs
             SizedBox(
