@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'app/app.dart';
 import 'app/config/app_environment.dart';
@@ -18,14 +17,6 @@ import 'features/notifications/presentation/providers/notification_providers.dar
 Future<void> main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
-
-    // Load environment variables (.env file)
-    try {
-      await dotenv.load(fileName: '.env');
-      AppLogger.info('.env configuration loaded successfully');
-    } catch (e) {
-      AppLogger.warning('No .env file found or failed to load, fallback used: $e');
-    }
 
     // Global Widget Render Error Boundary - Prevents red screen of death
     ErrorWidget.builder = (FlutterErrorDetails details) {
@@ -106,7 +97,7 @@ Future<void> main() async {
       AppLogger.warning('Firebase initialization skipped/fallback: $e');
     }
 
-    // Initialize Environment Configuration
+    // Initialize Environment Configuration (via --dart-define-from-file=.env or kReleaseMode default)
     const buildEnvironment =
         String.fromEnvironment('APP_ENV', defaultValue: '');
     final envName = kReleaseMode ? 'prod' : buildEnvironment.toLowerCase();

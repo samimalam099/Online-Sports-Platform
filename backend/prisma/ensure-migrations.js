@@ -1,7 +1,11 @@
 /* eslint-disable no-console */
 const fs = require('fs');
 const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const envPath = [
+  path.resolve(__dirname, '../../.env'),
+  path.resolve(__dirname, '../.env'),
+].find((p) => fs.existsSync(p));
+if (envPath) require('dotenv').config({ path: envPath });
 const { PrismaClient } = require('@prisma/client');
 
 async function hasTable(prisma, schema, table) {

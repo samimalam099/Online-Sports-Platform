@@ -1,3 +1,7 @@
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
+} catch (_) {}
 import { PrismaClient, Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 

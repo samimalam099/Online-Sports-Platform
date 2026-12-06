@@ -1,6 +1,5 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'app_environment.dart';
 
 class EnvConfig {
@@ -45,6 +44,7 @@ class EnvConfig {
   static const String productionApiBaseUrl = 'https://api.playxera.in/api/v1';
 
   static void initialize({required AppEnvironment environment}) {
+    // Priority: 1. dart-define / --dart-define-from-file=.env, 2. Platform default
     const String dartDefineUrl = String.fromEnvironment(
       'API_BASE_URL',
       defaultValue: '',
@@ -61,32 +61,38 @@ class EnvConfig {
       'GOOGLE_SERVER_CLIENT_ID',
       defaultValue: '',
     );
+    const String dartDefineFbProjectId = String.fromEnvironment(
+      'FIREBASE_PROJECT_ID',
+      defaultValue: '',
+    );
 
-    String cleanEnv(String key) {
-      if (!dotenv.isInitialized) return '';
-      final val = (dotenv.env[key] ?? '').trim();
+    String cleanDefine(String raw) {
+      final val = raw.trim();
       return val.startsWith('your_') ? '' : val;
     }
 
-    final envWebClientId = cleanEnv('GOOGLE_WEB_CLIENT_ID');
-    final envServerClientId = cleanEnv('GOOGLE_SERVER_CLIENT_ID');
-    final effectiveWebClientId = dartDefineWebClientId.isNotEmpty
-        ? dartDefineWebClientId
-        : envWebClientId;
-    final serverClientId = dartDefineServerClientId.isNotEmpty
-        ? dartDefineServerClientId
-        : (envServerClientId.isNotEmpty ? envServerClientId : effectiveWebClientId);
+    const defaultWebClientId =
+        '458117110733-arhk70cft90590kgelfeoum56ec76q5n.apps.googleusercontent.com';
+    final cleanedWebClientId = cleanDefine(dartDefineWebClientId);
+    final effectiveWebClientId =
+        cleanedWebClientId.isNotEmpty ? cleanedWebClientId : defaultWebClientId;
+    final cleanedServerClientId = cleanDefine(dartDefineServerClientId);
+    final serverClientId = cleanedServerClientId.isNotEmpty
+        ? cleanedServerClientId
+        : effectiveWebClientId;
 
-    final envMapsKey = cleanEnv('GOOGLE_MAPS_API_KEY');
-    final mapsApiKey = dartDefineMapsKey.isNotEmpty ? dartDefineMapsKey : envMapsKey;
-
-    final fbProjectId = dotenv.isInitialized
-        ? (dotenv.env['FIREBASE_PROJECT_ID'] ?? '')
-        : '';
+    final mapsApiKey = cleanDefine(dartDefineMapsKey);
+    final fbProjectId = dartDefineFbProjectId.trim().isNotEmpty
+        ? dartDefineFbProjectId.trim()
+        : 'play-ccbd7';
 
     String defaultApiUrl() {
       switch (environment) {
         case AppEnvironment.dev:
+          if (kIsWeb &&
+              (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1')) {
+            return 'http://localhost:3000/api/v1';
+          }
           final host = !kIsWeb && Platform.isAndroid ? '10.0.2.2' : 'localhost';
           return 'http://$host:3000/api/v1';
         case AppEnvironment.staging:
@@ -95,36 +101,23 @@ class EnvConfig {
       }
     }
 
-    final envApiUrl =
-        dotenv.isInitialized ? (dotenv.env['API_BASE_URL'] ?? '').trim() : '';
-    final isLocalEnvUrl = envApiUrl.contains('localhost') ||
-        envApiUrl.contains('127.0.0.1') ||
-        envApiUrl.contains('10.0.2.2') ||
-        envApiUrl.startsWith('http://192.168.') ||
-        envApiUrl.startsWith('http://10.');
-
+    final cleanUrl = dartDefineUrl.trim();
     final String effectiveApiUrl;
-    if (dartDefineUrl.isNotEmpty) {
-      effectiveApiUrl = dartDefineUrl;
+    if (cleanUrl.isNotEmpty) {
+      effectiveApiUrl = (!kIsWeb && Platform.isAndroid && cleanUrl.contains('localhost'))
+          ? cleanUrl.replaceAll('localhost', '10.0.2.2')
+          : cleanUrl;
     } else if (kReleaseMode || environment == AppEnvironment.prod) {
-      // Release APK builds must always connect to the production API backend
       effectiveApiUrl = productionApiBaseUrl;
-    } else if (environment == AppEnvironment.dev) {
-      // Development mode must always connect to the local backend
-      effectiveApiUrl = isLocalEnvUrl ? envApiUrl : defaultApiUrl();
     } else {
-      effectiveApiUrl = envApiUrl.isNotEmpty ? envApiUrl : defaultApiUrl();
+      effectiveApiUrl = defaultApiUrl();
     }
-
-    final apiBaseUrl = environment == AppEnvironment.prod
-        ? (envApiUrl.isNotEmpty ? envApiUrl : productionApiBaseUrl)
-        : effectiveApiUrl;
 
     switch (environment) {
       case AppEnvironment.dev:
         _instance = EnvConfig._(
           environment: AppEnvironment.dev,
-          apiBaseUrl: apiBaseUrl,
+          apiBaseUrl: effectiveApiUrl,
           googleMapsApiKey: mapsApiKey,
           firebaseProjectId: fbProjectId,
           googleWebClientId: effectiveWebClientId,
@@ -136,7 +129,7 @@ class EnvConfig {
       case AppEnvironment.staging:
         _instance = EnvConfig._(
           environment: AppEnvironment.staging,
-          apiBaseUrl: apiBaseUrl,
+          apiBaseUrl: effectiveApiUrl,
           googleMapsApiKey: mapsApiKey,
           firebaseProjectId: fbProjectId,
           googleWebClientId: effectiveWebClientId,
@@ -148,7 +141,7 @@ class EnvConfig {
       case AppEnvironment.prod:
         _instance = EnvConfig._(
           environment: AppEnvironment.prod,
-          apiBaseUrl: apiBaseUrl,
+          apiBaseUrl: effectiveApiUrl,
           googleMapsApiKey: mapsApiKey,
           firebaseProjectId: fbProjectId,
           googleWebClientId: effectiveWebClientId,

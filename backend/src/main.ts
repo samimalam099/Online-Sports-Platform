@@ -1,3 +1,23 @@
+import * as fs from 'fs';
+import { join, resolve } from 'path';
+
+// Load unified root `.env` before Nest modules evaluate top-level `process.env`.
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const dotenv = require('dotenv');
+  for (const candidate of [
+    resolve(process.cwd(), '../.env'),
+    resolve(process.cwd(), '.env'),
+    resolve(__dirname, '../../.env'),
+    resolve(__dirname, '../../../.env'),
+  ]) {
+    if (fs.existsSync(candidate)) {
+      dotenv.config({ path: candidate });
+      break;
+    }
+  }
+} catch (_) {}
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -8,8 +28,6 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 import { rateLimiterMiddleware } from './common/middleware/rate-limiter.middleware';
 
 import { execSync } from 'child_process';
-import { join } from 'path';
-import * as fs from 'fs';
 import * as express from 'express';
 
 function ensurePortAvailable(port: number, logger: Logger) {

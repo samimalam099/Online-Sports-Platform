@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Metadata for a detected UPI application or bank provider
@@ -25,14 +24,12 @@ class UpiUtils {
   static const String defaultMerchantVpa = 'playxera@razorpay';
   static const String defaultMerchantName = 'PlayXera Sports';
 
-  /// Returns trusted merchant VPA from environment configuration or default.
+  /// Returns trusted merchant VPA from dart-define (--dart-define-from-file=.env) or default.
   static String get merchantVpa {
-    try {
-      final envVpa = dotenv.env['MERCHANT_UPI_ID'];
-      if (envVpa != null && envVpa.trim().isNotEmpty) {
-        return envVpa.trim();
-      }
-    } catch (_) {}
+    const envVpa = String.fromEnvironment('MERCHANT_UPI_ID');
+    if (envVpa.trim().isNotEmpty) {
+      return envVpa.trim();
+    }
     return defaultMerchantVpa;
   }
 

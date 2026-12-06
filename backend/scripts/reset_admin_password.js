@@ -1,3 +1,6 @@
+try {
+  require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
+} catch (_) {}
 const { PrismaClient, Role } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
