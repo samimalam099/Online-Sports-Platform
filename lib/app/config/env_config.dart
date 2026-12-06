@@ -62,10 +62,14 @@ class EnvConfig {
       defaultValue: '',
     );
 
-    final envWebClientId =
-        dotenv.isInitialized ? (dotenv.env['GOOGLE_WEB_CLIENT_ID'] ?? '') : '';
-    final envServerClientId =
-        dotenv.isInitialized ? (dotenv.env['GOOGLE_SERVER_CLIENT_ID'] ?? '') : '';
+    String cleanEnv(String key) {
+      if (!dotenv.isInitialized) return '';
+      final val = (dotenv.env[key] ?? '').trim();
+      return val.startsWith('your_') ? '' : val;
+    }
+
+    final envWebClientId = cleanEnv('GOOGLE_WEB_CLIENT_ID');
+    final envServerClientId = cleanEnv('GOOGLE_SERVER_CLIENT_ID');
     final effectiveWebClientId = dartDefineWebClientId.isNotEmpty
         ? dartDefineWebClientId
         : envWebClientId;
@@ -73,8 +77,7 @@ class EnvConfig {
         ? dartDefineServerClientId
         : (envServerClientId.isNotEmpty ? envServerClientId : effectiveWebClientId);
 
-    final envMapsKey =
-        dotenv.isInitialized ? (dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '') : '';
+    final envMapsKey = cleanEnv('GOOGLE_MAPS_API_KEY');
     final mapsApiKey = dartDefineMapsKey.isNotEmpty ? dartDefineMapsKey : envMapsKey;
 
     final fbProjectId = dotenv.isInitialized
