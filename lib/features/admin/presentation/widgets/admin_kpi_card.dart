@@ -38,7 +38,7 @@ class AdminKpiCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+              color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -53,7 +53,7 @@ class AdminKpiCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
+                    color: color.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon, color: color, size: 20),
@@ -66,7 +66,7 @@ class AdminKpiCard extends StatelessWidget {
                       color: (isPositiveTrend
                               ? AppColors.primaryGreen
                               : AppColors.error)
-                          .withValues(alpha: 0.12),
+                          .withOpacity(0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(

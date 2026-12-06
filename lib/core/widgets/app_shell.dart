@@ -71,7 +71,7 @@ class AppShell extends StatelessWidget {
 
     return PopScope(
       canPop: navigationShell.currentIndex == 0,
-      onPopInvokedWithResult: (didPop, result) {
+      onPopInvoked: (didPop) {
         if (!didPop && navigationShell.currentIndex != 0) {
           _onTap(0);
         }

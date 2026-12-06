@@ -139,7 +139,7 @@ class AdminProductHeader extends StatelessWidget {
                   label: Text(context.tr(cat)),
                   selected: isSelected,
                   onSelected: (_) => onCategoryChanged(cat),
-                  selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                  selectedColor: AppColors.primary.withOpacity(0.15),
                   labelStyle: TextStyle(
                     color: isSelected ? AppColors.primary : null,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -177,7 +177,7 @@ class AdminProductHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
+              color: color.withOpacity(0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: 18),

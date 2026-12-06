@@ -57,7 +57,7 @@ class GroundAmenitiesPickerWidget extends StatelessWidget {
                 }
                 onAmenitiesChanged(updated);
               },
-              selectedColor: AppColors.primary.withValues(alpha: 0.12),
+              selectedColor: AppColors.primary.withOpacity(0.12),
               checkmarkColor: AppColors.primary,
               labelStyle: TextStyle(
                 fontSize: 12,

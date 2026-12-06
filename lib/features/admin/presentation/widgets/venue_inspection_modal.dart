@@ -86,7 +86,7 @@ class _VenueInspectionModalState extends State<VenueInspectionModal> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.3),
+                  color: Colors.grey.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -238,7 +238,7 @@ class _VenueInspectionModalState extends State<VenueInspectionModal> {
                                 ? FontWeight.bold
                                 : FontWeight.normal,
                           ),
-                          selectedColor: AppColors.error.withValues(alpha: 0.12),
+                          selectedColor: AppColors.error.withOpacity(0.12),
                         );
                       }).toList(),
                     ),

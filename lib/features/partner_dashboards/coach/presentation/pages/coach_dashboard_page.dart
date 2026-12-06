@@ -812,7 +812,7 @@ class _CoachDashboardPageState extends ConsumerState<CoachDashboardPage>
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: mode,
+                        value: mode,
                         items: [
                           DropdownMenuItem(
                             value: 'OFFLINE',

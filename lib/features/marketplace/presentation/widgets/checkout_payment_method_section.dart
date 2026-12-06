@@ -88,7 +88,7 @@ class CheckoutPaymentMethodSection extends StatelessWidget {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.primary.withValues(alpha: 0.08)
+                          ? AppColors.primary.withOpacity(0.08)
                           : (isDark
                               ? AppColors.darkSurfaceVariant
                               : AppColors.lightSurfaceVariant),

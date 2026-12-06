@@ -59,7 +59,7 @@ class AdminOrdersTabWidget extends StatelessWidget {
                     label: Text(context.tr(st)),
                     selected: isSelected,
                     onSelected: (_) => onStatusChanged(st),
-                    selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                    selectedColor: AppColors.primary.withOpacity(0.15),
                     labelStyle: TextStyle(
                       color: isSelected ? AppColors.primary : null,
                       fontWeight:
@@ -134,7 +134,7 @@ class AdminOrdersTabWidget extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
+                          color: AppColors.primary.withOpacity(0.1),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(

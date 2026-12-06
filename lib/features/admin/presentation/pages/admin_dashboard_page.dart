@@ -246,12 +246,12 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
                 decoration: BoxDecoration(
                   color: isDark
                       ? AppColors.darkSurface
-                      : AppColors.primary.withValues(alpha: 0.06),
+                      : AppColors.primary.withOpacity(0.06),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isDark
                         ? AppColors.darkBorder
-                        : AppColors.primary.withValues(alpha: 0.15),
+                        : AppColors.primary.withOpacity(0.15),
                   ),
                 ),
                 child: Row(
@@ -377,11 +377,11 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
         ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.amber.shade700.withValues(alpha: 0.5),
+          color: Colors.amber.shade700.withOpacity(0.5),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.amber.shade700.withValues(alpha: 0.15),
+            color: Colors.amber.shade700.withOpacity(0.15),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -392,7 +392,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.amber.shade700.withValues(alpha: 0.2),
+              color: Colors.amber.shade700.withOpacity(0.2),
               shape: BoxShape.circle,
             ),
             child:
@@ -494,7 +494,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.3),
+                            color: AppColors.primary.withOpacity(0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
@@ -907,7 +907,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+              color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -918,7 +918,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: color.withOpacity(0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: 20),
@@ -949,7 +949,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.15),
+                            color: color.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -1015,7 +1015,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: 0.3),
+                      color: Colors.grey.withOpacity(0.3),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
