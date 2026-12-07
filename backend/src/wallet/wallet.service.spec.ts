@@ -636,6 +636,67 @@ describe('WalletService.initiateTopup', () => {
       else process.env.RAZORPAY_KEY_SECRET = previousSecret;
     }
   });
+
+  it('rejects test keys in production by default, and allows them when RAZORPAY_MODE=test', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousMode = process.env.RAZORPAY_MODE;
+    const previousKeyId = process.env.RAZORPAY_KEY_ID;
+    const previousSecret = process.env.RAZORPAY_KEY_SECRET;
+    process.env.NODE_ENV = 'production';
+    delete process.env.RAZORPAY_MODE;
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_key';
+    process.env.RAZORPAY_KEY_SECRET = 'test-secret';
+
+    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'order_test_1', amount: 20000, currency: 'INR' }),
+    } as Response);
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'user-id' }) },
+      wallet: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'wallet-id', userId: 'user-id' }),
+      },
+      topupOrder: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({
+          id: 'topup-1',
+          orderId: 'order_test_1',
+          amount: 200,
+          currency: 'INR',
+          paymentMethod: 'RAZORPAY',
+          status: 'PENDING',
+        }),
+      },
+    };
+
+    try {
+      const service = new WalletService(prisma as unknown as PrismaService);
+      await expect(
+        service.initiateTopup('user-id', {
+          amount: 200,
+          idempotencyKey: '0123456789abcdef0123456789abcdef',
+        }),
+      ).rejects.toThrow('RAZORPAY must use Razorpay live credentials in this environment');
+
+      process.env.RAZORPAY_MODE = 'test';
+      const result = await service.initiateTopup('user-id', {
+        amount: 200,
+        idempotencyKey: '0123456789abcdef0123456789abcdef',
+      });
+      expect(result.orderId).toBe('order_test_1');
+      expect(result.keyId).toBe('rzp_test_key');
+    } finally {
+      fetch.mockRestore();
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+      if (previousMode === undefined) delete process.env.RAZORPAY_MODE;
+      else process.env.RAZORPAY_MODE = previousMode;
+      if (previousKeyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+      else process.env.RAZORPAY_KEY_ID = previousKeyId;
+      if (previousSecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+      else process.env.RAZORPAY_KEY_SECRET = previousSecret;
+    }
+  });
 });
 
 describe('WalletService.payFromWallet & PIN Security (Phase 2)', () => {

@@ -72,7 +72,13 @@ export class WalletService {
     if (!keyId || !keySecret) {
       throw new ServiceUnavailableException(`${prefix} API credentials are not configured`);
     }
-    const expectedMode = process.env.NODE_ENV === 'production' ? 'live' : 'test';
+    const configuredMode = process.env.RAZORPAY_MODE?.trim().toLowerCase();
+    const expectedMode =
+      configuredMode === 'test' || configuredMode === 'live'
+        ? configuredMode
+        : process.env.NODE_ENV === 'production'
+          ? 'live'
+          : 'test';
     if (!keyId.startsWith(`rzp_${expectedMode}_`)) {
       throw new ServiceUnavailableException(
         `${prefix} must use Razorpay ${expectedMode} credentials in this environment`,

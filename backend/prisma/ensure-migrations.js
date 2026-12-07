@@ -75,8 +75,22 @@ async function main() {
         file: '20261205000000_wallet_pin_lockout_and_idempotency/migration.sql',
         isApplied: async () =>
           (await hasColumn(prisma, schema, 'wallets', 'pinFailedAttempts')) &&
+          (await hasColumn(prisma, schema, 'wallets', 'pinLockedUntil')) &&
+          (await hasColumn(prisma, schema, 'wallets', 'refundLiabilityPaise')) &&
           (await hasColumn(prisma, schema, 'wallet_transactions', 'idempotencyKey')) &&
           (await hasColumn(prisma, schema, 'order_items', 'fulfillmentStatus')),
+        repair: async () => {
+          if (!(await hasColumn(prisma, schema, 'wallets', 'refundLiabilityPaise'))) {
+            await prisma.$executeRawUnsafe(
+              'ALTER TABLE `wallets` ADD COLUMN `refundLiabilityPaise` INT NOT NULL DEFAULT 0',
+            );
+          }
+          if (!(await hasColumn(prisma, schema, 'wallets', 'pinLockedUntil'))) {
+            await prisma.$executeRawUnsafe(
+              'ALTER TABLE `wallets` ADD COLUMN `pinLockedUntil` DATETIME(3) NULL',
+            );
+          }
+        },
       },
       {
         name: '20261205010000_scoring_persistence_tables',
@@ -99,6 +113,9 @@ async function main() {
         console.log(`[ensure-migrations] ${m.name}: already present`);
       } else {
         console.log(`[ensure-migrations] Applying ${m.name}...`);
+        if (m.repair) {
+          await m.repair();
+        }
         await applySqlFile(prisma, m.file);
         console.log(`[ensure-migrations] ${m.name}: applied successfully`);
       }
