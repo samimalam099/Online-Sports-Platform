@@ -595,8 +595,16 @@ export class AuthService {
     if (typeof idToken !== 'string' || !idToken.trim()) {
       throw new UnauthorizedException('A Google identity token is required');
     }
-    const clientId = this.configService.get<string>('GOOGLE_OAUTH_CLIENT_ID')?.trim();
-    if (!clientId) {
+    const allowedClientIds = [
+      this.configService.get<string>('GOOGLE_OAUTH_CLIENT_ID'),
+      this.configService.get<string>('GOOGLE_SERVER_CLIENT_ID'),
+      this.configService.get<string>('GOOGLE_WEB_CLIENT_ID'),
+    ]
+      .flatMap((value) => (typeof value === 'string' ? value.split(',') : []))
+      .map((id) => id.trim())
+      .filter((id) => id.length > 0 && !id.startsWith('your_'));
+
+    if (allowedClientIds.length === 0) {
       throw new ServiceUnavailableException('Google Sign-In is not configured');
     }
 
@@ -629,7 +637,8 @@ export class AuthService {
     }
 
     if (
-      claims.aud !== clientId ||
+      !claims.aud ||
+      !allowedClientIds.includes(claims.aud) ||
       !['accounts.google.com', 'https://accounts.google.com'].includes(claims.iss || '') ||
       !(claims.email_verified === 'true' || claims.email_verified === true) ||
       !claims.email ||

@@ -91,4 +91,39 @@ describe('AuthService Google login', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(prisma.user.findFirst).not.toHaveBeenCalled();
   });
+
+  it('accepts GOOGLE_WEB_CLIENT_ID when GOOGLE_OAUTH_CLIENT_ID is unset', async () => {
+    const webConfigService = {
+      get: jest.fn((key: string) => ({
+        GOOGLE_WEB_CLIENT_ID: 'web-client-id',
+        JWT_ACCESS_SECRET: 'access-secret',
+        JWT_REFRESH_SECRET: 'refresh-secret',
+      }[key])),
+    };
+    const webService = new AuthService(
+      prisma as unknown as PrismaService,
+      { sign: jest.fn().mockReturnValue('signed-token') } as any,
+      webConfigService as any,
+      {} as any,
+    );
+
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        aud: 'web-client-id',
+        iss: 'https://accounts.google.com',
+        exp: String(Math.floor(Date.now() / 1000) + 60),
+        email: 'verified@example.com',
+        email_verified: 'true',
+        sub: 'google-user-id',
+      }),
+    } as Response);
+
+    const res = await webService.googleLogin({
+      email: 'verified@example.com',
+      idToken: 'provider-issued-token',
+    });
+
+    expect(res.user.email).toBe('verified@example.com');
+  });
 });
