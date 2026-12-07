@@ -10,7 +10,7 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node prisma/ensure-migrations.js && node dist/main.js",
-    "deploy:postpull": "npm install --omit=dev && npx prisma generate && node prisma/ensure-migrations.js && npx nest build",
+    "deploy:postpull": "npm install --legacy-peer-deps && npx prisma generate && node prisma/ensure-migrations.js && npx nest build",
     "prisma:deploy": "node prisma/ensure-migrations.js",
     "test": "jest",
     "test:watch": "jest --watch",
