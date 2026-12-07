@@ -24,19 +24,37 @@ class OtpVerificationPage extends ConsumerStatefulWidget {
 
 class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
   String _enteredOtp = '';
+  String _cachedPhone = '';
   int _secondsRemaining = 30;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
+    _syncPhone();
     _startResendTimer();
   }
 
+  void _syncPhone() {
+    if (widget.phone?.isNotEmpty == true) {
+      _cachedPhone = widget.phone!;
+    } else {
+      final authState = ref.read(authNotifierProvider);
+      if (authState is OtpSent && authState.phone.isNotEmpty) {
+        _cachedPhone = authState.phone;
+      }
+    }
+  }
+
   void _startResendTimer() {
+    if (!mounted) return;
     setState(() => _secondsRemaining = 30);
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_secondsRemaining > 0) {
         setState(() => _secondsRemaining--);
       } else {
@@ -73,10 +91,8 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       return;
     }
 
-    final authState = ref.read(authNotifierProvider);
-    final targetPhone = widget.phone?.isNotEmpty == true
-        ? widget.phone!
-        : (authState is OtpSent ? authState.phone : '');
+    _syncPhone();
+    final targetPhone = _cachedPhone;
     final success = await ref.read(authNotifierProvider.notifier).verifyOtp(
           phone: targetPhone,
           otp: _enteredOtp,
@@ -127,10 +143,13 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final authState = ref.watch(authNotifierProvider);
+    if (widget.phone?.isNotEmpty == true) {
+      _cachedPhone = widget.phone!;
+    } else if (authState is OtpSent && authState.phone.isNotEmpty) {
+      _cachedPhone = authState.phone;
+    }
     final isLoading = authState is Authenticating;
-    final activePhone = widget.phone?.isNotEmpty == true
-        ? widget.phone!
-        : (authState is OtpSent ? authState.phone : '');
+    final activePhone = _cachedPhone;
     final displayPhone = activePhone.isNotEmpty ? _maskPhone(activePhone) : '';
 
     return Scaffold(
@@ -203,17 +222,31 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                       )
                     else
                       TextButton(
-                        onPressed: () {
-                          _startResendTimer();
-                          ref
-                              .read(authNotifierProvider.notifier)
-                              .sendOtp(widget.phone ?? '');
-                        },
+                        onPressed: activePhone.isEmpty
+                            ? null
+                            : () async {
+                                _startResendTimer();
+                                final ok = await ref
+                                    .read(authNotifierProvider.notifier)
+                                    .sendOtp(activePhone);
+                                if (!mounted) return;
+                                if (ok) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(context.tr('OTP resent successfully')),
+                                      backgroundColor: AppColors.primaryGreen,
+                                    ),
+                                  );
+                                }
+                              },
                         child: Text(context.tr('Resend OTP Code')),
                       ),
                     AppSpacing.gapSm,
                     TextButton(
-                      onPressed: () => context.go(AppRoutes.login),
+                      onPressed: () {
+                        ref.read(authNotifierProvider.notifier).cancelOtpFlow();
+                        context.go(AppRoutes.login);
+                      },
                       child: Text(context.tr('Change Mobile Number')),
                     ),
                   ],

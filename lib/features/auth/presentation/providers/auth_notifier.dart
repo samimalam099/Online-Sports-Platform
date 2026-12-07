@@ -381,4 +381,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = const Unauthenticated();
     }
   }
+
+  void cancelOtpFlow() {
+    if (state is OtpSent || state is AuthError) {
+      state = const Unauthenticated();
+    }
+  }
 }

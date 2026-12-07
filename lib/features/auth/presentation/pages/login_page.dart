@@ -22,7 +22,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   bool _obscurePassword = true;
+  bool _useOtpLogin = false;
   bool _emailLoginInProgress = false;
 
   final RegExp _emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
@@ -42,6 +44,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -154,121 +157,33 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  Future<void> _handleMobileOtpLogin() async {
-    final phoneCtrl = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    bool sending = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (stCtx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(stCtx).viewInsets.bottom + 24,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  stCtx.tr('Login with Mobile OTP'),
-                  style: Theme.of(stCtx).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  stCtx.tr(
-                      'Enter your registered 10-digit mobile number. Works for all roles (Player, Coach, Owner, Organizer, Seller, Admin).'),
-                  style: Theme.of(stCtx).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  maxLength: 10,
-                  decoration: InputDecoration(
-                    labelText: stCtx.tr('Mobile Number'),
-                    prefixText: '+91 ',
-                    border: const OutlineInputBorder(),
-                    counterText: '',
-                  ),
-                  validator: (val) {
-                    final digits = (val ?? '').replaceAll(RegExp(r'\D'), '');
-                    if (digits.length != 10) {
-                      return stCtx.tr('Enter a valid 10-digit mobile number');
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF003D68),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: sending
-                        ? null
-                        : () async {
-                            if (!formKey.currentState!.validate()) return;
-                            final phone = phoneCtrl.text
-                                .replaceAll(RegExp(r'\D'), '');
-                            setSheetState(() => sending = true);
-                            final ok = await ref
-                                .read(authNotifierProvider.notifier)
-                                .sendOtp(phone);
-                            if (!stCtx.mounted || !mounted) return;
-                            setSheetState(() => sending = false);
-                            if (ok) {
-                              Navigator.of(sheetCtx).pop();
-                              context.push(AppRoutes.otp, extra: phone);
-                            } else {
-                              final authState = ref.read(authNotifierProvider);
-                              final err = authState is AuthError
-                                  ? authState.message
-                                  : stCtx.tr('Failed to send OTP.');
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(err),
-                                  backgroundColor: AppColors.error,
-                                ),
-                              );
-                            }
-                          },
-                    child: sending
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(stCtx.tr('Send OTP')),
-                  ),
-                ),
-              ],
-            ),
-          ),
+  Future<void> _handleSendOtp() async {
+    if (!_formKey.currentState!.validate()) return;
+    final phone = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    if (phone.length != 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('Enter a valid 10-digit mobile number')),
+          backgroundColor: AppColors.error,
         ),
-      ),
-    );
-    phoneCtrl.dispose();
+      );
+      return;
+    }
+
+    final ok = await ref.read(authNotifierProvider.notifier).sendOtp(phone);
+    if (!mounted) return;
+    if (!ok) {
+      final authState = ref.read(authNotifierProvider);
+      final err = authState is AuthError
+          ? authState.message
+          : context.tr('Failed to send OTP.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   @override
@@ -393,6 +308,55 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                   ],
 
+                    if (_useOtpLogin) ...[
+                      TextFormField(
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        maxLength: 10,
+                        validator: (val) {
+                          final digits =
+                              (val ?? '').replaceAll(RegExp(r'\D'), '');
+                          if (digits.length != 10) {
+                            return context.tr(
+                                'Enter a valid 10-digit mobile number');
+                          }
+                          return null;
+                        },
+                        decoration: InputDecoration(
+                          hintText: context.tr('10-digit Mobile Number *'),
+                          prefixText: '+91 ',
+                          counterText: '',
+                          hintStyle: TextStyle(
+                            color: isDark ? Colors.white54 : Colors.grey.shade500,
+                            fontSize: 14,
+                          ),
+                          prefixIcon: const Icon(Icons.smartphone_outlined,
+                              color: brandNavy),
+                          filled: true,
+                          fillColor:
+                              isDark ? const Color(0xFF1E2836) : Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(
+                              vertical: 18, horizontal: 16),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(
+                                color: isDark ? Colors.white24 : brandNavy,
+                                width: 1.5),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(
+                                color: isDark ? Colors.white24 : brandNavy,
+                                width: 1.5),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: const BorderSide(
+                                color: AppColors.primary, width: 2),
+                          ),
+                        ),
+                      ),
+                    ] else ...[
                     // Email Field
                     TextFormField(
                       controller: _emailController,
@@ -496,6 +460,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                       ),
                     ),
+                    ],
 
 
                   const SizedBox(height: 28),
@@ -545,7 +510,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                             ),
-                            onPressed: isLoading ? null : _handleLogin,
+                            onPressed: isLoading
+                                ? null
+                                : (_useOtpLogin ? _handleSendOtp : _handleLogin),
                             child: isLoading
                                 ? const SizedBox(
                                     height: 20,
@@ -558,11 +525,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.login_rounded, size: 18, color: Colors.white),
-                                      SizedBox(width: 6),
+                                      Icon(
+                                        _useOtpLogin
+                                            ? Icons.sms_outlined
+                                            : Icons.login_rounded,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
+                                      const SizedBox(width: 6),
                                       Text(
-                                        context.tr('LOG IN'),
-                                        style: TextStyle(
+                                        _useOtpLogin
+                                            ? context.tr('SEND OTP')
+                                            : context.tr('LOG IN'),
+                                        style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,
                                           color: Colors.white,
@@ -600,7 +575,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
                   const SizedBox(height: 20),
 
-                  // Mobile OTP Login Button (all roles)
+                  // Mobile OTP / Email Mode Toggle Button
                   SizedBox(
                     width: double.infinity,
                     height: 50,
@@ -611,10 +586,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                         side: const BorderSide(color: Color(0xFF003D68)),
                       ),
-                      onPressed: _handleMobileOtpLogin,
-                      icon: const Icon(Icons.sms_outlined, color: Color(0xFF003D68)),
+                      onPressed: () {
+                        ref.read(authNotifierProvider.notifier).resetError();
+                        setState(() => _useOtpLogin = !_useOtpLogin);
+                      },
+                      icon: Icon(
+                        _useOtpLogin
+                            ? Icons.email_outlined
+                            : Icons.sms_outlined,
+                        color: const Color(0xFF003D68),
+                      ),
                       label: Text(
-                        context.tr('Login with Mobile OTP'),
+                        _useOtpLogin
+                            ? context.tr('Login with Email & Password')
+                            : context.tr('Login with Mobile OTP'),
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF003D68),
