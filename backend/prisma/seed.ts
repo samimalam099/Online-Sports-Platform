@@ -55,7 +55,7 @@ async function main() {
     create: {
       name: 'System Admin',
       email: 'admin@playxera.com',
-      mobile: '9999999999',
+      mobile: process.env.ADMIN_MOBILE || '9999999999',
       passwordHash,
       role: Role.ADMIN,
       isActive: true,

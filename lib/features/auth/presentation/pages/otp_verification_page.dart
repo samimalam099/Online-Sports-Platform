@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +6,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../domain/entities/user_role.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/auth_state.dart';
 import '../widgets/otp_input_field.dart';
@@ -87,7 +87,38 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       if (state is ProfileIncomplete) {
         context.go(AppRoutes.profileSetup);
       } else if (state is Authenticated) {
-        context.go(AppRoutes.home);
+        switch (state.activeRole) {
+          case UserRole.coach:
+            context.go(AppRoutes.coachDashboard);
+            break;
+          case UserRole.admin:
+            context.go(AppRoutes.admin);
+            break;
+          case UserRole.organizer:
+            context.go(AppRoutes.organizerDashboard);
+            break;
+          case UserRole.academyOwner:
+            context.go(AppRoutes.academyDashboard);
+            break;
+          case UserRole.groundOwner:
+            context.go(AppRoutes.groundOwnerDashboard);
+            break;
+          case UserRole.seller:
+            context.go(AppRoutes.sellerDashboard);
+            break;
+          default:
+            context.go(AppRoutes.home);
+        }
+      }
+    } else if (mounted) {
+      final state = ref.read(authNotifierProvider);
+      if (state is AuthError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: AppColors.error,
+          ),
+        );
       }
     }
   }
@@ -120,9 +151,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
               ),
               AppSpacing.gapXs,
               Text(
-                kDebugMode
-                    ? context.tr('A 6-digit OTP has been sent to {displayPhone}\n(Development Master OTP: 123456)', {'displayPhone': '$displayPhone'})
-                    : context.tr('A 6-digit OTP has been sent to {displayPhone}', {'displayPhone': '$displayPhone'}),
+                context.tr('A 6-digit OTP has been sent to {displayPhone}', {'displayPhone': '$displayPhone'}),
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.gapLg,

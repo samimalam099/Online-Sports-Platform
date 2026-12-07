@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Shield, Lock, Mail, AlertCircle } from 'lucide-react';
+import { Shield, Lock, Mail, AlertCircle, Smartphone, KeyRound } from 'lucide-react';
 import appLogo from '../../assets/app_icon.png';
 
 export const LoginPage: React.FC = () => {
+  const [authMode, setAuthMode] = useState<'password' | 'otp'>('password');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, sendOtp, verifyOtp } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isExpired = searchParams.get('expired') === '1';
@@ -49,6 +53,46 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setError('Please enter a valid 10-digit admin mobile number.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await sendOtp(digits.slice(-10));
+      setOtpSent(true);
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.message || 'Failed to send OTP.';
+      setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const digits = phone.replace(/\D/g, '');
+    if (otp.trim().length !== 6) {
+      setError('Please enter the 6-digit OTP.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await verifyOtp(digits.slice(-10), otp.trim());
+      navigate('/');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.message || 'Invalid or expired OTP.';
+      setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-600/10 blur-3xl rounded-full pointer-events-none" />
@@ -78,6 +122,38 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
+        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950 border border-slate-800 rounded-xl mb-6">
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode('password');
+              setError(null);
+            }}
+            className={`py-2 text-xs font-semibold rounded-lg transition-colors ${
+              authMode === 'password'
+                ? 'bg-blue-600 text-white shadow'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Email / Password
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode('otp');
+              setError(null);
+            }}
+            className={`py-2 text-xs font-semibold rounded-lg transition-colors ${
+              authMode === 'otp'
+                ? 'bg-blue-600 text-white shadow'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Mobile OTP
+          </button>
+        </div>
+
+        {authMode === 'password' ? (
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
@@ -127,6 +203,73 @@ export const LoginPage: React.FC = () => {
             )}
           </button>
         </form>
+        ) : (
+        <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="space-y-5">
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+              Admin Mobile Number
+            </label>
+            <div className="relative">
+              <Smartphone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Enter 10-digit mobile number"
+                disabled={otpSent}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-60"
+                required
+              />
+            </div>
+          </div>
+
+          {otpSent && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                6-Digit SMS OTP
+              </label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                  placeholder="123456"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors tracking-widest"
+                  required
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtp('');
+                  setError(null);
+                }}
+                className="mt-2 text-xs text-blue-400 hover:text-blue-300"
+              >
+                Change mobile number
+              </button>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-xl transition-colors shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+          >
+            {loading ? (
+              <span>{otpSent ? 'Verifying OTP...' : 'Sending OTP...'}</span>
+            ) : (
+              <>
+                <Shield className="w-4 h-4" /> {otpSent ? 'Verify & Sign In' : 'Send SMS OTP'}
+              </>
+            )}
+          </button>
+        </form>
+        )}
 
         <div className="mt-6 text-center text-xs text-slate-400">
           Don't have an account?{' '}

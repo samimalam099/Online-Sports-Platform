@@ -68,7 +68,9 @@ api.interceptors.response.use(
     const isAuthRequest =
       requestPath === '/auth/login' ||
       requestPath === '/auth/register' ||
-      requestPath === '/auth/refresh';
+      requestPath === '/auth/refresh' ||
+      requestPath === '/auth/send-otp' ||
+      requestPath === '/auth/verify-otp';
 
     if (
       error.response?.status === 401 &&

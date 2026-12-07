@@ -154,6 +154,123 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
+  Future<void> _handleMobileOtpLogin() async {
+    final phoneCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    bool sending = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (stCtx, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(stCtx).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  stCtx.tr('Login with Mobile OTP'),
+                  style: Theme.of(stCtx).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  stCtx.tr(
+                      'Enter your registered 10-digit mobile number. Works for all roles (Player, Coach, Owner, Organizer, Seller, Admin).'),
+                  style: Theme.of(stCtx).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  maxLength: 10,
+                  decoration: InputDecoration(
+                    labelText: stCtx.tr('Mobile Number'),
+                    prefixText: '+91 ',
+                    border: const OutlineInputBorder(),
+                    counterText: '',
+                  ),
+                  validator: (val) {
+                    final digits = (val ?? '').replaceAll(RegExp(r'\D'), '');
+                    if (digits.length != 10) {
+                      return stCtx.tr('Enter a valid 10-digit mobile number');
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF003D68),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: sending
+                        ? null
+                        : () async {
+                            if (!formKey.currentState!.validate()) return;
+                            final phone = phoneCtrl.text
+                                .replaceAll(RegExp(r'\D'), '');
+                            setSheetState(() => sending = true);
+                            final ok = await ref
+                                .read(authNotifierProvider.notifier)
+                                .sendOtp(phone);
+                            if (!stCtx.mounted || !mounted) return;
+                            setSheetState(() => sending = false);
+                            if (ok) {
+                              Navigator.of(sheetCtx).pop();
+                              context.push(AppRoutes.otp, extra: phone);
+                            } else {
+                              final authState = ref.read(authNotifierProvider);
+                              final err = authState is AuthError
+                                  ? authState.message
+                                  : stCtx.tr('Failed to send OTP.');
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(err),
+                                  backgroundColor: AppColors.error,
+                                ),
+                              );
+                            }
+                          },
+                    child: sending
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(stCtx.tr('Send OTP')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    phoneCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -481,7 +598,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ],
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
+
+                  // Mobile OTP Login Button (all roles)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        side: const BorderSide(color: Color(0xFF003D68)),
+                      ),
+                      onPressed: _handleMobileOtpLogin,
+                      icon: const Icon(Icons.sms_outlined, color: Color(0xFF003D68)),
+                      label: Text(
+                        context.tr('Login with Mobile OTP'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF003D68),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
 
                   // Google Login Button (official GIS button on Web; native Sign-In button on mobile)
                   if (kIsWeb)

@@ -1899,3 +1899,17 @@ model MatchActivePlayerState {
 
   @@map("match_active_player_states")
 }
+
+model OtpCode {
+  id          String    @id @default(uuid())
+  phone       String
+  codeHash    String
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  resendAfter DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@map("otp_codes")
+}

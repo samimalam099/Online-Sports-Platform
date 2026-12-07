@@ -29,11 +29,11 @@ async function hasColumn(prisma, schema, table, column) {
 
 async function applySqlFile(prisma, relPath) {
   const sqlPath = path.resolve(__dirname, 'migrations', relPath);
-  const sql = fs.readFileSync(sqlPath, 'utf8');
+  const sql = fs.readFileSync(sqlPath, 'utf8').replace(/^--.*$/gm, '');
   const statements = sql
     .split(';')
     .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !s.startsWith('--'));
+    .filter((s) => s.length > 0);
 
   for (const stmt of statements) {
     try {
@@ -104,6 +104,11 @@ async function main() {
         file: '20261205020000_marketplace_gateway_order_ids/migration.sql',
         isApplied: async () =>
           await hasColumn(prisma, schema, 'orders', 'gatewayOrderId'),
+      },
+      {
+        name: '20261207010000_otp_codes',
+        file: '20261207010000_otp_codes/migration.sql',
+        isApplied: async () => await hasTable(prisma, schema, 'otp_codes'),
       },
     ];
 

@@ -21,7 +21,7 @@ CREATE TABLE `ground_booking_reservations` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    INDEX `ground_booking_reservations_groundId_resourceId_status_expiresAt_idx`(`groundId`, `resourceId`, `status`, `expiresAt`),
+    INDEX `ground_booking_reservations_ground_res_status_exp_idx`(`groundId`, `resourceId`, `status`, `expiresAt`),
     INDEX `ground_booking_reservations_userId_status_idx`(`userId`, `status`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

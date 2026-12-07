@@ -417,7 +417,80 @@ export class AuthService {
     return { message: 'Logged out from all devices' };
   }
 
-  private otpStore = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
+  private hashOtp(phone: string, otp: string): string {
+    const secret =
+      this.configService?.get<string>('JWT_ACCESS_SECRET') ||
+      process.env.JWT_ACCESS_SECRET ||
+      'playxera-otp-secret';
+    return crypto.createHmac('sha256', secret).update(`${phone}:${otp}`).digest('hex');
+  }
+
+  private formatE164Recipient(phone10Digits: string, rawPhone?: string): string {
+    const trimmed = (rawPhone ?? '').trim();
+    if (trimmed.startsWith('+')) {
+      const digits = trimmed.replace(/\D/g, '');
+      if (digits.length >= 10) return `+${digits}`;
+    }
+    return `+91${phone10Digits}`;
+  }
+
+  private async sendSmsViaTextBee(recipient: string, message: string): Promise<void> {
+    const baseUrl = (
+      this.configService?.get<string>('TEXTBEE_BASE_URL') ||
+      process.env.TEXTBEE_BASE_URL ||
+      'https://sms.yantra-care.in'
+    ).replace(/\/+$/, '');
+    const apiKey = (
+      this.configService?.get<string>('TEXTBEE_API_KEY') ||
+      process.env.TEXTBEE_API_KEY ||
+      ''
+    ).trim();
+    const deviceId = (
+      this.configService?.get<string>('TEXTBEE_DEVICE_ID') ||
+      process.env.TEXTBEE_DEVICE_ID ||
+      ''
+    ).trim();
+
+    if (!apiKey) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new ServiceUnavailableException('SMS OTP delivery is not configured');
+      }
+      this.logger.warn(
+        `[AUTH] TEXTBEE_API_KEY is not set; skipping live SMS dispatch to ${recipient} in non-production mode.`,
+      );
+      return;
+    }
+
+    const endpoint = deviceId
+      ? `${baseUrl}/api/v1/gateway/devices/${encodeURIComponent(deviceId)}/send-sms`
+      : `${baseUrl}/api/v1/gateway/send-sms`;
+
+    let res: Response;
+    try {
+      res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          recipients: [recipient],
+          message,
+          ...(deviceId ? { deviceId } : {}),
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+    } catch (err) {
+      this.logger.error(`[AUTH] TextBee SMS request failed: ${(err as Error).message}`);
+      throw new ServiceUnavailableException('Unable to reach SMS gateway. Please try again.');
+    }
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      this.logger.error(`[AUTH] TextBee SMS error ${res.status}: ${errBody.slice(0, 200)}`);
+      throw new ServiceUnavailableException('Failed to dispatch SMS OTP. Please try again.');
+    }
+  }
 
   async sendOtp(dto: { phone: string }) {
     const phone = this.normalizePhone(dto.phone);
@@ -425,16 +498,55 @@ export class AuthService {
       throw new BadRequestException('Valid phone number is required');
     }
 
-    if (process.env.NODE_ENV === 'production') {
-      throw new ServiceUnavailableException('SMS OTP delivery is not configured');
+    const cleanDigits = phone.slice(-10);
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ mobile: phone }, { mobile: cleanDigits }, { email: `${cleanDigits}@playxera.local` }],
+      },
+      select: { id: true, isActive: true },
+    });
+    if (!user) {
+      throw new BadRequestException(
+        'No registered account found for this mobile number. Please complete Sign-Up first.',
+      );
+    }
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is deactivated. Please contact support.');
+    }
+
+    const now = new Date();
+    const recent = await this.prisma.otpCode.findFirst({
+      where: {
+        phone,
+        consumedAt: null,
+        resendAfter: { gt: now },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (recent) {
+      throw new BadRequestException('Please wait before requesting another OTP.');
     }
 
     const otp = crypto.randomInt(100000, 1000000).toString();
-    this.otpStore.set(phone, {
-      otp,
-      expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
-      attempts: 0,
+    const record = await this.prisma.otpCode.create({
+      data: {
+        phone,
+        codeHash: this.hashOtp(phone, otp),
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        resendAfter: new Date(Date.now() + 60 * 1000),
+      },
     });
+
+    try {
+      const recipient = this.formatE164Recipient(cleanDigits, dto.phone);
+      await this.sendSmsViaTextBee(
+        recipient,
+        `Your PlayXera login OTP is ${otp}. Valid for 5 minutes. Do not share this code.`,
+      );
+    } catch (err) {
+      await this.prisma.otpCode.delete({ where: { id: record.id } }).catch(() => undefined);
+      throw err;
+    }
 
     return {
       success: true,
@@ -450,28 +562,40 @@ export class AuthService {
       throw new BadRequestException('Phone number and OTP are required');
     }
 
-    const stored = this.otpStore.get(phone);
-    if (!stored || stored.expiresAt <= Date.now()) {
-      this.otpStore.delete(phone);
+    const record = await this.prisma.otpCode.findFirst({
+      where: { phone, consumedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!record || record.expiresAt <= new Date()) {
       throw new UnauthorizedException('Invalid or expired OTP');
     }
 
-    const otpBuf = Buffer.from(otp);
-    const storedBuf = Buffer.from(stored.otp);
+    const expectedBuf = Buffer.from(record.codeHash);
+    const actualBuf = Buffer.from(this.hashOtp(phone, otp));
     const matches =
-      otpBuf.length === storedBuf.length &&
-      crypto.timingSafeEqual(otpBuf, storedBuf);
+      expectedBuf.length === actualBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, actualBuf);
 
     if (!matches) {
-      stored.attempts += 1;
-      if (stored.attempts >= 5) {
-        this.otpStore.delete(phone);
+      const nextAttempts = record.attempts + 1;
+      await this.prisma.otpCode.update({
+        where: { id: record.id },
+        data: {
+          attempts: nextAttempts,
+          ...(nextAttempts >= 5 ? { consumedAt: new Date() } : {}),
+        },
+      });
+      if (nextAttempts >= 5) {
         throw new UnauthorizedException('Too many invalid OTP attempts. Please request a new OTP.');
       }
       throw new UnauthorizedException('Invalid or expired OTP');
     }
 
-    this.otpStore.delete(phone);
+    await this.prisma.otpCode.update({
+      where: { id: record.id },
+      data: { consumedAt: new Date() },
+    });
 
     const cleanDigits = phone.slice(-10);
     const user = await this.prisma.user.findFirst({

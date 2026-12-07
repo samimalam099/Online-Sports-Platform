@@ -7,6 +7,8 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (identifier: string, password: string) => Promise<void>;
+  sendOtp: (phone: string) => Promise<void>;
+  verifyOtp: (phone: string, otp: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -64,6 +66,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const sendOtp = async (phone: string) => {
+    await api.post('/auth/send-otp', { phone });
+  };
+
+  const verifyOtp = async (phone: string, otp: string) => {
+    setIsLoading(true);
+    try {
+      const res = await api.post('/auth/verify-otp', { phone, otp });
+      const payload = res.data.data?.data || res.data.data;
+      const { user: loggedUser, accessToken, refreshToken } = payload || {};
+
+      if (!loggedUser || loggedUser.role !== 'ADMIN') {
+        throw new Error('Access Denied: Account does not have ADMIN privileges.');
+      }
+
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      setUser(loggedUser);
+      setToken(accessToken);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async () => {
     const refreshToken = localStorage.getItem('refreshToken');
     try {
@@ -81,7 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, sendOtp, verifyOtp, logout }}>
       {children}
     </AuthContext.Provider>
   );
