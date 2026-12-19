@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { walletService } from '../../services/wallet.service';
 import {
   WalletSummary,
@@ -47,6 +48,9 @@ export const WalletManagementPage: React.FC = () => {
   const [wallets, setWallets] = useState<UserWalletItem[]>([]);
   const [walletsLoading, setWalletsLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const walletsReqIdRef = useRef(0);
+  const withdrawalsReqIdRef = useRef(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 20, totalPages: 1 });
 
@@ -101,32 +105,42 @@ export const WalletManagementPage: React.FC = () => {
   };
 
   const fetchWallets = useCallback(async () => {
+    const reqId = ++walletsReqIdRef.current;
     setWalletsLoading(true);
     try {
       const res = await walletService.getWallets({
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         page,
         limit: 20,
       });
+      if (reqId !== walletsReqIdRef.current) return;
       setWallets(res.items);
       setPagination(res.pagination);
     } catch (err) {
+      if (reqId !== walletsReqIdRef.current) return;
       console.error('Failed to load user wallets:', err);
       showAlert('Failed to load user wallets. Check backend connection.', 'error');
     } finally {
-      setWalletsLoading(false);
+      if (reqId === walletsReqIdRef.current) {
+        setWalletsLoading(false);
+      }
     }
-  }, [search, page]);
+  }, [debouncedSearch, page]);
 
   const fetchWithdrawals = useCallback(async () => {
+    const reqId = ++withdrawalsReqIdRef.current;
     setWithdrawalsLoading(true);
     try {
       const data = await walletService.getWithdrawals(withdrawalStatusFilter || undefined);
+      if (reqId !== withdrawalsReqIdRef.current) return;
       setWithdrawals(data);
     } catch (err) {
+      if (reqId !== withdrawalsReqIdRef.current) return;
       console.error('Failed to load withdrawals:', err);
     } finally {
-      setWithdrawalsLoading(false);
+      if (reqId === withdrawalsReqIdRef.current) {
+        setWithdrawalsLoading(false);
+      }
     }
   }, [withdrawalStatusFilter]);
 
@@ -275,11 +289,11 @@ export const WalletManagementPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
-            <Wallet className="w-7 h-7 text-blue-400" />
+          <h1 className="text-2xl font-bold text-ink-primary flex items-center gap-2">
+            <Wallet className="w-7 h-7 text-accent" />
             Wallets & Financial Management
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
+          <p className="text-ink-muted text-sm mt-1">
             Control user wallet balances, audit transactions, process withdrawals, and monitor platform liquidity.
           </p>
         </div>
@@ -309,9 +323,9 @@ export const WalletManagementPage: React.FC = () => {
           }`}
         >
           {alertMessage.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-brand shrink-0" />
           ) : (
-            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
           )}
           <span>{alertMessage.text}</span>
         </div>
@@ -319,60 +333,60 @@ export const WalletManagementPage: React.FC = () => {
 
       {/* Financial Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <Card className="p-4 bg-slate-900 border-slate-800">
+        <Card className="p-4 bg-surface border-line">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Total Wallet Balances
             </span>
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+            <div className="p-2 rounded-lg bg-emerald-500/10 text-brand">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl font-bold text-slate-100">
+            <div className="text-xl font-bold text-ink-primary">
               {summaryLoading ? '...' : formatCurrency(summary?.totalBalanceLiability)}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Platform user liquidity</p>
+            <p className="text-[11px] text-ink-muted mt-1">Platform user liquidity</p>
           </div>
         </Card>
 
-        <Card className="p-4 bg-slate-900 border-slate-800">
+        <Card className="p-4 bg-surface border-line">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Total Money Added
             </span>
-            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
+            <div className="p-2 rounded-lg bg-indigo-50 text-accent">
               <ArrowDownLeft className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl font-bold text-blue-400">
+            <div className="text-xl font-bold text-accent">
               {summaryLoading ? '...' : formatCurrency(summary?.totalMoneyAdded)}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">UPI & Razorpay top-ups</p>
+            <p className="text-[11px] text-ink-muted mt-1">UPI & Razorpay top-ups</p>
           </div>
         </Card>
 
-        <Card className="p-4 bg-slate-900 border-slate-800">
+        <Card className="p-4 bg-surface border-line">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Total Money Spent
             </span>
-            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
+            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600">
               <ArrowUpRight className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl font-bold text-purple-400">
+            <div className="text-xl font-bold text-purple-600">
               {summaryLoading ? '...' : formatCurrency(summary?.totalMoneySpent)}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Ground & coach bookings</p>
+            <p className="text-[11px] text-ink-muted mt-1">Ground & coach bookings</p>
           </div>
         </Card>
 
-        <Card className="p-4 bg-slate-900 border-slate-800">
+        <Card className="p-4 bg-surface border-line">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Total Wallets
             </span>
             <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
@@ -380,27 +394,27 @@ export const WalletManagementPage: React.FC = () => {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl font-bold text-slate-100">
+            <div className="text-xl font-bold text-ink-primary">
               {summaryLoading ? '...' : summary?.totalWallets ?? 0}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Active customer wallets</p>
+            <p className="text-[11px] text-ink-muted mt-1">Active customer wallets</p>
           </div>
         </Card>
 
-        <Card className="p-4 bg-slate-900 border-slate-800">
+        <Card className="p-4 bg-surface border-line">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
               Pending Payouts
             </span>
-            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
+            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600">
               <Clock className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl font-bold text-amber-400">
+            <div className="text-xl font-bold text-amber-600">
               {summaryLoading ? '...' : formatCurrency(summary?.pendingWithdrawalAmount)}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-[11px] text-ink-muted mt-1">
               {summary?.pendingWithdrawalCount ?? 0} requests awaiting review
             </p>
           </div>
@@ -408,13 +422,13 @@ export const WalletManagementPage: React.FC = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-800 gap-6">
+      <div className="flex border-b border-line gap-6">
         <button
           onClick={() => setActiveTab('wallets')}
           className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 ${
             activeTab === 'wallets'
-              ? 'text-blue-400 border-b-2 border-blue-500'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'text-accent border-b-2 border-blue-500'
+              : 'text-ink-muted hover:text-ink-primary'
           }`}
         >
           <Wallet className="w-4 h-4" />
@@ -425,14 +439,14 @@ export const WalletManagementPage: React.FC = () => {
           onClick={() => setActiveTab('withdrawals')}
           className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 ${
             activeTab === 'withdrawals'
-              ? 'text-blue-400 border-b-2 border-blue-500'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'text-accent border-b-2 border-blue-500'
+              : 'text-ink-muted hover:text-ink-primary'
           }`}
         >
           <Building2 className="w-4 h-4" />
           Withdrawal Requests
           {summary && summary.pendingWithdrawalCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-600 border border-amber-500/30">
               {summary.pendingWithdrawalCount}
             </span>
           )}
@@ -441,21 +455,21 @@ export const WalletManagementPage: React.FC = () => {
 
       {/* TAB 1: User Wallets List */}
       {activeTab === 'wallets' && (
-        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
+        <Card className="bg-surface border-line overflow-hidden">
           {/* Search bar */}
-          <div className="p-4 border-b border-slate-800 flex flex-col sm:flex-row gap-3 items-center justify-between">
+          <div className="p-4 border-b border-line flex flex-col sm:flex-row gap-3 items-center justify-between">
             <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-96">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search by User Name, Mobile, or Email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-slate-800/80 border border-slate-700/80 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full pl-9 pr-4 py-2 bg-surface-subtle border border-line-strong/80 rounded-lg text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500 transition-colors"
               />
             </form>
 
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-ink-muted">
               Showing page {pagination.page} of {pagination.totalPages} ({pagination.total} users)
             </div>
           </div>
@@ -468,7 +482,7 @@ export const WalletManagementPage: React.FC = () => {
           ) : wallets.length === 0 ? (
             <div className="p-12">
               <EmptyState
-                icon={<Wallet className="w-10 h-10 text-slate-500" />}
+                icon={<Wallet className="w-10 h-10 text-ink-muted" />}
                 title="No User Wallets Found"
                 description={
                   search
@@ -479,8 +493,8 @@ export const WalletManagementPage: React.FC = () => {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+              <table className="w-full text-left text-sm text-ink-secondary">
+                <thead className="bg-surface-subtle/60 text-[11px] uppercase tracking-wider text-ink-muted font-semibold border-b border-line">
                   <tr>
                     <th className="py-3 px-4">User Details</th>
                     <th className="py-3 px-4">Contact</th>
@@ -490,25 +504,25 @@ export const WalletManagementPage: React.FC = () => {
                     <th className="py-3 px-4 text-center">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-line">
                   {wallets.map((item) => (
                     <tr
                       key={item.userId}
-                      className="hover:bg-slate-800/40 transition-colors group"
+                      className="hover:bg-surface-subtle/60 transition-colors group"
                     >
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-sm shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-accent font-bold text-sm shrink-0">
                             {item.name ? item.name.charAt(0).toUpperCase() : 'U'}
                           </div>
                           <div>
-                            <div className="font-semibold text-slate-200 flex items-center gap-2">
+                            <div className="font-semibold text-ink-primary flex items-center gap-2">
                               {item.name || 'Unnamed User'}
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60 font-mono">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface-subtle text-ink-muted border border-line-strong/60 font-mono">
                                 {item.role}
                               </span>
                             </div>
-                            <div className="text-xs text-slate-500 font-mono mt-0.5">
+                            <div className="text-xs text-ink-muted font-mono mt-0.5">
                               ID: {item.userId.slice(0, 8)}...
                             </div>
                           </div>
@@ -516,12 +530,12 @@ export const WalletManagementPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="text-slate-300 font-medium">{item.mobile || '—'}</div>
-                        <div className="text-xs text-slate-500">{item.email}</div>
+                        <div className="text-ink-secondary font-medium">{item.mobile || '—'}</div>
+                        <div className="text-xs text-ink-muted">{item.email}</div>
                       </td>
 
                       <td className="py-3.5 px-4 text-right">
-                        <span className="text-base font-bold text-emerald-400 font-mono">
+                        <span className="text-base font-bold text-brand font-mono">
                           {formatCurrency(item.balance)}
                         </span>
                       </td>
@@ -529,7 +543,7 @@ export const WalletManagementPage: React.FC = () => {
                       <td className="py-3.5 px-4 text-right">
                         <span
                           className={`font-mono text-xs ${
-                            item.lockedAmount > 0 ? 'text-amber-400 font-semibold' : 'text-slate-500'
+                            item.lockedAmount > 0 ? 'text-amber-600 font-semibold' : 'text-ink-muted'
                           }`}
                         >
                           {formatCurrency(item.lockedAmount)}
@@ -537,10 +551,10 @@ export const WalletManagementPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4 text-right">
-                        <div className="text-xs font-mono text-blue-400">
+                        <div className="text-xs font-mono text-accent">
                           +{formatCurrency(item.totalAdded)}
                         </div>
-                        <div className="text-xs font-mono text-purple-400">
+                        <div className="text-xs font-mono text-purple-600">
                           -{formatCurrency(item.totalSpent)}
                         </div>
                       </td>
@@ -551,7 +565,7 @@ export const WalletManagementPage: React.FC = () => {
                             size="sm"
                             variant="primary"
                             onClick={() => handleOpenAdjustModal(item)}
-                            className="bg-blue-600 hover:bg-blue-500 text-xs py-1.5 px-3 flex items-center gap-1.5"
+                            className="bg-brand hover:bg-brand-hover text-xs py-1.5 px-3 flex items-center gap-1.5"
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5" />
                             Adjust Balance
@@ -561,7 +575,7 @@ export const WalletManagementPage: React.FC = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => handleOpenHistoryModal(item)}
-                            className="text-xs py-1.5 px-2.5 text-slate-300 hover:text-white"
+                            className="text-xs py-1.5 px-2.5 text-ink-secondary hover:text-white"
                             title="View Transaction Audit Ledger"
                           >
                             <History className="w-3.5 h-3.5" />
@@ -577,7 +591,7 @@ export const WalletManagementPage: React.FC = () => {
 
           {/* Pagination Controls */}
           {pagination.totalPages > 1 && (
-            <div className="p-4 border-t border-slate-800 flex items-center justify-between">
+            <div className="p-4 border-t border-line flex items-center justify-between">
               <Button
                 variant="outline"
                 size="sm"
@@ -586,7 +600,7 @@ export const WalletManagementPage: React.FC = () => {
               >
                 Previous
               </Button>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-ink-muted">
                 Page {page} of {pagination.totalPages}
               </span>
               <Button
@@ -604,14 +618,14 @@ export const WalletManagementPage: React.FC = () => {
 
       {/* TAB 2: Withdrawal Requests */}
       {activeTab === 'withdrawals' && (
-        <Card className="bg-slate-900 border-slate-800 overflow-hidden">
-          <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+        <Card className="bg-surface border-line overflow-hidden">
+          <div className="p-4 border-b border-line flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-semibold uppercase">Status Filter:</span>
+              <span className="text-xs text-ink-muted font-semibold uppercase">Status Filter:</span>
               <select
                 value={withdrawalStatusFilter}
                 onChange={(e) => setWithdrawalStatusFilter(e.target.value)}
-                className="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle border border-line-strong text-ink-primary text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500"
               >
                 <option value="">All Statuses</option>
                 <option value="PENDING">PENDING</option>
@@ -622,7 +636,7 @@ export const WalletManagementPage: React.FC = () => {
               </select>
             </div>
 
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-ink-muted">
               Total Requests: {withdrawals.length}
             </div>
           </div>
@@ -634,15 +648,15 @@ export const WalletManagementPage: React.FC = () => {
           ) : withdrawals.length === 0 ? (
             <div className="p-12">
               <EmptyState
-                icon={<Building2 className="w-10 h-10 text-slate-500" />}
+                icon={<Building2 className="w-10 h-10 text-ink-muted" />}
                 title="No Withdrawal Requests"
                 description="No users have requested bank account payouts matching this filter."
               />
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-300">
-                <thead className="bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+              <table className="w-full text-left text-sm text-ink-secondary">
+                <thead className="bg-surface-subtle/60 text-[11px] uppercase tracking-wider text-ink-muted font-semibold border-b border-line">
                   <tr>
                     <th className="py-3 px-4">User</th>
                     <th className="py-3 px-4">Bank & Account Details</th>
@@ -652,21 +666,21 @@ export const WalletManagementPage: React.FC = () => {
                     <th className="py-3 px-4 text-center">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-line">
                   {withdrawals.map((w) => (
-                    <tr key={w.id} className="hover:bg-slate-800/40 transition-colors">
+                    <tr key={w.id} className="hover:bg-surface-subtle/60 transition-colors">
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-200">{w.user?.name || 'User'}</div>
-                        <div className="text-xs text-slate-500">{w.user?.mobile || w.user?.email}</div>
+                        <div className="font-semibold text-ink-primary">{w.user?.name || 'User'}</div>
+                        <div className="text-xs text-ink-muted">{w.user?.mobile || w.user?.email}</div>
                       </td>
 
                       <td className="py-3.5 px-4 font-mono text-xs">
-                        <div className="text-slate-200 font-semibold">{w.bankName}</div>
-                        <div className="text-slate-400">A/C: {w.accountNumber}</div>
-                        <div className="text-slate-500">IFSC: {w.ifscCode} • {w.accountHolderName}</div>
+                        <div className="text-ink-primary font-semibold">{w.bankName}</div>
+                        <div className="text-ink-muted">A/C: {w.accountNumber}</div>
+                        <div className="text-ink-muted">IFSC: {w.ifscCode} • {w.accountHolderName}</div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-base text-amber-400">
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-base text-amber-600">
                         {formatCurrency(w.amount)}
                       </td>
 
@@ -674,19 +688,19 @@ export const WalletManagementPage: React.FC = () => {
                         <span
                           className={`px-2 py-0.5 rounded text-xs font-semibold uppercase ${
                             w.status === 'COMPLETED'
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                              ? 'bg-emerald-500/10 text-brand border border-emerald-500/20'
                               : w.status === 'PENDING'
-                              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                              ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                               : w.status === 'PROCESSING'
-                              ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                              : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                              ? 'bg-indigo-50 text-accent border border-indigo-200'
+                              : 'bg-rose-500/10 text-rose-600 border border-rose-500/20'
                           }`}
                         >
                           {w.status}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-slate-400">
+                      <td className="py-3.5 px-4 text-xs text-ink-muted">
                         {formatDate(w.createdAt)}
                       </td>
 
@@ -696,7 +710,7 @@ export const WalletManagementPage: React.FC = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => openWithdrawalModal(w, 'APPROVE')}
-                            className="border-slate-700 text-slate-300 hover:bg-slate-800 text-xs py-1 px-2"
+                            className="border-line-strong text-ink-secondary hover:bg-surface-hover text-xs py-1 px-2"
                           >
                             Details
                           </Button>
@@ -706,7 +720,7 @@ export const WalletManagementPage: React.FC = () => {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => openWithdrawalModal(w, 'APPROVE')}
-                                className="border-emerald-700/60 text-emerald-400 hover:bg-emerald-950/40 text-xs py-1 px-2"
+                                className="border-emerald-700/60 text-brand hover:bg-emerald-950/40 text-xs py-1 px-2"
                               >
                                 Approve
                               </Button>
@@ -714,7 +728,7 @@ export const WalletManagementPage: React.FC = () => {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => openWithdrawalModal(w, 'REJECT')}
-                                className="border-rose-700/60 text-rose-400 hover:bg-rose-950/40 text-xs py-1 px-2"
+                                className="border-rose-700/60 text-rose-600 hover:bg-rose-950/40 text-xs py-1 px-2"
                               >
                                 Reject
                               </Button>
@@ -741,16 +755,16 @@ export const WalletManagementPage: React.FC = () => {
         {adjustTargetUser && (
           <form onSubmit={handleExecuteAdjustment} className="space-y-5">
             {/* User Info Header */}
-            <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between">
+            <div className="p-3.5 rounded-xl bg-surface-subtle border border-line-strong/80 flex items-center justify-between">
               <div>
-                <div className="font-semibold text-slate-100">{adjustTargetUser.name}</div>
-                <div className="text-xs text-slate-400">
+                <div className="font-semibold text-ink-primary">{adjustTargetUser.name}</div>
+                <div className="text-xs text-ink-muted">
                   {adjustTargetUser.mobile} • {adjustTargetUser.email}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[11px] uppercase tracking-wider text-slate-400">Current Balance</div>
-                <div className="text-lg font-bold text-emerald-400 font-mono">
+                <div className="text-[11px] uppercase tracking-wider text-ink-muted">Current Balance</div>
+                <div className="text-lg font-bold text-brand font-mono">
                   {formatCurrency(adjustTargetUser.balance)}
                 </div>
               </div>
@@ -758,7 +772,7 @@ export const WalletManagementPage: React.FC = () => {
 
             {/* Action Type Toggle: CREDIT vs DEBIT */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-2">
                 Action Type
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -768,10 +782,10 @@ export const WalletManagementPage: React.FC = () => {
                   className={`p-3 rounded-xl border flex items-center justify-center gap-2.5 font-semibold text-sm transition-all ${
                     adjustType === 'CREDIT'
                       ? 'bg-emerald-950/40 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-500/10'
-                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                      : 'bg-surface-subtle border-line-strong text-ink-muted hover:text-ink-primary'
                   }`}
                 >
-                  <PlusCircle className="w-5 h-5 text-emerald-400" />
+                  <PlusCircle className="w-5 h-5 text-brand" />
                   <span>Credit (+ Add Funds)</span>
                 </button>
 
@@ -781,10 +795,10 @@ export const WalletManagementPage: React.FC = () => {
                   className={`p-3 rounded-xl border flex items-center justify-center gap-2.5 font-semibold text-sm transition-all ${
                     adjustType === 'DEBIT'
                       ? 'bg-rose-950/40 border-rose-500 text-rose-300 shadow-md shadow-rose-500/10'
-                      : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200'
+                      : 'bg-surface-subtle border-line-strong text-ink-muted hover:text-ink-primary'
                   }`}
                 >
-                  <MinusCircle className="w-5 h-5 text-rose-400" />
+                  <MinusCircle className="w-5 h-5 text-rose-600" />
                   <span>Debit (- Deduct Funds)</span>
                 </button>
               </div>
@@ -792,11 +806,11 @@ export const WalletManagementPage: React.FC = () => {
 
             {/* Amount Input & Quick Chips */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 Amount (INR ₹)
               </label>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted font-bold text-base">
                   ₹
                 </span>
                 <input
@@ -807,7 +821,7 @@ export const WalletManagementPage: React.FC = () => {
                   value={adjustAmount}
                   onChange={(e) => setAdjustAmount(e.target.value)}
                   required
-                  className="w-full pl-8 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-slate-100 font-mono text-lg font-bold focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full pl-8 pr-4 py-2.5 bg-surface-subtle border border-line-strong rounded-lg text-ink-primary font-mono text-lg font-bold focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
 
@@ -818,7 +832,7 @@ export const WalletManagementPage: React.FC = () => {
                     key={amt}
                     type="button"
                     onClick={() => setAdjustAmount(amt.toString())}
-                    className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono text-slate-300 transition-colors"
+                    className="px-2.5 py-1 rounded bg-surface-subtle hover:bg-surface-hover border border-line-strong text-xs font-mono text-ink-secondary transition-colors"
                   >
                     +₹{amt}
                   </button>
@@ -828,8 +842,8 @@ export const WalletManagementPage: React.FC = () => {
 
             {/* Mandatory Reason */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Audit Reason <span className="text-rose-400">*</span>
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
+                Audit Reason <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
@@ -837,7 +851,7 @@ export const WalletManagementPage: React.FC = () => {
                 value={adjustReason}
                 onChange={(e) => setAdjustReason(e.target.value)}
                 required
-                className="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full px-3.5 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500 transition-colors"
               />
 
               {/* Reason presets */}
@@ -853,7 +867,7 @@ export const WalletManagementPage: React.FC = () => {
                     key={reasonChip}
                     type="button"
                     onClick={() => setAdjustReason(reasonChip)}
-                    className="text-[11px] px-2 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-slate-400 hover:text-slate-200 transition-colors"
+                    className="text-[11px] px-2 py-0.5 rounded bg-surface-subtle hover:bg-surface-hover border border-line-strong/60 text-ink-muted hover:text-ink-primary transition-colors"
                   >
                     {reasonChip}
                   </button>
@@ -862,16 +876,16 @@ export const WalletManagementPage: React.FC = () => {
             </div>
 
             {/* Projected Impact Preview */}
-            <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 flex items-center justify-between text-xs">
-              <span className="text-slate-400">Balance After Adjustment:</span>
+            <div className="p-3 rounded-lg bg-surface-subtle/60/70 border border-line flex items-center justify-between text-xs">
+              <span className="text-ink-muted">Balance After Adjustment:</span>
               <div className="flex items-center gap-2 font-mono">
-                <span className="line-through text-slate-500">
+                <span className="line-through text-ink-muted">
                   {formatCurrency(adjustTargetUser.balance)}
                 </span>
-                <span className="text-slate-400">➔</span>
+                <span className="text-ink-muted">➔</span>
                 <span
                   className={`font-bold text-sm ${
-                    adjustType === 'CREDIT' ? 'text-emerald-400' : 'text-amber-400'
+                    adjustType === 'CREDIT' ? 'text-brand' : 'text-amber-600'
                   }`}
                 >
                   {formatCurrency(projectedBal)}
@@ -895,7 +909,7 @@ export const WalletManagementPage: React.FC = () => {
                 isLoading={adjustSubmitting}
                 className={
                   adjustType === 'CREDIT'
-                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                    ? 'bg-brand hover:bg-emerald-500'
                     : 'bg-rose-600 hover:bg-rose-500'
                 }
               >
@@ -914,14 +928,14 @@ export const WalletManagementPage: React.FC = () => {
         maxWidth="lg"
       >
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-800/60 border border-slate-700/60 text-xs">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-surface-subtle border border-line-strong/60 text-xs">
             <div>
-              <span className="text-slate-400">User ID: </span>
-              <span className="font-mono text-slate-200">{historyTargetUser?.userId}</span>
+              <span className="text-ink-muted">User ID: </span>
+              <span className="font-mono text-ink-primary">{historyTargetUser?.userId}</span>
             </div>
             <div>
-              <span className="text-slate-400">Available Balance: </span>
-              <span className="font-bold text-emerald-400 font-mono">
+              <span className="text-ink-muted">Available Balance: </span>
+              <span className="font-bold text-brand font-mono">
                 {formatCurrency(historyTargetUser?.balance)}
               </span>
             </div>
@@ -932,7 +946,7 @@ export const WalletManagementPage: React.FC = () => {
               <TableSkeleton rows={4} />
             </div>
           ) : userTransactions.length === 0 ? (
-            <div className="py-8 text-center text-slate-500 text-sm">
+            <div className="py-8 text-center text-ink-muted text-sm">
               No transactions recorded in the ledger for this user yet.
             </div>
           ) : (
@@ -940,29 +954,29 @@ export const WalletManagementPage: React.FC = () => {
               {userTransactions.map((tx) => (
                 <div
                   key={tx.id}
-                  className="p-3 rounded-lg bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs hover:border-slate-700 transition-colors"
+                  className="p-3 rounded-lg bg-surface-subtle/60/70 border border-line/80 flex items-center justify-between text-xs hover:border-line-strong transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                           tx.type === 'CREDIT'
-                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                            ? 'bg-emerald-500/20 text-brand border border-emerald-500/30'
+                            : 'bg-rose-500/20 text-rose-600 border border-rose-500/30'
                         }`}
                       >
                         {tx.type}
                       </span>
-                      <span className="font-semibold text-slate-200">
+                      <span className="font-semibold text-ink-primary">
                         {tx.description || tx.category || 'Transaction'}
                       </span>
                     </div>
 
-                    <div className="text-slate-500 text-[11px] flex items-center gap-3">
+                    <div className="text-ink-muted text-[11px] flex items-center gap-3">
                       <span>{formatDate(tx.createdAt)}</span>
                       {tx.referenceType && (
                         <span>
-                          Ref: <span className="font-mono text-slate-400">{tx.referenceType}</span>
+                          Ref: <span className="font-mono text-ink-muted">{tx.referenceType}</span>
                         </span>
                       )}
                     </div>
@@ -971,14 +985,14 @@ export const WalletManagementPage: React.FC = () => {
                   <div className="text-right">
                     <div
                       className={`text-sm font-bold font-mono ${
-                        tx.type === 'CREDIT' ? 'text-emerald-400' : 'text-rose-400'
+                        tx.type === 'CREDIT' ? 'text-brand' : 'text-rose-600'
                       }`}
                     >
                       {tx.type === 'CREDIT' ? '+' : '-'}
                       {formatCurrency(tx.amount)}
                     </div>
                     {tx.balanceAfter !== null && (
-                      <div className="text-[11px] text-slate-500 font-mono">
+                      <div className="text-[11px] text-ink-muted font-mono">
                         Bal: {formatCurrency(tx.balanceAfter)}
                       </div>
                     )}
@@ -1005,53 +1019,53 @@ export const WalletManagementPage: React.FC = () => {
       >
         {targetWithdrawal && (
           <form onSubmit={handleProcessWithdrawal} className="space-y-4">
-            <div className="p-3.5 rounded-lg bg-slate-800/80 border border-slate-700/80 text-xs space-y-1.5">
+            <div className="p-3.5 rounded-lg bg-surface-subtle border border-line-strong/80 text-xs space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-slate-400">Request ID:</span>
-                <span className="font-mono text-slate-300">{targetWithdrawal.id}</span>
+                <span className="text-ink-muted">Request ID:</span>
+                <span className="font-mono text-ink-secondary">{targetWithdrawal.id}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Status:</span>
-                <span className="font-semibold uppercase text-amber-400">{targetWithdrawal.status}</span>
+                <span className="text-ink-muted">Status:</span>
+                <span className="font-semibold uppercase text-amber-600">{targetWithdrawal.status}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">User:</span>
-                <span className="font-semibold text-slate-200">
+                <span className="text-ink-muted">User:</span>
+                <span className="font-semibold text-ink-primary">
                   {targetWithdrawal.user?.name} ({targetWithdrawal.user?.mobile || targetWithdrawal.user?.email})
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Requested Amount:</span>
-                <span className="font-bold text-amber-400 font-mono text-sm">
+                <span className="text-ink-muted">Requested Amount:</span>
+                <span className="font-bold text-amber-600 font-mono text-sm">
                   {formatCurrency(targetWithdrawal.amount)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Destination:</span>
-                <span className="text-slate-200 font-mono text-right">
+                <span className="text-ink-muted">Destination:</span>
+                <span className="text-ink-primary font-mono text-right">
                   {targetWithdrawal.upiId
                     ? `UPI: ${targetWithdrawal.upiId}`
                     : `${targetWithdrawal.bankName} • ${targetWithdrawal.accountNumber} (${targetWithdrawal.ifscCode})`}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Account Holder:</span>
-                <span className="text-slate-200">{targetWithdrawal.accountHolderName}</span>
+                <span className="text-ink-muted">Account Holder:</span>
+                <span className="text-ink-primary">{targetWithdrawal.accountHolderName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Requested On:</span>
-                <span className="text-slate-300">{formatDate(targetWithdrawal.createdAt)}</span>
+                <span className="text-ink-muted">Requested On:</span>
+                <span className="text-ink-secondary">{formatDate(targetWithdrawal.createdAt)}</span>
               </div>
               {targetWithdrawal.payoutReference && (
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Payout / UTR Ref:</span>
-                  <span className="font-mono text-emerald-400">{targetWithdrawal.payoutReference}</span>
+                  <span className="text-ink-muted">Payout / UTR Ref:</span>
+                  <span className="font-mono text-brand">{targetWithdrawal.payoutReference}</span>
                 </div>
               )}
               {targetWithdrawal.failureReason && (
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Rejection Reason:</span>
-                  <span className="text-rose-400">{targetWithdrawal.failureReason}</span>
+                  <span className="text-ink-muted">Rejection Reason:</span>
+                  <span className="text-rose-600">{targetWithdrawal.failureReason}</span>
                 </div>
               )}
             </div>
@@ -1064,8 +1078,8 @@ export const WalletManagementPage: React.FC = () => {
                     onClick={() => setWithdrawalAction('APPROVE')}
                     className={`py-2 rounded-lg text-xs font-semibold border transition-colors ${
                       withdrawalAction === 'APPROVE'
-                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                        : 'bg-slate-800 border-slate-700 text-slate-400'
+                        ? 'bg-brand/20 border-emerald-500 text-emerald-300'
+                        : 'bg-surface-subtle border-line-strong text-ink-muted'
                     }`}
                   >
                     Approve & Mark Paid
@@ -1076,7 +1090,7 @@ export const WalletManagementPage: React.FC = () => {
                     className={`py-2 rounded-lg text-xs font-semibold border transition-colors ${
                       withdrawalAction === 'REJECT'
                         ? 'bg-rose-600/20 border-rose-500 text-rose-300'
-                        : 'bg-slate-800 border-slate-700 text-slate-400'
+                        : 'bg-surface-subtle border-line-strong text-ink-muted'
                     }`}
                   >
                     Reject & Restore Funds
@@ -1085,8 +1099,8 @@ export const WalletManagementPage: React.FC = () => {
 
                 {withdrawalAction === 'APPROVE' ? (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                      Bank / UPI UTR Reference <span className="text-rose-400">*</span>
+                    <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
+                      Bank / UPI UTR Reference <span className="text-rose-600">*</span>
                     </label>
                     <input
                       type="text"
@@ -1095,16 +1109,16 @@ export const WalletManagementPage: React.FC = () => {
                       onChange={(e) => setWithdrawalPayoutRef(e.target.value)}
                       required
                       minLength={4}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary focus:outline-none focus:border-emerald-500"
                     />
-                    <p className="text-[11px] text-emerald-400/90 mt-1">
+                    <p className="text-[11px] text-brand/90 mt-1">
                       Approving marks {formatCurrency(targetWithdrawal.amount)} as paid, releases the locked hold, and shows this UTR to the player.
                     </p>
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                      Rejection Reason <span className="text-rose-400">*</span>
+                    <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
+                      Rejection Reason <span className="text-rose-600">*</span>
                     </label>
                     <input
                       type="text"
@@ -1112,16 +1126,16 @@ export const WalletManagementPage: React.FC = () => {
                       value={withdrawalFailureReason}
                       onChange={(e) => setWithdrawalFailureReason(e.target.value)}
                       required
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-rose-500"
+                      className="w-full px-3 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary focus:outline-none focus:border-rose-500"
                     />
-                    <p className="text-[11px] text-amber-400/90 mt-1">
+                    <p className="text-[11px] text-amber-600/90 mt-1">
                       Rejection restores ₹{targetWithdrawal.amount} to the user's wallet.
                     </p>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                     Internal Admin Note (Optional)
                   </label>
                   <input
@@ -1129,7 +1143,7 @@ export const WalletManagementPage: React.FC = () => {
                     placeholder="Optional notes for audit logs..."
                     value={withdrawalAdminNote}
                     onChange={(e) => setWithdrawalAdminNote(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary focus:outline-none focus:border-blue-500"
                   />
                 </div>
 
@@ -1148,7 +1162,7 @@ export const WalletManagementPage: React.FC = () => {
                     isLoading={withdrawalSubmitting}
                     className={
                       withdrawalAction === 'APPROVE'
-                        ? 'bg-emerald-600 hover:bg-emerald-500'
+                        ? 'bg-brand hover:bg-emerald-500'
                         : 'bg-rose-600 hover:bg-rose-500'
                     }
                   >

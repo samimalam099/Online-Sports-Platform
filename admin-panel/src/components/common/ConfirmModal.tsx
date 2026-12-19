@@ -26,19 +26,17 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="sm">
-      <div className="flex items-start gap-4">
-        <div className="p-3 bg-amber-500/10 text-amber-400 rounded-xl">
-          <AlertTriangle className="w-6 h-6" />
+      <div className="flex items-start gap-3.5">
+        <div className="p-2.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 rounded-lg shrink-0">
+          <AlertTriangle className="w-5 h-5" />
         </div>
-        <div>
-          <p className="text-sm text-slate-300 mt-1">{message}</p>
-        </div>
+        <p className="text-xs text-ink-secondary leading-relaxed mt-0.5">{message}</p>
       </div>
-      <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-800">
-        <Button variant="outline" onClick={onClose} disabled={isLoading}>
+      <div className="flex justify-end gap-2 mt-5 pt-3.5 border-t border-line">
+        <Button variant="outline" size="sm" onClick={onClose} disabled={isLoading}>
           Cancel
         </Button>
-        <Button variant={confirmVariant} onClick={onConfirm} isLoading={isLoading}>
+        <Button variant={confirmVariant} size="sm" onClick={onConfirm} isLoading={isLoading}>
           {confirmText}
         </Button>
       </div>

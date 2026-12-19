@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { adminService } from '../../services/admin.service';
+import { useToast } from '../../context/ToastContext';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Role } from '../../types/user';
-import { Bell, Send, CheckCircle2 } from 'lucide-react';
+import { Send, CheckCircle2 } from 'lucide-react';
 
 export const NotificationsPage: React.FC = () => {
+  const { toast } = useToast();
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [targetRole, setTargetRole] = useState<Role | ''>('');
@@ -26,46 +29,49 @@ export const NotificationsPage: React.FC = () => {
         message,
         targetRole: targetRole || undefined,
       });
-      setSuccessMsg('Notification broadcast recorded successfully & logged in Audit Trail.');
+      const msg = 'Notification broadcast recorded & logged in Audit Trail.';
+      setSuccessMsg(msg);
+      toast.success(msg);
       setTitle('');
       setMessage('');
       setTargetRole('');
     } catch (err: any) {
-      console.error('Failed to broadcast announcement:', err);
-      setErrorMsg(err.response?.data?.message || 'Failed to create the in-app announcement.');
+      const msg = err.response?.data?.message || 'Failed to create the in-app announcement.';
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-100">Broadcast Notifications</h2>
-        <p className="text-xs text-slate-400 mt-1">Create in-app inbox announcements for users. This does not send push notifications or SMS.</p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Notifications"
+        subtitle="Create in-app inbox announcements for users (recorded in Audit Trail)."
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card title="Compose Announcement" className="lg:col-span-2">
           {successMsg && (
-            <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2 text-xs text-emerald-400">
+            <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
           )}
           {errorMsg && (
-            <div role="alert" className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-400">
+            <div role="alert" className="mb-4 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400">
               {errorMsg}
             </div>
           )}
 
-          <form onSubmit={handleBroadcast} className="space-y-4 text-xs">
+          <form onSubmit={handleBroadcast} className="space-y-3.5 text-xs">
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Target Audience</label>
+              <label className="block text-ink-secondary font-medium mb-1">Target Audience</label>
               <select
                 value={targetRole}
                 onChange={(e) => setTargetRole(e.target.value as Role | '')}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2.5 text-ink-primary outline-none focus:border-brand"
               >
                 <option value="">All Users (Broadcast)</option>
                 <option value="PLAYER">Players Only</option>
@@ -76,43 +82,43 @@ export const NotificationsPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Notification Title</label>
+              <label className="block text-ink-secondary font-medium mb-1">Notification Title</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Tournament Registration Opening"
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2.5 text-ink-primary outline-none focus:border-brand"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-slate-300 font-medium mb-1">Message Content</label>
+              <label className="block text-ink-secondary font-medium mb-1">Message Content</label>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Write your announcement details..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2.5 text-ink-primary outline-none focus:border-brand"
                 rows={4}
                 required
               />
             </div>
 
-            <div className="flex justify-end pt-3">
-              <Button type="submit" isLoading={sending}>
-                <Send className="w-4 h-4 mr-1.5" /> Broadcast Notification
+            <div className="flex justify-end pt-2">
+              <Button type="submit" isLoading={sending} className="gap-1.5">
+                <Send className="w-3.5 h-3.5" /> Broadcast Notification
               </Button>
             </div>
           </form>
         </Card>
 
-        <Card title="Broadcast Security Guidelines">
-          <div className="space-y-3 text-xs text-slate-400">
-            <p>• All broadcasts are authorized and recorded in the permanent Admin Audit Log.</p>
-            <p>• Announcements are saved to the in-app notification inbox; push/SMS delivery is not configured.</p>
-            <p>• Avoid sending duplicate messages in short time windows.</p>
-          </div>
+        <Card title="Broadcast Guidelines">
+          <ul className="space-y-2.5 text-xs text-ink-muted leading-relaxed">
+            <li>• All broadcasts are authorized and recorded in the permanent Admin Audit Log.</li>
+            <li>• Announcements are delivered to the in-app notification inbox; push/SMS delivery is not configured.</li>
+            <li>• Avoid sending duplicate messages in short time windows.</li>
+          </ul>
         </Card>
       </div>
     </div>

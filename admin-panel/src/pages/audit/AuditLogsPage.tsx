@@ -1,134 +1,129 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { adminService } from '../../services/admin.service';
 import { AuditLog } from '../../types/audit';
-import { Card } from '../../components/common/Card';
-import { Badge } from '../../components/common/Badge';
-import { TableSkeleton } from '../../components/common/Skeleton';
-import { EmptyState } from '../../components/common/EmptyState';
-import { FileText, Search, ShieldCheck } from 'lucide-react';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useStaleSafeFetch } from '../../hooks/useStaleSafeFetch';
+import { PageHeader } from '../../components/common/PageHeader';
+import { FilterToolbar } from '../../components/common/FilterToolbar';
+import { DataTable, DataTableColumn } from '../../components/common/DataTable';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { Pagination } from '../../components/common/Pagination';
+import { Button } from '../../components/common/Button';
+import { formatDateTime } from '../../utils/formatters';
+import { RefreshCw } from 'lucide-react';
 
 export const AuditLogsPage: React.FC = () => {
-  const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [search, setSearch] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const [page, setPage] = useState(1);
+  const limit = 20;
 
-  const fetchLogs = async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
+  const { data, loading, isRefreshing, error, refresh } = useStaleSafeFetch<{
+    items: AuditLog[];
+    meta: { page: number; limit: number; total: number; totalPages: number };
+  }>(
+    async () => {
       const res = await adminService.getAuditLogs({
-        search: appliedSearch || undefined,
-        page: meta.page,
-        limit: meta.limit,
+        search: debouncedSearch.trim() || undefined,
+        page,
+        limit,
       });
-      setLogs(Array.isArray(res.data) ? res.data : []);
-      setMeta(res.meta || { page: 1, limit: 20, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error(err);
-      setLoadError('Failed to load audit records. Please retry.');
-    } finally {
-      setLoading(false);
-    }
-  };
+      return {
+        items: Array.isArray(res.data) ? res.data : [],
+        meta: res.meta || { page, limit, total: 0, totalPages: 1 },
+      };
+    },
+    [page, debouncedSearch],
+  );
 
-  useEffect(() => {
-    fetchLogs();
-  }, [meta.page, appliedSearch]);
+  const logs = data?.items || [];
+  const meta = data?.meta || { page, limit, total: 0, totalPages: 1 };
+
+  const columns: DataTableColumn<AuditLog>[] = [
+    {
+      key: 'admin',
+      header: 'Administrator',
+      render: (l) => <span className="font-medium text-ink-primary">{l.admin?.name || 'Admin'}</span>,
+    },
+    {
+      key: 'action',
+      header: 'Action',
+      render: (l) => <StatusBadge status={l.action} />,
+    },
+    {
+      key: 'resource',
+      header: 'Resource',
+      render: (l) => <span className="text-ink-secondary">{l.resourceType}</span>,
+    },
+    {
+      key: 'metadata',
+      header: 'Metadata',
+      render: (l) => (
+        <span className="text-ink-muted font-mono text-[11px] block max-w-xs truncate">
+          {JSON.stringify(l.metadata)}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      header: 'Timestamp',
+      align: 'right',
+      render: (l) => <span className="text-ink-muted tabular-nums">{formatDateTime(l.createdAt)}</span>,
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-100">Admin Audit Trail</h2>
-        <p className="text-xs text-slate-400 mt-1">Immutable record of administrator actions and system modifications.</p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Audit Trail"
+        subtitle="Immutable record of administrator actions and financial/system modifications."
+        actions={
+          <Button variant="secondary" size="sm" onClick={refresh} disabled={isRefreshing} className="gap-1.5">
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        }
+      />
 
-      <Card title={`Audit Records (${meta.total})`}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            setMeta((prev) => ({ ...prev, page: 1 }));
-            setAppliedSearch(search.trim());
-          }}
-          className="mb-4 flex gap-2"
-        >
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search action, resource, or administrator..."
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 py-2 pl-9 pr-3 text-xs text-slate-200"
+      <FilterToolbar
+        searchValue={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Search action, resource, or administrator..."
+        hasActiveFilters={Boolean(search)}
+        onClearFilters={() => {
+          setSearch('');
+          setPage(1);
+        }}
+      />
+
+      {error && !data ? (
+        <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center justify-between text-xs text-rose-600 dark:text-rose-400">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={refresh}>Retry</Button>
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={logs}
+          keyExtractor={(l) => l.id}
+          loading={loading}
+          isRefreshing={isRefreshing}
+          emptyTitle="No audit logs recorded"
+          emptyDescription="Admin actions like status updates, approvals, and adjustments will appear here."
+          footer={
+            <Pagination
+              page={meta.page}
+              totalPages={meta.totalPages}
+              total={meta.total}
+              limit={meta.limit}
+              onPageChange={setPage}
             />
-          </div>
-          <button type="submit" className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-200">
-            Search
-          </button>
-        </form>
-        {loading ? (
-          <TableSkeleton />
-        ) : loadError ? (
-          <div className="p-8 text-center text-xs text-rose-400">{loadError}</div>
-        ) : logs.length === 0 ? (
-          <EmptyState title="No audit logs recorded" description="Admin actions like status updates or broadcasts will appear here." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="py-3 px-4">Admin</th>
-                  <th className="py-3 px-4">Action</th>
-                  <th className="py-3 px-4">Resource</th>
-                  <th className="py-3 px-4">Metadata</th>
-                  <th className="py-3 px-4">Timestamp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {logs.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-800/40">
-                    <td className="py-3 px-4 font-semibold text-slate-100">{l.admin?.name || 'Admin'}</td>
-                    <td className="py-3 px-4">
-                      <Badge variant="info">{l.action}</Badge>
-                    </td>
-                    <td className="py-3 px-4 text-slate-400">{l.resourceType}</td>
-                    <td className="py-3 px-4 text-slate-400 font-mono text-[11px] max-w-xs truncate">
-                      {JSON.stringify(l.metadata)}
-                    </td>
-                    <td className="py-3 px-4 text-slate-400">
-                      {new Date(l.createdAt).toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {!loading && !loadError && (
-          <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
-            <span>Page {meta.page} of {meta.totalPages}</span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={meta.page <= 1}
-                onClick={() => setMeta((prev) => ({ ...prev, page: prev.page - 1 }))}
-                className="rounded border border-slate-700 px-3 py-1.5 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={meta.page >= meta.totalPages}
-                onClick={() => setMeta((prev) => ({ ...prev, page: prev.page + 1 }))}
-                className="rounded border border-slate-700 px-3 py-1.5 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
-      </Card>
+          }
+        />
+      )}
     </div>
   );
 };

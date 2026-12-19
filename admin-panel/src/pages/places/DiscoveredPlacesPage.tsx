@@ -1,9 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { MapPin, Search, CheckCircle2, ShieldCheck, Plus, RefreshCw } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckCircle2, Plus, RefreshCw, MapPin } from 'lucide-react';
 import { api } from '../../api/axios';
 import { groundsApi } from '../../api/grounds.api';
 import { adminService } from '../../services/admin.service';
 import { User } from '../../types/user';
+import { useToast } from '../../context/ToastContext';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useStaleSafeFetch } from '../../hooks/useStaleSafeFetch';
+import { PageHeader } from '../../components/common/PageHeader';
+import { FilterToolbar } from '../../components/common/FilterToolbar';
+import { DataTable, DataTableColumn } from '../../components/common/DataTable';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 
 interface DiscoveredPlace {
@@ -21,13 +29,13 @@ interface DiscoveredPlace {
 }
 
 export const DiscoveredPlacesPage: React.FC = () => {
-  const [places, setPlaces] = useState<DiscoveredPlace[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebouncedValue(searchTerm, 300);
   const [selectedSport, setSelectedSport] = useState('Cricket');
   const [searchCenter, setSearchCenter] = useState({ latitude: 26.892, longitude: 75.805 });
   const [locationLabel, setLocationLabel] = useState('Jaipur default search center');
-  const [loadError, setLoadError] = useState<string | null>(null);
+
   const [selectedPlace, setSelectedPlace] = useState<DiscoveredPlace | null>(null);
   const [ownershipMode, setOwnershipMode] = useState<'PLATFORM' | 'PARTNER'>('PLATFORM');
   const [ownerId, setOwnerId] = useState('');
@@ -38,11 +46,10 @@ export const DiscoveredPlacesPage: React.FC = () => {
   const [savingPlace, setSavingPlace] = useState(false);
   const [approvalError, setApprovalError] = useState<string | null>(null);
 
-  const fetchPlaces = async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
+  const { data, loading, isRefreshing, error, refresh } = useStaleSafeFetch<DiscoveredPlace[]>(
+    async (signal) => {
       const response = await api.get('/places/nearby', {
+        signal,
         params: {
           latitude: searchCenter.latitude,
           longitude: searchCenter.longitude,
@@ -52,20 +59,10 @@ export const DiscoveredPlacesPage: React.FC = () => {
       });
       const json = response.data;
       const payload = json.data || json;
-      const list = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
-      setPlaces(list);
-    } catch (error: any) {
-      console.error('Failed to fetch discovered places:', error);
-      setPlaces([]);
-      setLoadError(error.response?.data?.message || 'Failed to load discovered places.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPlaces();
-  }, [selectedSport, searchCenter]);
+      return Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : [];
+    },
+    [selectedSport, searchCenter.latitude, searchCenter.longitude],
+  );
 
   const openApproval = async (place: DiscoveredPlace) => {
     setSelectedPlace(place);
@@ -83,8 +80,7 @@ export const DiscoveredPlacesPage: React.FC = () => {
         limit: 100,
       });
       setGroundOwners(result.data);
-    } catch (error) {
-      console.error('Failed to load ground owners:', error);
+    } catch {
       setGroundOwners([]);
     }
   };
@@ -121,249 +117,255 @@ export const DiscoveredPlacesPage: React.FC = () => {
         googlePlaceId: selectedPlace.placeId,
         ownerId: ownershipMode === 'PARTNER' ? ownerId : undefined,
       });
+      toast.success(`"${selectedPlace.name}" saved as a verified ground.`);
       setSelectedPlace(null);
-      await fetchPlaces();
-    } catch (error: any) {
-      console.error('Failed to add discovered place:', error);
-      setApprovalError(error.response?.data?.message || 'Failed to save this place as a ground.');
+      await refresh();
+    } catch (err: any) {
+      setApprovalError(err.response?.data?.message || 'Failed to save this place as a ground.');
     } finally {
       setSavingPlace(false);
     }
   };
 
-  const placesList = Array.isArray(places) ? places : [];
-  const filteredPlaces = placesList.filter(
-    (p) =>
-      p?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p?.address?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p?.category?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const placesList = Array.isArray(data) ? data : [];
+  const filteredPlaces = placesList.filter((p) => {
+    const q = debouncedSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p?.name?.toLowerCase().includes(q) ||
+      p?.address?.toLowerCase().includes(q) ||
+      p?.category?.toLowerCase().includes(q)
+    );
+  });
+
+  const columns: DataTableColumn<DiscoveredPlace>[] = [
+    {
+      key: 'name',
+      header: 'Place & Address',
+      render: (place) => (
+        <div>
+          <div className="font-medium text-ink-primary">{place.name}</div>
+          <div className="text-[11px] text-ink-muted truncate max-w-md">{place.category} • {place.address}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'coords',
+      header: 'Coordinates',
+      render: (place) => (
+        <span className="text-[11px] font-mono text-ink-muted tabular-nums">
+          {place.latitude != null ? place.latitude.toFixed(4) : 'N/A'},{' '}
+          {place.longitude != null ? place.longitude.toFixed(4) : 'N/A'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Registry Status',
+      render: (place) => {
+        const isAcademy = place.category?.toLowerCase().includes('academy');
+        const isInGroundRegistry = place.source === 'playxera_database' && !isAcademy;
+        const isApproved = place.isPlayxeraVerified && !isAcademy;
+        if (isAcademy) return <StatusBadge status="NEUTRAL" label="Academy Listing" />;
+        if (isApproved) return <StatusBadge status="VERIFIED" label="PlayXera Verified" />;
+        if (isInGroundRegistry) return <StatusBadge status="PENDING" label="Pending Verification" />;
+        return <StatusBadge status="LIVE" label="Google Discovered" />;
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Action',
+      align: 'right',
+      render: (place) => {
+        const isAcademy = place.category?.toLowerCase().includes('academy');
+        const isInGroundRegistry = place.source === 'playxera_database' && !isAcademy;
+        const isApproved = place.isPlayxeraVerified && !isAcademy;
+        if (isAcademy) {
+          return <span className="text-[11px] text-ink-muted">Manage in Academies</span>;
+        }
+        if (isApproved) {
+          return (
+            <span className="inline-flex items-center gap-1 text-xs text-brand font-medium">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Bookable
+            </span>
+          );
+        }
+        if (isInGroundRegistry) {
+          return <span className="text-[11px] text-amber-600 dark:text-amber-400">Review in Grounds</span>;
+        }
+        return (
+          <Button size="sm" onClick={() => openApproval(place)} className="gap-1">
+            <Plus className="w-3.5 h-3.5" /> Add to Registry
+          </Button>
+        );
+      },
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <MapPin className="h-7 w-7 text-primary" />
-            Nearby Sports Venue Discovery
-          </h1>
-          <p className="text-gray-500 text-sm mt-1">
-            Google listings are not bookable until an administrator adds them to the ground registry with real pricing and ownership.
-          </p>
-        </div>
-        <button
-          onClick={fetchPlaces}
-          className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark shadow-sm transition-colors"
-        >
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh Discovery List
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!navigator.geolocation) {
-              setLoadError('Location access is not available in this browser.');
-              return;
-            }
-            navigator.geolocation.getCurrentPosition(
-              ({ coords }) => {
-                setSearchCenter({ latitude: coords.latitude, longitude: coords.longitude });
-                setLocationLabel('Current location');
-              },
-                        () => setLocationLabel(`${locationLabel} (location access unavailable)`),
-            );
-          }}
-          className="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50"
-        >
-          Use My Location
-        </button>
-      </div>
-      <p className="text-xs text-gray-500">
-        Searching within 15 km of {locationLabel} ({searchCenter.latitude.toFixed(4)}, {searchCenter.longitude.toFixed(4)}).
-      </p>
-
-      {/* Filters Bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row gap-4 justify-between">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search discovered grounds, locality, or category..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-          />
-        </div>
-
-        <div className="flex gap-2">
-          {['Cricket', 'Football', 'Tennis', 'Badminton'].map((sport) => (
-            <button
-              key={sport}
-              onClick={() => setSelectedSport(sport)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                selectedSport === sport
-                  ? 'bg-primary text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+    <div className="space-y-4">
+      <PageHeader
+        title="Places Discovery"
+        subtitle={`Searching within 15 km of ${locationLabel} (${searchCenter.latitude.toFixed(4)}, ${searchCenter.longitude.toFixed(4)}).`}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => {
+                if (!navigator.geolocation) {
+                  toast.error('Location access is not available in this browser.');
+                  return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                  ({ coords }) => {
+                    setSearchCenter({ latitude: coords.latitude, longitude: coords.longitude });
+                    setLocationLabel('Current location');
+                  },
+                  () => toast.info('Location access unavailable; keeping default center.'),
+                );
+              }}
             >
-              {sport}
-            </button>
-          ))}
-        </div>
-      </div>
+              <MapPin className="w-3.5 h-3.5" /> Use My Location
+            </Button>
+            <Button variant="secondary" size="sm" onClick={refresh} disabled={isRefreshing} className="gap-1.5">
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
-      {/* Places List */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="p-12 text-center text-gray-500">Loading discovered sports places...</div>
-        ) : loadError ? (
-          <div className="p-12 text-center text-red-600">{loadError}</div>
-        ) : filteredPlaces.length === 0 ? (
-          <div className="p-12 text-center text-gray-500">No discovered places found matching criteria.</div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {filteredPlaces.map((place) => {
-              const isAcademy = place.category?.toLowerCase().includes('academy');
-              const isInGroundRegistry = place.source === 'playxera_database' && !isAcademy;
-              const isApproved = place.isPlayxeraVerified && !isAcademy;
-              return (
-                <div
-                  key={place.placeId}
-                  className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-gray-50 transition-colors"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-gray-900 text-base">{place.name}</span>
-                      {isAcademy ? (
-                        <span className="text-xs font-semibold text-slate-500">Academy listing</span>
-                      ) : isApproved ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                          <ShieldCheck className="h-3 w-3 mr-1 text-emerald-600" />
-                          Playxera Verified
-                        </span>
-                      ) : isInGroundRegistry ? (
-                        <span className="text-xs font-semibold text-amber-700">In ground registry · pending verification</span>
-                      ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-300">
-                          Google Maps Discovered
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      {place.category} • {place.address}
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      Place ID: {place.placeId} | Coords: ({place.latitude != null ? place.latitude.toFixed(4) : 'N/A'}, {place.longitude != null ? place.longitude.toFixed(4) : 'N/A'})
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-                    {isAcademy ? (
-                      <span className="text-xs text-gray-500">Academy discovery only; create academy records in Academy Moderation</span>
-                    ) : isApproved ? (
-                      <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Approved & Bookable
-                      </span>
-                    ) : isInGroundRegistry ? (
-                      <span className="text-xs text-amber-600">Ground already exists; review it in Grounds Management</span>
-                    ) : (
-                      <button
-                        onClick={() => openApproval(place)}
-                        className="inline-flex items-center px-3.5 py-1.5 bg-emerald-600 text-white text-xs font-semibold rounded-lg hover:bg-emerald-700 shadow-sm transition-colors"
-                      >
-                        <Plus className="h-3.5 w-3.5 mr-1" />
-                        Approve & Save in Playxera DB
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+      <FilterToolbar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Filter discovered venues, locality, or category..."
+        hasActiveFilters={Boolean(searchTerm)}
+        onClearFilters={() => setSearchTerm('')}
+        filters={
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {['Cricket', 'Football', 'Tennis', 'Badminton'].map((sport) => (
+              <button
+                key={sport}
+                type="button"
+                onClick={() => setSelectedSport(sport)}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                  selectedSport === sport
+                    ? 'bg-brand text-white'
+                    : 'bg-surface-subtle text-ink-secondary hover:bg-surface-hover'
+                }`}
+              >
+                {sport}
+              </button>
+            ))}
           </div>
-        )}
-      </div>
+        }
+      />
+
+      {error && !data ? (
+        <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center justify-between text-xs text-rose-600 dark:text-rose-400">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={refresh}>Retry</Button>
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filteredPlaces}
+          keyExtractor={(p) => p.placeId}
+          loading={loading}
+          isRefreshing={isRefreshing}
+          emptyTitle="No discovered places found"
+          emptyDescription="Try switching the sport filter or search query."
+        />
+      )}
+
       <Modal
         isOpen={!!selectedPlace}
         onClose={() => setSelectedPlace(null)}
         title={`Add ${selectedPlace?.name || 'discovered place'} to ground registry`}
       >
         {selectedPlace && (
-          <form onSubmit={savePlaceAsGround} className="space-y-4">
-            <p className="text-xs text-gray-500">
-              This creates a verified, bookable ground record. Choose who operates it and enter its real hourly price.
+          <form onSubmit={savePlaceAsGround} className="space-y-3.5 text-xs">
+            <p className="text-ink-muted">
+              Creates a verified, bookable ground record with real pricing and ownership.
             </p>
-            <div>
-              <label className="mb-1 block text-xs text-gray-600">City *</label>
-              <input
-                type="text"
-                required
-                value={groundCity}
-                onChange={(event) => setGroundCity(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-ink-secondary font-medium mb-1">City *</label>
+                <input
+                  type="text"
+                  required
+                  value={groundCity}
+                  onChange={(e) => setGroundCity(e.target.value)}
+                  className="w-full rounded-lg border border-line bg-surface-subtle/60 px-3 py-2 text-ink-primary outline-none focus:border-brand"
+                />
+              </div>
+              <div>
+                <label className="block text-ink-secondary font-medium mb-1">State *</label>
+                <input
+                  type="text"
+                  required
+                  value={groundState}
+                  onChange={(e) => setGroundState(e.target.value)}
+                  className="w-full rounded-lg border border-line bg-surface-subtle/60 px-3 py-2 text-ink-primary outline-none focus:border-brand"
+                />
+              </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-gray-600">State *</label>
-              <input
-                type="text"
-                required
-                value={groundState}
-                onChange={(event) => setGroundState(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-gray-600">Ownership *</label>
+              <label className="block text-ink-secondary font-medium mb-1">Ownership *</label>
               <select
                 value={ownershipMode}
-                onChange={(event) => {
-                  setOwnershipMode(event.target.value as 'PLATFORM' | 'PARTNER');
+                onChange={(e) => {
+                  setOwnershipMode(e.target.value as 'PLATFORM' | 'PARTNER');
                   setOwnerId('');
                 }}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-line bg-surface-subtle/60 px-3 py-2 text-ink-primary outline-none focus:border-brand"
               >
-                <option value="PLATFORM">Platform-owned (Playxera)</option>
+                <option value="PLATFORM">Platform-owned (PlayXera)</option>
                 <option value="PARTNER">Partner-owned</option>
               </select>
             </div>
             {ownershipMode === 'PARTNER' && (
               <div>
-                <label className="mb-1 block text-xs text-gray-600">Ground owner *</label>
+                <label className="block text-ink-secondary font-medium mb-1">Ground owner *</label>
                 <select
                   required
                   value={ownerId}
-                  onChange={(event) => setOwnerId(event.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  onChange={(e) => setOwnerId(e.target.value)}
+                  className="w-full rounded-lg border border-line bg-surface-subtle/60 px-3 py-2 text-ink-primary outline-none focus:border-brand"
                 >
                   <option value="">Select a ground owner</option>
                   {groundOwners.map((owner) => (
                     <option key={owner.id} value={owner.id}>{owner.name} — {owner.email}</option>
                   ))}
                 </select>
-                {groundOwners.length === 0 && <p className="mt-1 text-xs text-amber-700">No active ground-owner accounts found.</p>}
+                {groundOwners.length === 0 && (
+                  <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">No active ground-owner accounts found.</p>
+                )}
               </div>
             )}
             <div>
-              <label className="mb-1 block text-xs text-gray-600">Price per hour (₹) *</label>
+              <label className="block text-ink-secondary font-medium mb-1">Price per hour (₹) *</label>
               <input
                 type="number"
                 min="0"
                 required
                 value={pricePerHour}
-                onChange={(event) => setPricePerHour(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                onChange={(e) => setPricePerHour(e.target.value)}
+                className="w-full rounded-lg border border-line bg-surface-subtle/60 px-3 py-2 text-ink-primary outline-none focus:border-brand"
               />
             </div>
-            {approvalError && <p role="alert" className="text-xs text-red-600">{approvalError}</p>}
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setSelectedPlace(null)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            {approvalError && (
+              <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{approvalError}</p>
+            )}
+            <div className="flex justify-end gap-2 pt-3 border-t border-line">
+              <Button variant="outline" type="button" onClick={() => setSelectedPlace(null)}>
                 Cancel
-              </button>
-              <button type="submit" disabled={savingPlace} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                {savingPlace ? 'Saving...' : 'Save as verified ground'}
-              </button>
+              </Button>
+              <Button type="submit" isLoading={savingPlace}>
+                Save as Verified Ground
+              </Button>
             </div>
           </form>
         )}

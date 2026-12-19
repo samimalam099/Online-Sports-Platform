@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 
 export interface LocationMapItem {
@@ -82,7 +82,7 @@ export const LocationMap: React.FC<LocationMapProps> = ({
   }, [items, center, zoom]);
 
   return (
-    <div className="relative w-full rounded-xl overflow-hidden border border-slate-800 shadow-md">
+    <div className="relative w-full rounded-xl overflow-hidden border border-line shadow-md">
       <div ref={mapContainerRef} style={{ height, width: '100%' }} />
     </div>
   );
