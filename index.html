@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="PlayXera is India's all-in-one sports platform to book verified grounds and turfs, join top academies, hire certified coaches, compete in tournaments, and track your game."
+  />
+  <meta name="theme-color" content="#0E395B" />
+  <title>PlayXera — Book Grounds, Find Coaches &amp; Play More</title>
+  <link rel="icon" type="image/png" href="assets/images/app_icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --navy-deep: #071422;
+      --navy: #0E395B;
+      --blue: #0A557D;
+      --sports-blue: #076D98;
+      --green: #16A34A;
+      --green-bright: #22C55E;
+      --bg: #F7F9FC;
+      --surface: #FFFFFF;
+      --surface-soft: #F1F5F9;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 14px 34px -10px rgba(14, 57, 91, 0.14);
+      --shadow-lg: 0 24px 60px -16px rgba(7, 20, 34, 0.28);
+      --max-w: 1180px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 84px;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header / Navbar */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 20, 34, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .site-header.scrolled {
+      background: rgba(7, 20, 34, 0.96);
+      box-shadow: 0 10px 30px rgba(7, 20, 34, 0.25);
+    }
+
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 74px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #FFFFFF;
+      padding: 3px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links span {
+      color: #CBD5E1;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: default;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green) 0%, var(--green-bright) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px -8px rgba(34, 197, 94, 0.55);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -8px rgba(34, 197, 94, 0.65);
+    }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #FFFFFF;
+      box-shadow: 0 10px 24px -10px rgba(14, 57, 91, 0.45);
+    }
+
+    .btn-navy:hover {
+      background: var(--blue);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+
+    .btn-outline-light:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-outline-dark {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--navy);
+    }
+
+    .btn-outline-dark:hover {
+      background: var(--surface-soft);
+      border-color: #CBD5E1;
+    }
+
+    .btn-sm {
+      padding: 9px 18px;
+      font-size: 13.5px;
+    }
+
+    /* Mobile Hamburger */
+    .menu-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+    }
+
+    .mobile-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 20px 20px;
+      background: var(--navy-deep);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mobile-drawer.open {
+      display: flex;
+    }
+
+    .mobile-drawer a {
+      padding: 11px 12px;
+      border-radius: 10px;
+      color: #E2E8F0;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .mobile-drawer a:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+    }
+
+    .mobile-drawer .btn {
+      margin-top: 8px;
+      width: 100%;
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 52%, var(--blue) 100%);
+      color: #FFFFFF;
+      padding: 64px 0 84px;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 22%, rgba(34, 197, 94, 0.2), transparent 40%),
+        radial-gradient(circle at 86% 78%, rgba(7, 109, 152, 0.42), transparent 46%);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 13px;
+      font-weight: 600;
+      color: #E2E8F0;
+      margin-bottom: 20px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-bright);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 54px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(90deg, #4ADE80 0%, #38BDF8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-sub {
+      font-size: clamp(15.5px, 1.8vw, 18px);
+      color: #CBD5E1;
+      max-width: 560px;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 520px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .stat-num {
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      color: #94A3B8;
+      font-weight: 500;
+    }
+
+    /* Hero App Showcase */
+    .hero-visual {
+      position: relative;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .app-screens {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: center;
+    }
+
+    .phone-frame {
+      border-radius: 24px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(8px);
+    }
+
+    .phone-frame.featured {
+      transform: translateY(-8px);
+    }
+
+    .phone-frame.offset {
+      transform: translateY(8px);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      display: block;
+    }
+
+    /* Section Commons */
+    section {
+      padding: 82px 0;
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 48px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: #E0F2FE;
+      color: var(--blue);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .eyebrow.green {
+      background: #DCFCE7;
+      color: #15803D;
+    }
+
+    .section-header h2 {
+      font-size: clamp(26px, 3.6vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .section-header p {
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    /* About */
+    .about-section {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .about-points {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .about-point {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .point-icon {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: #EFF6FF;
+      color: var(--navy);
+    }
+
+    .point-icon.green {
+      background: #DCFCE7;
+      color: var(--green);
+    }
+
+    .about-point h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .about-point p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .about-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .metric-card {
+      padding: 24px 20px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .metric-card.navy {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+
+    .metric-card.green {
+      background: linear-gradient(135deg, #15803D 0%, var(--green-bright) 100%);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
+
+    .metric-val {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .metric-desc {
+      font-size: 13.5px;
+      opacity: 0.9;
+    }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: #CBD5E1;
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(14, 57, 91, 0.1) 0%, rgba(7, 109, 152, 0.14) 100%);
+      color: var(--navy);
+      margin-bottom: 18px;
+    }
+
+    .feature-icon.green {
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.14) 0%, rgba(34, 197, 94, 0.18) 100%);
+      color: var(--green);
+    }
+
+    .feature-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Sports Section */
+    .sports-section {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sports-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 34px;
+    }
+
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .sports-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .sport-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .sport-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+      border-color: #CBD5E1;
+      background: var(--surface);
+    }
+
+    .sport-card.hidden {
+      display: none;
+    }
+
+    .sport-icon-wrap {
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      padding: 8px;
+    }
+
+    .sport-icon-wrap img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+
+    .sport-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .sport-tag {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Download Section */
+    .download-box {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 55%, var(--sports-blue) 100%);
+      color: #FFFFFF;
+      padding: 44px 28px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .download-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 85% 20%, rgba(34, 197, 94, 0.28), transparent 45%);
+      pointer-events: none;
+    }
+
+    .download-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .download-box h2 {
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+    }
+
+    .download-box p {
+      color: #CBD5E1;
+      font-size: 16px;
+      max-width: 540px;
+      margin-bottom: 24px;
+    }
+
+    .store-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .store-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: var(--navy-deep);
+      font-weight: 700;
+      box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s ease;
+    }
+
+    .store-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .store-btn.secondary {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #FFFFFF;
+      box-shadow: none;
+    }
+
+    .store-small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.78;
+      line-height: 1.1;
+    }
+
+    .store-big {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .download-checklist {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #F1F5F9;
+    }
+
+    .check-badge {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.22);
+      color: #4ADE80;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Contact Section */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .contact-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: #CBD5E1;
+    }
+
+    .contact-card-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .contact-icon {
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: #EFF6FF;
+      color: var(--navy);
+    }
+
+    .contact-icon.green {
+      background: #DCFCE7;
+      color: var(--green);
+    }
+
+    .contact-item-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .contact-item-value {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+      word-break: break-word;
+    }
+
+    .contact-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .copy-btn {
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+      background: var(--surface);
+    }
+
+    .support-link-box {
+      max-width: 880px;
+      margin: 20px auto 0;
+      padding: 18px 24px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    .support-link-box strong {
+      color: var(--text);
+    }
+
+    /* Footer */
+    .site-footer {
+      background: var(--navy-deep);
+      color: #CBD5E1;
+      padding: 44px 0 28px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-top {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      justify-content: space-between;
+      padding-bottom: 28px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .footer-desc {
+      max-width: 360px;
+      font-size: 14px;
+      color: #94A3B8;
+      margin-top: 10px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px 26px;
+      align-items: center;
+    }
+
+    .footer-links span {
+      font-size: 14px;
+      font-weight: 600;
+      color: #CBD5E1;
+      cursor: default;
+    }
+
+    .footer-bottom {
+      padding-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: #94A3B8;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+
+    /* Tablet >= 768px */
+    @media (min-width: 768px) {
+      .features-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sports-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .contact-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .download-box {
+        padding: 56px 48px;
+      }
+      .footer-top {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    /* Desktop >= 992px */
+    @media (min-width: 992px) {
+      .menu-toggle,
+      .mobile-drawer {
+        display: none !important;
+      }
+      .nav-links,
+      .nav-actions {
+        display: flex;
+      }
+      .hero {
+        padding: 84px 0 100px;
+      }
+      .hero-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+      .about-grid {
+        grid-template-columns: 1.1fr 0.9fr;
+      }
+      .features-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .sports-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .download-grid {
+        grid-template-columns: 1.2fr 0.8fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header" id="top-header">
+    <div class="container nav-wrap">
+      <div class="brand">
+        <img class="brand-logo" src="assets/images/playxera_logo.png" alt="PlayXera logo" />
+        <span>PlayXera</span>
+      </div>
+
+      <div class="nav-links" aria-label="Platform Sections">
+        <span>About</span>
+        <span>Features</span>
+        <span>Sports</span>
+        <span>Download</span>
+        <span>Contact</span>
+      </div>
+
+      <div class="nav-actions">
+        <a class="btn btn-primary btn-sm" href="#download">Download App</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="home">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            India's All-in-One Sports Community App
+          </div>
+          <h1>Discover Grounds, Train Harder, <span>Play Every Day.</span></h1>
+          <p class="hero-sub">
+            PlayXera connects players with verified turfs, certified coaches, sports academies, local matches, and competitive tournaments — all in one fast mobile experience.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#download">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download App
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div>
+              <div class="stat-num">30+</div>
+              <div class="stat-label">Supported Sports</div>
+            </div>
+            <div>
+              <div class="stat-num">Instant</div>
+              <div class="stat-label">Slot Booking</div>
+            </div>
+            <div>
+              <div class="stat-num">UPI</div>
+              <div class="stat-label">Secure Wallet</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="app-screens">
+            <div class="phone-frame featured">
+              <img
+                class="phone-screen"
+                src="assets/images/app_preview_home.jpg"
+                alt="PlayXera home screen showing quick actions for Grounds, Academies, Coaches, Matches, and Tournaments"
+              />
+            </div>
+            <div class="phone-frame offset">
+              <img
+                class="phone-screen"
+                src="assets/images/app_preview_signup.jpg"
+                alt="PlayXera create account screen for Players, Organizers, and Ground and Academy partners"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about-section" id="about">
+      <div class="container">
+        <div class="section-header reveal" style="margin-bottom: 36px;">
+          <span class="eyebrow">About PlayXera</span>
+          <h2>One simple app to discover, book, and play</h2>
+          <p>
+            PlayXera brings verified sports grounds, coaches, academies, and local tournaments together — so you spend less time searching and more time on the field.
+          </p>
+        </div>
+
+        <div class="features-grid reveal">
+          <div class="about-point" style="flex-direction: column; padding: 24px;">
+            <div class="point-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </div>
+            <div>
+              <h3>Verified Venues</h3>
+              <p>Checked turfs, courts, and stadiums with clear photos, amenities, and transparent slot prices.</p>
+            </div>
+          </div>
+
+          <div class="about-point" style="flex-direction: column; padding: 24px;">
+            <div class="point-icon green" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 6v6l4 2"></path>
+              </svg>
+            </div>
+            <div>
+              <h3>Instant Booking</h3>
+              <p>See live time slots and book your ground, coach, or academy batch in just a few taps.</p>
+            </div>
+          </div>
+
+          <div class="about-point" style="flex-direction: column; padding: 24px;">
+            <div class="point-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <div>
+              <h3>Built for Everyone</h3>
+              <p>Made for casual players, serious athletes, coaches, academies, and venue partners across 30+ sports.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow green">Platform Features</span>
+          <h2>Everything you need on and off the pitch</h2>
+          <p>Designed for casual weekend players, aspiring athletes, and competitive teams alike.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+            </div>
+            <h3>Ground &amp; Turf Booking</h3>
+            <p>Discover nearby turfs, indoor courts, and stadiums with live slot calendars, transparent hourly pricing, and instant booking confirmation.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon green" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <h3>Certified Coaches &amp; Academies</h3>
+            <p>Compare verified sports academies and personal coaches by sport, batch timings, and ratings, and enroll directly from the app.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                <path d="M4 22h16"></path>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+              </svg>
+            </div>
+            <h3>Tournaments &amp; Matches</h3>
+            <p>Register teams for local knockout or league tournaments, follow live fixtures and standings, and track match results.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon green" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+              </svg>
+            </div>
+            <h3>In-App Wallet &amp; UPI Checkout</h3>
+            <p>Top up with UPI, cards, or net banking via Razorpay, protect payments with a Wallet PIN, and get seamless cancellation refunds.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"></path>
+                <path d="m19 9-5 5-4-4-3 3"></path>
+              </svg>
+            </div>
+            <h3>Player Performance &amp; Feed</h3>
+            <p>Maintain your sports profile, log goals and match milestones, unlock achievements, and stay connected with the local sports community.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon green" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+                <path d="M3 6h18"></path>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+            </div>
+            <h3>Sports Gear Marketplace</h3>
+            <p>Browse bats, racquets, footwear, kits, and training essentials right inside PlayXera with order tracking built in.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sports Section -->
+    <section class="sports-section" id="sports">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Play Your Way</span>
+          <h2>Wide range of sports supported</h2>
+          <p>Explore grounds, coaching, and tournaments supported across PlayXera.</p>
+        </div>
+
+        <div class="sports-grid" id="sports-grid">
+          <div class="sport-card" data-category="turf">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/cricket.png" alt="Cricket icon" /></div>
+            <div><div class="sport-name">Cricket</div><div class="sport-tag">Grounds &amp; Nets</div></div>
+          </div>
+          <div class="sport-card" data-category="turf">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/box_cricket.png" alt="Box Cricket icon" /></div>
+            <div><div class="sport-name">Box Cricket</div><div class="sport-tag">Indoor &amp; Roof Turfs</div></div>
+          </div>
+          <div class="sport-card" data-category="turf">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/football.png" alt="Football icon" /></div>
+            <div><div class="sport-name">Football</div><div class="sport-tag">5v5, 7v7 &amp; 11v11</div></div>
+          </div>
+          <div class="sport-card" data-category="racquet">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/badminton.png" alt="Badminton icon" /></div>
+            <div><div class="sport-name">Badminton</div><div class="sport-tag">Wooden &amp; Synthetic</div></div>
+          </div>
+          <div class="sport-card" data-category="racquet">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/tennis.png" alt="Tennis icon" /></div>
+            <div><div class="sport-name">Tennis</div><div class="sport-tag">Hard &amp; Clay Courts</div></div>
+          </div>
+          <div class="sport-card" data-category="racquet">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/pickleball.png" alt="Pickleball icon" /></div>
+            <div><div class="sport-name">Pickleball</div><div class="sport-tag">Outdoor &amp; Indoor</div></div>
+          </div>
+          <div class="sport-card" data-category="racquet">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/padel.png" alt="Padel icon" /></div>
+            <div><div class="sport-name">Padel</div><div class="sport-tag">Glass Courts</div></div>
+          </div>
+          <div class="sport-card" data-category="turf">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/basketball.png" alt="Basketball icon" /></div>
+            <div><div class="sport-name">Basketball</div><div class="sport-tag">Full &amp; Half Courts</div></div>
+          </div>
+          <div class="sport-card" data-category="turf">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/volleyball.png" alt="Volleyball icon" /></div>
+            <div><div class="sport-name">Volleyball</div><div class="sport-tag">Court &amp; Sand</div></div>
+          </div>
+          <div class="sport-card" data-category="racquet">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/table_tennis.png" alt="Table Tennis icon" /></div>
+            <div><div class="sport-name">Table Tennis</div><div class="sport-tag">Club Tables</div></div>
+          </div>
+          <div class="sport-card" data-category="turf">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/kabaddi.png" alt="Kabaddi icon" /></div>
+            <div><div class="sport-name">Kabaddi</div><div class="sport-tag">Mat &amp; Clay Arenas</div></div>
+          </div>
+          <div class="sport-card" data-category="turf">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/hockey.png" alt="Hockey icon" /></div>
+            <div><div class="sport-name">Hockey</div><div class="sport-tag">Astroturf Fields</div></div>
+          </div>
+          <div class="sport-card" data-category="fitness">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/swimming.png" alt="Swimming icon" /></div>
+            <div><div class="sport-name">Swimming</div><div class="sport-tag">Pools &amp; Coaching</div></div>
+          </div>
+          <div class="sport-card" data-category="fitness">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/athletics.png" alt="Athletics icon" /></div>
+            <div><div class="sport-name">Athletics</div><div class="sport-tag">Tracks &amp; Conditioning</div></div>
+          </div>
+          <div class="sport-card" data-category="fitness">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/yoga.png" alt="Yoga icon" /></div>
+            <div><div class="sport-name">Yoga &amp; Fitness</div><div class="sport-tag">Studios &amp; Trainers</div></div>
+          </div>
+          <div class="sport-card" data-category="fitness">
+            <div class="sport-icon-wrap"><img src="assets/images/sports/chess.png" alt="Chess icon" /></div>
+            <div><div class="sport-name">Chess &amp; Esports</div><div class="sport-tag">Clubs &amp; Tournaments</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- App Download Section -->
+    <section id="download">
+      <div class="container">
+        <div class="download-box reveal">
+          <div class="download-grid">
+            <div>
+              <span class="eyebrow green" style="background: rgba(34, 197, 94, 0.2); color: #86EFAC;">Mobile App</span>
+              <h2>Take PlayXera to every match</h2>
+              <p>
+                Book your favorite ground in seconds, manage team registrations, pay safely with UPI, and get instant match updates right on your phone.
+              </p>
+
+              <div class="store-buttons">
+                <a
+                  class="store-btn"
+                  href="https://play.google.com/store/apps/details?id=com.playxera.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M3.61 1.814L13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.493-2.491zM5.865 2.658l10.937 6.333-2.302 2.302-8.635-8.635z"/>
+                  </svg>
+                  <span>
+                    <span class="store-small">Get it on</span>
+                    <span class="store-big">Google Play</span>
+                  </span>
+                </a>
+
+                <div class="store-btn secondary" style="cursor: default;">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+                  </svg>
+                  <span>
+                    <span class="store-small">iOS App</span>
+                    <span class="store-big">Coming Soon</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="download-checklist">
+              <div class="check-item">
+                <span class="check-badge" aria-hidden="true">✓</span>
+                <span>Real-time turf &amp; court slot booking</span>
+              </div>
+              <div class="check-item">
+                <span class="check-badge" aria-hidden="true">✓</span>
+                <span>Verified coaches, academies &amp; batch schedules</span>
+              </div>
+              <div class="check-item">
+                <span class="check-badge" aria-hidden="true">✓</span>
+                <span>Live tournament fixtures &amp; leaderboards</span>
+              </div>
+              <div class="check-item">
+                <span class="check-badge" aria-hidden="true">✓</span>
+                <span>Protected in-app wallet with instant notifications</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" style="padding-top: 24px;">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="eyebrow">Contact Us</span>
+          <h2>Questions, bookings, or partner enquiries?</h2>
+          <p>Reach out to the PlayXera team directly — whether you're a player or a ground, academy, or coaching partner.</p>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-card reveal">
+            <div class="contact-card-head">
+              <div class="contact-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="contact-item-label">Email Support</div>
+                <div class="contact-item-value">playxera99@gmail.com</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-card reveal">
+            <div class="contact-card-head">
+              <div class="contact-icon green" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="contact-item-label">Phone Support</div>
+                <div class="contact-item-value">+91 7324898732</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <div class="brand">
+            <img class="brand-logo" src="assets/images/playxera_logo.png" alt="PlayXera logo" />
+            <span>PlayXera</span>
+          </div>
+          <p class="footer-desc">
+            Connecting players, verified grounds, coaches, academies, and tournaments across India.
+          </p>
+        </div>
+
+        <div class="footer-links" aria-label="Platform Info">
+          <span>About</span>
+          <span>Features</span>
+          <span>Sports</span>
+          <span>Download</span>
+          <span>Contact</span>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 PlayXera. All rights reserved.</span>
+        <span>Built for the sports community.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const header = document.getElementById('top-header');
+
+      // Sticky header shadow
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 12) {
+          header.classList.add('scrolled');
+        } else {
+          header.classList.remove('scrolled');
+        }
+      }, { passive: true });
+
+      // Scroll reveal animation
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const observer = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        revealEls.forEach((el) => observer.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('visible'));
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Playxera Help & Support — Contact our support team for assistance with your account, bookings, payments, cancellations, refunds, and sports activities." />
+  <meta name="theme-color" content="#0E395B" />
+  <title>Playxera Help &amp; Support</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0E395B;
+      --navy-deep: #071422;
+      --blue: #0A557D;
+      --sports-blue: #076D98;
+      --green: #16A34A;
+      --green-bright: #22C55E;
+      --bg: #F7F9FC;
+      --surface: #FFFFFF;
+      --surface-soft: #F1F5F9;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --warn-text: #92400E;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 30px -8px rgba(14, 57, 91, 0.12);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 48%, var(--blue) 85%, #0B6E68 100%);
+      color: #FFFFFF;
+      padding: 52px 20px 84px;
+      text-align: center;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(34, 197, 94, 0.22), transparent 42%),
+        radial-gradient(circle at 85% 75%, rgba(7, 109, 152, 0.35), transparent 48%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+      color: #E2E8F0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin-bottom: 18px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-bright);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4.5vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 14px;
+    }
+
+    .hero p {
+      font-size: clamp(15px, 2vw, 17px);
+      color: #CBD5E1;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 960px;
+      margin: -46px auto 56px;
+      padding: 0 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-elevated {
+      box-shadow: var(--shadow-md);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .section-icon {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: #EFF6FF;
+      color: var(--navy);
+    }
+
+    .section-icon.green {
+      background: #ECFDF5;
+      color: var(--green);
+    }
+
+    .section-head h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    .section-head p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Contact Cards Grid */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .contact-box {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .contact-box:hover {
+      border-color: #CBD5E1;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -10px rgba(14, 57, 91, 0.2);
+    }
+
+    .contact-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .contact-value {
+      display: block;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      text-decoration: none;
+      word-break: break-word;
+    }
+
+    .contact-value:hover {
+      color: var(--sports-blue);
+      text-decoration: underline;
+    }
+
+    .contact-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+
+    .btn-green:hover {
+      background: #15803D;
+    }
+
+    .btn-ghost {
+      background: #FFFFFF;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-soft);
+    }
+
+    /* Security Alert */
+    .security-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .security-banner svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Help Topics List */
+    .topics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .topic-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .topic-item:hover {
+      border-color: #93C5FD;
+      background: #F8FAFC;
+    }
+
+    .topic-item.wide {
+      grid-column: 1 / -1;
+    }
+
+    .topic-badge {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      color: var(--sports-blue);
+    }
+
+    .tip-box {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: #F0F9FF;
+      border-left: 4px solid var(--sports-blue);
+      color: #0C4A6E;
+      font-size: 14.5px;
+    }
+
+    .tip-box strong {
+      color: var(--navy);
+    }
+
+    /* Two-column bottom cards */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .info-card p + p {
+      margin-top: 12px;
+    }
+
+    .info-card p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    .quick-template {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .quick-template span {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 26px 18px 40px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    @media (max-width: 720px) {
+      .hero {
+        padding: 40px 16px 72px;
+      }
+
+      .card {
+        padding: 22px 18px;
+      }
+
+      .contact-grid,
+      .topics-grid,
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topic-item.wide {
+        grid-column: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand-pill">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Playxera Support Center</span>
+      </div>
+      <h1>Playxera Help &amp; Support</h1>
+      <p>
+        We're here to help with your Playxera experience. Contact our support team for assistance with your account, bookings, payments and sports activities.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stack">
+
+      <!-- Contact our support team -->
+      <section class="card card-elevated" aria-labelledby="contact-heading">
+        <div class="section-head">
+          <div class="section-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 id="contact-heading">Contact our support team</h2>
+            <p>Choose the contact method below and tell us how we can help. Please do not share your password, OTP, UPI PIN or full card details.</p>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          <!-- Email Support -->
+          <div class="contact-box">
+            <div>
+              <div class="contact-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+                Email support
+              </div>
+              <a class="contact-value" href="mailto:playxera99@gmail.com">playxera99@gmail.com</a>
+            </div>
+            <div class="contact-actions">
+              <a class="btn btn-primary" href="mailto:playxera99@gmail.com?subject=Playxera%20Support%20Request&body=Registered%20Mobile%20Number%3A%20%0ABooking%20%2F%20Transaction%20Reference%20(if%20any)%3A%20%0AIssue%20Description%3A%20">
+                Send Email
+              </a>
+              <button class="btn btn-ghost" type="button" data-copy="playxera99@gmail.com">
+                Copy Email
+              </button>
+            </div>
+          </div>
+
+          <!-- Phone Support -->
+          <div class="contact-box">
+            <div>
+              <div class="contact-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                Phone support
+              </div>
+              <a class="contact-value" href="tel:+917324898732">+91 7324898732</a>
+            </div>
+            <div class="contact-actions">
+              <a class="btn btn-green" href="tel:+917324898732">
+                Call Now
+              </a>
+              <button class="btn btn-ghost" type="button" data-copy="+91 7324898732">
+                Copy Number
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="security-banner" role="note">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
+            <path d="M12 8v4"></path>
+            <path d="M12 16h.01"></path>
+          </svg>
+          <div>
+            <strong>Security Reminder:</strong> Never send an OTP, password, UPI PIN or complete payment-card details to anyone, including support.
+          </div>
+        </div>
+      </section>
+
+      <!-- What can we help you with? -->
+      <section class="card" aria-labelledby="topics-heading">
+        <div class="section-head">
+          <div class="section-icon green" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <path d="M12 17h.01"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 id="topics-heading">What can we help you with?</h2>
+            <p>Select a category to draft an email directly, or reach out using the contact options above.</p>
+          </div>
+        </div>
+
+        <div class="topics-grid">
+          <a class="topic-item" href="mailto:playxera99@gmail.com?subject=Account%20Access%20%26%20Profile%20Support&body=Registered%20Mobile%20Number%3A%20%0AIssue%20Description%3A%20">
+            <span class="topic-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            <span>Account access and profile-related questions</span>
+          </a>
+
+          <a class="topic-item" href="mailto:playxera99@gmail.com?subject=Ground%2C%20Academy%20%26%20Coach%20Booking%20Enquiry&body=Registered%20Mobile%20Number%3A%20%0ABooking%20Reference%20(if%20any)%3A%20%0AIssue%20Description%3A%20">
+            <span class="topic-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
+                <line x1="16" x2="16" y1="2" y2="6"></line>
+                <line x1="8" x2="8" y1="2" y2="6"></line>
+                <line x1="3" x2="21" y1="10" y2="10"></line>
+              </svg>
+            </span>
+            <span>Ground, academy and coach booking enquiries</span>
+          </a>
+
+          <a class="topic-item" href="mailto:playxera99@gmail.com?subject=Match%20%26%20Tournament%20Participation%20Enquiry&body=Registered%20Mobile%20Number%3A%20%0ABooking%20%2F%20Tournament%20Reference%3A%20%0AIssue%20Description%3A%20">
+            <span class="topic-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                <path d="M4 22h16"></path>
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+              </svg>
+            </span>
+            <span>Match and tournament participation enquiries</span>
+          </a>
+
+          <a class="topic-item" href="mailto:playxera99@gmail.com?subject=Payment%2C%20Transaction%20%26%20Wallet%20Query&body=Registered%20Mobile%20Number%3A%20%0ABooking%20%2F%20Transaction%20Reference%3A%20%0AIssue%20Description%3A%20">
+            <span class="topic-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+                <line x1="2" x2="22" y1="10" y2="10"></line>
+              </svg>
+            </span>
+            <span>Payment, transaction and wallet-related questions</span>
+          </a>
+
+          <a class="topic-item wide" href="mailto:playxera99@gmail.com?subject=App%20Feedback%2C%20Technical%20Issue%20or%20General%20Support&body=Registered%20Mobile%20Number%3A%20%0ADevice%20%2F%20App%20Details%3A%20%0AIssue%20Description%3A%20">
+            <span class="topic-badge" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+            </span>
+            <span>App feedback, technical issues and general support</span>
+          </a>
+        </div>
+
+        <div class="tip-box">
+          <strong>For faster assistance:</strong> Include your registered mobile number, a brief description of the issue and the relevant booking or transaction reference, if available. Never send an OTP, password, UPI PIN or complete payment-card details.
+        </div>
+      </section>
+
+      <!-- Payments, cancellations and refunds + Support hours -->
+      <div class="info-grid">
+        <section class="card info-card" aria-labelledby="refunds-heading">
+          <div class="section-head">
+            <div class="section-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 id="refunds-heading">Payments, cancellations and refunds</h2>
+            </div>
+          </div>
+          <p>
+            For a payment, booking, cancellation or refund query, contact us using the email or phone number above. Share the relevant booking or transaction reference so the team can review your request.
+          </p>
+          <p>
+            Any cancellation or refund will be handled according to the applicable booking terms and the details shown at the time of purchase. Contact support if you need help understanding those terms.
+          </p>
+        </section>
+
+        <section class="card info-card" aria-labelledby="hours-heading">
+          <div class="section-head">
+            <div class="section-icon green" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <div>
+              <h2 id="hours-heading">Support hours</h2>
+            </div>
+          </div>
+          <p>
+            Please contact us by email or phone. If we are unable to answer immediately, leave a message or send an email with the details of your query.
+          </p>
+          <div class="quick-template">
+            <span>Prefer email? Open a pre-filled support draft.</span>
+            <a class="btn btn-ghost" href="mailto:playxera99@gmail.com?subject=Playxera%20Support%20Query&body=Registered%20Mobile%20Number%3A%20%0ABooking%20%2F%20Transaction%20Reference%3A%20%0ADetails%20of%20Query%3A%20">
+              Draft Email
+            </a>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    &copy; 2026 Playxera. All rights reserved.
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      const originalText = btn.textContent;
+      btn.addEventListener('click', async () => {
+        const value = btn.getAttribute('data-copy');
+        try {
+          await navigator.clipboard.writeText(value);
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = originalText; }, 1800);
+        } catch {
+          window.prompt('Copy contact detail:', value);
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
