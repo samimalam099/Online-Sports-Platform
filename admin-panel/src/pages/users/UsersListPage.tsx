@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { adminService } from '../../services/admin.service';
 import { walletService } from '../../services/wallet.service';
 import { User, Role, UserStats } from '../../types/user';
@@ -12,6 +13,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { Modal } from '../../components/common/Modal';
 import { MetricCard } from '../../components/charts/MetricCard';
+import { useToast } from '../../context/ToastContext';
 import {
   Search,
   Eye,
@@ -37,6 +39,7 @@ import {
 
 export const UsersListPage: React.FC = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const requestedRole = searchParams.get('role');
   const [users, setUsers] = useState<User[]>([]);
@@ -44,7 +47,9 @@ export const UsersListPage: React.FC = () => {
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
 
   // Filters & Sorting State
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const usersReqIdRef = useRef(0);
   const [role, setRole] = useState<Role | ''>(
     requestedRole && ['PLAYER', 'ORGANIZER', 'COACH', 'GROUND_OWNER', 'ADMIN'].includes(requestedRole)
       ? requestedRole as Role
@@ -102,7 +107,7 @@ export const UsersListPage: React.FC = () => {
     if (!walletTargetUser) return;
     const amountNum = parseFloat(walletAdjustAmount);
     if (!amountNum || amountNum <= 0) {
-      alert('Please enter a valid amount greater than ₹0');
+      toast.error('Please enter a valid amount greater than ₹0');
       return;
     }
     setWalletAdjustSubmitting(true);
@@ -120,7 +125,7 @@ export const UsersListPage: React.FC = () => {
       const item = res.items.find((w) => w.userId === walletTargetUser.id) || res.items[0] || null;
       setUserWalletData(item);
     } catch (err: any) {
-      alert(`Adjustment failed: ${err.message || 'Unknown error'}`);
+      toast.error(`Adjustment failed: ${err.message || 'Unknown error'}`);
     } finally {
       setWalletAdjustSubmitting(false);
     }
@@ -139,12 +144,13 @@ export const UsersListPage: React.FC = () => {
   };
 
   const fetchUsers = useCallback(async () => {
+    const reqId = ++usersReqIdRef.current;
     setLoading(true);
     try {
       const activeParam = isActive === '' ? undefined : isActive === 'true';
       const roleParam = role === '' ? undefined : (role as Role);
       const res = await adminService.getUsers({
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         role: roleParam,
         isActive: activeParam,
         state: stateFilter.trim() || undefined,
@@ -153,14 +159,18 @@ export const UsersListPage: React.FC = () => {
         page: meta.page,
         limit: meta.limit,
       });
+      if (reqId !== usersReqIdRef.current) return;
       setUsers(Array.isArray(res.data) ? res.data : []);
       setMeta(res.meta || { page: 1, limit: meta.limit, total: 0, totalPages: 1 });
     } catch (err) {
+      if (reqId !== usersReqIdRef.current) return;
       console.error('Failed to fetch users:', err);
     } finally {
-      setLoading(false);
+      if (reqId === usersReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [meta.page, meta.limit, search, role, isActive, stateFilter, districtFilter, sortBy]);
+  }, [meta.page, meta.limit, debouncedSearch, role, isActive, stateFilter, districtFilter, sortBy]);
 
   useEffect(() => {
     fetchStats();
@@ -233,10 +243,10 @@ export const UsersListPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-            <UsersIcon className="w-5 h-5 text-blue-500" /> Users / Customers Management
+          <h2 className="text-xl font-bold text-ink-primary flex items-center gap-2">
+            <UsersIcon className="w-5 h-5 text-accent" /> Users / Customers Management
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             Real-time inspection, location auditing, profile management, and account control for all registered users.
           </p>
         </div>
@@ -264,19 +274,19 @@ export const UsersListPage: React.FC = () => {
         <MetricCard
           title="Active Users"
           value={stats ? `${stats.activeUsers}` : '...'}
-          icon={<ActiveIcon className="w-4 h-4 text-emerald-400" />}
+          icon={<ActiveIcon className="w-4 h-4 text-brand" />}
           subtitle="Operational"
         />
         <MetricCard
           title="New Today"
           value={stats ? `${stats.newUsersToday}` : '...'}
-          icon={<NewIcon className="w-4 h-4 text-blue-400" />}
+          icon={<NewIcon className="w-4 h-4 text-accent" />}
           subtitle="Joined today"
         />
         <MetricCard
           title="This Month"
           value={stats ? `${stats.newUsersThisMonth}` : '...'}
-          icon={<Clock className="w-4 h-4 text-purple-400" />}
+          icon={<Clock className="w-4 h-4 text-purple-600" />}
           subtitle="Recent registrations"
         />
         <MetricCard
@@ -288,7 +298,7 @@ export const UsersListPage: React.FC = () => {
         <MetricCard
           title="Organizers"
           value={stats ? `${stats.totalOrganizers}` : '...'}
-          icon={<UsersIcon className="w-4 h-4 text-amber-400" />}
+          icon={<UsersIcon className="w-4 h-4 text-amber-600" />}
           subtitle="Organizer role"
         />
         <MetricCard
@@ -300,7 +310,7 @@ export const UsersListPage: React.FC = () => {
         <MetricCard
           title="Unverified"
           value={stats ? `${stats.pendingAccounts}` : '...'}
-          icon={<ShieldAlert className="w-4 h-4 text-rose-400" />}
+          icon={<ShieldAlert className="w-4 h-4 text-rose-600" />}
           subtitle="Pending verify"
         />
       </div>
@@ -311,19 +321,19 @@ export const UsersListPage: React.FC = () => {
           <div className="flex flex-col md:flex-row gap-3">
             {/* Search Input */}
             <div className="flex-1 relative">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by Name, Email, Mobile, User ID, State, or District..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg py-2 pl-10 pr-10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg py-2 pl-10 pr-10 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-secondary"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -338,7 +348,7 @@ export const UsersListPage: React.FC = () => {
                   setRole(e.target.value as Role | '');
                   setMeta((prev) => ({ ...prev, page: 1 }));
                 }}
-                className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-brand"
               >
                 <option value="">All Roles</option>
                 <option value="PLAYER">PLAYER</option>
@@ -354,7 +364,7 @@ export const UsersListPage: React.FC = () => {
                   setIsActive(e.target.value);
                   setMeta((prev) => ({ ...prev, page: 1 }));
                 }}
-                className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-brand"
               >
                 <option value="">All Statuses</option>
                 <option value="true">Active</option>
@@ -366,7 +376,7 @@ export const UsersListPage: React.FC = () => {
                 value={stateFilter}
                 onChange={(e) => setStateFilter(e.target.value)}
                 placeholder="Filter State..."
-                className="w-28 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                className="w-28 bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
 
               <input
@@ -374,13 +384,13 @@ export const UsersListPage: React.FC = () => {
                 value={districtFilter}
                 onChange={(e) => setDistrictFilter(e.target.value)}
                 placeholder="Filter District..."
-                className="w-28 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                className="w-28 bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
 
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-brand"
               >
                 <option value="newest">Sort: Newest</option>
                 <option value="oldest">Sort: Oldest</option>
@@ -416,8 +426,8 @@ export const UsersListPage: React.FC = () => {
           <>
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px]">
+              <table className="w-full text-left text-xs text-ink-secondary">
+                <thead className="bg-surface-subtle/60 text-ink-muted uppercase tracking-wider text-[10px]">
                   <tr>
                     <th className="py-3 px-4">User Details</th>
                     <th className="py-3 px-4">Contact</th>
@@ -429,16 +439,16 @@ export const UsersListPage: React.FC = () => {
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-line">
                   {users.map((u) => (
-                    <tr key={u.id} className="hover:bg-slate-800/40 transition-colors">
+                    <tr key={u.id} className="hover:bg-surface-subtle/60 transition-colors">
                       <td className="py-3 px-4">
-                        <div className="font-bold text-slate-100">{u.name}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">ID: {u.id.slice(0, 8)}...</div>
+                        <div className="font-bold text-ink-primary">{u.name}</div>
+                        <div className="text-[10px] text-ink-muted font-mono">ID: {u.id.slice(0, 8)}...</div>
                       </td>
-                      <td className="py-3 px-4 text-slate-300">
+                      <td className="py-3 px-4 text-ink-secondary">
                         <div>{u.email}</div>
-                        <div className="text-[10px] text-slate-400">{u.mobile || 'No mobile'}</div>
+                        <div className="text-[10px] text-ink-muted">{u.mobile || 'No mobile'}</div>
                       </td>
                       <td className="py-3 px-4">
                         <Badge
@@ -455,13 +465,13 @@ export const UsersListPage: React.FC = () => {
                           {u.role}
                         </Badge>
                       </td>
-                      <td className="py-3 px-4 text-slate-300">
+                      <td className="py-3 px-4 text-ink-secondary">
                         <div className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-slate-500" />
+                          <MapPin className="w-3 h-3 text-ink-muted" />
                           <span>{u.state || 'Not provided'}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-slate-300">
+                      <td className="py-3 px-4 text-ink-secondary">
                         <span>{u.district || 'Not provided'}</span>
                       </td>
                       <td className="py-3 px-4">
@@ -469,7 +479,7 @@ export const UsersListPage: React.FC = () => {
                           {u.isActive ? 'Active' : 'Deactivated'}
                         </Badge>
                       </td>
-                      <td className="py-3 px-4 text-slate-400">
+                      <td className="py-3 px-4 text-ink-muted">
                         {new Date(u.createdAt).toLocaleDateString()}
                       </td>
                       <td className="py-3 px-4 text-right space-x-2">
@@ -479,11 +489,11 @@ export const UsersListPage: React.FC = () => {
                           title="Manage User Wallet & Financial Balance"
                           onClick={() => handleOpenWallet(u)}
                         >
-                          <Wallet className="w-3.5 h-3.5 text-emerald-400" />
+                          <Wallet className="w-3.5 h-3.5 text-brand" />
                         </Button>
                         <Link to={`/users/${u.id}`}>
                           <Button variant="ghost" size="sm" title="View Complete Customer Profile">
-                            <Eye className="w-3.5 h-3.5 text-blue-400" />
+                            <Eye className="w-3.5 h-3.5 text-accent" />
                           </Button>
                         </Link>
                         <Button
@@ -496,16 +506,16 @@ export const UsersListPage: React.FC = () => {
                           }}
                         >
                           {u.isActive ? (
-                            <UserX className="w-3.5 h-3.5 text-amber-400" />
+                            <UserX className="w-3.5 h-3.5 text-amber-600" />
                           ) : (
-                            <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                            <UserCheck className="w-3.5 h-3.5 text-brand" />
                           )}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           title="Permanently Delete User Account"
-                          className="hover:bg-red-500/10 text-slate-400 hover:text-red-400"
+                          className="hover:bg-red-500/10 text-ink-muted hover:text-red-400"
                           onClick={() => {
                             setDeleteTargetUser(u);
                             setDeleteConfirmOpen(true);
@@ -524,12 +534,12 @@ export const UsersListPage: React.FC = () => {
             {/* Mobile / Tablet Responsive Cards View */}
             <div className="block md:hidden space-y-3">
               {users.map((u) => (
-                <div key={u.id} className="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3">
+                <div key={u.id} className="p-4 bg-surface-subtle/60 border border-line rounded-xl space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-bold text-sm text-slate-100">{u.name}</h3>
-                      <p className="text-[11px] text-slate-400">{u.email}</p>
-                      {u.mobile && <p className="text-[11px] text-slate-400">{u.mobile}</p>}
+                      <h3 className="font-bold text-sm text-ink-primary">{u.name}</h3>
+                      <p className="text-[11px] text-ink-muted">{u.email}</p>
+                      {u.mobile && <p className="text-[11px] text-ink-muted">{u.mobile}</p>}
                     </div>
                     <Badge
                       variant={
@@ -546,9 +556,9 @@ export const UsersListPage: React.FC = () => {
                     </Badge>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 border-t border-b border-slate-900 py-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted border-t border-b border-slate-900 py-2">
                     <div className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-blue-400" />
+                      <MapPin className="w-3 h-3 text-accent" />
                       <span>
                         {u.district && u.district !== 'Not provided' ? `${u.district}, ` : ''}
                         {u.state || 'Not provided'}
@@ -561,7 +571,7 @@ export const UsersListPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between text-xs pt-1">
-                    <span className="text-slate-500">
+                    <span className="text-ink-muted">
                       Joined: {new Date(u.createdAt).toLocaleDateString()}
                     </span>
                     <div className="flex items-center gap-2">
@@ -569,7 +579,7 @@ export const UsersListPage: React.FC = () => {
                         variant="outline"
                         size="sm"
                         onClick={() => handleOpenWallet(u)}
-                        className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
+                        className="border-emerald-500/30 text-brand hover:bg-emerald-500/10"
                       >
                         <Wallet className="w-3.5 h-3.5 mr-1" /> Wallet
                       </Button>
@@ -610,7 +620,7 @@ export const UsersListPage: React.FC = () => {
         )}
 
         {/* Pagination Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-800 text-xs text-slate-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-4 border-t border-line text-xs text-ink-muted">
           <div className="flex items-center gap-3">
             <span>
               Page {meta.page} of {meta.totalPages} ({meta.total} total records)
@@ -618,7 +628,7 @@ export const UsersListPage: React.FC = () => {
             <select
               value={meta.limit}
               onChange={(e) => setMeta((prev) => ({ ...prev, limit: parseInt(e.target.value, 10), page: 1 }))}
-              className="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-slate-300"
+              className="bg-surface-subtle/60 border border-line rounded px-2 py-1 text-xs text-ink-secondary"
             >
               <option value="10">10 per page</option>
               <option value="20">20 per page</option>
@@ -682,14 +692,14 @@ export const UsersListPage: React.FC = () => {
       >
         <div className="space-y-5">
           {/* User Profile Pill */}
-          <div className="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-xl">
+          <div className="flex items-center justify-between p-3 bg-surface-subtle/60 border border-line rounded-xl">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center text-sm border border-emerald-500/30">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-brand font-bold flex items-center justify-center text-sm border border-emerald-500/30">
                 {walletTargetUser?.name?.slice(0, 2).toUpperCase() || 'US'}
               </div>
               <div>
-                <h4 className="font-bold text-sm text-slate-100">{walletTargetUser?.name}</h4>
-                <p className="text-xs text-slate-400">{walletTargetUser?.email} {walletTargetUser?.mobile ? `• ${walletTargetUser.mobile}` : ''}</p>
+                <h4 className="font-bold text-sm text-ink-primary">{walletTargetUser?.name}</h4>
+                <p className="text-xs text-ink-muted">{walletTargetUser?.email} {walletTargetUser?.mobile ? `• ${walletTargetUser.mobile}` : ''}</p>
               </div>
             </div>
             {walletTargetUser?.role && (
@@ -701,58 +711,58 @@ export const UsersListPage: React.FC = () => {
 
           {/* Wallet Balance Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 bg-slate-950 border border-emerald-500/30 rounded-xl relative overflow-hidden">
+            <div className="p-4 bg-surface-subtle/60 border border-emerald-500/30 rounded-xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
-              <p className="text-xs text-slate-400 font-medium">Available Balance</p>
-              <h3 className="text-2xl font-black text-emerald-400 mt-1">
+              <p className="text-xs text-ink-muted font-medium">Available Balance</p>
+              <h3 className="text-2xl font-black text-brand mt-1">
                 {walletLoading ? '...' : `₹${Number(userWalletData?.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </h3>
-              <p className="text-[10px] text-slate-500 mt-0.5">INR • Unrestricted Funds</p>
+              <p className="text-[10px] text-ink-muted mt-0.5">INR • Unrestricted Funds</p>
             </div>
 
-            <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl">
-              <p className="text-xs text-slate-400 font-medium flex items-center gap-1">
-                <ArrowDownLeft className="w-3.5 h-3.5 text-blue-400" /> Total Deposited
+            <div className="p-4 bg-surface-subtle/60 border border-line rounded-xl">
+              <p className="text-xs text-ink-muted font-medium flex items-center gap-1">
+                <ArrowDownLeft className="w-3.5 h-3.5 text-accent" /> Total Deposited
               </p>
-              <h3 className="text-lg font-bold text-slate-200 mt-1">
+              <h3 className="text-lg font-bold text-ink-primary mt-1">
                 {walletLoading ? '...' : `₹${Number(userWalletData?.totalAdded || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </h3>
-              <p className="text-[10px] text-slate-500 mt-0.5">Lifetime Top-ups</p>
+              <p className="text-[10px] text-ink-muted mt-0.5">Lifetime Top-ups</p>
             </div>
 
-            <div className="p-4 bg-slate-950 border border-slate-800 rounded-xl">
-              <p className="text-xs text-slate-400 font-medium flex items-center gap-1">
-                <ArrowUpRight className="w-3.5 h-3.5 text-amber-400" /> Total Spent
+            <div className="p-4 bg-surface-subtle/60 border border-line rounded-xl">
+              <p className="text-xs text-ink-muted font-medium flex items-center gap-1">
+                <ArrowUpRight className="w-3.5 h-3.5 text-amber-600" /> Total Spent
               </p>
-              <h3 className="text-lg font-bold text-slate-200 mt-1">
+              <h3 className="text-lg font-bold text-ink-primary mt-1">
                 {walletLoading ? '...' : `₹${Number(userWalletData?.totalSpent || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </h3>
-              <p className="text-[10px] text-slate-500 mt-0.5">Bookings & Entries</p>
+              <p className="text-[10px] text-ink-muted mt-0.5">Bookings & Entries</p>
             </div>
           </div>
 
           {/* Success Banner */}
           {walletSuccessMessage && (
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 flex items-center gap-2">
+            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-brand flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{walletSuccessMessage}</span>
             </div>
           )}
 
           {/* Adjustment Form */}
-          <form onSubmit={handleAdjustWallet} className="p-4 bg-slate-950/80 border border-slate-800 rounded-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-blue-400" /> Admin Financial Adjustment
+          <form onSubmit={handleAdjustWallet} className="p-4 bg-surface-subtle/60 border border-line rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h5 className="text-xs font-bold uppercase tracking-wider text-ink-secondary flex items-center gap-1.5">
+                <CreditCard className="w-4 h-4 text-accent" /> Admin Financial Adjustment
               </h5>
-              <div className="flex items-center p-0.5 bg-slate-900 border border-slate-700/60 rounded-lg">
+              <div className="flex items-center p-0.5 bg-surface border border-line-strong/60 rounded-lg">
                 <button
                   type="button"
                   onClick={() => setWalletAdjustType('CREDIT')}
                   className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
                     walletAdjustType === 'CREDIT'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-brand text-white shadow-sm'
+                      : 'text-ink-muted hover:text-ink-primary'
                   }`}
                 >
                   + Credit Money
@@ -763,7 +773,7 @@ export const UsersListPage: React.FC = () => {
                   className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
                     walletAdjustType === 'DEBIT'
                       ? 'bg-rose-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      : 'text-ink-muted hover:text-ink-primary'
                   }`}
                 >
                   - Debit Money
@@ -773,14 +783,14 @@ export const UsersListPage: React.FC = () => {
 
             {/* Quick Presets */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold text-slate-400">Quick Presets (INR)</label>
+              <label className="text-[11px] font-semibold text-ink-muted">Quick Presets (INR)</label>
               <div className="flex flex-wrap gap-2">
                 {[100, 250, 500, 1000, 2500, 5000].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setWalletAdjustAmount(preset.toString())}
-                    className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded text-xs text-slate-300 font-mono transition-colors"
+                    className="px-2.5 py-1 bg-surface hover:bg-surface-hover border border-line-strong rounded text-xs text-ink-secondary font-mono transition-colors"
                   >
                     ₹{preset}
                   </button>
@@ -790,9 +800,9 @@ export const UsersListPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">Adjustment Amount (₹)</label>
+                <label className="text-xs font-semibold text-ink-secondary">Adjustment Amount (₹)</label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-500 font-bold">₹</span>
+                  <span className="absolute left-3 top-2.5 text-ink-muted font-bold">₹</span>
                   <input
                     type="number"
                     step="any"
@@ -801,19 +811,19 @@ export const UsersListPage: React.FC = () => {
                     value={walletAdjustAmount}
                     onChange={(e) => setWalletAdjustAmount(e.target.value)}
                     required
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-surface border border-line-strong rounded-lg pl-8 pr-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">Auditable Reason / Note</label>
+                <label className="text-xs font-semibold text-ink-secondary">Auditable Reason / Note</label>
                 <input
                   type="text"
                   placeholder="e.g. Tournament reward, manual refund, adjustment..."
                   value={walletAdjustReason}
                   onChange={(e) => setWalletAdjustReason(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-surface border border-line-strong rounded-lg px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
@@ -829,7 +839,7 @@ export const UsersListPage: React.FC = () => {
                     navigate(`/wallets?search=${encodeURIComponent(walletTargetUser.email)}`);
                   }
                 }}
-                className="text-xs text-blue-400 hover:text-blue-300"
+                className="text-xs text-accent hover:text-blue-300"
               >
                 <ExternalLink className="w-3.5 h-3.5 mr-1" /> Open in Full Finance Hub
               </Button>
@@ -839,7 +849,7 @@ export const UsersListPage: React.FC = () => {
                 variant={walletAdjustType === 'CREDIT' ? 'primary' : 'danger'}
                 size="sm"
                 isLoading={walletAdjustSubmitting}
-                className={walletAdjustType === 'CREDIT' ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : ''}
+                className={walletAdjustType === 'CREDIT' ? 'bg-brand hover:bg-emerald-500 text-white' : ''}
               >
                 {walletAdjustType === 'CREDIT' ? '+ Confirm Credit' : '- Confirm Debit'}
               </Button>

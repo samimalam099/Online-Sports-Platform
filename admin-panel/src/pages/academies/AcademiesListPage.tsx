@@ -1,29 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { academiesService } from '../../services/academies.service';
 import { Academy } from '../../types/academy';
+import { useToast } from '../../context/ToastContext';
+import { useStaleSafeFetch } from '../../hooks/useStaleSafeFetch';
+import { PageHeader } from '../../components/common/PageHeader';
+import { FilterToolbar } from '../../components/common/FilterToolbar';
+import { DataTable, DataTableColumn } from '../../components/common/DataTable';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { Pagination } from '../../components/common/Pagination';
+import { DetailDrawer } from '../../components/common/DetailDrawer';
 import { Card } from '../../components/common/Card';
-import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
-import { TableSkeleton } from '../../components/common/Skeleton';
-import { EmptyState } from '../../components/common/EmptyState';
-import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
 import { Modal } from '../../components/common/Modal';
-import { ConfirmModal } from '../../components/common/ConfirmModal';
-import { CheckCircle, XCircle, Building2, MapPin, Eye, Map, Phone, Mail, User, Clock, Trash2, Plus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Skeleton } from '../../components/common/Skeleton';
+import type { LocationMapItem } from '../../components/common/LocationMap';
+import { formatDate } from '../../utils/formatters';
+import { CheckCircle, XCircle, Eye, Map, Phone, Mail, User, Trash2, Plus, RefreshCw } from 'lucide-react';
+
+const LazyLocationMap = lazy(() =>
+  import('../../components/common/LocationMap').then((m) => ({ default: m.LocationMap })),
+);
 
 export const AcademiesListPage: React.FC = () => {
-  const [academies, setAcademies] = useState<Academy[]>([]);
-  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
-  const [verifiedFilter, setVerifiedFilter] = useState('');
-  const [loading, setLoading] = useState(true);
+  const { toast, confirm } = useToast();
+  const [searchParams] = useSearchParams();
+  const [verifiedFilter, setVerifiedFilter] = useState(searchParams.get('verified') || '');
+  const [page, setPage] = useState(1);
   const [showMap, setShowMap] = useState(false);
   const [selectedAcademy, setSelectedAcademy] = useState<Academy | null>(null);
-  const [targetDeleteAcademy, setTargetDeleteAcademy] = useState<Academy | null>(null);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-
-  // Add Modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newAcademy, setNewAcademy] = useState({
     academyName: '',
@@ -33,70 +38,76 @@ export const AcademiesListPage: React.FC = () => {
     description: '',
   });
   const [submittingAcademy, setSubmittingAcademy] = useState(false);
+  const limit = 15;
+
+  const { data, loading, isRefreshing, error, refresh } = useStaleSafeFetch<{
+    items: Academy[];
+    meta: { page: number; limit: number; total: number; totalPages: number };
+  }>(
+    async () => {
+      const res = await academiesService.getAcademies({
+        verified: verifiedFilter || undefined,
+        page,
+        limit,
+      });
+      return {
+        items: Array.isArray(res.data) ? res.data : [],
+        meta: res.meta || { page, limit, total: 0, totalPages: 1 },
+      };
+    },
+    [page, verifiedFilter],
+  );
+
+  const academies = data?.items || [];
+  const meta = data?.meta || { page, limit, total: 0, totalPages: 1 };
 
   const handleCreateAcademy = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmittingAcademy(true);
     try {
       await academiesService.createAcademy(newAcademy);
+      toast.success('Academy created successfully.');
       setIsAddModalOpen(false);
       setNewAcademy({ academyName: '', city: 'Mumbai', state: 'Maharashtra', address: '', description: '' });
-      fetchAcademies();
+      refresh();
     } catch (err: any) {
-      console.error('Failed to create academy:', err);
-      window.alert(err.response?.data?.message || 'Failed to create academy.');
+      toast.error(err.response?.data?.message || 'Failed to create academy.');
     } finally {
       setSubmittingAcademy(false);
     }
   };
 
-  const fetchAcademies = async () => {
-    setLoading(true);
-    try {
-      const res = await academiesService.getAcademies({
-        verified: verifiedFilter || undefined,
-        page: meta.page,
-        limit: meta.limit,
-      });
-      setAcademies(Array.isArray(res.data) ? res.data : []);
-      setMeta(res.meta || { page: 1, limit: 20, total: 0, totalPages: 1 });
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchAcademies();
-  }, [meta.page, verifiedFilter]);
-
   const handleVerify = async (id: string, status: 'APPROVED' | 'REJECTED') => {
     try {
       await academiesService.updateVerification(id, status);
-      fetchAcademies();
-    } catch (err) {
-      console.error(err);
+      toast.success(`Academy ${status.toLowerCase()}.`);
+      refresh();
+    } catch {
+      toast.error('Failed to update academy verification.');
     }
   };
 
-  const handleDeleteAcademy = async () => {
-    if (!targetDeleteAcademy) return;
-    setDeleteLoading(true);
+  const handleDeleteAcademy = async (academy: Academy) => {
+    const ok = await confirm({
+      title: 'Delete Academy',
+      message: `Are you sure you want to permanently delete "${academy.academyName}"? This action cannot be undone.`,
+      confirmText: 'Delete Academy',
+      confirmVariant: 'danger',
+    });
+    if (!ok) return;
+
     try {
-      await academiesService.deleteAcademy(targetDeleteAcademy.id);
-      setDeleteConfirmOpen(false);
-      setTargetDeleteAcademy(null);
-      fetchAcademies();
-    } catch (err) {
-      console.error('Failed to delete academy:', err);
-    } finally {
-      setDeleteLoading(false);
+      await academiesService.deleteAcademy(academy.id);
+      toast.success(`"${academy.academyName}" deleted.`);
+      if (selectedAcademy?.id === academy.id) setSelectedAcademy(null);
+      refresh();
+    } catch {
+      toast.error('Failed to delete academy.');
     }
   };
 
   const mapItems: LocationMapItem[] = academies
-    .filter((a) => a.latitude !== undefined && a.longitude !== undefined && a.latitude !== null && a.longitude !== null)
+    .filter((a) => a.latitude != null && a.longitude != null)
     .map((a) => ({
       id: a.id,
       name: a.academyName,
@@ -106,367 +117,273 @@ export const AcademiesListPage: React.FC = () => {
       category: a.verificationStatus,
     }));
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-100">Academy Moderation & Verification</h2>
-          <p className="text-xs text-slate-400 mt-1">Review, approve, or reject sports academy verification requests.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button size="sm" onClick={() => setIsAddModalOpen(true)}>
-            <Plus className="w-4 h-4 mr-1.5" />
-            Add New Academy
+  const columns: DataTableColumn<Academy>[] = [
+    {
+      key: 'name',
+      header: 'Academy',
+      render: (a) => <span className="font-medium text-ink-primary">{a.academyName}</span>,
+    },
+    {
+      key: 'location',
+      header: 'Location',
+      render: (a) => <span className="text-ink-muted">{a.city || 'N/A'}, {a.state || 'N/A'}</span>,
+    },
+    {
+      key: 'owner',
+      header: 'Owner',
+      render: (a) => <span className="text-ink-secondary">{a.owner?.name || 'Owner'}</span>,
+    },
+    {
+      key: 'status',
+      header: 'Verification',
+      render: (a) => <StatusBadge status={a.verificationStatus} />,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      render: (a) => (
+        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+          <Button variant="ghost" size="sm" onClick={() => setSelectedAcademy(a)} title="View Details">
+            <Eye className="w-3.5 h-3.5" />
           </Button>
-          <Button
-            variant={showMap ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setShowMap(!showMap)}
+          {a.verificationStatus !== 'VERIFIED' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleVerify(a.id, 'APPROVED')}
+              className="gap-1 text-brand border-brand/30 hover:bg-brand-soft"
+            >
+              <CheckCircle className="w-3 h-3" /> Approve
+            </Button>
+          )}
+          {a.verificationStatus !== 'REJECTED' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleVerify(a.id, 'REJECTED')}
+              className="gap-1 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
+            >
+              <XCircle className="w-3 h-3" /> Reject
+            </Button>
+          )}
+          <button
+            type="button"
+            onClick={() => handleDeleteAcademy(a)}
+            title="Delete Academy"
+            aria-label={`Delete ${a.academyName}`}
+            className="p-1.5 text-ink-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
           >
-            <Map className="w-4 h-4 mr-1.5" />
-            {showMap ? 'Hide Map' : 'OpenStreetMap View'}
-          </Button>
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Academies"
+        subtitle="Review, approve, or reject sports academy verification requests."
+        actions={
+          <>
+            <Button
+              variant={showMap ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setShowMap((v) => !v)}
+              className="gap-1.5"
+            >
+              <Map className="w-3.5 h-3.5" />
+              {showMap ? 'Hide Map' : 'Map View'}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={refresh} disabled={isRefreshing} className="gap-1.5">
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+            <Button size="sm" onClick={() => setIsAddModalOpen(true)} className="gap-1.5">
+              <Plus className="w-3.5 h-3.5" /> Add Academy
+            </Button>
+          </>
+        }
+      />
+
+      {showMap && (
+        <Card title="Academy Locations">
+          <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-lg" />}>
+            <LazyLocationMap items={mapItems} height="340px" />
+          </Suspense>
+        </Card>
+      )}
+
+      <FilterToolbar
+        hasActiveFilters={Boolean(verifiedFilter)}
+        onClearFilters={() => {
+          setVerifiedFilter('');
+          setPage(1);
+        }}
+        filters={
           <select
             value={verifiedFilter}
-            onChange={(e) => setVerifiedFilter(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+            onChange={(e) => {
+              setVerifiedFilter(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter by verification status"
+            className="bg-surface-subtle/60 border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink-primary outline-none focus:border-brand"
           >
             <option value="">All Verification Statuses</option>
             <option value="false">Pending Verification</option>
             <option value="true">Verified Academies</option>
           </select>
-        </div>
-      </div>
+        }
+      />
 
-      {showMap && (
-        <Card title="OpenStreetMap Academy Locations">
-          <LocationMap items={mapItems} height="350px" />
-        </Card>
+      {error && !data ? (
+        <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center justify-between text-xs text-rose-600 dark:text-rose-400">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={refresh}>Retry</Button>
+        </div>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={academies}
+          keyExtractor={(a) => a.id}
+          loading={loading}
+          isRefreshing={isRefreshing}
+          emptyTitle="No academies found"
+          emptyDescription="Try selecting a different verification filter."
+          onRowClick={setSelectedAcademy}
+          footer={
+            <Pagination
+              page={meta.page}
+              totalPages={meta.totalPages}
+              total={meta.total}
+              limit={meta.limit}
+              onPageChange={setPage}
+            />
+          }
+        />
       )}
 
-      <Card title={`Registered Academies (${meta.total})`}>
-        {loading ? (
-          <TableSkeleton />
-        ) : academies.length === 0 ? (
-          <EmptyState title="No academies found" description="Try selecting a different verification filter." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="py-3 px-4">Academy Name</th>
-                  <th className="py-3 px-4">Location</th>
-                  <th className="py-3 px-4">Owner</th>
-                  <th className="py-3 px-4">Verification</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {academies.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-slate-100">{a.academyName}</td>
-                    <td className="py-3 px-4 text-slate-400">
-                      <div className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                        <span>{a.city || 'N/A'}, {a.state || 'N/A'}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-400">{a.owner?.name || 'Owner'}</td>
-                    <td className="py-3 px-4">
-                      <Badge variant={a.verificationStatus === 'VERIFIED' ? 'success' : a.verificationStatus === 'REJECTED' ? 'danger' : 'warning'}>
-                        {a.verificationStatus}
-                      </Badge>
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={async () => {
-                          setSelectedAcademy(a);
-                          try {
-                            const full = await academiesService.getAcademyById(a.id);
-                            if (full) setSelectedAcademy(full);
-                          } catch (_) {}
-                        }}
-                        className="border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800"
-                      >
-                        <Eye className="w-3.5 h-3.5 mr-1 text-indigo-400" /> Details
-                      </Button>
-
-                      {a.verificationStatus === 'PENDING' && (
-                        <>
-                          <Button variant="primary" size="sm" onClick={() => handleVerify(a.id, 'APPROVED')}>
-                            <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve
-                          </Button>
-                          <Button variant="danger" size="sm" onClick={() => handleVerify(a.id, 'REJECTED')}>
-                            <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
-                          </Button>
-                        </>
-                      )}
-
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        title="Delete Academy"
-                        onClick={() => {
-                          setTargetDeleteAcademy(a);
-                          setDeleteConfirmOpen(true);
-                        }}
-                      >
-                        <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-
-      {/* ACADEMY DETAILS MODAL */}
-      <Modal
+      <DetailDrawer
         isOpen={!!selectedAcademy}
         onClose={() => setSelectedAcademy(null)}
         title={selectedAcademy?.academyName || 'Academy Details'}
-        maxWidth="lg"
-      >
-        {selectedAcademy && (
-          <div className="space-y-4 text-xs text-slate-300">
-            {/* Header / Basic Info */}
-            <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 flex items-start justify-between gap-3">
-              <div>
-                <h4 className="text-base font-bold text-slate-100">{selectedAcademy.academyName}</h4>
-                <p className="text-slate-400 text-[11px] mt-0.5">{selectedAcademy.description || 'Sports training academy facility.'}</p>
-              </div>
-              <Badge
-                variant={
-                  selectedAcademy.verificationStatus === 'VERIFIED'
-                    ? 'success'
-                    : selectedAcademy.verificationStatus === 'REJECTED'
-                    ? 'danger'
-                    : 'warning'
-                }
-              >
-                {selectedAcademy.verificationStatus}
-              </Badge>
-            </div>
-
-            {/* Owner & Contact Grid */}
-            <div className="grid grid-cols-2 gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
-              <div>
-                <span className="text-slate-400 flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-indigo-400" /> Owner Name:
-                </span>
-                <p className="font-semibold text-slate-100 mt-0.5">{selectedAcademy.owner?.name || 'Owner'}</p>
-              </div>
-              <div>
-                <span className="text-slate-400 flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-indigo-400" /> Phone:
-                </span>
-                <p className="font-semibold text-slate-100 mt-0.5">{selectedAcademy.phone || selectedAcademy.owner?.mobile || 'N/A'}</p>
-              </div>
-              <div>
-                <span className="text-slate-400 flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-indigo-400" /> Email:
-                </span>
-                <p className="font-semibold text-slate-100 mt-0.5">{selectedAcademy.email || selectedAcademy.owner?.email || 'N/A'}</p>
-              </div>
-              <div>
-                <span className="text-slate-400 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-indigo-400" /> Registered On:
-                </span>
-                <p className="font-semibold text-slate-100 mt-0.5">
-                  {selectedAcademy.createdAt
-                    ? new Date(selectedAcademy.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
-                    : 'N/A'}
-                </p>
-              </div>
-            </div>
-
-            {/* Location & Coordinates */}
-            <div className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800">
-              <span className="text-slate-400 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-indigo-400" /> Address & Location:
-              </span>
-              <p className="font-medium text-slate-200 mt-1">
-                {selectedAcademy.address ? `${selectedAcademy.address}, ` : ''}
-                {selectedAcademy.city || 'N/A'}, {selectedAcademy.state || 'N/A'} - {selectedAcademy.country || 'India'}
-              </p>
-              {selectedAcademy.latitude && selectedAcademy.longitude && (
-                <p className="text-[11px] text-indigo-400 mt-1">
-                  GPS: {selectedAcademy.latitude.toFixed(5)}, {selectedAcademy.longitude.toFixed(5)}
-                </p>
-              )}
-            </div>
-
-            {/* Sports Offered */}
-            {selectedAcademy.academySports && selectedAcademy.academySports.length > 0 && (
-              <div>
-                <span className="text-slate-400 font-medium">Sports Programs Offered:</span>
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
-                  {selectedAcademy.academySports.map((as: any, idx: number) => (
-                    <span
-                      key={idx}
-                      className="px-2.5 py-1 rounded-lg bg-indigo-950/60 border border-indigo-800 text-indigo-300 font-medium text-[11px]"
-                    >
-                      ⚡ {as.sport?.name || as.sportId || 'Sport'}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Enrolled Students / Memberships */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-slate-300 font-semibold text-xs flex items-center gap-1.5">
-                  🎓 Enrolled Students & Admissions ({selectedAcademy.memberships?.length || 0})
-                </span>
-              </div>
-              {selectedAcademy.memberships && selectedAcademy.memberships.length > 0 ? (
-                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-                  {selectedAcademy.memberships.map((m: any) => (
-                    <div
-                      key={m.id}
-                      className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between"
-                    >
-                      <div>
-                        <p className="font-semibold text-slate-200">
-                          {m.player?.user?.name || 'Student Player'}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          {m.player?.user?.mobile || m.player?.user?.email || 'N/A'} • {m.sport?.name || 'Sport'} ({m.planName || 'Plan'})
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-emerald-400 font-bold text-xs">₹{m.fee}</span>
-                        <div className="mt-0.5">
-                          <Badge variant={m.status === 'ACTIVE' ? 'success' : 'warning'}>
-                            {m.status}
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-slate-500 italic text-[11px] bg-slate-950/40 p-2.5 rounded-lg border border-slate-900">
-                  No students currently enrolled in this academy.
-                </p>
-              )}
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
-              {selectedAcademy.verificationStatus === 'PENDING' && (
-                <>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white"
-                    onClick={() => {
-                      handleVerify(selectedAcademy.id, 'APPROVED');
-                      setSelectedAcademy(null);
-                    }}
-                  >
-                    <CheckCircle className="w-3.5 h-3.5 mr-1" /> Approve Academy
-                  </Button>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => {
-                      handleVerify(selectedAcademy.id, 'REJECTED');
-                      setSelectedAcademy(null);
-                    }}
-                  >
-                    <XCircle className="w-3.5 h-3.5 mr-1" /> Reject Request
-                  </Button>
-                </>
+        subtitle={selectedAcademy ? `${selectedAcademy.city || ''}, ${selectedAcademy.state || ''}` : undefined}
+        footer={
+          selectedAcademy && (
+            <>
+              {selectedAcademy.verificationStatus !== 'VERIFIED' && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    handleVerify(selectedAcademy.id, 'APPROVED');
+                    setSelectedAcademy(null);
+                  }}
+                >
+                  Approve Academy
+                </Button>
               )}
               <Button variant="outline" size="sm" onClick={() => setSelectedAcademy(null)}>
                 Close
               </Button>
+            </>
+          )
+        }
+      >
+        {selectedAcademy && (
+          <div className="space-y-4 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-ink-muted">Verification Status</span>
+              <StatusBadge status={selectedAcademy.verificationStatus} />
             </div>
+            <div className="p-3 rounded-lg bg-surface-subtle/60 border border-line space-y-2">
+              <div className="text-ink-muted font-medium uppercase text-[10px]">Address &amp; Info</div>
+              <p className="text-ink-primary">{selectedAcademy.address || 'No street address provided.'}</p>
+              <p className="text-ink-muted">{selectedAcademy.description || 'No description provided.'}</p>
+              <p className="text-[11px] text-ink-muted">Created {formatDate(selectedAcademy.createdAt)}</p>
+            </div>
+            {selectedAcademy.owner && (
+              <div className="p-3 rounded-lg bg-surface-subtle/60 border border-line space-y-1.5">
+                <div className="text-ink-muted font-medium uppercase text-[10px]">Owner</div>
+                <div className="flex items-center gap-2 text-ink-primary font-medium">
+                  <User className="w-3.5 h-3.5 text-ink-muted" />
+                  <Link to={`/users/${selectedAcademy.owner.id}`} className="hover:underline text-brand">
+                    {selectedAcademy.owner.name}
+                  </Link>
+                </div>
+                {selectedAcademy.owner.email && (
+                  <div className="flex items-center gap-2 text-ink-muted">
+                    <Mail className="w-3.5 h-3.5" /> {selectedAcademy.owner.email}
+                  </div>
+                )}
+                {selectedAcademy.owner.mobile && (
+                  <div className="flex items-center gap-2 text-ink-muted">
+                    <Phone className="w-3.5 h-3.5" /> {selectedAcademy.owner.mobile}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
-      </Modal>
-      {/* DELETE CONFIRMATION MODAL */}
-      <ConfirmModal
-        isOpen={deleteConfirmOpen}
-        onClose={() => setDeleteConfirmOpen(false)}
-        onConfirm={handleDeleteAcademy}
-        title="Delete Academy Permanently"
-        message={`Are you sure you want to delete academy "${targetDeleteAcademy?.academyName}"? This action cannot be undone and will delete the academy and all associated records.`}
-        confirmText="Delete Academy"
-        confirmVariant="danger"
-        isLoading={deleteLoading}
-      />
+      </DetailDrawer>
 
-      {/* Add Academy Modal */}
-      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Sports Academy">
-        <form onSubmit={handleCreateAcademy} className="space-y-4">
+      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Academy">
+        <form onSubmit={handleCreateAcademy} className="space-y-3.5 text-xs">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Academy Name *</label>
+            <label className="block text-ink-secondary font-medium mb-1">Academy Name *</label>
             <input
               type="text"
               required
               value={newAcademy.academyName}
               onChange={(e) => setNewAcademy({ ...newAcademy, academyName: e.target.value })}
-              placeholder="e.g. Champions Badminton Academy"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2 text-ink-primary outline-none focus:border-brand"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">City</label>
+              <label className="block text-ink-secondary font-medium mb-1">City *</label>
               <input
                 type="text"
+                required
                 value={newAcademy.city}
                 onChange={(e) => setNewAcademy({ ...newAcademy, city: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2 text-ink-primary outline-none focus:border-brand"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">State</label>
+              <label className="block text-ink-secondary font-medium mb-1">State *</label>
               <input
                 type="text"
+                required
                 value={newAcademy.state}
                 onChange={(e) => setNewAcademy({ ...newAcademy, state: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2 text-ink-primary outline-none focus:border-brand"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Address</label>
+            <label className="block text-ink-secondary font-medium mb-1">Address</label>
             <input
               type="text"
               value={newAcademy.address}
               onChange={(e) => setNewAcademy({ ...newAcademy, address: e.target.value })}
-              placeholder="e.g. Sports Complex, Andheri West"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2 text-ink-primary outline-none focus:border-brand"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Description</label>
+            <label className="block text-ink-secondary font-medium mb-1">Description</label>
             <textarea
+              rows={3}
               value={newAcademy.description}
               onChange={(e) => setNewAcademy({ ...newAcademy, description: e.target.value })}
-              placeholder="Overview of coaching facilities and training programs"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 h-20"
+              className="w-full bg-surface-subtle/60 border border-line rounded-lg p-2 text-ink-primary outline-none focus:border-brand"
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" type="button" onClick={() => setIsAddModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" disabled={submittingAcademy}>
-              {submittingAcademy ? 'Creating...' : 'Create Academy'}
-            </Button>
+          <div className="flex justify-end gap-2 pt-3 border-t border-line">
+            <Button variant="outline" type="button" onClick={() => setIsAddModalOpen(false)}>Cancel</Button>
+            <Button type="submit" isLoading={submittingAcademy}>Create Academy</Button>
           </div>
         </form>
       </Modal>

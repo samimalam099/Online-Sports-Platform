@@ -195,8 +195,8 @@ export const UserDetailPage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="p-12 text-center bg-slate-900 border border-slate-800 rounded-2xl space-y-4">
-        <p className="text-slate-400 text-sm">User record not found in MySQL database.</p>
+      <div className="p-12 text-center bg-surface border border-line rounded-2xl space-y-4">
+        <p className="text-ink-muted text-sm">User record not found in MySQL database.</p>
         <Button variant="outline" onClick={() => navigate('/users')}>
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Users List
         </Button>
@@ -217,10 +217,10 @@ export const UserDetailPage: React.FC = () => {
             <ArrowLeft className="w-4 h-4 mr-1" /> Back
           </Button>
           <div>
-            <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
+            <h2 className="text-xl font-bold text-ink-primary flex items-center gap-2">
               Customer Inspection Profile
             </h2>
-            <p className="text-xs text-slate-400">ID: {user.id}</p>
+            <p className="text-xs text-ink-muted">ID: {user.id}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -251,18 +251,18 @@ export const UserDetailPage: React.FC = () => {
                 <img
                   src={playerProf?.profileImage || coachProf?.profileImageUrl}
                   alt={user.name}
-                  className="w-24 h-24 rounded-full mx-auto border-2 border-blue-500/40 object-cover"
+                  className="w-24 h-24 rounded-full mx-auto border-2 border-brand/40 object-cover"
                 />
               ) : (
-                <div className="w-24 h-24 mx-auto rounded-full bg-blue-600/20 border-2 border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-3xl">
+                <div className="w-24 h-24 mx-auto rounded-full bg-indigo-50 border-2 border-indigo-200 flex items-center justify-center text-accent font-bold text-3xl">
                   {user.name.slice(0, 2).toUpperCase()}
                 </div>
               )}
             </div>
 
             <div>
-              <h3 className="text-lg font-bold text-slate-100">{user.name}</h3>
-              <p className="text-xs text-slate-400 mt-0.5">{user.email}</p>
+              <h3 className="text-lg font-bold text-ink-primary">{user.name}</h3>
+              <p className="text-xs text-ink-muted mt-0.5">{user.email}</p>
             </div>
 
             <div className="flex items-center justify-center gap-2 pt-1">
@@ -287,31 +287,31 @@ export const UserDetailPage: React.FC = () => {
               </Badge>
             </div>
 
-            <div className="pt-4 border-t border-slate-800 space-y-3 text-left text-xs">
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-blue-400" /> Email
+            <div className="pt-4 border-t border-line space-y-3 text-left text-xs">
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-accent" /> Email
                 </span>
-                <span className="font-mono text-slate-200">{user.email}</span>
+                <span className="font-mono text-ink-primary">{user.email}</span>
               </div>
 
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-emerald-400" /> Mobile
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-brand" /> Mobile
                 </span>
-                <span className="font-mono text-slate-200">{user.mobile || 'Not provided'}</span>
+                <span className="font-mono text-ink-primary">{user.mobile || 'Not provided'}</span>
               </div>
 
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-amber-400" /> Registration Date
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-amber-600" /> Registration Date
                 </span>
                 <span>{new Date(user.createdAt).toLocaleString()}</span>
               </div>
 
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-purple-400" /> Last Updated
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-purple-600" /> Last Updated
                 </span>
                 <span>{new Date(user.updatedAt).toLocaleString()}</span>
               </div>
@@ -321,40 +321,40 @@ export const UserDetailPage: React.FC = () => {
           {/* Location Information Card */}
           <Card title="Location & Address Information">
             <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-rose-400" /> State / UT
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-rose-600" /> State / UT
                 </span>
-                <span className="font-semibold text-slate-100">
+                <span className="font-semibold text-ink-primary">
                   {user.state && user.state !== 'Not provided'
                     ? user.state
                     : orgProf?.state || playerProf?.state || coachProf?.state || 'Not provided'}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-blue-400" /> District / City
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-accent" /> District / City
                 </span>
-                <span className="font-semibold text-slate-100">
+                <span className="font-semibold text-ink-primary">
                   {user.district && user.district !== 'Not provided'
                     ? user.district
                     : orgProf?.city || playerProf?.city || coachProf?.city || 'Not provided'}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500">Country</span>
-                <span className="text-slate-200">
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted">Country</span>
+                <span className="text-ink-primary">
                   {user.country && user.country !== 'Not provided'
                     ? user.country
                     : orgProf?.country || playerProf?.country || coachProf?.country || 'India'}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-slate-300">
-                <span className="text-slate-500">Address</span>
-                <span className="text-slate-400">
+              <div className="flex items-center justify-between text-ink-secondary">
+                <span className="text-ink-muted">Address</span>
+                <span className="text-ink-muted">
                   {user.address && user.address !== 'Not provided'
                     ? user.address
                     : orgProf?.address ||
@@ -370,7 +370,7 @@ export const UserDetailPage: React.FC = () => {
 
           {/* Account Role Override Management */}
           <Card title="Administrative Role Controls">
-            <p className="text-xs text-slate-400 mb-3">
+            <p className="text-xs text-ink-muted mb-3">
               Override access level and system permissions for this user account.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -407,7 +407,7 @@ export const UserDetailPage: React.FC = () => {
                     setWalletMsg(null);
                     setWalletModalOpen(true);
                   }}
-                  className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 text-xs"
+                  className="border-emerald-500/30 text-brand hover:bg-emerald-500/10 text-xs"
                 >
                   <PlusCircle className="w-3.5 h-3.5 mr-1" /> Credit Money
                 </Button>
@@ -421,7 +421,7 @@ export const UserDetailPage: React.FC = () => {
                     setWalletMsg(null);
                     setWalletModalOpen(true);
                   }}
-                  className="border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs"
+                  className="border-rose-500/30 text-rose-600 hover:bg-rose-500/10 text-xs"
                 >
                   <MinusCircle className="w-3.5 h-3.5 mr-1" /> Debit Money
                 </Button>
@@ -429,7 +429,7 @@ export const UserDetailPage: React.FC = () => {
                   size="sm"
                   variant="ghost"
                   onClick={() => navigate(`/wallets?search=${encodeURIComponent(user.email || user.id)}`)}
-                  className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                  className="text-xs text-accent hover:text-blue-300 flex items-center gap-1"
                   title="Open full ledger in Finance Hub"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> Finance Hub
@@ -439,50 +439,50 @@ export const UserDetailPage: React.FC = () => {
           >
             {/* Wallet Balance Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-              <div className="bg-slate-950 border border-emerald-500/20 p-3.5 rounded-xl space-y-1">
-                <div className="flex items-center justify-between text-slate-400 text-xs">
+              <div className="bg-surface-subtle/60 border border-emerald-500/20 p-3.5 rounded-xl space-y-1">
+                <div className="flex items-center justify-between text-ink-muted text-xs">
                   <span>Available Balance</span>
-                  <Wallet className="w-4 h-4 text-emerald-400" />
+                  <Wallet className="w-4 h-4 text-brand" />
                 </div>
-                <div className="text-xl font-bold font-mono text-emerald-400">
+                <div className="text-xl font-bold font-mono text-brand">
                   ₹{(walletData?.balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                <p className="text-[10px] text-slate-500">Live platform wallet balance</p>
+                <p className="text-[10px] text-ink-muted">Live platform wallet balance</p>
               </div>
 
-              <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl space-y-1">
-                <div className="flex items-center justify-between text-slate-400 text-xs">
+              <div className="bg-surface-subtle/60 border border-line p-3.5 rounded-xl space-y-1">
+                <div className="flex items-center justify-between text-ink-muted text-xs">
                   <span>Lifetime Added</span>
-                  <ArrowDownLeft className="w-4 h-4 text-blue-400" />
+                  <ArrowDownLeft className="w-4 h-4 text-accent" />
                 </div>
-                <div className="text-xl font-bold font-mono text-blue-400">
+                <div className="text-xl font-bold font-mono text-accent">
                   ₹{(walletData?.totalAdded ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                <p className="text-[10px] text-slate-500">Total top-ups & credits</p>
+                <p className="text-[10px] text-ink-muted">Total top-ups & credits</p>
               </div>
 
-              <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-xl space-y-1">
-                <div className="flex items-center justify-between text-slate-400 text-xs">
+              <div className="bg-surface-subtle/60 border border-line p-3.5 rounded-xl space-y-1">
+                <div className="flex items-center justify-between text-ink-muted text-xs">
                   <span>Total Spent</span>
-                  <ArrowUpRight className="w-4 h-4 text-purple-400" />
+                  <ArrowUpRight className="w-4 h-4 text-purple-600" />
                 </div>
-                <div className="text-xl font-bold font-mono text-purple-400">
+                <div className="text-xl font-bold font-mono text-purple-600">
                   ₹{(walletData?.totalSpent ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                <p className="text-[10px] text-slate-500">Bookings, fees & debits</p>
+                <p className="text-[10px] text-ink-muted">Bookings, fees & debits</p>
               </div>
             </div>
 
             {/* Recent Wallet Transactions */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider text-[11px]">
+                <h4 className="text-xs font-semibold text-ink-secondary uppercase tracking-wider text-[11px]">
                   Recent Wallet Transactions
                 </h4>
                 {walletTransactions.length > 0 && (
                   <button
                     onClick={() => navigate(`/wallets?search=${encodeURIComponent(user.email || user.id)}`)}
-                    className="text-[11px] text-blue-400 hover:text-blue-300 font-medium"
+                    className="text-[11px] text-accent hover:text-blue-300 font-medium"
                   >
                     View All →
                   </button>
@@ -490,15 +490,15 @@ export const UserDetailPage: React.FC = () => {
               </div>
 
               {walletLoading ? (
-                <div className="p-4 text-center text-xs text-slate-500">Loading wallet ledger...</div>
+                <div className="p-4 text-center text-xs text-ink-muted">Loading wallet ledger...</div>
               ) : walletTransactions.length === 0 ? (
-                <div className="p-4 bg-slate-950 rounded-xl text-center text-xs text-slate-500">
+                <div className="p-4 bg-surface-subtle/60 rounded-xl text-center text-xs text-ink-muted">
                   No wallet transactions recorded yet for this user.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-slate-300">
-                    <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px]">
+                  <table className="w-full text-left text-xs text-ink-secondary">
+                    <thead className="bg-surface-subtle/60 text-ink-muted uppercase tracking-wider text-[10px]">
                       <tr>
                         <th className="py-2.5 px-3">Type</th>
                         <th className="py-2.5 px-3">Amount</th>
@@ -507,20 +507,20 @@ export const UserDetailPage: React.FC = () => {
                         <th className="py-2.5 px-3 text-right">Date & Time</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-line">
                       {walletTransactions.map((tx) => (
-                        <tr key={tx.id} className="hover:bg-slate-800/40">
+                        <tr key={tx.id} className="hover:bg-surface-subtle/60">
                           <td className="py-2.5 px-3">
                             <Badge variant={tx.type === 'CREDIT' ? 'success' : 'danger'}>
                               {tx.type}
                             </Badge>
                           </td>
                           <td className="py-2.5 px-3 font-mono font-bold">
-                            <span className={tx.type === 'CREDIT' ? 'text-emerald-400' : 'text-rose-400'}>
+                            <span className={tx.type === 'CREDIT' ? 'text-brand' : 'text-rose-600'}>
                               {tx.type === 'CREDIT' ? '+' : '-'}₹{Number(tx.amount || 0).toFixed(2)}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-slate-300 max-w-xs truncate">
+                          <td className="py-2.5 px-3 text-ink-secondary max-w-xs truncate">
                             {tx.description || tx.category || 'Platform transaction'}
                           </td>
                           <td className="py-2.5 px-3">
@@ -528,7 +528,7 @@ export const UserDetailPage: React.FC = () => {
                               {tx.status}
                             </Badge>
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-400 text-[11px]">
+                          <td className="py-2.5 px-3 text-right text-ink-muted text-[11px]">
                             {new Date(tx.createdAt).toLocaleString()}
                           </td>
                         </tr>
@@ -544,17 +544,17 @@ export const UserDetailPage: React.FC = () => {
           {user.role === 'PLAYER' && playerProf && (
             <Card title="Player Profile & Preferences">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1">
-                  <span className="text-slate-500">Preferred Sport</span>
-                  <p className="font-bold text-slate-100">{playerProf.preferredSport || 'Not provided'}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1">
+                  <span className="text-ink-muted">Preferred Sport</span>
+                  <p className="font-bold text-ink-primary">{playerProf.preferredSport || 'Not provided'}</p>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1">
-                  <span className="text-slate-500">Experience Level</span>
-                  <p className="font-bold text-slate-100">{playerProf.experience || 'Not provided'}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1">
+                  <span className="text-ink-muted">Experience Level</span>
+                  <p className="font-bold text-ink-primary">{playerProf.experience || 'Not provided'}</p>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1 sm:col-span-2">
-                  <span className="text-slate-500">Player Bio</span>
-                  <p className="text-slate-300">{playerProf.bio || 'Not provided'}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1 sm:col-span-2">
+                  <span className="text-ink-muted">Player Bio</span>
+                  <p className="text-ink-secondary">{playerProf.bio || 'Not provided'}</p>
                 </div>
               </div>
             </Card>
@@ -563,17 +563,17 @@ export const UserDetailPage: React.FC = () => {
           {user.role === 'ORGANIZER' && orgProf && (
             <Card title="Organizer Profile & Verification">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1">
-                  <span className="text-slate-500">Organization Name</span>
-                  <p className="font-bold text-slate-100">{orgProf.organizationName || 'Not provided'}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1">
+                  <span className="text-ink-muted">Organization Name</span>
+                  <p className="font-bold text-ink-primary">{orgProf.organizationName || 'Not provided'}</p>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1">
-                  <span className="text-slate-500">Verification Status</span>
-                  <p className="font-bold text-amber-400">{orgProf.verificationStatus || 'PENDING'}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1">
+                  <span className="text-ink-muted">Verification Status</span>
+                  <p className="font-bold text-amber-600">{orgProf.verificationStatus || 'PENDING'}</p>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1 sm:col-span-2">
-                  <span className="text-slate-500">Organization Description</span>
-                  <p className="text-slate-300">{orgProf.description || 'Not provided'}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1 sm:col-span-2">
+                  <span className="text-ink-muted">Organization Description</span>
+                  <p className="text-ink-secondary">{orgProf.description || 'Not provided'}</p>
                 </div>
               </div>
             </Card>
@@ -582,17 +582,17 @@ export const UserDetailPage: React.FC = () => {
           {user.role === 'COACH' && coachProf && (
             <Card title="Coach Professional Profile">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1">
-                  <span className="text-slate-500">Specialization</span>
-                  <p className="font-bold text-slate-100">{coachProf.specialization || 'Not provided'}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1">
+                  <span className="text-ink-muted">Specialization</span>
+                  <p className="font-bold text-ink-primary">{coachProf.specialization || 'Not provided'}</p>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1">
-                  <span className="text-slate-500">Experience (Years)</span>
-                  <p className="font-bold text-slate-100">{coachProf.experienceYears || 0} Years</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1">
+                  <span className="text-ink-muted">Experience (Years)</span>
+                  <p className="font-bold text-ink-primary">{coachProf.experienceYears || 0} Years</p>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl space-y-1">
-                  <span className="text-slate-500">Average Rating</span>
-                  <p className="font-bold text-amber-400">★ {coachProf.ratingAverage || 0.0}</p>
+                <div className="bg-surface-subtle/60 p-3 rounded-xl space-y-1">
+                  <span className="text-ink-muted">Average Rating</span>
+                  <p className="font-bold text-amber-600">★ {coachProf.ratingAverage || 0.0}</p>
                 </div>
               </div>
             </Card>
@@ -604,17 +604,17 @@ export const UserDetailPage: React.FC = () => {
               {user.teams && user.teams.length > 0 ? (
                 <div className="space-y-2 text-xs">
                   {user.teams.map((t) => (
-                    <div key={t.id} className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between">
+                    <div key={t.id} className="p-2.5 bg-surface-subtle/60 rounded-lg flex items-center justify-between">
                       <div>
-                        <div className="font-semibold text-slate-100">{t.name}</div>
-                        <div className="text-[10px] text-slate-500">{t.city}, {t.state}</div>
+                        <div className="font-semibold text-ink-primary">{t.name}</div>
+                        <div className="text-[10px] text-ink-muted">{t.city}, {t.state}</div>
                       </div>
                       <Badge variant="info">Team</Badge>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-500">Not provided (No teams created yet)</p>
+                <p className="text-xs text-ink-muted">Not provided (No teams created yet)</p>
               )}
             </Card>
 
@@ -622,17 +622,17 @@ export const UserDetailPage: React.FC = () => {
               {user.tournaments && user.tournaments.length > 0 ? (
                 <div className="space-y-2 text-xs">
                   {user.tournaments.map((tour) => (
-                    <div key={tour.id} className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between">
+                    <div key={tour.id} className="p-2.5 bg-surface-subtle/60 rounded-lg flex items-center justify-between">
                       <div>
-                        <div className="font-semibold text-slate-100">{tour.name}</div>
-                        <div className="text-[10px] text-slate-500">{tour.status}</div>
+                        <div className="font-semibold text-ink-primary">{tour.name}</div>
+                        <div className="text-[10px] text-ink-muted">{tour.status}</div>
                       </div>
                       <Badge variant="warning">Tournament</Badge>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-500">Not provided (No tournaments organized yet)</p>
+                <p className="text-xs text-ink-muted">Not provided (No tournaments organized yet)</p>
               )}
             </Card>
           </div>
@@ -642,10 +642,10 @@ export const UserDetailPage: React.FC = () => {
             <Card title="Player Performance Statistics">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 {playerProf.statistics.map((st: any) => (
-                  <div key={st.id} className="p-3 bg-slate-950 rounded-xl space-y-1">
-                    <span className="text-slate-500">{st.sport?.name || 'Sport'}</span>
-                    <div className="text-sm font-bold text-emerald-400">{st.matchesPlayed} Matches</div>
-                    <div className="text-[10px] text-slate-400">Wins: {st.wins} • Losses: {st.losses}</div>
+                  <div key={st.id} className="p-3 bg-surface-subtle/60 rounded-xl space-y-1">
+                    <span className="text-ink-muted">{st.sport?.name || 'Sport'}</span>
+                    <div className="text-sm font-bold text-brand">{st.matchesPlayed} Matches</div>
+                    <div className="text-[10px] text-ink-muted">Wins: {st.wins} • Losses: {st.losses}</div>
                   </div>
                 ))}
               </div>
@@ -657,20 +657,20 @@ export const UserDetailPage: React.FC = () => {
             {user.bookings && user.bookings.length > 0 ? (
               <div className="space-y-2 text-xs">
                 {user.bookings.map((b) => (
-                  <div key={b.id} className="p-2.5 bg-slate-950 rounded-lg flex items-center justify-between">
+                  <div key={b.id} className="p-2.5 bg-surface-subtle/60 rounded-lg flex items-center justify-between">
                     <div>
-                      <div className="font-semibold text-slate-100">{b.title}</div>
-                      <div className="text-[10px] text-slate-500">{new Date(b.bookingDate).toLocaleDateString()}</div>
+                      <div className="font-semibold text-ink-primary">{b.title}</div>
+                      <div className="text-[10px] text-ink-muted">{new Date(b.bookingDate).toLocaleDateString()}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-emerald-400">₹{b.amount}</div>
+                      <div className="font-bold text-brand">₹{b.amount}</div>
                       <Badge variant={b.status === 'CONFIRMED' ? 'success' : 'neutral'}>{b.status}</Badge>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Not provided (No recent booking history)</p>
+              <p className="text-xs text-ink-muted">Not provided (No recent booking history)</p>
             )}
           </Card>
         </div>
@@ -699,14 +699,14 @@ export const UserDetailPage: React.FC = () => {
       >
         <form onSubmit={handleWalletAdjust} className="space-y-4">
           {/* User & Balance Strip */}
-          <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
+          <div className="p-3.5 bg-surface-subtle/60 border border-line rounded-xl flex items-center justify-between">
             <div>
-              <div className="font-semibold text-sm text-slate-100">{user.name}</div>
-              <div className="text-xs text-slate-400">{user.email}</div>
+              <div className="font-semibold text-sm text-ink-primary">{user.name}</div>
+              <div className="text-xs text-ink-muted">{user.email}</div>
             </div>
             <div className="text-right">
-              <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Current Balance</span>
-              <span className="text-lg font-bold font-mono text-emerald-400">
+              <span className="text-[10px] text-ink-muted uppercase tracking-wider block">Current Balance</span>
+              <span className="text-lg font-bold font-mono text-brand">
                 ₹{(walletData?.balance ?? 0).toFixed(2)}
               </span>
             </div>
@@ -716,8 +716,8 @@ export const UserDetailPage: React.FC = () => {
             <div
               className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
                 walletMsg.type === 'success'
-                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                  ? 'bg-emerald-500/10 text-brand border border-emerald-500/30'
+                  : 'bg-rose-500/10 text-rose-600 border border-rose-500/30'
               }`}
             >
               {walletMsg.text}
@@ -726,17 +726,17 @@ export const UserDetailPage: React.FC = () => {
 
           {/* Type Selector: Credit vs Debit */}
           <div className="flex items-center justify-between">
-            <h5 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <CreditCard className="w-4 h-4 text-blue-400" /> Admin Financial Adjustment
+            <h5 className="text-xs font-semibold text-ink-secondary flex items-center gap-1.5">
+              <CreditCard className="w-4 h-4 text-accent" /> Admin Financial Adjustment
             </h5>
-            <div className="flex items-center p-0.5 bg-slate-950 border border-slate-700/60 rounded-lg">
+            <div className="flex items-center p-0.5 bg-surface-subtle/60 border border-line-strong/60 rounded-lg">
               <button
                 type="button"
                 onClick={() => setWalletAdjustType('CREDIT')}
                 className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
                   walletAdjustType === 'CREDIT'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-brand text-white shadow-sm'
+                    : 'text-ink-muted hover:text-ink-primary'
                 }`}
               >
                 + Credit Money
@@ -747,7 +747,7 @@ export const UserDetailPage: React.FC = () => {
                 className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
                   walletAdjustType === 'DEBIT'
                     ? 'bg-rose-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    : 'text-ink-muted hover:text-ink-primary'
                 }`}
               >
                 - Debit Money
@@ -757,14 +757,14 @@ export const UserDetailPage: React.FC = () => {
 
           {/* Quick Presets */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-slate-400">Quick Presets (INR)</label>
+            <label className="text-[11px] font-semibold text-ink-muted">Quick Presets (INR)</label>
             <div className="flex flex-wrap gap-2">
               {[100, 250, 500, 1000, 2500, 5000].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setWalletAdjustAmount(preset.toString())}
-                  className="px-2.5 py-1 bg-slate-950 hover:bg-slate-800 border border-slate-700 rounded text-xs text-slate-300 font-mono transition-colors"
+                  className="px-2.5 py-1 bg-surface-subtle/60 hover:bg-surface-hover border border-line-strong rounded text-xs text-ink-secondary font-mono transition-colors"
                 >
                   ₹{preset}
                 </button>
@@ -774,9 +774,9 @@ export const UserDetailPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Adjustment Amount (₹)</label>
+              <label className="text-xs font-semibold text-ink-secondary">Adjustment Amount (₹)</label>
               <div className="relative">
-                <span className="absolute left-3 top-2.5 text-slate-500 font-bold">₹</span>
+                <span className="absolute left-3 top-2.5 text-ink-muted font-bold">₹</span>
                 <input
                   type="number"
                   step="any"
@@ -785,19 +785,19 @@ export const UserDetailPage: React.FC = () => {
                   value={walletAdjustAmount}
                   onChange={(e) => setWalletAdjustAmount(e.target.value)}
                   required
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-surface-subtle/60 border border-line-strong rounded-lg pl-8 pr-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Auditable Reason / Note</label>
+              <label className="text-xs font-semibold text-ink-secondary">Auditable Reason / Note</label>
               <input
                 type="text"
                 placeholder="e.g. Tournament reward, manual refund, adjustment..."
                 value={walletAdjustReason}
                 onChange={(e) => setWalletAdjustReason(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                className="w-full bg-surface-subtle/60 border border-line-strong rounded-lg px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -811,7 +811,7 @@ export const UserDetailPage: React.FC = () => {
                 setWalletModalOpen(false);
                 navigate(`/wallets?search=${encodeURIComponent(user.email || user.id)}`);
               }}
-              className="text-xs text-blue-400 hover:text-blue-300"
+              className="text-xs text-accent hover:text-blue-300"
             >
               <ExternalLink className="w-3.5 h-3.5 mr-1" /> Open in Full Finance Hub
             </Button>
@@ -821,7 +821,7 @@ export const UserDetailPage: React.FC = () => {
               variant={walletAdjustType === 'CREDIT' ? 'primary' : 'danger'}
               size="sm"
               isLoading={walletAdjustSubmitting}
-              className={walletAdjustType === 'CREDIT' ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : ''}
+              className={walletAdjustType === 'CREDIT' ? 'bg-brand hover:bg-emerald-500 text-white' : ''}
             >
               {walletAdjustType === 'CREDIT' ? '+ Confirm Credit' : '- Confirm Debit'}
             </Button>

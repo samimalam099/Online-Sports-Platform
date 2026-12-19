@@ -3,6 +3,7 @@ import { tournamentsService } from '../../services/tournaments.service';
 import { Tournament } from '../../types/tournament';
 import { Modal } from '../../components/common/Modal';
 import { Badge } from '../../components/common/Badge';
+import { useToast } from '../../context/ToastContext';
 import { Users, Calendar, Trophy, Swords, MapPin, CheckCircle, XCircle, Clock, Plus, Zap, Shield, Phone, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 
 interface TournamentDetailModalProps {
@@ -18,6 +19,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
   onClose,
   onRefresh,
 }) => {
+  const { toast, confirm } = useToast();
   const [activeTab, setActiveTab] = useState<'registrations' | 'fixtures' | 'standings'>('registrations');
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [fixtures, setFixtures] = useState<any[]>([]);
@@ -93,10 +95,11 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
   const handleUpdateRegStatus = async (regId: string, newStatus: 'APPROVED' | 'REJECTED') => {
     try {
       await tournamentsService.updateRegistrationStatus(tournament.id, regId, newStatus);
+      toast.success(`Registration ${newStatus.toLowerCase()}.`);
       loadData();
       if (onRefresh) onRefresh();
     } catch (err) {
-      alert('Failed to update registration status: ' + err);
+      toast.error('Failed to update registration status: ' + err);
     }
   };
 
@@ -104,10 +107,11 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
     setStatusUpdating(true);
     try {
       await tournamentsService.updateTournamentStatus(tournament.id, newStatus);
+      toast.success(`Tournament status updated to ${newStatus}.`);
       if (onRefresh) onRefresh();
       loadData();
     } catch (err) {
-      alert('Failed to update tournament status: ' + err);
+      toast.error('Failed to update tournament status: ' + err);
     } finally {
       setStatusUpdating(false);
     }
@@ -116,37 +120,43 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
   const handleAutoGenerateFixtures = async () => {
     try {
       await tournamentsService.generateFixtures(tournament.id);
-      alert('Match fixtures auto-generated successfully!');
+      toast.success('Match fixtures auto-generated successfully!');
       setActiveTab('fixtures');
       loadData();
     } catch (err) {
-      alert('Failed to generate fixtures: ' + err);
+      toast.error('Failed to generate fixtures: ' + err);
     }
   };
 
   const handleDeleteFixture = async (matchId: string) => {
     if (!tournament) return;
-    if (!confirm('Are you sure you want to delete this match fixture? This action cannot be undone.')) {
+    const ok = await confirm({
+      title: 'Delete Fixture',
+      message: 'Are you sure you want to delete this match fixture? This action cannot be undone.',
+      confirmText: 'Delete Fixture',
+      confirmVariant: 'danger',
+    });
+    if (!ok) {
       return;
     }
     try {
       await tournamentsService.deleteFixture(tournament.id, matchId);
-      alert('Match fixture deleted successfully!');
+      toast.success('Match fixture deleted successfully!');
       loadData();
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert('Failed to delete fixture: ' + (err.response?.data?.message || err.message || err));
+      toast.error('Failed to delete fixture: ' + (err.response?.data?.message || err.message || err));
     }
   };
 
   const handleCreateCustomFixture = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!teamAId || !teamBId) {
-      alert('Please select both Team A and Team B from registered teams.');
+      toast.error('Please select both Team A and Team B from registered teams.');
       return;
     }
     if (teamAId === teamBId) {
-      alert('Team A and Team B cannot be the same team.');
+      toast.error('Team A and Team B cannot be the same team.');
       return;
     }
     setSubmittingFixture(true);
@@ -160,7 +170,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
         roundOrGroup: roundOrGroup.trim() || undefined,
         scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : new Date().toISOString(),
       });
-      alert('Custom match fixture created successfully!');
+      toast.success('Custom match fixture created successfully!');
       setShowAddFixture(false);
       setTeamAId('');
       setTeamBId('');
@@ -169,7 +179,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
       setActiveTab('fixtures');
       loadData();
     } catch (err: any) {
-      alert('Failed to create fixture: ' + (err.response?.data?.message || err.message || err));
+      toast.error('Failed to create fixture: ' + (err.response?.data?.message || err.message || err));
     } finally {
       setSubmittingFixture(false);
     }
@@ -178,7 +188,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
   const handleCreateStandingAdjustment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adjTeamId) {
-      alert('Please select a team.');
+      toast.error('Please select a team.');
       return;
     }
     setSubmittingAdj(true);
@@ -188,14 +198,14 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
         pointsAdjustment: Number(adjPoints),
         reason: adjReason.trim() || 'Manual Admin Points Adjustment',
       });
-      alert('Standing adjustment applied successfully!');
+      toast.success('Standing adjustment applied successfully!');
       setShowAdjustmentForm(false);
       setAdjTeamId('');
       setAdjPoints(0);
       setAdjReason('');
       loadData();
     } catch (err: any) {
-      alert('Failed to apply standing adjustment: ' + (err.response?.data?.message || err.message || err));
+      toast.error('Failed to apply standing adjustment: ' + (err.response?.data?.message || err.message || err));
     } finally {
       setSubmittingAdj(false);
     }
@@ -203,16 +213,22 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
   const handleDeleteTournament = async () => {
     if (!tournament) return;
-    if (!confirm(`Are you sure you want to permanently delete tournament "${tournament.name}"? This action cannot be undone.`)) {
+    const ok = await confirm({
+      title: 'Delete Tournament',
+      message: `Are you sure you want to permanently delete tournament "${tournament.name}"? This action cannot be undone.`,
+      confirmText: 'Delete Tournament',
+      confirmVariant: 'danger',
+    });
+    if (!ok) {
       return;
     }
     try {
       await tournamentsService.deleteTournament(tournament.id);
-      alert('Tournament deleted successfully!');
+      toast.success('Tournament deleted successfully!');
       onClose();
       if (onRefresh) onRefresh();
     } catch (err: any) {
-      alert('Failed to delete tournament: ' + (err.response?.data?.message || err.message || err));
+      toast.error('Failed to delete tournament: ' + (err.response?.data?.message || err.message || err));
     }
   };
 
@@ -220,22 +236,22 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title={`Tournament: ${tournament.name}`} maxWidth="xl">
       <div className="space-y-4">
         {/* Top Header Card */}
-        <div className="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3">
+        <div className="bg-surface-subtle/60 p-4 rounded-xl border border-line space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-lg font-bold text-slate-100">{tournament.name}</h3>
-              <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+              <h3 className="text-lg font-bold text-ink-primary">{tournament.name}</h3>
+              <p className="text-xs text-ink-muted mt-0.5 flex items-center gap-2">
                 <span>{tournament.sport?.name || 'General Sport'}</span> • <span>{tournament.format}</span> • <span>{tournament.location || tournament.city || 'Venue TBD'}</span>
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400">Status:</span>
+              <span className="text-xs text-ink-muted">Status:</span>
               <select
                 value={tournament.status}
                 disabled={statusUpdating}
                 onChange={(e) => handleStatusChange(e.target.value)}
-                className="bg-slate-900 border border-slate-700 text-xs font-semibold rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-500"
+                className="bg-surface border border-line-strong text-xs font-semibold rounded-lg px-2.5 py-1.5 text-ink-primary focus:outline-none focus:border-indigo-500"
               >
                 <option value="REGISTRATION_OPEN">REGISTRATION_OPEN</option>
                 <option value="REGISTRATION_CLOSED">REGISTRATION_CLOSED</option>
@@ -247,7 +263,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
               <button
                 onClick={handleDeleteTournament}
-                className="px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 hover:text-rose-300 border border-rose-500/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-2.5 py-1.5 bg-rose-500/15 hover:bg-rose-500/30 text-rose-600 hover:text-rose-300 border border-rose-500/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 title="Delete this tournament"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -258,13 +274,13 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-800 text-xs font-semibold text-slate-400">
+        <div className="flex border-b border-line text-xs font-semibold text-ink-muted">
           <button
             onClick={() => setActiveTab('registrations')}
             className={`flex items-center gap-2 py-2.5 px-4 border-b-2 transition-colors ${
               activeTab === 'registrations'
                 ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent hover:text-slate-200'
+                : 'border-transparent hover:text-ink-primary'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -275,7 +291,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
             className={`flex items-center gap-2 py-2.5 px-4 border-b-2 transition-colors ${
               activeTab === 'fixtures'
                 ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent hover:text-slate-200'
+                : 'border-transparent hover:text-ink-primary'
             }`}
           >
             <Swords className="w-4 h-4" />
@@ -286,7 +302,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
             className={`flex items-center gap-2 py-2.5 px-4 border-b-2 transition-colors ${
               activeTab === 'standings'
                 ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent hover:text-slate-200'
+                : 'border-transparent hover:text-ink-primary'
             }`}
           >
             <Trophy className="w-4 h-4" />
@@ -298,12 +314,12 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
         {activeTab === 'registrations' && (
           <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
             {loading ? (
-              <div className="p-8 text-center text-xs text-slate-400">Loading team registrations...</div>
+              <div className="p-8 text-center text-xs text-ink-muted">Loading team registrations...</div>
             ) : registrations.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
-                <Users className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <p className="font-semibold text-slate-300">No teams registered yet</p>
-                <p className="text-slate-500 mt-1">When team captains register for this tournament, their rosters and details will appear here.</p>
+              <div className="p-8 text-center text-xs text-ink-muted border border-dashed border-line rounded-xl">
+                <Users className="w-8 h-8 text-ink-muted mx-auto mb-2" />
+                <p className="font-semibold text-ink-secondary">No teams registered yet</p>
+                <p className="text-ink-muted mt-1">When team captains register for this tournament, their rosters and details will appear here.</p>
               </div>
             ) : (
               registrations.map((reg) => {
@@ -322,7 +338,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                 }
 
                 return (
-                  <div key={reg.id} className="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                  <div key={reg.id} className="bg-surface-subtle/60 border border-line rounded-xl overflow-hidden">
                     <div className="p-3.5 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg bg-indigo-950/80 border border-indigo-800/60 flex items-center justify-center shrink-0">
@@ -330,14 +346,14 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-100 text-sm">{teamName}</span>
+                            <span className="font-bold text-ink-primary text-sm">{teamName}</span>
                             <Badge variant={isApproved ? 'success' : reg.status === 'REJECTED' ? 'danger' : 'warning'}>
                               {reg.status || 'PENDING'}
                             </Badge>
                           </div>
-                          <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-3">
-                            <span>Captain: <strong className="text-slate-300">{captName}</strong></span>
-                            <span className="flex items-center gap-1"><Phone className="w-3 h-3 text-slate-500" /> {captMobile}</span>
+                          <p className="text-xs text-ink-muted mt-0.5 flex items-center gap-3">
+                            <span>Captain: <strong className="text-ink-secondary">{captName}</strong></span>
+                            <span className="flex items-center gap-1"><Phone className="w-3 h-3 text-ink-muted" /> {captMobile}</span>
                             <span>Roster: {rosterPlayers.length} Players</span>
                           </p>
                         </div>
@@ -347,7 +363,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                         {rosterPlayers.length > 0 && (
                           <button
                             onClick={() => setExpandedTeamId(isExpanded ? null : reg.id)}
-                            className="px-2.5 py-1 text-xs bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 rounded-lg flex items-center gap-1 transition-colors"
+                            className="px-2.5 py-1 text-xs bg-surface border border-line hover:bg-surface-hover text-ink-secondary rounded-lg flex items-center gap-1 transition-colors"
                           >
                             <span>{isExpanded ? 'Hide Roster' : 'View Roster'}</span>
                             {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -357,7 +373,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                         {!isApproved && (
                           <button
                             onClick={() => handleUpdateRegStatus(reg.id, 'APPROVED')}
-                            className="px-3 py-1 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center gap-1 transition-colors"
+                            className="px-3 py-1 text-xs bg-brand hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center gap-1 transition-colors"
                           >
                             <CheckCircle className="w-3.5 h-3.5" />
                             <span>Approve</span>
@@ -377,17 +393,17 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
                     {/* Roster Breakdown Accordion */}
                     {isExpanded && rosterPlayers.length > 0 && (
-                      <div className="bg-slate-900/90 border-t border-slate-800/80 p-3 space-y-2">
+                      <div className="bg-surface/90 border-t border-line/80 p-3 space-y-2">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Verified Roster & Player IDs</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {rosterPlayers.map((p: any, idx: number) => (
-                            <div key={idx} className="bg-slate-950/80 p-2 rounded-lg border border-slate-800 flex items-center justify-between text-xs">
+                            <div key={idx} className="bg-surface-subtle/60 p-2 rounded-lg border border-line flex items-center justify-between text-xs">
                               <div>
-                                <p className="font-semibold text-slate-200">{p.name || 'Player'}</p>
-                                <p className="text-[11px] text-slate-400">{p.role || 'Member'} • {p.playerCode || 'PX-IND-SQUAD'}</p>
+                                <p className="font-semibold text-ink-primary">{p.name || 'Player'}</p>
+                                <p className="text-[11px] text-ink-muted">{p.role || 'Member'} • {p.playerCode || 'PX-IND-SQUAD'}</p>
                               </div>
                               {p.contactNo && (
-                                <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                                <span className="text-[11px] text-ink-muted flex items-center gap-1">
                                   <Phone className="w-3 h-3" /> {p.contactNo}
                                 </span>
                               )}
@@ -407,11 +423,11 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
         {activeTab === 'fixtures' && (
           <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-slate-400 font-medium">Tournament Match Fixtures</span>
+              <span className="text-xs text-ink-muted font-medium">Tournament Match Fixtures</span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleAutoGenerateFixtures}
-                  className="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center gap-1 transition-colors"
+                  className="px-3 py-1.5 text-xs bg-brand hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center gap-1 transition-colors"
                 >
                   <Zap className="w-3.5 h-3.5" />
                   <span>Auto-Generate Draws</span>
@@ -428,11 +444,11 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
             {/* Custom Match Form */}
             {showAddFixture && (
-              <form onSubmit={handleCreateCustomFixture} className="bg-slate-950 p-4 rounded-xl border border-indigo-900/60 space-y-3">
+              <form onSubmit={handleCreateCustomFixture} className="bg-surface-subtle/60 p-4 rounded-xl border border-indigo-900/60 space-y-3">
                 <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Schedule Custom Match Fixture</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] text-slate-400">Team A (Home)</label>
+                    <label className="text-[11px] text-ink-muted">Team A (Home)</label>
                     <select
                       required
                       value={teamAId}
@@ -442,7 +458,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                         const match = teamsForDropdown.find((t) => t.id === id);
                         if (match) setTeamAName(match.name);
                       }}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                      className="w-full mt-1 bg-surface border border-line rounded-lg p-2 text-xs text-ink-primary"
                     >
                       <option value="">Select Home Team</option>
                       {teamsForDropdown.map((t) => (
@@ -453,7 +469,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-400">Team B (Away)</label>
+                    <label className="text-[11px] text-ink-muted">Team B (Away)</label>
                     <select
                       required
                       value={teamBId}
@@ -463,7 +479,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                         const match = teamsForDropdown.find((t) => t.id === id);
                         if (match) setTeamBName(match.name);
                       }}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                      className="w-full mt-1 bg-surface border border-line rounded-lg p-2 text-xs text-ink-primary"
                     >
                       <option value="">Select Away Team</option>
                       {teamsForDropdown.map((t) => (
@@ -474,22 +490,22 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-400">Round / Group</label>
+                    <label className="text-[11px] text-ink-muted">Round / Group</label>
                     <input
                       type="text"
                       placeholder="Group Stage - Match 1"
                       value={roundOrGroup}
                       onChange={(e) => setRoundOrGroup(e.target.value)}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                      className="w-full mt-1 bg-surface border border-line rounded-lg p-2 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-400">Match Date & Time</label>
+                    <label className="text-[11px] text-ink-muted">Match Date & Time</label>
                     <input
                       type="datetime-local"
                       value={scheduledAt}
                       onChange={(e) => setScheduledAt(e.target.value)}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                      className="w-full mt-1 bg-surface border border-line rounded-lg p-2 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
@@ -497,7 +513,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAddFixture(false)}
-                    className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200"
+                    className="px-3 py-1.5 text-xs text-ink-muted hover:text-ink-primary"
                   >
                     Cancel
                   </button>
@@ -513,12 +529,12 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
             )}
 
             {loading ? (
-              <div className="p-8 text-center text-xs text-slate-400">Loading match fixtures...</div>
+              <div className="p-8 text-center text-xs text-ink-muted">Loading match fixtures...</div>
             ) : fixtures.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
-                <Swords className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <p className="font-semibold text-slate-300">No match fixtures scheduled</p>
-                <p className="text-slate-500 mt-1">Click "Auto-Generate Draws" or "Add Custom Match" to set up match schedules.</p>
+              <div className="p-8 text-center text-xs text-ink-muted border border-dashed border-line rounded-xl">
+                <Swords className="w-8 h-8 text-ink-muted mx-auto mb-2" />
+                <p className="font-semibold text-ink-secondary">No match fixtures scheduled</p>
+                <p className="text-ink-muted mt-1">Click "Auto-Generate Draws" or "Add Custom Match" to set up match schedules.</p>
               </div>
             ) : (
               fixtures.map((m) => {
@@ -569,7 +585,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                 const isLive = m.status === 'LIVE';
 
                 return (
-                  <div key={m.id} className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between gap-3 text-xs">
+                  <div key={m.id} className="bg-surface-subtle/60 p-3.5 rounded-xl border border-line flex items-center justify-between gap-3 text-xs">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-indigo-400">{roundText}</span>
@@ -577,25 +593,25 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                           {m.status || 'UPCOMING'}
                         </Badge>
                       </div>
-                      <p className="font-bold text-slate-100 text-sm">
-                        {teamA} <span className="text-slate-500 font-normal">vs</span> {teamB}
+                      <p className="font-bold text-ink-primary text-sm">
+                        {teamA} <span className="text-ink-muted font-normal">vs</span> {teamB}
                       </p>
-                      <p className="text-[11px] text-slate-400 flex items-center gap-3">
-                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-slate-500" /> {new Date(m.scheduledAt || Date.now()).toLocaleDateString()}</span>
-                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-slate-500" /> {m.venue || tournament.location || 'TBD'}</span>
+                      <p className="text-[11px] text-ink-muted flex items-center gap-3">
+                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3 text-ink-muted" /> {new Date(m.scheduledAt || Date.now()).toLocaleDateString()}</span>
+                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-ink-muted" /> {m.venue || tournament.location || 'TBD'}</span>
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <div className="text-right shrink-0 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
-                        <p className="text-[10px] text-slate-500 font-semibold uppercase">Score</p>
-                        <p className="font-extrabold text-slate-100 text-sm">{scoreA} - {scoreB}</p>
+                      <div className="text-right shrink-0 bg-surface border border-line px-3 py-1.5 rounded-lg">
+                        <p className="text-[10px] text-ink-muted font-semibold uppercase">Score</p>
+                        <p className="font-extrabold text-ink-primary text-sm">{scoreA} - {scoreB}</p>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => handleDeleteFixture(m.id)}
-                        className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-950/50 rounded-lg transition-colors border border-transparent hover:border-red-900/50"
+                        className="p-2 text-ink-muted hover:text-red-400 hover:bg-red-950/50 rounded-lg transition-colors border border-transparent hover:border-red-900/50"
                         title="Delete Match Fixture"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -612,7 +628,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
         {activeTab === 'standings' && (
           <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-slate-400 font-medium">Points Table & Manual Adjustments</span>
+              <span className="text-xs text-ink-muted font-medium">Points Table & Manual Adjustments</span>
               <button
                 onClick={() => setShowAdjustmentForm(!showAdjustmentForm)}
                 className="px-3 py-1.5 text-xs bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-lg flex items-center gap-1 transition-colors"
@@ -624,16 +640,16 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
             {/* Standing Adjustment Form */}
             {showAdjustmentForm && (
-              <form onSubmit={handleCreateStandingAdjustment} className="bg-slate-950 p-4 rounded-xl border border-amber-900/60 space-y-3">
-                <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">Apply Manual Standing Adjustment</h4>
+              <form onSubmit={handleCreateStandingAdjustment} className="bg-surface-subtle/60 p-4 rounded-xl border border-amber-900/60 space-y-3">
+                <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">Apply Manual Standing Adjustment</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[11px] text-slate-400">Select Team</label>
+                    <label className="text-[11px] text-ink-muted">Select Team</label>
                     <select
                       required
                       value={adjTeamId}
                       onChange={(e) => setAdjTeamId(e.target.value)}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                      className="w-full mt-1 bg-surface border border-line rounded-lg p-2 text-xs text-ink-primary"
                     >
                       <option value="">Select Team</option>
                       {standings.map((st) => (
@@ -644,25 +660,25 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-400">Points (+/- Adjustment)</label>
+                    <label className="text-[11px] text-ink-muted">Points (+/- Adjustment)</label>
                     <input
                       type="number"
                       required
                       placeholder="e.g. -2 for penalty, +1 for bonus"
                       value={adjPoints}
                       onChange={(e) => setAdjPoints(Number(e.target.value))}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                      className="w-full mt-1 bg-surface border border-line rounded-lg p-2 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-400">Reason / Notes</label>
+                    <label className="text-[11px] text-ink-muted">Reason / Notes</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Slow Over Rate penalty"
                       value={adjReason}
                       onChange={(e) => setAdjReason(e.target.value)}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200"
+                      className="w-full mt-1 bg-surface border border-line rounded-lg p-2 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
@@ -670,7 +686,7 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAdjustmentForm(false)}
-                    className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200"
+                    className="px-3 py-1.5 text-xs text-ink-muted hover:text-ink-primary"
                   >
                     Cancel
                   </button>
@@ -686,18 +702,18 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
             )}
 
             {loading ? (
-              <div className="p-8 text-center text-xs text-slate-400">Loading tournament standings...</div>
+              <div className="p-8 text-center text-xs text-ink-muted">Loading tournament standings...</div>
             ) : standings.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded-xl">
-                <Trophy className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <p className="font-semibold text-slate-300">No standings calculated yet</p>
-                <p className="text-slate-500 mt-1">Standings and points table will update automatically as matches complete.</p>
+              <div className="p-8 text-center text-xs text-ink-muted border border-dashed border-line rounded-xl">
+                <Trophy className="w-8 h-8 text-ink-muted mx-auto mb-2" />
+                <p className="font-semibold text-ink-secondary">No standings calculated yet</p>
+                <p className="text-ink-muted mt-1">Standings and points table will update automatically as matches complete.</p>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-slate-300">
-                    <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px]">
+                  <table className="w-full text-left text-xs text-ink-secondary">
+                    <thead className="bg-surface-subtle/60 text-ink-muted uppercase tracking-wider text-[10px]">
                       <tr>
                         <th className="py-2.5 px-3">#</th>
                         <th className="py-2.5 px-3">Team Name</th>
@@ -708,15 +724,15 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
                         <th className="py-2.5 px-3 font-bold text-indigo-400">PTS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-line">
                       {standings.map((st, idx) => (
-                        <tr key={st.id || idx} className="hover:bg-slate-800/40">
-                          <td className="py-2.5 px-3 font-bold text-slate-400">{st.rank || idx + 1}</td>
-                          <td className="py-2.5 px-3 font-semibold text-slate-100">{st.teamName || st.team?.name || 'Squad'}</td>
-                          <td className="py-2.5 px-3 text-slate-300">{st.played || 0}</td>
-                          <td className="py-2.5 px-3 text-emerald-400 font-semibold">{st.won || 0}</td>
+                        <tr key={st.id || idx} className="hover:bg-surface-subtle/60">
+                          <td className="py-2.5 px-3 font-bold text-ink-muted">{st.rank || idx + 1}</td>
+                          <td className="py-2.5 px-3 font-semibold text-ink-primary">{st.teamName || st.team?.name || 'Squad'}</td>
+                          <td className="py-2.5 px-3 text-ink-secondary">{st.played || 0}</td>
+                          <td className="py-2.5 px-3 text-brand font-semibold">{st.won || 0}</td>
                           <td className="py-2.5 px-3 text-red-400">{st.lost || 0}</td>
-                          <td className="py-2.5 px-3 text-slate-400">{st.drawn || st.tied || 0}</td>
+                          <td className="py-2.5 px-3 text-ink-muted">{st.drawn || st.tied || 0}</td>
                           <td className="py-2.5 px-3 font-extrabold text-indigo-300">{st.points || 0}</td>
                         </tr>
                       ))}
@@ -726,16 +742,16 @@ export const TournamentDetailModal: React.FC<TournamentDetailModalProps> = ({
 
                 {/* Standing Adjustments Audit Log */}
                 {adjustments.length > 0 && (
-                  <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 space-y-2">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Applied Standing Adjustments ({adjustments.length})</p>
+                  <div className="bg-surface-subtle/60 p-3 rounded-xl border border-line space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-600">Applied Standing Adjustments ({adjustments.length})</p>
                     <div className="space-y-1.5">
                       {adjustments.map((adj) => (
-                        <div key={adj.id} className="p-2 bg-slate-900 rounded-lg text-[11px] flex items-center justify-between text-slate-300 border border-slate-800">
+                        <div key={adj.id} className="p-2 bg-surface rounded-lg text-[11px] flex items-center justify-between text-ink-secondary border border-line">
                           <div>
-                            <span className="font-semibold text-slate-200">{adj.team?.name || 'Team'}</span>
-                            <span className="text-slate-400 ml-2">• Reason: {adj.reason || 'Admin adjustment'}</span>
+                            <span className="font-semibold text-ink-primary">{adj.team?.name || 'Team'}</span>
+                            <span className="text-ink-muted ml-2">• Reason: {adj.reason || 'Admin adjustment'}</span>
                           </div>
-                          <span className={`font-bold ${adj.pointsAdjustment >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          <span className={`font-bold ${adj.pointsAdjustment >= 0 ? 'text-brand' : 'text-red-400'}`}>
                             {adj.pointsAdjustment >= 0 ? `+${adj.pointsAdjustment}` : adj.pointsAdjustment} PTS
                           </span>
                         </div>

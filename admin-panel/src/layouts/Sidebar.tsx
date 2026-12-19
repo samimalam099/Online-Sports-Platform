@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import appLogo from '../assets/app_icon.png';
 import {
@@ -15,129 +15,226 @@ import {
   BarChart3,
   FileText,
   Settings,
-  ShieldAlert,
+  ShieldCheck,
   MapPin,
   Landmark,
   Wallet,
+  Star,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronDown,
 } from 'lucide-react';
 
 interface SidebarProps {
   isOpen: boolean;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
   onCloseMobile: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
-  const navSections = [
-    {
-      title: 'Main Menu',
-      items: [
-        { label: 'Dashboard', path: '/', icon: LayoutDashboard },
-        { label: 'Users / Customers', path: '/users', icon: Users },
-        { label: 'Wallets & Finances', path: '/wallets', icon: Wallet },
-      ],
-    },
-    {
-      title: 'Sports & Events',
-      items: [
-        { label: 'Sports & Rules', path: '/sports', icon: Trophy },
-        { label: 'Matches', path: '/matches', icon: Swords },
-        { label: 'Tournaments', path: '/tournaments', icon: Award },
-        { label: 'Achievements', path: '/achievements', icon: CalendarCheck },
-      ],
-    },
-    {
-      title: 'Academies & Coaches',
-      items: [
-        { label: 'Academies', path: '/academies', icon: Building2 },
-        { label: 'Coaches', path: '/coaches', icon: UserCheck },
-        { label: 'Grounds & Turfs', path: '/grounds', icon: Landmark },
-        { label: 'Google Places Discovery', path: '/discovered-places', icon: MapPin },
-      ],
-    },
-    {
-      title: 'Services & Operations',
-      items: [
-        { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
-        { label: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
-        { label: 'Notifications', path: '/notifications', icon: Bell },
-        { label: 'Reports & Analytics', path: '/reports', icon: BarChart3 },
-      ],
-    },
-    {
-      title: 'System & Security',
-      items: [
-        { label: 'Audit Logs', path: '/audit', icon: FileText },
-        { label: 'Settings', path: '/settings', icon: Settings },
-      ],
-    },
-  ];
+const NAV_SECTIONS = [
+  {
+    id: 'core',
+    title: 'Core',
+    items: [
+      { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+      { label: 'Users', path: '/users', icon: Users },
+      { label: 'Wallets & Finances', path: '/wallets', icon: Wallet },
+    ],
+  },
+  {
+    id: 'sports',
+    title: 'Sports & Events',
+    items: [
+      { label: 'Sports & Rules', path: '/sports', icon: Trophy },
+      { label: 'Matches', path: '/matches', icon: Swords },
+      { label: 'Tournaments', path: '/tournaments', icon: Award },
+      { label: 'Achievements', path: '/achievements', icon: Star },
+    ],
+  },
+  {
+    id: 'venues',
+    title: 'Venues & Coaching',
+    items: [
+      { label: 'Academies', path: '/academies', icon: Building2 },
+      { label: 'Coaches', path: '/coaches', icon: UserCheck },
+      { label: 'Grounds & Turfs', path: '/grounds', icon: Landmark },
+      { label: 'Places Discovery', path: '/discovered-places', icon: MapPin },
+    ],
+  },
+  {
+    id: 'operations',
+    title: 'Operations',
+    items: [
+      { label: 'Bookings', path: '/bookings', icon: CalendarCheck },
+      { label: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
+      { label: 'Notifications', path: '/notifications', icon: Bell },
+      { label: 'Reports', path: '/reports', icon: BarChart3 },
+    ],
+  },
+  {
+    id: 'system',
+    title: 'System',
+    items: [
+      { label: 'Audit Logs', path: '/audit', icon: FileText },
+      { label: 'Settings', path: '/settings', icon: Settings },
+    ],
+  },
+];
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  isOpen,
+  isCollapsed = false,
+  onToggleCollapse,
+  onCloseMobile,
+}) => {
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('playxera_nav_groups');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const toggleGroup = (id: string) => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem('playxera_nav_groups', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   return (
     <>
       {isOpen && (
         <div
           onClick={onCloseMobile}
-          className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden"
         />
       )}
 
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen w-64 bg-slate-900 border-r border-slate-800 transition-transform duration-300 md:translate-x-0 ${
+        aria-label="Primary Navigation"
+        className={`fixed top-0 left-0 z-50 h-screen bg-shell border-r border-line transition-all duration-200 md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } flex flex-col`}
+        } ${isCollapsed ? 'md:w-16 w-60' : 'w-60'} flex flex-col`}
       >
-        <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-800">
-          <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-md shadow-blue-500/10">
-            <img
-              src={appLogo}
-              alt="Playxera Logo"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
-            <h1 className="font-bold text-slate-100 tracking-tight text-lg">PLAYXERA</h1>
-            <p className="text-[10px] uppercase tracking-wider font-semibold text-blue-400">Admin Control Center</p>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
-          {navSections.map((section, idx) => (
-            <div key={idx}>
-              <h2 className="px-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                {section.title}
-              </h2>
-              <ul className="space-y-1">
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.path}>
-                      <NavLink
-                        to={item.path}
-                        onClick={onCloseMobile}
-                        className={({ isActive }) =>
-                          `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                            isActive
-                              ? 'bg-blue-600/10 text-blue-400 font-semibold border border-blue-500/20'
-                              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                          }`
-                        }
-                        end={item.path === '/'}
-                      >
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span>{item.label}</span>
-                      </NavLink>
-                    </li>
-                  );
-                })}
-              </ul>
+        {/* Brand Header */}
+        <div
+          className={`h-14 flex items-center border-b border-line shrink-0 ${
+            isCollapsed ? 'justify-center px-2' : 'justify-between px-3.5'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-brand-soft/60 border border-brand/20 p-1 flex items-center justify-center shrink-0">
+              <img
+                src={appLogo}
+                alt="PlayXera"
+                className="w-full h-full object-contain"
+              />
             </div>
-          ))}
+            {!isCollapsed && (
+              <div className="min-w-0 leading-tight">
+                <div className="font-bold text-ink-primary tracking-tight text-sm truncate">PLAYXERA</div>
+                <div className="text-[10px] font-medium text-brand truncate">Operations Console</div>
+              </div>
+            )}
+          </div>
+          {onToggleCollapse && !isCollapsed && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+              className="hidden md:flex p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-hover transition-colors shrink-0"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        <div className="p-4 border-t border-slate-800 bg-slate-900/50">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <ShieldAlert className="w-4 h-4 text-emerald-400" />
-            <span>Playxera v1.0 • Protected API</span>
+        {onToggleCollapse && isCollapsed && (
+          <div className="hidden md:flex justify-center py-2 border-b border-line-subtle">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              className="p-1.5 rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-hover transition-colors"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Navigation Groups */}
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+          {NAV_SECTIONS.map((section) => {
+            const isGroupCollapsed = !isCollapsed && !!collapsedGroups[section.id];
+            return (
+              <div key={section.id}>
+                {!isCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(section.id)}
+                    aria-expanded={!isGroupCollapsed}
+                    className="w-full flex items-center justify-between px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:text-ink-secondary uppercase tracking-wider mb-1 transition-colors"
+                  >
+                    <span>{section.title}</span>
+                    <ChevronDown
+                      className={`w-3 h-3 transition-transform duration-150 ${
+                        isGroupCollapsed ? '-rotate-90' : ''
+                      }`}
+                    />
+                  </button>
+                )}
+
+                {!isGroupCollapsed && (
+                  <ul className="space-y-0.5">
+                    {section.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <li key={item.path}>
+                          <NavLink
+                            to={item.path}
+                            onClick={onCloseMobile}
+                            title={isCollapsed ? item.label : undefined}
+                            end={item.path === '/'}
+                            className={({ isActive }) =>
+                              `flex items-center ${
+                                isCollapsed ? 'md:justify-center px-2' : 'gap-2.5 px-2.5'
+                              } py-2 rounded-lg text-[13px] font-medium transition-colors ${
+                                isActive
+                                  ? 'bg-nav-active text-nav-active-text font-semibold'
+                                  : 'text-ink-secondary hover:text-ink-primary hover:bg-surface-hover'
+                              }`
+                            }
+                          >
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span className={isCollapsed ? 'md:hidden truncate' : 'truncate'}>
+                              {item.label}
+                            </span>
+                          </NavLink>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Footer */}
+        <div className="px-3 py-2.5 border-t border-line bg-shell shrink-0">
+          <div className={`flex items-center gap-2 text-[11px] text-ink-muted ${isCollapsed ? 'md:justify-center' : ''}`}>
+            <ShieldCheck className="w-3.5 h-3.5 text-brand shrink-0" />
+            {!isCollapsed && <span className="truncate">PlayXera Admin • Secure</span>}
           </div>
         </div>
       </aside>

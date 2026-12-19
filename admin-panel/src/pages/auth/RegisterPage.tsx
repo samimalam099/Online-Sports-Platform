@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authApi, RegisterPayload } from '../../api/auth.api';
-import { Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight, Search } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight, Search, Sun, Moon } from 'lucide-react';
 import appLogo from '../../assets/app_icon.png';
 
 const INDIAN_CITIES = [
@@ -29,6 +30,7 @@ const INDIAN_CITIES = [
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   
   const [formData, setFormData] = useState<RegisterPayload>({
     name: '',
@@ -164,29 +166,36 @@ export const RegisterPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden py-12">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-600/10 blur-3xl rounded-full pointer-events-none" />
-
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 relative z-10">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4 relative overflow-hidden py-12">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        className="fixed top-4 right-4 z-20 p-2 rounded-lg bg-surface border border-line text-ink-muted hover:text-ink-primary hover:bg-surface-hover transition-colors shadow-sm"
+      >
+        {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+      </button>
+      <div className="w-full max-w-lg bg-surface border border-line rounded-2xl shadow-2xl p-8 relative z-10">
         <div className="text-center mb-8">
-          <div className="inline-flex p-2.5 bg-white rounded-2xl mb-3 shadow-lg shadow-blue-500/10 border border-slate-700/30">
+          <div className="inline-flex p-2.5 bg-surface rounded-2xl mb-3 shadow-lg shadow-blue-500/10 border border-line-strong/30">
             <img src={appLogo} alt="Playxera Logo" className="w-10 h-10 object-contain" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-100 tracking-tight">PLAYXERA</h1>
-          <p className="text-xs text-slate-400 mt-1 flex items-center justify-center gap-1 font-medium">
-            <Shield className="w-3.5 h-3.5 text-blue-400" /> Create Platform Account
+          <h1 className="text-2xl font-bold text-ink-primary tracking-tight">PLAYXERA</h1>
+          <p className="text-xs text-ink-muted mt-1 flex items-center justify-center gap-1 font-medium">
+            <Shield className="w-3.5 h-3.5 text-brand" /> Create Platform Account
           </p>
         </div>
 
         {success && (
-          <div className="mb-6 p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2.5 text-xs text-emerald-400">
+          <div className="mb-6 p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2.5 text-xs text-emerald-600">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{success}</span>
           </div>
         )}
 
         {error && (
-          <div className="mb-6 p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-start gap-2.5 text-xs text-rose-400">
+          <div className="mb-6 p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-start gap-2.5 text-xs text-rose-600">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -194,7 +203,7 @@ export const RegisterPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-2">
               Select Role
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -212,8 +221,8 @@ export const RegisterPage: React.FC = () => {
                     onClick={() => setFormData({ ...formData, role: r.id as any })}
                     className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition-all ${
                       active
-                        ? 'bg-blue-600/20 border-blue-500 text-blue-400 shadow-md shadow-blue-500/10'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-300'
+                        ? 'bg-indigo-50 border-brand text-brand shadow-md shadow-blue-500/10'
+                        : 'bg-canvas border-line text-ink-muted hover:border-line-strong hover:text-ink-secondary'
                     }`}
                   >
                     <Icon className="w-5 h-5 mb-1" />
@@ -225,18 +234,18 @@ export const RegisterPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
               Full Name *
             </label>
             <div className="relative">
-              <UserIcon className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <UserIcon className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="e.g. Alex Morgan"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                 required
               />
             </div>
@@ -244,36 +253,36 @@ export const RegisterPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 Email Address (Gmail) *
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="alex@gmail.com"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 Mobile Number *
               </label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Phone className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="tel"
                   name="mobile"
                   value={formData.mobile}
                   onChange={handleChange}
                   placeholder="9876543210"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -282,18 +291,18 @@ export const RegisterPage: React.FC = () => {
 
           {formData.role === 'ORGANIZER' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 Organization Name *
               </label>
               <div className="relative">
-                <Building2 className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Building2 className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   name="organizationName"
                   value={formData.organizationName}
                   onChange={handleChange}
                   placeholder="e.g. Apex Sports League"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -302,18 +311,18 @@ export const RegisterPage: React.FC = () => {
 
           {formData.role === 'COACH' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 Specialization *
               </label>
               <div className="relative">
-                <Award className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Award className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   name="specialization"
                   value={formData.specialization}
                   onChange={handleChange}
                   placeholder="e.g. Cricket Fast Bowling & Batting"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -323,23 +332,23 @@ export const RegisterPage: React.FC = () => {
           {/* Searchable City & State Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 City (Click to Search) *
               </label>
               <div className="relative cursor-pointer" onClick={() => setShowCityModal(true)}>
-                <MapPin className="w-4 h-4 text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <MapPin className="w-4 h-4 text-brand absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   name="city"
                   value={formData.city}
                   readOnly
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 cursor-pointer focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary cursor-pointer focus:outline-none focus:border-brand transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 State *
               </label>
               <input
@@ -347,49 +356,49 @@ export const RegisterPage: React.FC = () => {
                 name="state"
                 value={formData.state}
                 readOnly
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-400 cursor-not-allowed"
+                className="w-full bg-canvas border border-line rounded-xl py-2.5 px-4 text-sm text-ink-muted cursor-not-allowed"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 Password *
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••••••"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${formData.password.length >= 8 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>8+ Chars</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[A-Z]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>A-Z Uppercase</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[a-z]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>a-z Lowercase</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[0-9]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>0-9 Number</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[@$!%*?&_#^~+-=]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-950 border-slate-800 text-slate-500'}`}>@#$% Symbol</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${formData.password.length >= 8 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600' : 'bg-canvas border-line text-ink-muted'}`}>8+ Chars</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[A-Z]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600' : 'bg-canvas border-line text-ink-muted'}`}>A-Z Uppercase</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[a-z]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600' : 'bg-canvas border-line text-ink-muted'}`}>a-z Lowercase</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[0-9]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600' : 'bg-canvas border-line text-ink-muted'}`}>0-9 Number</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-md border font-medium ${/[@$!%*?&_#^~+-=]/.test(formData.password) ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600' : 'bg-canvas border-line text-ink-muted'}`}>@#$% Symbol</span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-secondary uppercase tracking-wider mb-1.5">
                 Confirm Password *
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -399,7 +408,7 @@ export const RegisterPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-xl transition-colors shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 text-sm disabled:opacity-50 mt-4"
+            className="w-full bg-brand hover:bg-brand-hover text-white font-medium py-3 rounded-xl transition-colors shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 text-sm disabled:opacity-50 mt-4"
           >
             {loading ? (
               <span>Creating Account...</span>
@@ -411,9 +420,9 @@ export const RegisterPage: React.FC = () => {
           </button>
         </form>
 
-        <div className="mt-6 text-center text-xs text-slate-400 pt-4 border-t border-slate-800">
+        <div className="mt-6 text-center text-xs text-ink-muted pt-4 border-t border-line">
           Already have an account?{' '}
-          <Link to="/login" className="text-blue-400 hover:text-blue-300 font-semibold transition-colors">
+          <Link to="/login" className="text-brand hover:text-blue-300 font-semibold transition-colors">
             Sign In
           </Link>
         </div>
@@ -421,22 +430,22 @@ export const RegisterPage: React.FC = () => {
 
       {/* City Search Modal */}
       {showCityModal && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 bg-canvas backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-surface border border-line rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-100">Select City & State</h3>
-              <button onClick={() => setShowCityModal(false)} className="text-slate-400 hover:text-slate-200 text-sm">
+              <h3 className="text-base font-bold text-ink-primary">Select City & State</h3>
+              <button onClick={() => setShowCityModal(false)} className="text-ink-muted hover:text-ink-primary text-sm">
                 ✕
               </button>
             </div>
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search city or state..."
                 value={citySearch}
                 onChange={(e) => setCitySearch(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 pl-10 pr-4 text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+                className="w-full bg-canvas border border-line rounded-xl py-2 pl-10 pr-4 text-sm text-ink-primary focus:outline-none focus:border-brand"
               />
             </div>
             <div className="max-h-60 overflow-y-auto space-y-1 pr-1">
@@ -448,10 +457,10 @@ export const RegisterPage: React.FC = () => {
                     setFormData({ ...formData, city: item.city, state: item.state });
                     setShowCityModal(false);
                   }}
-                  className="w-full text-left p-2.5 rounded-xl hover:bg-slate-800 flex items-center justify-between text-sm transition-colors"
+                  className="w-full text-left p-2.5 rounded-xl hover:bg-surface-subtle flex items-center justify-between text-sm transition-colors"
                 >
-                  <span className="text-slate-100 font-medium">{item.city}</span>
-                  <span className="text-xs text-slate-400">{item.state}</span>
+                  <span className="text-ink-primary font-medium">{item.city}</span>
+                  <span className="text-xs text-ink-muted">{item.state}</span>
                 </button>
               ))}
             </div>

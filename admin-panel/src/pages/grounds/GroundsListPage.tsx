@@ -1,16 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { groundsService } from '../../services/grounds.service';
 import { AdminGround } from '../../api/grounds.api';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
-import { TableSkeleton } from '../../components/common/Skeleton';
+import { Skeleton, TableSkeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
-import { LocationMap, LocationMapItem } from '../../components/common/LocationMap';
+import type { LocationMapItem } from '../../components/common/LocationMap';
+
+const LazyLocationMap = lazy(() =>
+  import('../../components/common/LocationMap').then((m) => ({ default: m.LocationMap })),
+);
 import { Modal } from '../../components/common/Modal';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { adminService } from '../../services/admin.service';
 import { User } from '../../types/user';
+import { useToast } from '../../context/ToastContext';
 import {
   CheckCircle,
   XCircle,
@@ -29,6 +34,7 @@ import {
 } from 'lucide-react';
 
 export const GroundsListPage: React.FC = () => {
+  const { confirm } = useToast();
   const [grounds, setGrounds] = useState<AdminGround[]>([]);
   const [filteredGrounds, setFilteredGrounds] = useState<AdminGround[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -160,7 +166,13 @@ export const GroundsListPage: React.FC = () => {
   };
 
   const handleApprove = async (ground: AdminGround) => {
-    if (!window.confirm(`Approve and verify "${ground.name}"? It will become active and visible to all players.`)) {
+    const ok = await confirm({
+      title: 'Approve Ground',
+      message: `Approve and verify "${ground.name}"? It will become active and visible to all players.`,
+      confirmText: 'Approve Ground',
+      confirmVariant: 'primary',
+    });
+    if (!ok) {
       return;
     }
     setActionLoadingId(ground.id);
@@ -239,13 +251,13 @@ export const GroundsListPage: React.FC = () => {
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-ink-primary flex items-center gap-2">
             Grounds & Turfs Moderation
-            <span className="text-xs font-normal px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <span className="text-xs font-normal px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-brand border border-emerald-500/30">
               Live Approvals
             </span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             Review user-submitted sports grounds, approve verification to make them live on the app, or reject.
           </p>
         </div>
@@ -289,12 +301,12 @@ export const GroundsListPage: React.FC = () => {
           onClick={() => setStatusFilter('ALL')}
           className={`text-left p-3.5 rounded-xl border transition-all ${
             statusFilter === 'ALL'
-              ? 'bg-slate-900 border-indigo-500/80 ring-1 ring-indigo-500/50'
-              : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+              ? 'bg-surface border-indigo-500/80 ring-1 ring-indigo-500/50'
+              : 'bg-surface-subtle/60 border-line hover:border-line-strong'
           }`}
         >
-          <p className="text-xs text-slate-400 font-medium">All Grounds</p>
-          <p className="text-xl font-bold text-slate-100 mt-1">{counts.all}</p>
+          <p className="text-xs text-ink-muted font-medium">All Grounds</p>
+          <p className="text-xl font-bold text-ink-primary mt-1">{counts.all}</p>
         </button>
 
         <button
@@ -302,16 +314,16 @@ export const GroundsListPage: React.FC = () => {
           className={`text-left p-3.5 rounded-xl border transition-all ${
             statusFilter === 'PENDING_VERIFICATION'
               ? 'bg-amber-950/30 border-amber-500/80 ring-1 ring-amber-500/50'
-              : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+              : 'bg-surface-subtle/60 border-line hover:border-line-strong'
           }`}
         >
           <div className="flex items-center justify-between">
-            <p className="text-xs text-amber-400 font-medium">Pending Approval</p>
+            <p className="text-xs text-amber-600 font-medium">Pending Approval</p>
             {counts.pending > 0 && (
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
             )}
           </div>
-          <p className="text-xl font-bold text-amber-400 mt-1">{counts.pending}</p>
+          <p className="text-xl font-bold text-amber-600 mt-1">{counts.pending}</p>
         </button>
 
         <button
@@ -319,11 +331,11 @@ export const GroundsListPage: React.FC = () => {
           className={`text-left p-3.5 rounded-xl border transition-all ${
             statusFilter === 'VERIFIED'
               ? 'bg-emerald-950/30 border-emerald-500/80 ring-1 ring-emerald-500/50'
-              : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+              : 'bg-surface-subtle/60 border-line hover:border-line-strong'
           }`}
         >
-          <p className="text-xs text-emerald-400 font-medium">Live & Verified</p>
-          <p className="text-xl font-bold text-emerald-400 mt-1">{counts.verified}</p>
+          <p className="text-xs text-brand font-medium">Live & Verified</p>
+          <p className="text-xl font-bold text-brand mt-1">{counts.verified}</p>
         </button>
 
         <button
@@ -331,38 +343,40 @@ export const GroundsListPage: React.FC = () => {
           className={`text-left p-3.5 rounded-xl border transition-all ${
             statusFilter === 'REJECTED'
               ? 'bg-rose-950/30 border-rose-500/80 ring-1 ring-rose-500/50'
-              : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+              : 'bg-surface-subtle/60 border-line hover:border-line-strong'
           }`}
         >
-          <p className="text-xs text-rose-400 font-medium">Rejected</p>
-          <p className="text-xl font-bold text-rose-400 mt-1">{counts.rejected}</p>
+          <p className="text-xs text-rose-600 font-medium">Rejected</p>
+          <p className="text-xl font-bold text-rose-600 mt-1">{counts.rejected}</p>
         </button>
       </div>
 
       {/* Map View */}
       {showMap && (
         <Card title="Ground Locations (OpenStreetMap)">
-          <LocationMap items={mapItems} height="360px" />
+          <Suspense fallback={<Skeleton className="h-[360px] w-full rounded-lg" />}>
+            <LazyLocationMap items={mapItems} height="360px" />
+          </Suspense>
         </Card>
       )}
 
       {/* Search & Filters */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search grounds by name, city, owner phone, sport..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+            className="w-full bg-surface-subtle/60 border border-line rounded-xl pl-9 pr-4 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-indigo-500"
           />
         </div>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+          className="bg-surface-subtle/60 border border-line rounded-xl px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-indigo-500"
         >
           <option value="ALL">All Statuses ({counts.all})</option>
           <option value="PENDING_VERIFICATION">Pending Approval ({counts.pending})</option>
@@ -386,8 +400,8 @@ export const GroundsListPage: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-900/60 border-b border-slate-800 text-slate-400 font-medium">
+            <table className="w-full text-left text-xs text-ink-secondary">
+              <thead className="bg-surface/60 border-b border-line text-ink-muted font-medium">
                 <tr>
                   <th className="py-3 px-3">Ground / Turf</th>
                   <th className="py-3 px-3">Location</th>
@@ -398,7 +412,7 @@ export const GroundsListPage: React.FC = () => {
                   <th className="py-3 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-line">
                 {filteredGrounds.map((g) => {
                   const isPending = g.verificationStatus === 'PENDING_VERIFICATION';
                   const isVerified = g.verificationStatus === 'VERIFIED';
@@ -406,23 +420,23 @@ export const GroundsListPage: React.FC = () => {
                   const isProcessing = actionLoadingId === g.id;
 
                   return (
-                    <tr key={g.id} className="hover:bg-slate-900/40 transition-colors">
+                    <tr key={g.id} className="hover:bg-surface/40 transition-colors">
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-3">
                           {g.images && g.images.length > 0 ? (
                             <img
                               src={g.images[0]}
                               alt={g.name}
-                              className="w-10 h-10 rounded-lg object-cover bg-slate-800 flex-shrink-0"
+                              className="w-10 h-10 rounded-lg object-cover bg-surface-subtle flex-shrink-0"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold flex-shrink-0">
+                            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-brand flex items-center justify-center font-bold flex-shrink-0">
                               🏟️
                             </div>
                           )}
                           <div>
-                            <p className="font-semibold text-slate-100">{g.name}</p>
-                            <span className="text-[10px] text-slate-400">
+                            <p className="font-semibold text-ink-primary">{g.name}</p>
+                            <span className="text-[10px] text-ink-muted">
                               {g.groundType || 'OUTDOOR'}
                             </span>
                           </div>
@@ -430,14 +444,14 @@ export const GroundsListPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <div className="flex items-center gap-1.5 text-slate-300">
-                          <MapPin className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+                        <div className="flex items-center gap-1.5 text-ink-secondary">
+                          <MapPin className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
                           <span>
                             {g.city || 'N/A'}, {g.state || ''}
                           </span>
                         </div>
                         {g.address && (
-                          <p className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                          <p className="text-[11px] text-ink-muted truncate max-w-[180px]">
                             {g.address}
                           </p>
                         )}
@@ -449,16 +463,16 @@ export const GroundsListPage: React.FC = () => {
                             g.sports.slice(0, 2).map((s) => (
                               <span
                                 key={s}
-                                className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 font-medium"
+                                className="px-1.5 py-0.5 rounded bg-surface-subtle text-[10px] text-ink-secondary font-medium"
                               >
                                 {s}
                               </span>
                             ))
                           ) : (
-                            <span className="text-slate-500 text-[11px]">Cricket, Football</span>
+                            <span className="text-ink-muted text-[11px]">Cricket, Football</span>
                           )}
                           {g.sports && g.sports.length > 2 && (
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-[10px] text-ink-muted">
                               +{g.sports.length - 2}
                             </span>
                           )}
@@ -466,17 +480,17 @@ export const GroundsListPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span className="font-bold text-slate-100">
+                        <span className="font-bold text-ink-primary">
                           ₹{g.pricePerHour || 500}
                         </span>
-                        <span className="text-[10px] text-slate-400">/hr</span>
+                        <span className="text-[10px] text-ink-muted">/hr</span>
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <p className="font-medium text-slate-200">
+                        <p className="font-medium text-ink-primary">
                           {g.owner?.name || g.contactPhone || 'Self Registered'}
                         </p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-[11px] text-ink-muted">
                           {g.owner?.mobile || g.contactPhone || '—'}
                         </p>
                       </td>
@@ -509,7 +523,7 @@ export const GroundsListPage: React.FC = () => {
                             onClick={() => setSelectedGround(g)}
                             title="View Details"
                           >
-                            <Eye className="w-3.5 h-3.5 text-slate-400 hover:text-slate-200" />
+                            <Eye className="w-3.5 h-3.5 text-ink-muted hover:text-ink-primary" />
                           </Button>
 
                           {isPending && (
@@ -519,7 +533,7 @@ export const GroundsListPage: React.FC = () => {
                                 size="sm"
                                 disabled={isProcessing}
                                 onClick={() => handleApprove(g)}
-                                className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                                className="bg-brand hover:bg-emerald-500 text-white"
                               >
                                 <CheckCircle className="w-3.5 h-3.5 mr-1" />
                                 Approve
@@ -546,7 +560,7 @@ export const GroundsListPage: React.FC = () => {
                               size="sm"
                               disabled={isProcessing}
                               onClick={() => handleApprove(g)}
-                              className="text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                              className="text-brand border-emerald-500/30 hover:bg-emerald-500/10"
                             >
                               <CheckCircle className="w-3.5 h-3.5 mr-1" />
                               Re-approve
@@ -593,19 +607,19 @@ export const GroundsListPage: React.FC = () => {
                     key={i}
                     src={img}
                     alt={selectedGround.name}
-                    className="w-full h-32 object-cover rounded-lg border border-slate-800"
+                    className="w-full h-32 object-cover rounded-lg border border-line"
                   />
                 ))}
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-2 gap-3 bg-surface/60 p-3 rounded-xl border border-line">
               <div>
-                <span className="text-slate-400">Ground Type:</span>
-                <p className="font-semibold text-slate-100">{selectedGround.groundType || 'OUTDOOR'}</p>
+                <span className="text-ink-muted">Ground Type:</span>
+                <p className="font-semibold text-ink-primary">{selectedGround.groundType || 'OUTDOOR'}</p>
               </div>
               <div>
-                <span className="text-slate-400">Status:</span>
+                <span className="text-ink-muted">Status:</span>
                 <div>
                   <Badge
                     variant={
@@ -621,21 +635,21 @@ export const GroundsListPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <span className="text-slate-400">Base Price:</span>
-                <p className="font-semibold text-emerald-400">₹{selectedGround.pricePerHour || 500}/hr</p>
+                <span className="text-ink-muted">Base Price:</span>
+                <p className="font-semibold text-brand">₹{selectedGround.pricePerHour || 500}/hr</p>
               </div>
               <div>
-                <span className="text-slate-400">Weekend / Peak:</span>
-                <p className="font-semibold text-slate-200">
+                <span className="text-ink-muted">Weekend / Peak:</span>
+                <p className="font-semibold text-ink-primary">
                   ₹{selectedGround.weekendPrice || '—'} / ₹{selectedGround.peakHourPrice || '—'}
                 </p>
               </div>
             </div>
 
             {/* Address */}
-            <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-              <span className="text-slate-400">Full Address & Coordinates:</span>
-              <p className="font-medium text-slate-200 mt-0.5">
+            <div className="bg-surface/60 p-3 rounded-xl border border-line">
+              <span className="text-ink-muted">Full Address & Coordinates:</span>
+              <p className="font-medium text-ink-primary mt-0.5">
                 {selectedGround.address}, {selectedGround.city}, {selectedGround.state} - {selectedGround.country}
               </p>
               {selectedGround.latitude && selectedGround.longitude && (
@@ -646,16 +660,16 @@ export const GroundsListPage: React.FC = () => {
             </div>
 
             {/* Timings & Contact */}
-            <div className="grid grid-cols-2 gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-2 gap-3 bg-surface/60 p-3 rounded-xl border border-line">
               <div>
-                <span className="text-slate-400">Operating Hours:</span>
-                <p className="font-medium text-slate-200">
+                <span className="text-ink-muted">Operating Hours:</span>
+                <p className="font-medium text-ink-primary">
                   {selectedGround.openingTime || '06:00'} - {selectedGround.closingTime || '23:00'}
                 </p>
               </div>
               <div>
-                <span className="text-slate-400">Contact:</span>
-                <p className="font-medium text-slate-200">
+                <span className="text-ink-muted">Contact:</span>
+                <p className="font-medium text-ink-primary">
                   {selectedGround.contactPhone || selectedGround.owner?.mobile || 'N/A'}
                 </p>
               </div>
@@ -664,12 +678,12 @@ export const GroundsListPage: React.FC = () => {
             {/* Facilities */}
             {selectedGround.facilities && selectedGround.facilities.length > 0 && (
               <div>
-                <span className="text-slate-400 font-medium">Facilities & Amenities:</span>
+                <span className="text-ink-muted font-medium">Facilities & Amenities:</span>
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                   {selectedGround.facilities.map((fac) => (
                     <span
                       key={fac}
-                      className="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[11px]"
+                      className="px-2 py-0.5 rounded-full bg-surface-subtle border border-line-strong text-ink-secondary text-[11px]"
                     >
                       ✓ {fac}
                     </span>
@@ -679,13 +693,13 @@ export const GroundsListPage: React.FC = () => {
             )}
 
             {/* Modal Actions */}
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex justify-end gap-2 pt-2 border-t border-line">
               {selectedGround.verificationStatus === 'PENDING_VERIFICATION' && (
                 <>
                   <Button
                     variant="primary"
                     size="sm"
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                    className="bg-brand hover:bg-emerald-500 text-white"
                     onClick={() => handleApprove(selectedGround)}
                   >
                     <CheckCircle className="w-3.5 h-3.5 mr-1" />
@@ -720,7 +734,7 @@ export const GroundsListPage: React.FC = () => {
           title="Reject Ground Registration"
         >
           <div className="space-y-4 text-xs">
-            <p className="text-slate-300">
+            <p className="text-ink-secondary">
               Please specify the reason for rejection. This reason will be displayed to the venue owner so they can fix issues and resubmit.
             </p>
             <textarea
@@ -728,7 +742,7 @@ export const GroundsListPage: React.FC = () => {
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="e.g., Incomplete address details, ground photo is unclear, invalid pricing structure..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-rose-500"
+              className="w-full bg-surface-subtle/60 border border-line rounded-xl p-3 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-rose-500"
             />
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setRejectionGroundId(null)}>
@@ -763,51 +777,51 @@ export const GroundsListPage: React.FC = () => {
       <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Sports Ground / Turf">
         <form onSubmit={handleCreateGround} className="space-y-4">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Ground / Turf Name *</label>
+            <label className="block text-xs text-ink-muted mb-1">Ground / Turf Name *</label>
             <input
               type="text"
               required
               value={newGround.name}
               onChange={(e) => setNewGround({ ...newGround, name: e.target.value })}
               placeholder="e.g. Royal Arena Sports Turf"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              className="w-full bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">City *</label>
+              <label className="block text-xs text-ink-muted mb-1">City *</label>
               <input
                 type="text"
                 required
                 value={newGround.city}
                 onChange={(e) => setNewGround({ ...newGround, city: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">State *</label>
+              <label className="block text-xs text-ink-muted mb-1">State *</label>
               <input
                 type="text"
                 required
                 value={newGround.state}
                 onChange={(e) => setNewGround({ ...newGround, state: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Price per Hour (₹) *</label>
+              <label className="block text-xs text-ink-muted mb-1">Price per Hour (₹) *</label>
               <input
                 type="number"
                 required
                 min="0"
                 value={newGround.pricePerHour}
                 onChange={(e) => setNewGround({ ...newGround, pricePerHour: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Ownership *</label>
+            <label className="block text-xs text-ink-muted mb-1">Ownership *</label>
             <select
               value={newGround.ownershipMode}
               onChange={(e) => setNewGround({
@@ -815,7 +829,7 @@ export const GroundsListPage: React.FC = () => {
                 ownershipMode: e.target.value as 'PLATFORM' | 'PARTNER',
                 ownerId: '',
               })}
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              className="w-full bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary"
             >
               <option value="PLATFORM">Platform-owned (Playxera)</option>
               <option value="PARTNER">Partner-owned</option>
@@ -823,12 +837,12 @@ export const GroundsListPage: React.FC = () => {
           </div>
           {newGround.ownershipMode === 'PARTNER' && (
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Ground Owner *</label>
+              <label className="block text-xs text-ink-muted mb-1">Ground Owner *</label>
               <select
                 required
                 value={newGround.ownerId}
                 onChange={(e) => setNewGround({ ...newGround, ownerId: e.target.value })}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary"
               >
                 <option value="">Select a ground owner</option>
                 {groundOwners.map((owner) => (
@@ -836,18 +850,18 @@ export const GroundsListPage: React.FC = () => {
                 ))}
               </select>
               {groundOwners.length === 0 && (
-                <p className="mt-1 text-[11px] text-amber-400">No active ground-owner accounts found.</p>
+                <p className="mt-1 text-[11px] text-amber-600">No active ground-owner accounts found.</p>
               )}
             </div>
           )}
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Address</label>
+            <label className="block text-xs text-ink-muted mb-1">Address</label>
             <input
               type="text"
               value={newGround.address}
               onChange={(e) => setNewGround({ ...newGround, address: e.target.value })}
               placeholder="e.g. 100 Ft Road, Indiranagar"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              className="w-full bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">

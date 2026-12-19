@@ -23,30 +23,40 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm transition-all duration-200 ${
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
         onClick
-          ? 'hover:border-blue-500/50 hover:bg-slate-800/80 cursor-pointer active:scale-[0.99] group'
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      className={`bg-surface border border-line rounded-xl p-4 shadow-sm transition-all duration-150 ${
+        onClick
+          ? 'hover:border-brand/50 hover:bg-surface-subtle/40 cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-brand/40 group'
           : ''
       }`}
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-400 group-hover:text-blue-400 transition-colors uppercase tracking-wider">
+        <span className="text-[11px] font-medium text-ink-muted group-hover:text-brand transition-colors uppercase tracking-wider">
           {title}
         </span>
-        <div className="p-2.5 bg-blue-500/10 text-blue-400 rounded-xl group-hover:scale-110 transition-transform">
-          {icon}
-        </div>
+        <div className="p-2 bg-brand-soft text-brand rounded-lg">{icon}</div>
       </div>
-      <div className="mt-3">
-        <div className="text-2xl font-bold text-slate-100">{value}</div>
+      <div className="mt-2.5">
+        <div className="text-xl font-semibold text-ink-primary tabular-nums">{value}</div>
         {(subtitle || trend) && (
           <div className="flex items-center gap-2 mt-1">
             {trend && (
-              <span className={`text-xs font-medium ${trend.isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <span className={`text-xs font-medium ${trend.isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                 {trend.isPositive ? '↑' : '↓'} {trend.value}
               </span>
             )}
-            {subtitle && <span className="text-xs text-slate-500">{subtitle}</span>}
+            {subtitle && <span className="text-[11px] text-ink-muted">{subtitle}</span>}
           </div>
         )}
       </div>
