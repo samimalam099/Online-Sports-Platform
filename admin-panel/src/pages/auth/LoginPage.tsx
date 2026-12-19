@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Shield, Lock, Mail, AlertCircle, Smartphone, KeyRound } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { Shield, Lock, Mail, AlertCircle, Smartphone, KeyRound, Sun, Moon } from 'lucide-react';
 import appLogo from '../../assets/app_icon.png';
 
 export const LoginPage: React.FC = () => {
@@ -15,6 +16,7 @@ export const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const { login, sendOtp, verifyOtp } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isExpired = searchParams.get('expired') === '1';
@@ -95,8 +97,15 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-50 blur-3xl rounded-full pointer-events-none" />
-
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        className="fixed top-4 right-4 z-20 p-2 rounded-lg bg-surface border border-line text-ink-muted hover:text-ink-primary hover:bg-surface-hover transition-colors shadow-sm"
+      >
+        {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+      </button>
       <div className="w-full max-w-md bg-surface border border-line rounded-2xl shadow-2xl p-8 relative z-10">
         <div className="text-center mb-8">
           <div className="inline-flex p-2.5 bg-surface rounded-2xl mb-3 shadow-lg shadow-blue-500/10 border border-line-strong/30">
@@ -166,7 +175,7 @@ export const LoginPage: React.FC = () => {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="admin@playxera.com or mobile"
-                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                 required
               />
             </div>
@@ -183,7 +192,7 @@ export const LoginPage: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                 required
               />
             </div>
@@ -217,7 +226,7 @@ export const LoginPage: React.FC = () => {
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Enter 10-digit mobile number"
                 disabled={otpSent}
-                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors disabled:opacity-60"
+                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors disabled:opacity-60"
                 required
               />
             </div>
@@ -237,7 +246,7 @@ export const LoginPage: React.FC = () => {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                   placeholder="123456"
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors tracking-widest"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors tracking-widest"
                   required
                 />
               </div>

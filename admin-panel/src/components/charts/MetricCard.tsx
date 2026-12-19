@@ -35,7 +35,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             }
           : undefined
       }
-      className={`bg-surface border border-line rounded-xl p-4 shadow-xs transition-all duration-150 ${
+      className={`bg-surface border border-line rounded-xl p-4 shadow-sm transition-all duration-150 ${
         onClick
           ? 'hover:border-brand/50 hover:bg-surface-subtle/40 cursor-pointer active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-brand/40 group'
           : ''

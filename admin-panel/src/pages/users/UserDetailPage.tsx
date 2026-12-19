@@ -251,7 +251,7 @@ export const UserDetailPage: React.FC = () => {
                 <img
                   src={playerProf?.profileImage || coachProf?.profileImageUrl}
                   alt={user.name}
-                  className="w-24 h-24 rounded-full mx-auto border-2 border-blue-500/40 object-cover"
+                  className="w-24 h-24 rounded-full mx-auto border-2 border-brand/40 object-cover"
                 />
               ) : (
                 <div className="w-24 h-24 mx-auto rounded-full bg-indigo-50 border-2 border-indigo-200 flex items-center justify-center text-accent font-bold text-3xl">
@@ -785,7 +785,7 @@ export const UserDetailPage: React.FC = () => {
                   value={walletAdjustAmount}
                   onChange={(e) => setWalletAdjustAmount(e.target.value)}
                   required
-                  className="w-full bg-surface-subtle/60 border border-line-strong rounded-lg pl-8 pr-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                  className="w-full bg-surface-subtle/60 border border-line-strong rounded-lg pl-8 pr-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
                 />
               </div>
             </div>
@@ -797,7 +797,7 @@ export const UserDetailPage: React.FC = () => {
                 placeholder="e.g. Tournament reward, manual refund, adjustment..."
                 value={walletAdjustReason}
                 onChange={(e) => setWalletAdjustReason(e.target.value)}
-                className="w-full bg-surface-subtle/60 border border-line-strong rounded-lg px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                className="w-full bg-surface-subtle/60 border border-line-strong rounded-lg px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
             </div>
           </div>

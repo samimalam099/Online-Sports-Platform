@@ -69,7 +69,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-xs relative">
+    <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-sm relative">
       {isRefreshing && (
         <div className="absolute top-0 left-0 right-0 h-0.5 bg-brand/30 overflow-hidden z-20">
           <div className="h-full w-1/3 bg-brand animate-pulse" />
@@ -77,7 +77,7 @@ export function DataTable<T>({
       )}
       <div className="overflow-x-auto max-h-[68vh]">
         <table className="w-full border-collapse text-xs">
-          <thead className="sticky top-0 z-10 bg-surface-subtle/95 backdrop-blur-xs border-b border-line text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+          <thead className="sticky top-0 z-10 bg-surface-subtle/95 backdrop-blur-sm border-b border-line text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
             <tr>
               {columns.map((col) => (
                 <th

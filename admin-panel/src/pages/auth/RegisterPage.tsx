@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authApi, RegisterPayload } from '../../api/auth.api';
-import { Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight, Search } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { Shield, Lock, Mail, User as UserIcon, Phone, Building2, Award, MapPin, AlertCircle, CheckCircle2, ArrowRight, Search, Sun, Moon } from 'lucide-react';
 import appLogo from '../../assets/app_icon.png';
 
 const INDIAN_CITIES = [
@@ -29,6 +30,7 @@ const INDIAN_CITIES = [
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   
   const [formData, setFormData] = useState<RegisterPayload>({
     name: '',
@@ -165,8 +167,15 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4 relative overflow-hidden py-12">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-50 blur-3xl rounded-full pointer-events-none" />
-
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        className="fixed top-4 right-4 z-20 p-2 rounded-lg bg-surface border border-line text-ink-muted hover:text-ink-primary hover:bg-surface-hover transition-colors shadow-sm"
+      >
+        {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+      </button>
       <div className="w-full max-w-lg bg-surface border border-line rounded-2xl shadow-2xl p-8 relative z-10">
         <div className="text-center mb-8">
           <div className="inline-flex p-2.5 bg-surface rounded-2xl mb-3 shadow-lg shadow-blue-500/10 border border-line-strong/30">
@@ -212,7 +221,7 @@ export const RegisterPage: React.FC = () => {
                     onClick={() => setFormData({ ...formData, role: r.id as any })}
                     className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-medium transition-all ${
                       active
-                        ? 'bg-indigo-50 border-blue-500 text-brand shadow-md shadow-blue-500/10'
+                        ? 'bg-indigo-50 border-brand text-brand shadow-md shadow-blue-500/10'
                         : 'bg-canvas border-line text-ink-muted hover:border-line-strong hover:text-ink-secondary'
                     }`}
                   >
@@ -236,7 +245,7 @@ export const RegisterPage: React.FC = () => {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="e.g. Alex Morgan"
-                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                 required
               />
             </div>
@@ -255,7 +264,7 @@ export const RegisterPage: React.FC = () => {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="alex@gmail.com"
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -273,7 +282,7 @@ export const RegisterPage: React.FC = () => {
                   value={formData.mobile}
                   onChange={handleChange}
                   placeholder="9876543210"
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -293,7 +302,7 @@ export const RegisterPage: React.FC = () => {
                   value={formData.organizationName}
                   onChange={handleChange}
                   placeholder="e.g. Apex Sports League"
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -313,7 +322,7 @@ export const RegisterPage: React.FC = () => {
                   value={formData.specialization}
                   onChange={handleChange}
                   placeholder="e.g. Cricket Fast Bowling & Batting"
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -333,7 +342,7 @@ export const RegisterPage: React.FC = () => {
                   name="city"
                   value={formData.city}
                   readOnly
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary cursor-pointer focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary cursor-pointer focus:outline-none focus:border-brand transition-colors"
                 />
               </div>
             </div>
@@ -365,7 +374,7 @@ export const RegisterPage: React.FC = () => {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••••••"
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -389,7 +398,7 @@ export const RegisterPage: React.FC = () => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder-slate-600 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full bg-canvas border border-line rounded-xl py-2.5 pl-10 pr-4 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
                   required
                 />
               </div>
@@ -436,7 +445,7 @@ export const RegisterPage: React.FC = () => {
                 placeholder="Search city or state..."
                 value={citySearch}
                 onChange={(e) => setCitySearch(e.target.value)}
-                className="w-full bg-canvas border border-line rounded-xl py-2 pl-10 pr-4 text-sm text-ink-primary focus:outline-none focus:border-blue-500"
+                className="w-full bg-canvas border border-line rounded-xl py-2 pl-10 pr-4 text-sm text-ink-primary focus:outline-none focus:border-brand"
               />
             </div>
             <div className="max-h-60 overflow-y-auto space-y-1 pr-1">

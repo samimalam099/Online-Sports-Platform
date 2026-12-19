@@ -281,7 +281,7 @@ export const MarketplacePage: React.FC = () => {
         <button
           onClick={() => setActiveTab('products')}
           className={`pb-3 transition-colors border-b-2 ${
-            activeTab === 'products' ? 'border-blue-500 text-accent' : 'border-transparent text-ink-muted hover:text-ink-primary'
+            activeTab === 'products' ? 'border-brand text-accent' : 'border-transparent text-ink-muted hover:text-ink-primary'
           }`}
         >
           Product Catalog ({products.length})
@@ -289,7 +289,7 @@ export const MarketplacePage: React.FC = () => {
         <button
           onClick={() => setActiveTab('orders')}
           className={`pb-3 transition-colors border-b-2 ${
-            activeTab === 'orders' ? 'border-blue-500 text-accent' : 'border-transparent text-ink-muted hover:text-ink-primary'
+            activeTab === 'orders' ? 'border-brand text-accent' : 'border-transparent text-ink-muted hover:text-ink-primary'
           }`}
         >
           Orders & Moderation ({orders.length})
@@ -617,7 +617,7 @@ export const MarketplacePage: React.FC = () => {
             ) : (
               <div className="space-y-2">
                 <label
-                  className={`flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-line-strong hover:border-blue-500 bg-surface-subtle/60 hover:bg-surface-subtle/60 cursor-pointer transition-all group ${
+                  className={`flex flex-col items-center justify-center p-4 rounded-lg border-2 border-dashed border-line-strong hover:border-brand bg-surface-subtle/60 hover:bg-surface-subtle/60 cursor-pointer transition-all group ${
                     isUploadingImage ? 'opacity-50 pointer-events-none' : ''
                   }`}
                 >
@@ -663,7 +663,7 @@ export const MarketplacePage: React.FC = () => {
                       setUploadError(null);
                     }}
                     placeholder="https://example.com/sports-gear.jpg"
-                    className="w-full bg-surface-subtle/60 border border-line rounded-lg pl-3 pr-8 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                    className="w-full bg-surface-subtle/60 border border-line rounded-lg pl-3 pr-8 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
                   />
                   {newProduct.imageUrl && (
                     <button
@@ -867,7 +867,7 @@ export const MarketplacePage: React.FC = () => {
                     value={orderStatusInput}
                     onChange={(e) => setOrderStatusInput(e.target.value)}
                     disabled={(orderTransitions[selectedOrder.status] || []).length === 0}
-                    className="w-full bg-surface border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink-primary focus:outline-none focus:border-blue-500"
+                    className="w-full bg-surface border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink-primary focus:outline-none focus:border-brand"
                   >
                     {(orderTransitions[selectedOrder.status] || []).length === 0 ? (
                       <option value={selectedOrder.status}>{selectedOrder.status} (final)</option>
@@ -886,7 +886,7 @@ export const MarketplacePage: React.FC = () => {
                     onChange={(e) => setCourierNameInput(e.target.value)}
                     placeholder="Actual delivery partner"
                     required={orderStatusInput === 'SHIPPED'}
-                    className="w-full bg-surface border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink-primary focus:outline-none focus:border-blue-500"
+                    className="w-full bg-surface border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink-primary focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -899,7 +899,7 @@ export const MarketplacePage: React.FC = () => {
                   onChange={(e) => setTrackingNumberInput(e.target.value)}
                   placeholder="Enter carrier tracking number"
                   required={orderStatusInput === 'SHIPPED'}
-                  className="w-full bg-surface border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink-primary focus:outline-none focus:border-blue-500 font-mono"
+                  className="w-full bg-surface border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink-primary focus:outline-none focus:border-brand font-mono"
                 />
               </div>
 

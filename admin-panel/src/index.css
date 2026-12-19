@@ -68,6 +68,12 @@
 }
 
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: rgb(var(--border-default));
+  }
+
   body {
     background-color: rgb(var(--bg-canvas));
     color: rgb(var(--text-primary));

@@ -427,7 +427,7 @@ export const WalletManagementPage: React.FC = () => {
           onClick={() => setActiveTab('wallets')}
           className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 ${
             activeTab === 'wallets'
-              ? 'text-accent border-b-2 border-blue-500'
+              ? 'text-accent border-b-2 border-brand'
               : 'text-ink-muted hover:text-ink-primary'
           }`}
         >
@@ -439,7 +439,7 @@ export const WalletManagementPage: React.FC = () => {
           onClick={() => setActiveTab('withdrawals')}
           className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 ${
             activeTab === 'withdrawals'
-              ? 'text-accent border-b-2 border-blue-500'
+              ? 'text-accent border-b-2 border-brand'
               : 'text-ink-muted hover:text-ink-primary'
           }`}
         >
@@ -465,7 +465,7 @@ export const WalletManagementPage: React.FC = () => {
                 placeholder="Search by User Name, Mobile, or Email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-surface-subtle border border-line-strong/80 rounded-lg text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full pl-9 pr-4 py-2 bg-surface-subtle border border-line-strong/80 rounded-lg text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
               />
             </form>
 
@@ -625,7 +625,7 @@ export const WalletManagementPage: React.FC = () => {
               <select
                 value={withdrawalStatusFilter}
                 onChange={(e) => setWithdrawalStatusFilter(e.target.value)}
-                className="bg-surface-subtle border border-line-strong text-ink-primary text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle border border-line-strong text-ink-primary text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-brand"
               >
                 <option value="">All Statuses</option>
                 <option value="PENDING">PENDING</option>
@@ -821,7 +821,7 @@ export const WalletManagementPage: React.FC = () => {
                   value={adjustAmount}
                   onChange={(e) => setAdjustAmount(e.target.value)}
                   required
-                  className="w-full pl-8 pr-4 py-2.5 bg-surface-subtle border border-line-strong rounded-lg text-ink-primary font-mono text-lg font-bold focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full pl-8 pr-4 py-2.5 bg-surface-subtle border border-line-strong rounded-lg text-ink-primary font-mono text-lg font-bold focus:outline-none focus:border-brand transition-colors"
                 />
               </div>
 
@@ -851,7 +851,7 @@ export const WalletManagementPage: React.FC = () => {
                 value={adjustReason}
                 onChange={(e) => setAdjustReason(e.target.value)}
                 required
-                className="w-full px-3.5 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full px-3.5 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand transition-colors"
               />
 
               {/* Reason presets */}
@@ -1143,7 +1143,7 @@ export const WalletManagementPage: React.FC = () => {
                     placeholder="Optional notes for audit logs..."
                     value={withdrawalAdminNote}
                     onChange={(e) => setWithdrawalAdminNote(e.target.value)}
-                    className="w-full px-3 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 bg-surface-subtle border border-line-strong rounded-lg text-sm text-ink-primary focus:outline-none focus:border-brand"
                   />
                 </div>
 

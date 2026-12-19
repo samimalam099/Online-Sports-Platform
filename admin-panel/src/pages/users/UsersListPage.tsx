@@ -327,7 +327,7 @@ export const UsersListPage: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by Name, Email, Mobile, User ID, State, or District..."
-                className="w-full bg-surface-subtle/60 border border-line rounded-lg py-2 pl-10 pr-10 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                className="w-full bg-surface-subtle/60 border border-line rounded-lg py-2 pl-10 pr-10 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
               {search && (
                 <button
@@ -348,7 +348,7 @@ export const UsersListPage: React.FC = () => {
                   setRole(e.target.value as Role | '');
                   setMeta((prev) => ({ ...prev, page: 1 }));
                 }}
-                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-brand"
               >
                 <option value="">All Roles</option>
                 <option value="PLAYER">PLAYER</option>
@@ -364,7 +364,7 @@ export const UsersListPage: React.FC = () => {
                   setIsActive(e.target.value);
                   setMeta((prev) => ({ ...prev, page: 1 }));
                 }}
-                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-brand"
               >
                 <option value="">All Statuses</option>
                 <option value="true">Active</option>
@@ -376,7 +376,7 @@ export const UsersListPage: React.FC = () => {
                 value={stateFilter}
                 onChange={(e) => setStateFilter(e.target.value)}
                 placeholder="Filter State..."
-                className="w-28 bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                className="w-28 bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
 
               <input
@@ -384,13 +384,13 @@ export const UsersListPage: React.FC = () => {
                 value={districtFilter}
                 onChange={(e) => setDistrictFilter(e.target.value)}
                 placeholder="Filter District..."
-                className="w-28 bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                className="w-28 bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
 
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-blue-500"
+                className="bg-surface-subtle/60 border border-line rounded-lg px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-brand"
               >
                 <option value="newest">Sort: Newest</option>
                 <option value="oldest">Sort: Oldest</option>
@@ -811,7 +811,7 @@ export const UsersListPage: React.FC = () => {
                     value={walletAdjustAmount}
                     onChange={(e) => setWalletAdjustAmount(e.target.value)}
                     required
-                    className="w-full bg-surface border border-line-strong rounded-lg pl-8 pr-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                    className="w-full bg-surface border border-line-strong rounded-lg pl-8 pr-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -823,7 +823,7 @@ export const UsersListPage: React.FC = () => {
                   placeholder="e.g. Tournament reward, manual refund, adjustment..."
                   value={walletAdjustReason}
                   onChange={(e) => setWalletAdjustReason(e.target.value)}
-                  className="w-full bg-surface border border-line-strong rounded-lg px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-blue-500"
+                  className="w-full bg-surface border border-line-strong rounded-lg px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-brand"
                 />
               </div>
             </div>

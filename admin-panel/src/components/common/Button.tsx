@@ -19,7 +19,7 @@ export const Button: React.FC<ButtonProps> = ({
     'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
 
   const variants = {
-    primary: 'bg-brand hover:bg-brand-hover text-white shadow-xs',
+    primary: 'bg-brand hover:bg-brand-hover text-white shadow-sm',
     secondary: 'bg-surface-subtle hover:bg-surface-hover text-ink-primary border border-line',
     danger: 'bg-rose-600 hover:bg-rose-700 dark:bg-[#DC2626] dark:hover:bg-[#EF4444] text-white',
     outline: 'border border-line-strong bg-surface hover:bg-surface-hover text-ink-secondary hover:text-ink-primary',

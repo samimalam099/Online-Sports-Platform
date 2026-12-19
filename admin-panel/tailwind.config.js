@@ -7,6 +7,9 @@ export default {
   ],
   theme: {
     extend: {
+      borderColor: {
+        DEFAULT: 'rgb(var(--border-default) / <alpha-value>)',
+      },
       colors: {
         canvas: 'rgb(var(--bg-canvas) / <alpha-value>)',
         shell: 'rgb(var(--bg-shell) / <alpha-value>)',
