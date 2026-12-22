@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,11 +39,11 @@ class _CreateEventStepperPageState
   // Step 1: Basic Information Controllers
   final _eventNameController = TextEditingController();
   final _eventDescController = TextEditingController();
+  final _prizePoolController = TextEditingController();
   final _bannerUrlController = TextEditingController();
   File? _selectedImageFile;
   bool _isUploadingImage = false;
   final ImagePicker _imagePicker = ImagePicker();
-  final _orgNameController = TextEditingController();
   final _contactInfoController = TextEditingController();
   final _venueController = TextEditingController();
   double _venueLatitude = 26.9124;
@@ -128,8 +129,8 @@ class _CreateEventStepperPageState
   void dispose() {
     _eventNameController.dispose();
     _eventDescController.dispose();
+    _prizePoolController.dispose();
     _bannerUrlController.dispose();
-    _orgNameController.dispose();
     _contactInfoController.dispose();
     _venueController.dispose();
     _cityController.dispose();
@@ -353,9 +354,8 @@ class _CreateEventStepperPageState
       bannerUrl: _bannerUrlController.text.trim().isEmpty
           ? 'assets/images/playxera_logo.png'
           : _bannerUrlController.text.trim(),
-      organizationName: _orgNameController.text.trim().isEmpty
-          ? (authState.organizer?.organizationName ?? 'PlayXera Sports')
-          : _orgNameController.text.trim(),
+      organizationName:
+          authState.organizer?.organizationName ?? 'PlayXera Sports',
       contactInfo: _contactInfoController.text.trim(),
       sportId: _selectedSport.id,
       formatId: _selectedFormat.id,
@@ -422,7 +422,7 @@ class _CreateEventStepperPageState
           isDraft ? TournamentStatus.draft : TournamentStatus.registrationOpen,
       verificationStatus: TournamentVerificationStatus.verified,
       coverImage: event.bannerUrl,
-      prizePoolText: '₹10,000 Cash Prize',
+      prizePoolText: _prizePoolController.text.trim(),
       rulesSummary: _rules.join('\n'),
       organizer: TournamentOrganizer(
         id: organizerId,
@@ -600,43 +600,32 @@ class _CreateEventStepperPageState
           const SizedBox(height: 14),
 
           TextFormField(
-            controller: _eventDescController,
-            maxLines: 3,
+            controller: _prizePoolController,
             decoration: InputDecoration(
-              labelText: context.tr('Event Description *'),
-              hintText:
-                  context.tr('Describe tournament format, prize pool, and eligibility criteria...'),
-              prefixIcon: Icon(Icons.description_outlined),
+              labelText: context.tr('Prize Pool (Optional)'),
+              hintText: context.tr('e.g. ₹10,000 Cash Prize'),
+              prefixIcon: Icon(Icons.card_giftcard_outlined),
             ),
-            validator: (val) {
-              if (val == null || val.trim().isEmpty) {
-                return 'Please enter event description';
-              }
-              return null;
-            },
           ),
           const SizedBox(height: 14),
 
           TextFormField(
-            controller: _orgNameController,
+            controller: _eventDescController,
+            maxLines: 3,
             decoration: InputDecoration(
-              labelText: context.tr('Organizer / Organization Name *'),
-              hintText: context.tr('e.g. Jaipur Sports Association'),
-              prefixIcon: Icon(Icons.business_outlined),
+              labelText: context.tr('Event Description (Optional)'),
+              hintText: context.tr('Describe tournament details, eligibility, etc.'),
+              prefixIcon: const Icon(Icons.description_outlined),
             ),
-            validator: (val) {
-              if (val == null || val.trim().isEmpty) {
-                return 'Please enter organization name';
-              }
-              return null;
-            },
           ),
           const SizedBox(height: 14),
 
           LocationAutocompleteField(
             controller: _venueController,
             labelText: context.tr('Venue / Stadium Name *'),
-            hintText: context.tr('Enter venue or ground name (e.g. SKIT, SMS Stadium)'),
+            hintText: context.tr('Search venue on Google or type manually'),
+            helperText: context.tr('Pick from Google/Playxera list, or type your own ground name'),
+            allowCustomEntry: true,
             prefixIcon: const Icon(Icons.location_on_outlined),
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
@@ -647,13 +636,16 @@ class _CreateEventStepperPageState
             onSuggestionSelected: (suggestion) {
               setState(() {
                 _venueController.text = suggestion.name;
-                _venueLatitude = suggestion.latitude;
-                _venueLongitude = suggestion.longitude;
-                if (suggestion.city != null && suggestion.city!.isNotEmpty) {
-                  _cityController.text = suggestion.city!;
-                }
-                if (suggestion.state != null && suggestion.state!.isNotEmpty) {
-                  _stateController.text = suggestion.state!;
+                // Keep existing/default coordinates when organizer enters a manual ground name
+                if (suggestion.type != 'CUSTOM') {
+                  _venueLatitude = suggestion.latitude;
+                  _venueLongitude = suggestion.longitude;
+                  if (suggestion.city != null && suggestion.city!.isNotEmpty) {
+                    _cityController.text = suggestion.city!;
+                  }
+                  if (suggestion.state != null && suggestion.state!.isNotEmpty) {
+                    _stateController.text = suggestion.state!;
+                  }
                 }
               });
             },
@@ -894,7 +886,7 @@ class _CreateEventStepperPageState
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: MediaQuery.of(context).size.width > 900 ? 4 : 2,
-            childAspectRatio: 2.2,
+            mainAxisExtent: 82,
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
           ),
@@ -953,6 +945,8 @@ class _CreateEventStepperPageState
                         children: [
                           Text(
                             ctx.tr(sport.name),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
@@ -961,6 +955,8 @@ class _CreateEventStepperPageState
                           ),
                           Text(
                             sport.isTeamSport ? ctx.tr('Team Sport') : ctx.tr('Individual'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: 10, color: Colors.grey),
                           ),
@@ -1389,12 +1385,19 @@ class _CreateEventStepperPageState
                     child: Stack(
                       children: [
                         _selectedImageFile != null
-                            ? Image.file(
-                                _selectedImageFile!,
-                                height: 180,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                              )
+                            ? (kIsWeb
+                                ? Image.network(
+                                    _selectedImageFile!.path,
+                                    height: 180,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Image.file(
+                                    _selectedImageFile!,
+                                    height: 180,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  ))
                             : Image.network(
                                 _bannerUrlController.text.startsWith('http')
                                     ? _bannerUrlController.text
@@ -1526,13 +1529,17 @@ class _CreateEventStepperPageState
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  _eventDescController.text.isEmpty
-                      ? context.tr('No description provided.')
-                      : _eventDescController.text,
-                  style: const TextStyle(fontSize: 13, color: Colors.grey),
-                ),
+                if (_prizePoolController.text.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _prizePoolController.text.trim(),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.orangeAccent,
+                    ),
+                  ),
+                ],
                 const Divider(height: 24),
                 Row(
                   children: [

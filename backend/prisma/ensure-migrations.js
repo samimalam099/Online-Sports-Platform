@@ -80,6 +80,11 @@ async function main() {
           (await hasColumn(prisma, schema, 'wallet_transactions', 'idempotencyKey')) &&
           (await hasColumn(prisma, schema, 'order_items', 'fulfillmentStatus')),
         repair: async () => {
+          if (!(await hasColumn(prisma, schema, 'wallets', 'pinFailedAttempts'))) {
+            await prisma.$executeRawUnsafe(
+              'ALTER TABLE `wallets` ADD COLUMN `pinFailedAttempts` INT NOT NULL DEFAULT 0',
+            );
+          }
           if (!(await hasColumn(prisma, schema, 'wallets', 'refundLiabilityPaise'))) {
             await prisma.$executeRawUnsafe(
               'ALTER TABLE `wallets` ADD COLUMN `refundLiabilityPaise` INT NOT NULL DEFAULT 0',

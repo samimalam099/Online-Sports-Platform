@@ -183,7 +183,7 @@ export class MatchesService {
           organizer: { select: { id: true, name: true, role: true } },
           matchTeams: { include: { team: true } },
         },
-        orderBy: { scheduledAt: 'asc' },
+        orderBy: { createdAt: 'desc' },
       }),
       this.prisma.match.count({ where }),
     ]);
@@ -203,6 +203,14 @@ export class MatchesService {
       }
       return m;
     });
+
+    const statusRank = (s: string) => {
+      if (s === 'LIVE') return 0;
+      if (s === 'UPCOMING' || s === 'SCHEDULED' || s === 'REGISTRATION_OPEN') return 1;
+      if (s === 'COMPLETED') return 2;
+      return 3;
+    };
+    formattedData.sort((a, b) => statusRank(String(a.status)) - statusRank(String(b.status)));
 
     return {
       data: formattedData,
@@ -706,11 +714,25 @@ export class MatchesService {
         },
       });
 
-      // 3. Update Match status
+      // 3. Update Match status (and persist custom organizer result text in description)
+      const customResult = (dto.resultText || dto.result || '').trim();
+      let updatedDescription = match.description || undefined;
+      if (customResult) {
+        const line = `Result: ${customResult}`;
+        const existing = (match.description || '').trim();
+        const resultRegex = /^Result:.*$/im;
+        updatedDescription = resultRegex.test(existing)
+          ? existing.replace(resultRegex, line)
+          : existing
+            ? `${existing}\n${line}`
+            : line;
+      }
+
       const updatedMatch = await tx.match.update({
         where: { id: matchId },
         data: {
           status: dto.status || 'COMPLETED',
+          ...(updatedDescription !== undefined ? { description: updatedDescription } : {}),
         },
         include: {
           sport: true,

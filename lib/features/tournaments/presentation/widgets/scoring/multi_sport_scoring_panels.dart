@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_colors.dart';
+import '../../../../../core/widgets/player_avatar.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 class ActiveTeamSelector extends StatelessWidget {
@@ -177,12 +178,16 @@ class ActivePlayerScorerSelector extends StatelessWidget {
               items: teamPlayers.map((p) {
                 final pName = p['name'] ?? 'Player';
                 final pRole = p['role'] ?? 'Player';
+                final pAvatar = (p['avatar'] ?? p['profileImage'] ?? p['photoUrl'])?.toString();
                 return DropdownMenuItem<String>(
                   value: p['id']?.toString(),
                   child: Row(
                     children: [
-                      const Icon(Icons.person_outline_rounded,
-                          size: 16, color: AppColors.primary),
+                      PlayerAvatar(
+                        name: pName.toString(),
+                        imageUrl: pAvatar,
+                        radius: 13,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

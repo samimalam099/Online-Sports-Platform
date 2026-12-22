@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/widgets/player_avatar.dart';
 import '../../../grounds/domain/entities/sports_venue.dart';
 import '../../../grounds/presentation/providers/ground_providers.dart';
 
@@ -106,7 +107,13 @@ class GroundBookingsModal {
                         final bk = bookings[index];
                         final userMap = bk['user'] as Map?;
                         final playerName =
-                            userMap?['name'] ?? bk['userName'] ?? 'Player';
+                            (userMap?['name'] ?? bk['userName'] ?? 'Player').toString();
+                        final playerProfile = userMap?['playerProfile'] as Map?;
+                        final playerAvatar = (playerProfile?['profileImage'] ??
+                                userMap?['profileImage'] ??
+                                userMap?['avatar'] ??
+                                '')
+                            .toString();
                         final playerContact =
                             userMap?['mobile'] ?? userMap?['email'] ?? 'N/A';
                         final bookingDate =
@@ -139,12 +146,12 @@ class GroundBookingsModal {
                                   children: [
                                     Row(
                                       children: [
-                                        const Icon(
-                                          Icons.person_pin_rounded,
-                                          color: AppColors.primary,
-                                          size: 20,
+                                        PlayerAvatar(
+                                          name: playerName,
+                                          imageUrl: playerAvatar,
+                                          radius: 16,
                                         ),
-                                        const SizedBox(width: 6),
+                                        const SizedBox(width: 8),
                                         Text(
                                           playerName,
                                           style: const TextStyle(

@@ -162,39 +162,97 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
       aRuns = pB['r'] as int; aWkts = pB['w'] as int; aOv = pB['o'] as double;
     }
 
-    if (summaryText.isEmpty || summaryText.contains('Batting Team') || summaryText.contains('Home team') || summaryText.contains('Away team')) {
-      if (aOv > 0 || aRuns > 0) {
-        final target = hRuns + 1;
-        if (aRuns >= target) {
-          final wRem = 10 - aWkts;
-          summaryText = '$teamBName won by $wRem wicket${wRem == 1 ? '' : 's'}!';
-        } else if (aWkts >= 10 || aOv >= 20.0) {
-          final margin = hRuns - aRuns;
-          if (margin > 0) {
-            summaryText = '$teamAName won by $margin run${margin == 1 ? '' : 's'}!';
-          } else if (margin == 0) {
+    final lowerSport = sportName.toLowerCase();
+    final isCricket = lowerSport.contains('cricket');
+    final isGoalSport = lowerSport.contains('foot') ||
+        lowerSport.contains('soccer') ||
+        lowerSport.contains('hockey');
+
+    // Check explicit result stored on MatchTeam or custom Result: line in Match.description
+    final rawDesc = (json['description'] ?? '').toString();
+    final savedResultMatch = RegExp(
+      r'^Result:\s*(.+)$',
+      multiLine: true,
+      caseSensitive: false,
+    ).firstMatch(rawDesc);
+    final savedCustomResult = savedResultMatch?.group(1)?.trim() ?? '';
+    if (savedCustomResult.isNotEmpty) {
+      summaryText = savedCustomResult;
+    }
+
+    final t1Result = teams.isNotEmpty ? (teams[0]['result'] ?? '').toString().toUpperCase() : '';
+    final t2Result = teams.length > 1 ? (teams[1]['result'] ?? '').toString().toUpperCase() : '';
+    final hasScore = hRuns > 0 || aRuns > 0 || hWkts > 0 || aWkts > 0 || hOv > 0 || aOv > 0 || scoreMap != null;
+
+    if (summaryText.isEmpty ||
+        summaryText.contains('Batting Team') ||
+        summaryText.contains('Home team') ||
+        summaryText.contains('Away team')) {
+      if (isCricket) {
+        if (aOv > 0 || aRuns > 0) {
+          final target = hRuns + 1;
+          if (aRuns >= target) {
+            final wRem = 10 - aWkts;
+            summaryText = '$teamBName won by $wRem wicket${wRem == 1 ? '' : 's'}!';
+          } else if (aWkts >= 10 || aOv >= 20.0) {
+            final margin = hRuns - aRuns;
+            if (margin > 0) {
+              summaryText = '$teamAName won by $margin run${margin == 1 ? '' : 's'}!';
+            } else if (margin == 0) {
+              summaryText = 'Match Tied!';
+            }
+          } else {
+            final runsNeeded = target - aRuns;
+            summaryText = '$teamBName need $runsNeeded run${runsNeeded == 1 ? '' : 's'} to win';
+          }
+        } else if (hRuns > 0 || hOv > 0) {
+          summaryText = '1st Innings in progress';
+        }
+      } else if (hasScore) {
+        final unit = isGoalSport ? 'goal' : 'point';
+        final diff = (hRuns - aRuns).abs();
+        if (matchStatus == MatchStatus.completed) {
+          if (t1Result == 'WIN' || (t2Result != 'WIN' && hRuns > aRuns)) {
+            summaryText = diff > 0
+                ? '$teamAName won by $diff $unit${diff == 1 ? '' : 's'}!'
+                : '$teamAName won!';
+          } else if (t2Result == 'WIN' || aRuns > hRuns) {
+            summaryText = diff > 0
+                ? '$teamBName won by $diff $unit${diff == 1 ? '' : 's'}!'
+                : '$teamBName won!';
+          } else {
             summaryText = 'Match Tied!';
           }
+        } else if (hRuns > aRuns) {
+          summaryText = '$teamAName leading by $diff $unit${diff == 1 ? '' : 's'}';
+        } else if (aRuns > hRuns) {
+          summaryText = '$teamBName leading by $diff $unit${diff == 1 ? '' : 's'}';
         } else {
-          final runsNeeded = target - aRuns;
-          summaryText = '$teamBName need $runsNeeded run${runsNeeded == 1 ? '' : 's'} to win';
+          summaryText = 'Scores level';
         }
-      } else if (hRuns > 0 || hOv > 0) {
-        summaryText = '1st Innings in progress';
       }
     }
 
-    if (hRuns > 0 || aRuns > 0 || hWkts > 0 || aWkts > 0 || hOv > 0 || aOv > 0 || scoreMap != null) {
-      parsedScore = CricketScore(
-        homeRuns: hRuns,
-        homeWickets: hWkts,
-        homeOvers: hOv,
-        awayRuns: aRuns,
-        awayWickets: aWkts,
-        awayOvers: aOv,
-        currentInnings: aOv > 0 || aRuns > 0 ? 2 : 1,
-        summaryText: summaryText,
-      );
+    if (hasScore) {
+      if (isCricket) {
+        parsedScore = CricketScore(
+          homeRuns: hRuns,
+          homeWickets: hWkts,
+          homeOvers: hOv,
+          awayRuns: aRuns,
+          awayWickets: aWkts,
+          awayOvers: aOv,
+          currentInnings: aOv > 0 || aRuns > 0 ? 2 : 1,
+          summaryText: summaryText,
+        );
+      } else {
+        parsedScore = GenericScore(
+          sportId: sportId,
+          homeScoreText: '$hRuns',
+          awayScoreText: '$aRuns',
+          statusSummaryText: summaryText,
+        );
+      }
     }
 
     return SportsMatch(

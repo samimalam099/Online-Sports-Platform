@@ -41,6 +41,97 @@ class _PartnerGroundCardState extends ConsumerState<PartnerGroundCard> {
     }
   }
 
+  Future<void> _showEditPlayingAreaDialog(
+    BuildContext context,
+    SportsVenue venue,
+  ) async {
+    final controller = TextEditingController(text: venue.groundAreaText);
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(context.tr('Edit Playing Area')),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: context.tr('Playing Area / Dimensions'),
+              hintText: 'e.g. 4,650 sq. ft. (27m x 16m)',
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.of(dialogContext).pop(),
+              child: Text(context.tr('Cancel')),
+            ),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final newArea = controller.text.trim();
+                      if (newArea.isEmpty) return;
+                      setDialogState(() => saving = true);
+
+                      final areaLine = 'Playing Area: $newArea';
+                      final existing = venue.description.trim();
+                      final lineRegex = RegExp(
+                        r'^Playing Area:.*$',
+                        multiLine: true,
+                        caseSensitive: false,
+                      );
+                      final updatedDesc = lineRegex.hasMatch(existing)
+                          ? existing.replaceFirst(lineRegex, areaLine)
+                          : (existing.isEmpty ? areaLine : '$existing\n$areaLine');
+
+                      try {
+                        await ref
+                            .read(groundRemoteDataSourceProvider)
+                            .updateGround(venue.id, {'description': updatedDesc});
+                        ref.invalidate(myGroundsProvider);
+                        await ref
+                            .read(myGroundsNotifierProvider.notifier)
+                            .refresh();
+                        if (dialogContext.mounted) {
+                          Navigator.of(dialogContext).pop();
+                        }
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(context.tr('Playing area updated')),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => saving = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                context.tr('Failed: {e}', {'e': '$e'}),
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(context.tr('Save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final venue = widget.venue;
@@ -192,39 +283,51 @@ class _PartnerGroundCardState extends ConsumerState<PartnerGroundCard> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Ground Area Badge
+                  // Ground Area Badge (Tap to Edit)
                   Expanded(
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.aspect_ratio_rounded,
-                          size: 16,
-                          color: Colors.amber,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.tr('Playing Area'),
-                                style:
-                                    TextStyle(fontSize: 10, color: Colors.grey),
-                              ),
-                              Text(
-                                venue.groundAreaText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.amber.shade900,
-                                ),
-                              ),
-                            ],
+                    child: GestureDetector(
+                      onTap: () => _showEditPlayingAreaDialog(context, venue),
+                      behavior: HitTestBehavior.opaque,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.aspect_ratio_rounded,
+                            size: 16,
+                            color: Colors.amber,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      context.tr('Playing Area'),
+                                      style: const TextStyle(
+                                          fontSize: 10, color: Colors.grey),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(Icons.edit_rounded,
+                                        size: 11, color: AppColors.primary),
+                                  ],
+                                ),
+                                Text(
+                                  venue.groundAreaText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.amber.shade900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
 

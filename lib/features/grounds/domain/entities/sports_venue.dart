@@ -209,6 +209,14 @@ class SportsVenue {
   /// Ground Area & Dimensions display text
   String get groundAreaText {
     final desc = description;
+    final customMatch = RegExp(
+      r'^Playing Area:\s*(.+)$',
+      multiLine: true,
+      caseSensitive: false,
+    ).firstMatch(desc);
+    if (customMatch != null && customMatch.group(1)!.trim().isNotEmpty) {
+      return customMatch.group(1)!.trim();
+    }
     final match = RegExp(r'(\d+[\d,]*\s*(?:sq\.?\s*ft|sqft|square\s*feet|sq\.?\s*m|meters|ft\s*x\s*\d+\s*ft))', caseSensitive: false).firstMatch(desc);
     if (match != null) {
       return match.group(1)!;

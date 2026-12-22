@@ -9,6 +9,7 @@ import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../domain/entities/academy_announcement.dart';
 import '../../domain/entities/academy_batch.dart';
 import '../providers/academy_management_providers.dart';
+import '../../../notifications/domain/entities/notification_enums.dart';
 import '../../../partner_dashboards/presentation/widgets/partner_notification_bell.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -74,7 +75,13 @@ class AcademyAdminDashboardPage extends ConsumerWidget {
               );
             },
           ),
-          PartnerNotificationBell(title: context.tr('Academy Notifications')),
+          PartnerNotificationBell(
+  title: context.tr('Academy Notifications'),
+  allowedCategories: const {
+    NotificationCategory.academy,
+    NotificationCategory.coach,
+  },
+),
           const SizedBox(width: 8),
         ],
       ),

@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../matches/domain/entities/match_enums.dart';
@@ -11,6 +10,7 @@ import '../../domain/entities/tournament_registration.dart';
 import '../../domain/entities/tournament_standing.dart';
 import '../../domain/entities/tournament_stats_and_leaderboard.dart';
 import '../../../sports/presentation/utils/sport_image_resolver.dart';
+import '../../../organizer/domain/entities/sport_config.dart';
 
 abstract class TournamentRemoteDataSource {
   Future<List<Tournament>> getTournaments({
@@ -264,11 +264,51 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
     }
     final int currentTeamsCount = currentFromApi;
 
+    // Extract optional prize pool & rules encoded in description (no dedicated DB columns).
+    final rawPrizePool = (json['prizePool'] ?? '').toString().trim();
+    final prizeMatch = RegExp(r'^Prize Pool:\s*(.+)$', multiLine: true).firstMatch(desc);
+    final prizePoolText = rawPrizePool.isNotEmpty
+        ? rawPrizePool
+        : (prizeMatch?.group(1)?.trim() ?? '');
+    var cleanDesc = prizeMatch != null
+        ? desc.replaceFirst(prizeMatch.group(0)!, '').trim()
+        : desc;
+
+    final rulesBlockMatch = RegExp(r'^Rules:\r?\n([\s\S]*)$', multiLine: true).firstMatch(cleanDesc);
+    final descRules = rulesBlockMatch?.group(1)?.trim() ?? '';
+    if (rulesBlockMatch != null) {
+      cleanDesc = cleanDesc.replaceFirst(rulesBlockMatch.group(0)!, '').trim();
+    }
+
+    final rawApiRules = (json['rules'] ??
+            json['rulesSummary'] ??
+            json['rulesAndRegulations'] ??
+            json['termsAndConditions'] ??
+            '')
+        .toString()
+        .trim();
+    final String resolvedRules;
+    if (rawApiRules.isNotEmpty) {
+      resolvedRules = rawApiRules;
+    } else if (descRules.isNotEmpty) {
+      resolvedRules = descRules;
+    } else {
+      final normSlug = sportName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+      final cfg = SportConfigRegistry.allSports.firstWhere(
+        (s) =>
+            s.id.toLowerCase() == sportId.toLowerCase() ||
+            s.id.toLowerCase() == normSlug ||
+            s.name.toLowerCase() == sportName.toLowerCase(),
+        orElse: () => SportConfigRegistry.getById(sportId),
+      );
+      resolvedRules = cfg.defaultRules.map((r) => '• $r').join('\n');
+    }
+
     return Tournament(
       id: id,
       organizerId: organizer.id,
       name: name,
-      description: desc.isNotEmpty ? desc : 'Exciting competitive sports tournament.',
+      description: cleanDesc,
       sportId: sportId,
       sportName: sportName,
       level: _mapLevel(json['level']?.toString()),
@@ -294,9 +334,9 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       status: _mapStatus(json['status']?.toString()),
       verificationStatus: TournamentVerificationStatus.verified,
       coverImage: resolvedCoverImage,
-      prizePoolText: (json['prizePool'] ?? '₹50,000 Total Prize Pool').toString(),
+      prizePoolText: prizePoolText,
       categoryAgeGroup: 'Open Category',
-      rulesSummary: (json['rules'] ?? json['rulesSummary'] ?? json['rulesAndRegulations'] ?? json['termsAndConditions'] ?? 'Standard official rules apply.').toString(),
+      rulesSummary: resolvedRules,
       organizer: organizer,
       isOfficialVerified: true,
       announcements: const [],
@@ -382,11 +422,20 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
           ? tournament.organizerId
           : (tournament.organizer.id.isNotEmpty ? tournament.organizer.id : null);
 
+      final descParts = <String>[
+        if (tournament.description.trim().isNotEmpty) tournament.description.trim(),
+        if (tournament.prizePoolText.trim().isNotEmpty)
+          'Prize Pool: ${tournament.prizePoolText.trim()}',
+        if (tournament.rulesSummary.trim().isNotEmpty)
+          'Rules:\n${tournament.rulesSummary.trim()}',
+      ];
+      final combinedDesc = descParts.join('\n');
+
       final payload = {
         'name': tournament.name,
         'slug': slug,
         if (organizerIdVal != null && organizerIdVal.isNotEmpty) 'organizerId': organizerIdVal,
-        'description': tournament.description.isEmpty ? null : tournament.description,
+        'description': combinedDesc.isEmpty ? null : combinedDesc,
         'sportId': tournament.sportId,
         'format': fmtStr,
         'startDate': startDt.toIso8601String(),
@@ -1093,10 +1142,7 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   @override
   Future<String> uploadTournamentImage(String filePath) async {
     try {
-      final fileName = filePath.split(RegExp(r'[\\/]')).last;
-      final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: fileName),
-      });
+      final formData = await buildImageUploadFormData(filePath);
       final res = await _apiClient.upload('/tournaments/upload', formData: formData);
       final obj = _unwrapObject(res);
       return obj?['url']?.toString() ?? '';

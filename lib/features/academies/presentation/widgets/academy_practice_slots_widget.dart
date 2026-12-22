@@ -26,8 +26,8 @@ class AcademyPracticeSlotsWidget extends ConsumerStatefulWidget {
 
 class _AcademyPracticeSlotsWidgetState
     extends ConsumerState<AcademyPracticeSlotsWidget> {
-  Set<String> _selectedMonths = {'2026-09'};
-  String? _selectedSlotId = 'slot_101';
+  Set<String> _selectedMonths = {};
+  final Set<String> _selectedSlotIds = {'slot_101'};
 
   final List<Map<String, dynamic>> _mockPracticeSlots = [
     {
@@ -92,14 +92,9 @@ class _AcademyPracticeSlotsWidgetState
     final isDark = theme.brightness == Brightness.dark;
 
     final monthsCount = _selectedMonths.isEmpty ? 1 : _selectedMonths.length;
-    final grossTotal = (widget.baseMonthlyFee * monthsCount).toInt();
-    final discountPercent = monthsCount >= 6
-        ? 15
-        : monthsCount >= 3
-            ? 10
-            : 0;
-    final discountAmount = (grossTotal * discountPercent) ~/ 100;
-    final netTotal = grossTotal - discountAmount;
+    final slotsCount = _selectedSlotIds.isEmpty ? 1 : _selectedSlotIds.length;
+    final grossTotal = (widget.baseMonthlyFee * monthsCount * slotsCount).toInt();
+    final netTotal = grossTotal;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,13 +118,17 @@ class _AcademyPracticeSlotsWidgetState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(context.tr('Available Practice Slots'),
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
                       style: AppTypography.h3
                           .copyWith(fontWeight: FontWeight.bold)),
-                  if (_selectedSlotId != null)
+                  if (_selectedSlotIds.isNotEmpty)
                     Text(
                       context.tr('Practice timing selected'),
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -180,7 +179,7 @@ class _AcademyPracticeSlotsWidgetState
           itemCount: _mockPracticeSlots.length,
           itemBuilder: (context, index) {
             final slot = _mockPracticeSlots[index];
-            final isSelected = _selectedSlotId == slot['id'];
+            final isSelected = _selectedSlotIds.contains(slot['id']);
             final isBooked = slot['status'] == 'booked';
 
             Color bgColor;
@@ -273,7 +272,16 @@ class _AcademyPracticeSlotsWidgetState
                     ),
                   );
                 } else if (!isBooked) {
-                  setState(() => _selectedSlotId = slot['id']);
+                  setState(() {
+                    final id = slot['id'].toString();
+                    if (_selectedSlotIds.contains(id)) {
+                      if (_selectedSlotIds.length > 1) {
+                        _selectedSlotIds.remove(id);
+                      }
+                    } else {
+                      _selectedSlotIds.add(id);
+                    }
+                  });
                 }
               },
               borderRadius: BorderRadius.circular(12),
@@ -354,24 +362,30 @@ class _AcademyPracticeSlotsWidgetState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('{monthsCount} Month(s) Practice Plan', {'monthsCount': '$monthsCount'}),
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      'Total Fee: ₹$netTotal ${discountAmount > 0 ? "($discountPercent% OFF)" : ""}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '$monthsCount Month(s) × $slotsCount Slot(s)',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.bold),
                       ),
-                    ),
-                  ],
+                      Text(
+                        'Total Fee: ₹$netTotal',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -383,18 +397,35 @@ class _AcademyPracticeSlotsWidgetState
                     ),
                   ),
                   onPressed: () {
-                    final selectedSlot = _mockPracticeSlots.firstWhere(
-                      (s) => s['id'] == _selectedSlotId,
-                      orElse: () => _mockPracticeSlots.first,
-                    );
+                    final selectedSlots = _mockPracticeSlots
+                        .where((s) => _selectedSlotIds.contains(s['id']))
+                        .toList();
+                    if (selectedSlots.isEmpty) {
+                      selectedSlots.add(_mockPracticeSlots.first);
+                    }
+                    final combinedTime = selectedSlots
+                        .map((s) => s['time']?.toString() ?? '')
+                        .where((t) => t.isNotEmpty)
+                        .join(', ');
+                    final combinedLabel = selectedSlots
+                        .map((s) => s['label']?.toString() ?? '')
+                        .where((l) => l.isNotEmpty)
+                        .join(', ');
+                    final sortedMonths = _selectedMonths.toList()..sort();
                     context.push(
                       '/academies/${widget.academyId}/join',
                       extra: {
                         'monthsCount': monthsCount,
-                        'selectedMonths': _selectedMonths.toList(),
-                        'slotId': _selectedSlotId,
-                        'slotTime': selectedSlot['time'] ?? '06:00 AM - 08:00 AM',
-                        'slotLabel': selectedSlot['label'] ?? 'Practice Session',
+                        'slotsCount': slotsCount,
+                        'selectedMonths': sortedMonths,
+                        'slotId': selectedSlots.first['id'],
+                        'slotIds': selectedSlots.map((s) => s['id']).toList(),
+                        'slotTime': combinedTime.isNotEmpty
+                            ? combinedTime
+                            : '06:00 AM - 08:00 AM',
+                        'slotLabel': combinedLabel.isNotEmpty
+                            ? combinedLabel
+                            : 'Practice Session',
                         'fee': netTotal.toDouble(),
                         'baseMonthlyFee': effectiveMonthlyFee,
                       },

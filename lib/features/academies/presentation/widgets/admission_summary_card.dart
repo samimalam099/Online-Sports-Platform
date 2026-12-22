@@ -36,14 +36,6 @@ class AdmissionSummaryCard extends StatelessWidget {
           AppSpacing.gapMd,
           _buildRow('Academy Base Fee',
               AdmissionPriceCalculator.formatPaiseToRupees(basePaise), theme),
-          AppSpacing.gapSm,
-          _buildRow(
-              'Platform Fee (2%)',
-              AdmissionPriceCalculator.formatPaiseToRupees(platformFeePaise),
-              theme),
-          AppSpacing.gapSm,
-          _buildRow('Taxes & GST (18%)',
-              AdmissionPriceCalculator.formatPaiseToRupees(taxPaise), theme),
           const Divider(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

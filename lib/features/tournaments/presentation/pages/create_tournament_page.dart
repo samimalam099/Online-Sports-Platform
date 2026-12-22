@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,8 +33,7 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
   final _cityFocusNode = FocusNode();
   final _stateFocusNode = FocusNode();
   final _entryFeeController = TextEditingController(text: '1500');
-  final _prizePoolController =
-      TextEditingController(text: '₹50,000 Cash Prize');
+  final _prizePoolController = TextEditingController();
   final _maxTeamsController = TextEditingController(text: '16');
 
   String _selectedSportId = 'cricket';
@@ -554,12 +554,19 @@ class _CreateTournamentPageState extends ConsumerState<CreateTournamentPage> {
                       if (_localSelectedImage != null) ...[
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            _localSelectedImage!,
-                            height: 140,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
+                          child: kIsWeb
+                              ? Image.network(
+                                  _localSelectedImage!.path,
+                                  height: 140,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.file(
+                                  _localSelectedImage!,
+                                  height: 140,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                ),
                         ),
                         const SizedBox(height: 8),
                       ] else if (_uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty) ...[

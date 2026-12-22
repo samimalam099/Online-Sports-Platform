@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../notifications/domain/entities/notification_enums.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import 'organizer_auth_providers.dart';
 
@@ -19,37 +20,33 @@ final organizerDashboardDataProvider =
   int registeredTeamsSum = 0;
   int activeEventsCount = 0;
 
-  try {
-    final tournaments = await repo.getTournaments(
-      organizerId: currentOrgId.isNotEmpty ? currentOrgId : null,
+  final tournaments = await repo.getTournaments(
+    organizerId: currentOrgId.isNotEmpty ? currentOrgId : null,
+  );
+  final myTournaments = currentOrgId.isNotEmpty
+      ? tournaments
+          .where((t) => t.organizerId == currentOrgId || t.organizer.id == currentOrgId)
+          .toList()
+      : tournaments;
+
+  events = myTournaments.map((t) {
+    registeredTeamsSum += t.currentRegisteredTeams;
+    final st = t.status.name.toUpperCase();
+    if (st == 'UPCOMING' || st == 'ONGOING' || st == 'ACTIVE' || st == 'REGISTRATION_OPEN' || st == 'REGISTRATIONOPEN') {
+      activeEventsCount++;
+    }
+
+    return OrganizerEventItem(
+      id: t.id,
+      title: t.name,
+      sport: t.sportName,
+      format: t.format.name.toUpperCase(),
+      date: '${t.startDate.split("T").first} - ${t.endDate.split("T").first}',
+      venue: (t.venueName.isNotEmpty ? t.venueName : t.location),
+      teamsCount: t.currentRegisteredTeams,
+      status: t.status.name.replaceAll(RegExp(r'([A-Z])'), ' \$1').trim().toUpperCase(),
     );
-    final myTournaments = currentOrgId.isNotEmpty
-        ? tournaments
-            .where((t) => t.organizerId == currentOrgId || t.organizer.id == currentOrgId)
-            .toList()
-        : tournaments;
-
-    events = myTournaments.map((t) {
-      registeredTeamsSum += t.currentRegisteredTeams;
-      final st = t.status.name.toUpperCase();
-      if (st == 'UPCOMING' || st == 'ONGOING' || st == 'ACTIVE' || st == 'REGISTRATION_OPEN' || st == 'REGISTRATIONOPEN') {
-        activeEventsCount++;
-      }
-
-      return OrganizerEventItem(
-        id: t.id,
-        title: t.name,
-        sport: t.sportName,
-        format: t.format.name.toUpperCase(),
-        date: '${t.startDate.split("T").first} - ${t.endDate.split("T").first}',
-        venue: (t.venueName.isNotEmpty ? t.venueName : t.location),
-        teamsCount: t.currentRegisteredTeams,
-        status: t.status.name.replaceAll(RegExp(r'([A-Z])'), ' \$1').trim().toUpperCase(),
-      );
-    }).toList();
-  } catch (_) {
-    events = [];
-  }
+  }).toList();
 
   // Fetch real matches & fixtures across all organizer events from backend
   List<OrganizerMatchItem> allMatchesList = [];
@@ -104,25 +101,70 @@ final organizerDashboardDataProvider =
         uniqueTeamsSet.add(teamName.toLowerCase());
       }
 
+      final Map<String, String> memberPhotoByUserId = {};
+      final Map<String, String> memberPhotoByName = {};
+      if (team['members'] is List) {
+        for (final m in (team['members'] as List).whereType<Map>()) {
+          final player = m['player'] is Map ? m['player'] as Map : {};
+          final user = player['user'] is Map ? player['user'] as Map : {};
+          final img = (player['profileImage'] ?? user['profileImage'] ?? user['profileImageUrl'] ?? '').toString().trim();
+          if (img.isNotEmpty) {
+            final uid = (player['userId'] ?? user['id'] ?? '').toString();
+            final nm = (user['name'] ?? player['name'] ?? '').toString().toLowerCase().trim();
+            if (uid.isNotEmpty) memberPhotoByUserId[uid] = img;
+            if (nm.isNotEmpty) memberPhotoByName[nm] = img;
+          }
+        }
+      }
+
       List<Map<String, dynamic>> rosterList = [];
       if (reg['rosterDetails'] is List && (reg['rosterDetails'] as List).isNotEmpty) {
         rosterList = (reg['rosterDetails'] as List)
             .whereType<Map>()
-            .map((m) => Map<String, dynamic>.from(m))
+            .map((m) {
+              final map = Map<String, dynamic>.from(m);
+              final existing = (map['profileImage'] ?? map['avatar'] ?? map['photoUrl'] ?? '').toString().trim();
+              if (existing.isEmpty) {
+                final uid = (map['userId'] ?? '').toString();
+                final nm = (map['name'] ?? '').toString().toLowerCase().trim();
+                final matched = memberPhotoByUserId[uid] ?? memberPhotoByName[nm] ?? '';
+                if (matched.isNotEmpty) {
+                  map['profileImage'] = matched;
+                  map['avatar'] = matched;
+                }
+              }
+              return map;
+            })
             .toList();
       } else if (team['rosterDetails'] is List && (team['rosterDetails'] as List).isNotEmpty) {
         rosterList = (team['rosterDetails'] as List)
             .whereType<Map>()
-            .map((m) => Map<String, dynamic>.from(m))
+            .map((m) {
+              final map = Map<String, dynamic>.from(m);
+              final existing = (map['profileImage'] ?? map['avatar'] ?? map['photoUrl'] ?? '').toString().trim();
+              if (existing.isEmpty) {
+                final uid = (map['userId'] ?? '').toString();
+                final nm = (map['name'] ?? '').toString().toLowerCase().trim();
+                final matched = memberPhotoByUserId[uid] ?? memberPhotoByName[nm] ?? '';
+                if (matched.isNotEmpty) {
+                  map['profileImage'] = matched;
+                  map['avatar'] = matched;
+                }
+              }
+              return map;
+            })
             .toList();
       } else if (team['members'] is List && (team['members'] as List).isNotEmpty) {
         rosterList = (team['members'] as List).whereType<Map>().map((m) {
           final player = m['player'] is Map ? m['player'] as Map : {};
           final user = player['user'] is Map ? player['user'] as Map : {};
+          final img = (player['profileImage'] ?? user['profileImage'] ?? user['profileImageUrl'] ?? '').toString().trim();
           return <String, dynamic>{
             'name': (user['name'] ?? player['name'] ?? 'Player').toString(),
             'contactNo': (user['mobile'] ?? user['email'] ?? '-').toString(),
             'role': (player['role'] ?? 'Player').toString(),
+            'profileImage': img,
+            'avatar': img,
           };
         }).toList();
       }
@@ -212,7 +254,13 @@ final organizerDashboardDataProvider =
     final rawNotifs = await notifRepo.getNotifications();
     final now = DateTime.now();
 
-    notifItems = rawNotifs.take(15).map((n) {
+    final organizerNotifs = rawNotifs.where((n) => n.matchesDashboardScope(
+          allowedCategories: const {
+            NotificationCategory.tournament,
+            NotificationCategory.match,
+          },
+        ));
+    notifItems = organizerNotifs.take(15).map((n) {
       final diff = now.difference(n.createdAt);
       String timeAgo;
       if (diff.inSeconds < 60) {

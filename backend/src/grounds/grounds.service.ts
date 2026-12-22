@@ -288,10 +288,7 @@ export class GroundsService {
   }
 
   private calculateGroundAmount(ground: any, dateStr: string, startMins: number, endMins: number): number {
-    const base = this.calculateGroundBaseAmount(ground, dateStr, startMins, endMins);
-    const platformFee = Math.round(base * 0.02 * 100) / 100;
-    const tax = Math.round((base + platformFee) * 0.18 * 100) / 100;
-    return Math.round((base + platformFee + tax) * 100) / 100;
+    return this.calculateGroundBaseAmount(ground, dateStr, startMins, endMins);
   }
 
   private async verifyGroundBookingPayment(
@@ -1338,7 +1335,15 @@ export class GroundsService {
         ],
       },
       include: {
-        user: { select: { id: true, name: true, email: true, mobile: true } },
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true,
+            playerProfile: { select: { profileImage: true } },
+          },
+        },
       },
       orderBy: { bookingDate: 'desc' },
     });

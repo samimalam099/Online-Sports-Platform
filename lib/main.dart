@@ -16,7 +16,6 @@ import 'firebase_options.dart';
 import 'features/notifications/presentation/providers/notification_providers.dart';
 
 Future<void> main() async {
-  runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
@@ -145,12 +144,4 @@ Future<void> main() async {
         }
       }),
     );
-  }, (error, stackTrace) {
-    AppLogger.error(
-      'Uncaught zone error: $error',
-      tag: 'ZONE_GUARD',
-      error: error,
-      stackTrace: stackTrace,
-    );
-  });
 }

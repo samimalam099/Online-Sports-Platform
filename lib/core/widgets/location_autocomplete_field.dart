@@ -185,6 +185,8 @@ class LocationAutocompleteField extends ConsumerStatefulWidget {
   final ValueChanged<LocationSuggestion>? onSuggestionSelected;
   final FocusNode? focusNode;
   final bool autofocus;
+  final bool allowCustomEntry;
+  final String? helperText;
 
   const LocationAutocompleteField({
     super.key,
@@ -198,6 +200,8 @@ class LocationAutocompleteField extends ConsumerStatefulWidget {
     this.onSuggestionSelected,
     this.focusNode,
     this.autofocus = false,
+    this.allowCustomEntry = false,
+    this.helperText,
   });
 
   @override
@@ -243,6 +247,28 @@ class _LocationAutocompleteFieldState
     return merged.take(10).toList();
   }
 
+  List<LocationSuggestion> _withCustomOption(
+    List<LocationSuggestion> suggestions,
+    String query,
+  ) {
+    final q = query.trim();
+    if (!widget.allowCustomEntry || q.length < 2) return suggestions;
+    final hasExactMatch =
+        suggestions.any((s) => s.name.toLowerCase() == q.toLowerCase());
+    if (hasExactMatch) return suggestions;
+    return [
+      ...suggestions,
+      LocationSuggestion(
+        id: 'custom_manual',
+        name: q,
+        address: 'Not listed on Google? Use this venue name manually',
+        latitude: 0,
+        longitude: 0,
+        type: 'CUSTOM',
+      ),
+    ];
+  }
+
   Future<Iterable<LocationSuggestion>> _fetchSuggestions(String query) async {
     final q = query.trim();
     if (q.isEmpty) {
@@ -256,16 +282,20 @@ class _LocationAutocompleteFieldState
           (v.city?.toLowerCase().contains(lowerQ) ?? false);
     }).toList();
 
+    if (q.length < 2) {
+      return localMatches;
+    }
+
     final cacheKey =
         '${lowerQ}_${widget.userLat?.toStringAsFixed(2)}_${widget.userLng?.toStringAsFixed(2)}';
     if (_cache.containsKey(cacheKey)) {
-      return _mergeSuggestions(localMatches, _cache[cacheKey]!);
+      return _withCustomOption(_mergeSuggestions(localMatches, _cache[cacheKey]!), q);
     }
 
     final version = ++_searchVersion;
-    await Future.delayed(const Duration(milliseconds: 200));
+    await Future.delayed(const Duration(milliseconds: 350));
     if (version != _searchVersion || !mounted) {
-      return localMatches;
+      return _withCustomOption(localMatches, q);
     }
 
     setState(() => _isLoading = true);
@@ -287,11 +317,11 @@ class _LocationAutocompleteFieldState
       _cache[cacheKey] = items;
 
       if (version != _searchVersion) {
-        return localMatches;
+        return _withCustomOption(localMatches, q);
       }
-      return _mergeSuggestions(localMatches, items);
+      return _withCustomOption(_mergeSuggestions(localMatches, items), q);
     } catch (_) {
-      return localMatches;
+      return _withCustomOption(localMatches, q);
     } finally {
       if (mounted && version == _searchVersion) {
         setState(() => _isLoading = false);
@@ -330,6 +360,7 @@ class _LocationAutocompleteFieldState
                   decoration: InputDecoration(
                     labelText: widget.labelText,
                     hintText: widget.hintText,
+                    helperText: widget.helperText,
                     prefixIcon: widget.prefixIcon,
                     suffixIcon: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -389,6 +420,7 @@ class _LocationAutocompleteFieldState
                     ),
                     itemBuilder: (context, index) {
                       final option = options.elementAt(index);
+                      final isCustom = option.type == 'CUSTOM';
                       final isGroundOrVenue = option.type == 'GROUND' ||
                           option.type == 'STADIUM' ||
                           option.type == 'VENUE' ||
@@ -418,15 +450,19 @@ class _LocationAutocompleteFieldState
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
-                                      isGroundOrVenue
-                                          ? Icons.stadium_rounded
-                                          : Icons.location_on_rounded,
+                                      isCustom
+                                          ? Icons.edit_location_alt_rounded
+                                          : isGroundOrVenue
+                                              ? Icons.stadium_rounded
+                                              : Icons.location_on_rounded,
                                       size: 18,
-                                      color: isGroundOrVenue
-                                          ? AppColors.primary
-                                          : (isDark
-                                              ? Colors.white70
-                                              : const Color(0xFF475569)),
+                                      color: isCustom
+                                          ? AppColors.primaryGreen
+                                          : isGroundOrVenue
+                                              ? AppColors.primary
+                                              : (isDark
+                                                  ? Colors.white70
+                                                  : const Color(0xFF475569)),
                                     ),
                                   ),
                                   if (option.distanceText != null) ...[
@@ -456,7 +492,7 @@ class _LocationAutocompleteFieldState
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            option.name,
+                                            isCustom ? 'Use "${option.name}"' : option.name,
                                             style: const TextStyle(
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.bold,

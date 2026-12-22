@@ -15,14 +15,13 @@ class MatchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isCricket = match.sportName.toLowerCase().contains('cricket');
     final isLive = match.isLive;
     final isCompleted = match.isCompleted;
     final score = match.score;
     final cricketScore = score is CricketScore ? score : null;
-    final isTeamABatting = isLive &&
-        (cricketScore?.currentInnings == 1 ||
-            (score != null && score.homeSummary.isNotEmpty));
-    final isTeamBBatting = isLive && cricketScore?.currentInnings == 2;
+    final isTeamABatting = isLive && isCricket && cricketScore?.currentInnings == 1;
+    final isTeamBBatting = isLive && isCricket && cricketScore?.currentInnings == 2;
 
     return Container(
       decoration: BoxDecoration(
@@ -75,7 +74,9 @@ class MatchCard extends StatelessWidget {
                                 Icon(
                                   match.tournamentName != null || match.matchType == MatchType.tournament
                                       ? Icons.emoji_events_rounded
-                                      : Icons.sports_cricket_rounded,
+                                      : isCricket
+                                          ? Icons.sports_cricket_rounded
+                                          : Icons.sports_rounded,
                                   size: 13,
                                   color: isDark ? Colors.white70 : AppColors.primary,
                                 ),
@@ -247,6 +248,7 @@ class MatchCard extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isCricket = match.sportName.toLowerCase().contains('cricket');
 
     return Row(
       children: [
@@ -307,7 +309,7 @@ class MatchCard extends StatelessWidget {
           )
         else
           Text(
-            context.tr('yet_to_bat'),
+            isCricket ? context.tr('yet_to_bat') : context.tr('Yet to start'),
             style: TextStyle(
               fontSize: 11.5,
               color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,

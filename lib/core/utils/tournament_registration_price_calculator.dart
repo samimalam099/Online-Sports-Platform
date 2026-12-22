@@ -24,8 +24,8 @@ class TournamentRegistrationPriceBreakdown {
 }
 
 class TournamentRegistrationPriceCalculator {
-  static const double platformFeePercentage = 0.02; // 2%
-  static const double gstTaxPercentage = 0.18; // 18%
+  static const double platformFeePercentage = 0.0; // No platform fee
+  static const double gstTaxPercentage = 0.0; // No GST charged
 
   static TournamentRegistrationPriceBreakdown calculateBreakdown({
     required int baseEntryFeeInPaise,

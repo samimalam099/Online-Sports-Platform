@@ -370,7 +370,7 @@ If a payment fails or times out, but funds are debited from the customer's accou
     type: 'PAYMENT_WALLET_POLICY',
     title: 'Payment and Wallet Policy',
     description: 'Terms regarding in-app wallet, deposits, promotional credits, transaction history, and fee breakdown.',
-    summary: 'INR currency, wallet usage, 2% platform convenience fee, 18% GST tax disclosure, and reversal processing.',
+    summary: 'INR currency, wallet usage, zero GST/convenience fees, and reversal processing.',
     content: `# PLAYXERA PAYMENT & WALLET POLICY
 
 **Effective Date:** October 14, 2026
@@ -381,8 +381,6 @@ If a payment fails or times out, but funds are debited from the customer's accou
 1.2 Each checkout displays an explicit fee breakdown:
 - Base Service / Slot Fee
 - Equipment Rental (if selected)
-- Platform Convenience Fee (2%)
-- Goods & Services Tax (GST 18%)
 - Total Payable
 
 ### 2. PLAYXERA WALLET

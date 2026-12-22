@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/widgets/player_avatar.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -262,17 +263,10 @@ class RegistrationDetailsModal extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: AppColors.primary.withAlpha(30),
-                                  child: Text(
-                                    '${index + 1}',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
+                                PlayerAvatar(
+                                  name: name,
+                                  imageUrl: (p['profileImage'] ?? p['avatar'] ?? p['photoUrl'])?.toString(),
+                                  radius: 18,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(

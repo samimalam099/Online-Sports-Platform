@@ -99,7 +99,7 @@ class PaymentLocalDataSource {
       referenceType: intent.referenceType,
       referenceId: intent.referenceId,
       amount: intent.amountPaise / 100.0,
-      tax: ((intent.amountPaise / 100.0) * 0.18).roundToDouble(),
+      tax: 0.0,
       currency: intent.currency,
       status: 'paid',
       issuedAt: DateTime.now(),

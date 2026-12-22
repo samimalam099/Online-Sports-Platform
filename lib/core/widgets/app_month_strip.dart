@@ -112,7 +112,9 @@ class _AppMonthStripState extends State<AppMonthStrip> {
                   Expanded(
                     child: Text(
                       '${_getMonthAbbr(firstMonth.month)} ${firstMonth.year} - ${_getMonthAbbr(lastMonth.month)} ${lastMonth.year}',
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),

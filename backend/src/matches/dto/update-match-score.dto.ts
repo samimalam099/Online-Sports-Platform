@@ -23,6 +23,10 @@ export class UpdateMatchScoreDto {
   result?: string;
 
   @IsOptional()
+  @IsString()
+  resultText?: string;
+
+  @IsOptional()
   @IsEnum(MatchStatus)
   status?: MatchStatus;
 }

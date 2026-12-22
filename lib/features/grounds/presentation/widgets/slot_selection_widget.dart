@@ -488,7 +488,9 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                         Flexible(
                           child: Text(
                             context.tr('Slide to check availability'),
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
                             style: AppTypography.bodySmall.copyWith(
                               fontWeight: FontWeight.bold,
                               color: isDark ? Colors.white : AppColors.textPrimary,
@@ -555,10 +557,18 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                       _formatHourDouble(minH),
                       style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
                     ),
-                    Text(
-                      context.tr('Drag handles to check time slot availability'),
-                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        context.tr('Drag handles to check time slot availability'),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                        style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
+                      ),
                     ),
+                    const SizedBox(width: 6),
                     Text(
                       _formatHourDouble(maxH),
                       style: AppTypography.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
@@ -618,15 +628,19 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                 ],
               ),
             ),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                _buildLegendItem(selectedBlue, 'Selected'),
-                _buildLegendItem(AppColors.success, 'Available'),
-                _buildLegendItem(bookedRed, 'Booked'),
-                _buildLegendItem(const Color(0xFF94A3B8), 'Closed'),
-              ],
+            const SizedBox(width: 8),
+            Flexible(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _buildLegendItem(selectedBlue, 'Selected'),
+                  _buildLegendItem(AppColors.success, 'Available'),
+                  _buildLegendItem(bookedRed, 'Booked'),
+                  _buildLegendItem(const Color(0xFF94A3B8), 'Closed'),
+                ],
+              ),
             ),
           ],
         ),
@@ -736,52 +750,57 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
                                 color: textColor,
                                 decoration: !isAvailable && !isSelected ? TextDecoration.lineThrough : null,
                               ),
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.clip,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            priceText,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected
-                                  ? Colors.white
-                                  : (isAvailable
-                                      ? AppColors.primary
-                                      : (isBooked
-                                          ? Colors.white
-                                          : (isDark ? Colors.grey.shade500 : const Color(0xFF94A3B8)))),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Colors.white.withAlpha(50)
-                                  : (isAvailable
-                                      ? AppColors.success.withAlpha(25)
-                                      : (isBooked
-                                          ? Colors.black.withAlpha(50)
-                                          : (isDark ? Colors.white.withAlpha(15) : const Color(0xFFE2E8F0)))),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              statusLabel,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              priceText,
                               style: TextStyle(
-                                fontSize: 8,
+                                fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: subTextColor,
+                                color: isSelected
+                                    ? Colors.white
+                                    : (isAvailable
+                                        ? AppColors.primary
+                                        : (isBooked
+                                            ? Colors.white
+                                            : (isDark ? Colors.grey.shade500 : const Color(0xFF94A3B8)))),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white.withAlpha(50)
+                                    : (isAvailable
+                                        ? AppColors.success.withAlpha(25)
+                                        : (isBooked
+                                            ? Colors.black.withAlpha(50)
+                                            : (isDark ? Colors.white.withAlpha(15) : const Color(0xFFE2E8F0)))),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                statusLabel,
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                  color: subTextColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -823,6 +842,7 @@ class _SlotSelectionWidgetState extends State<SlotSelectionWidget> {
 
   Widget _buildLegendItem(Color color, String label) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 9,

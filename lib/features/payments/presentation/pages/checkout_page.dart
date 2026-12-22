@@ -360,23 +360,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                       ),
                     ],
                     AppSpacing.gapXs,
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(context.tr('Platform Convenience Fee (2%):'),
-                            style: AppTypography.caption),
-                        Text('₹${feeBreakdown.platformFee.toStringAsFixed(2)}',
-                            style: AppTypography.caption),
-                      ],
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(context.tr('GST Tax (18%):'), style: AppTypography.caption),
-                        Text('₹${feeBreakdown.tax.toStringAsFixed(2)}',
-                            style: AppTypography.caption),
-                      ],
-                    ),
                     const Divider(height: 24),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,

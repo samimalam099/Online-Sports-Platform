@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_colors.dart';
+import '../../../../../core/widgets/player_avatar.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 class LiveSquadScorecardSection extends StatefulWidget {
@@ -49,7 +50,7 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
     if (s.contains('kabaddi')) return 'Kabaddi';
     if (s.contains('table') || s.contains('ping')) return 'Table Tennis';
     if (s.contains('hockey')) return 'Hockey';
-    return 'Cricket';
+    return 'General';
   }
 
   @override
@@ -374,6 +375,12 @@ class CricketBattingTable extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    PlayerAvatar(
+                      name: pName,
+                      imageUrl: (p['avatar'] ?? p['profileImage'] ?? p['photoUrl'])?.toString(),
+                      radius: 11,
+                    ),
+                    const SizedBox(width: 6),
                     if (isStriker)
                       const Text('⭐ ', style: TextStyle(fontSize: 10)),
                     Text(
@@ -511,6 +518,12 @@ class CricketBowlingTable extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    PlayerAvatar(
+                      name: pName,
+                      imageUrl: (p['avatar'] ?? p['profileImage'] ?? p['photoUrl'])?.toString(),
+                      radius: 11,
+                    ),
+                    const SizedBox(width: 6),
                     if (isCurrentBowler)
                       const Text('⚾ ', style: TextStyle(fontSize: 10)),
                     Text(
@@ -634,9 +647,22 @@ class SportSquadTable extends StatelessWidget {
 
                 return DataRow(
                   cells: [
-                    DataCell(Text(pName,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 11.5))),
+                    DataCell(
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PlayerAvatar(
+                            name: pName.toString(),
+                            imageUrl: (p['avatar'] ?? p['profileImage'] ?? p['photoUrl'])?.toString(),
+                            radius: 11,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(pName.toString(),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 11.5)),
+                        ],
+                      ),
+                    ),
                     DataCell(Text(pRole,
                         style: const TextStyle(
                             fontSize: 10.5, color: Colors.grey))),

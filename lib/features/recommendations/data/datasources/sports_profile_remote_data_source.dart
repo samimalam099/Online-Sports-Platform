@@ -29,8 +29,8 @@ class SportsProfileRemoteDataSourceImpl
       final response = await _apiClient.get('/players/$userId');
       if (response.data != null && response.data['data'] != null) {
         final data = response.data['data'];
-        final String prefSport = data['preferredSport'] ?? 'Cricket';
-        final String exp = data['experience'] ?? 'Beginner';
+        final String prefSport = (data['preferredSport'] ?? '').toString().trim();
+        final String exp = (data['experience'] ?? 'Beginner').toString();
 
         SkillLevel skill = SkillLevel.beginner;
         if (exp.toLowerCase().contains('inter')) {
@@ -42,19 +42,21 @@ class SportsProfileRemoteDataSourceImpl
         return SportsInterestProfile(
           id: data['id'] ?? 'prof_$userId',
           userId: userId,
-          primarySports: [prefSport],
+          primarySports: prefSport.isNotEmpty ? [prefSport] : const [],
           secondarySports: const [],
-          skillLevels: {prefSport: skill},
-          sportInterests: [
-            SportInterest(
-              sportId: prefSport.toLowerCase(),
-              sportName: prefSport,
-              interestScore: 80.0,
-              skillLevel: skill,
-              priority: 1,
-              lastActiveAt: DateTime.now(),
-            )
-          ],
+          skillLevels: prefSport.isNotEmpty ? {prefSport: skill} : const {},
+          sportInterests: prefSport.isNotEmpty
+              ? [
+                  SportInterest(
+                    sportId: prefSport.toLowerCase(),
+                    sportName: prefSport,
+                    interestScore: 80.0,
+                    skillLevel: skill,
+                    priority: 1,
+                    lastActiveAt: DateTime.now(),
+                  )
+                ]
+              : const [],
           preferredActivities: const ['Grounds', 'Academies'],
           preferredGameTypes: const [],
           preferredPlayingTimes: const [PreferredPlayingTime.evening],

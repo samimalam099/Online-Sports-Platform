@@ -1,4 +1,4 @@
-import {Controller, Get, Param, Query, UseGuards, Post, Body } from '@nestjs/common';
+import {Controller, Get, Param, Query, UseGuards, Post, Patch, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { PlayersService } from './players.service';
 import { PlayerFilterDto } from './dto/player-filter.dto';
@@ -26,6 +26,36 @@ export class PlayersController {
       data: result.data,
       meta: result.meta,
     };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update current player preferred sport' })
+  async updateMyProfile(
+    @CurrentUser('id') userId: string,
+    @Body() body: { preferredSport?: string },
+  ) {
+    const profile = await this.playersService.updatePreferredSport(
+      userId,
+      body?.preferredSport ?? '',
+    );
+    return { data: profile };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('me/avatar')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Save player profile photo (base64 data URI) to backend uploads' })
+  async uploadMyAvatar(
+    @CurrentUser('id') userId: string,
+    @Body() body: { imageBase64?: string },
+  ) {
+    const profile = await this.playersService.updateAvatar(
+      userId,
+      body?.imageBase64 ?? '',
+    );
+    return { data: profile };
   }
 
   @UseGuards(JwtAuthGuard)

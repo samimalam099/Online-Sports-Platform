@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/utils/image_url_helper.dart';
+import '../../../grounds/presentation/widgets/reservation_countdown_timer.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
 import '../../../sports/presentation/providers/sports_providers.dart';
 import '../providers/academy_providers.dart';
@@ -29,8 +30,19 @@ class JoinAcademyPage extends ConsumerStatefulWidget {
 
 class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
   bool _isLoading = false;
+  bool _hasAcceptedPolicy = false;
+  // ponytail: client-side 10m hold timer until backend adds academy slot reservations.
+  late final DateTime _reservationExpiresAt =
+      DateTime.now().add(const Duration(minutes: 10));
 
   int get _monthsCount => (widget.extraData?['monthsCount'] as int?) ?? 1;
+  int get _slotsCount {
+    final fromCount = widget.extraData?['slotsCount'] as int?;
+    if (fromCount != null && fromCount > 0) return fromCount;
+    final ids = widget.extraData?['slotIds'];
+    if (ids is List && ids.isNotEmpty) return ids.length;
+    return 1;
+  }
   String get _slotTime => widget.extraData?['slotTime']?.toString() ?? '06:00 AM - 08:00 AM';
   String get _slotLabel => widget.extraData?['slotLabel']?.toString() ?? 'Morning Practice Batch';
   List<String> get _selectedMonths =>
@@ -129,27 +141,52 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     final theme = Theme.of(context);
     final academyAsync = ref.watch(academyDetailProvider(widget.academyId));
 
-    final passedFee = (widget.extraData?['fee'] as num?)?.toDouble();
     final academyData = academyAsync.asData?.value;
     final baseMonthlyFee = (widget.extraData?['baseMonthlyFee'] as num?)?.toDouble() ??
         (academyData?.startingPrice ?? 2500.0);
-    final grossTotal = (baseMonthlyFee * _monthsCount).toInt();
-    final discountPercent = _monthsCount >= 6 ? 15 : (_monthsCount >= 3 ? 10 : 0);
-    final discountAmount = (grossTotal * discountPercent) ~/ 100;
-    final netTotal = passedFee?.toInt() ?? (grossTotal - discountAmount);
+    final grossTotal = (baseMonthlyFee * _monthsCount * _slotsCount).toInt();
+    final netTotal = grossTotal;
     final chosenSport = (academyData?.sports.isNotEmpty ?? false)
         ? academyData!.sports.first
         : 'Sports Practice';
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('Academy Membership Enrollment')),
+        title: Text(context.tr('Review Enrollment Summary')),
+        actions: [
+          IconButton(
+            tooltip: context.tr('Home'),
+            icon: const Icon(Icons.home_rounded),
+            onPressed: () => context.go('/home'),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
+      body: Padding(
         padding: AppSpacing.insetAllMd,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Active 10-minute Reservation Countdown Timer (matching Ground Checkout)
+            ReservationCountdownTimer(
+              expiresAt: _reservationExpiresAt,
+              onExpired: () {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      context.tr('Your slot hold expired. Please select your batch again.'),
+                    ),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+                context.pop();
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
             // Academy Profile Summary Header
             academyAsync.when(
               data: (academy) {
@@ -275,23 +312,33 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                   ),
                   const Divider(height: 18),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.tr('Practice Slot:'), style: TextStyle(fontSize: 12, color: Colors.grey)),
-                      Text(
-                        '$_slotLabel ($_slotTime)',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      Text(context.tr('Practice Slot:'), style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '$_slotLabel ($_slotTime)',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.tr('Duration:'), style: TextStyle(fontSize: 12, color: Colors.grey)),
-                      Text(
-                        '$_monthsCount Month(s) (${_selectedMonths.join(', ')})',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      Text(context.tr('Duration:'), style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _selectedMonths.isNotEmpty
+                              ? '$_monthsCount Month(s) (${_selectedMonths.join(', ')})'
+                              : '$_monthsCount Month(s)',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ],
                   ),
@@ -309,228 +356,373 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // Payment Method Section (Direct)
+            // Fee Breakdown (matching Ground Checkout)
+            Text(
+              context.tr('Fee Breakdown'),
+              style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _buildFeeRow(
+              _slotsCount > 1
+                  ? 'Monthly Tuition ($_monthsCount Month(s) × $_slotsCount Slot(s))'
+                  : context.tr('Monthly Tuition ({monthsCount} Month(s))',
+                      {'monthsCount': '$_monthsCount'}),
+              '₹$grossTotal',
+            ),
+            _buildFeeRow(context.tr('Subtotal'), '₹$grossTotal'),
+            const Divider(height: AppSpacing.md),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  context.tr('Payment Method'),
-                  style: AppTypography.h3.copyWith(fontWeight: FontWeight.bold),
+                  context.tr('Total Payable'),
+                  style: AppTypography.h2.copyWith(fontWeight: FontWeight.bold),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withAlpha(20),
-                    borderRadius: BorderRadius.circular(6),
+                Text(
+                  '₹$netTotal',
+                  style: AppTypography.h1.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            // Cancellation & Refund Policy Disclosure Card (matching Ground Checkout)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.primary.withAlpha(60),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Icon(Icons.bolt_rounded, size: 14, color: AppColors.primary),
-                      SizedBox(width: 4),
+                      const Icon(Icons.shield_outlined,
+                          size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
                       Text(
-                        context.tr('1-Tap Fast Pay'),
-                        style: TextStyle(
-                          fontSize: 10,
+                        context.tr('Cancellation & Refund Policy'),
+                        style: AppTypography.bodyMedium.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Builder(
-              builder: (context) {
-                final walletAsync = ref.watch(userWalletProvider);
-
-                return Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withAlpha(12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.primary, width: 1.5),
+                  const SizedBox(height: 8),
+                  _buildPolicyBullet(
+                    '≥ 24 hours prior to batch:',
+                    '100% full refund',
+                    AppColors.primaryGreen,
                   ),
-                  child: Row(
+                  _buildPolicyBullet(
+                    '12 to 24 hours prior to batch:',
+                    '50% refund (50% retained)',
+                    Colors.orange,
+                  ),
+                  _buildPolicyBullet(
+                    '< 12 hours prior to batch:',
+                    'Non-refundable (0%)',
+                    AppColors.error,
+                  ),
+                  _buildPolicyBullet(
+                    'Academy/unforeseen cancellation:',
+                    '100% full refund',
+                    AppColors.primaryGreen,
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => context.push('/policies/REFUND_CANCELLATION'),
+                    child: Text(
+                      context.tr('Read full Refund Policy & Legal Terms →'),
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+
+            // Payment Method Section (matching Ground Checkout)
+            Container(
+              padding: AppSpacing.insetAllMd,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withAlpha(25),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: AppColors.primary,
-                          size: 24,
+                      Text(
+                        context.tr('Payment Method'),
+                        style: AppTypography.bodyMedium.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(20),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
+                            const Icon(Icons.bolt_rounded,
+                                size: 14, color: AppColors.primary),
+                            const SizedBox(width: 4),
                             Text(
-                              context.tr('Playxera Wallet'),
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                            ),
-                            const SizedBox(height: 2),
-                            walletAsync.when(
-                              data: (w) {
-                                final hasEnough = w.balance >= netTotal;
-                                return Text(
-                                  hasEnough
-                                      ? context.tr('Available: ₹{toStringAsFixed} (Sufficient)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}'})
-                                      : context.tr('Available: ₹{toStringAsFixed} (Need ₹{toStringAsFixed2} more)', {'toStringAsFixed': '${w.balance.toStringAsFixed(2)}', 'toStringAsFixed2': '${(netTotal - w.balance).toStringAsFixed(2)}'}),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: hasEnough ? AppColors.primaryGreen : AppColors.error,
-                                  ),
-                                );
-                              },
-                              loading: () => Text(
-                                context.tr('Loading balance...'),
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              error: (_, __) => Text(
-                                context.tr('Wallet available'),
-                                style: TextStyle(fontSize: 12),
+                              context.tr('1-Tap Fast Pay'),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      if (walletAsync.asData != null && walletAsync.asData!.value.balance < netTotal)
-                        ElevatedButton.icon(
-                          onPressed: () => context.push(AppRoutes.wallet),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          icon: const Icon(Icons.add_rounded, size: 14),
-                          label: Text(context.tr('Add Money'),
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                        ),
                     ],
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 20),
+                  const SizedBox(height: 10),
+                  Builder(
+                    builder: (context) {
+                      final walletAsync = ref.watch(userWalletProvider);
 
-            // Fee Summary & Breakdown Card
-            Container(
-              padding: AppSpacing.insetAllMd,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.primary.withAlpha(50), width: 1),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(context.tr('Monthly Tuition ({monthsCount} Month(s))', {'monthsCount': '$_monthsCount'}),
-                          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                      Text('₹$grossTotal',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  if (discountAmount > 0) ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(context.tr('Multi-Month Discount ({discountPercent}% Bundle OFF)', {'discountPercent': '$discountPercent'}),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF16A34A))),
-                        Text('-₹$discountAmount',
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF16A34A),
-                                fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(context.tr('Taxes & Registration'),
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                      Text(context.tr('Included (Free)'),
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF16A34A),
-                              fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const Divider(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(context.tr('Total Enrollment Amount'),
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                      Text('₹$netTotal',
-                          style: AppTypography.h2.copyWith(
-                              fontWeight: FontWeight.bold, color: AppColors.primary)),
-                    ],
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(12),
+                          borderRadius: BorderRadius.circular(10),
+                          border:
+                              Border.all(color: AppColors.primary, width: 1.5),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withAlpha(25),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.account_balance_wallet_rounded,
+                                color: AppColors.primary,
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    context.tr('Playxera Wallet'),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  walletAsync.when(
+                                    data: (w) {
+                                      final hasEnough = w.balance >= netTotal;
+                                      return Text(
+                                        hasEnough
+                                            ? context.tr(
+                                                'Available: ₹{toStringAsFixed} (Sufficient)',
+                                                {
+                                                  'toStringAsFixed': w.balance
+                                                      .toStringAsFixed(2)
+                                                },
+                                              )
+                                            : context.tr(
+                                                'Available: ₹{toStringAsFixed} (Need ₹{toStringAsFixed2} more)',
+                                                {
+                                                  'toStringAsFixed': w.balance
+                                                      .toStringAsFixed(2),
+                                                  'toStringAsFixed2':
+                                                      (netTotal - w.balance)
+                                                          .toStringAsFixed(2),
+                                                },
+                                              ),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: hasEnough
+                                              ? AppColors.primaryGreen
+                                              : AppColors.error,
+                                        ),
+                                      );
+                                    },
+                                    loading: () => Text(
+                                      context.tr('Checking wallet balance...'),
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                    error: (_, __) => Text(
+                                      context.tr('Wallet available'),
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (walletAsync.asData != null &&
+                                walletAsync.asData!.value.balance < netTotal)
+                              ElevatedButton.icon(
+                                onPressed: () =>
+                                    context.push(AppRoutes.wallet),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                  visualDensity: VisualDensity.compact,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.add_rounded, size: 14),
+                                label: Text(
+                                  context.tr('Add Money'),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.sm),
 
-            // Submit Button (Pay & Join)
+            // Mandatory Explicit Policy Checkbox (matching Ground Checkout)
+            Container(
+              decoration: BoxDecoration(
+                color: _hasAcceptedPolicy
+                    ? AppColors.primary.withAlpha(15)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _hasAcceptedPolicy
+                      ? AppColors.primary
+                      : AppColors.border,
+                ),
+              ),
+              child: CheckboxListTile(
+                value: _hasAcceptedPolicy,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: AppColors.primary,
+                title: Text(
+                  context.tr(
+                    'I have read and agree to the Playxera Terms & Conditions, Academy Enrollment Policy, and Refund Policy.',
+                  ),
+                  style: AppTypography.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                onChanged: (val) {
+                  setState(() => _hasAcceptedPolicy = val ?? false);
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: AppSpacing.sm),
+
+            // Sticky Bottom Button (matching Ground Checkout)
             Consumer(
               builder: (context, ref, _) {
                 final walletAsync = ref.watch(userWalletProvider);
                 final currentWallet = walletAsync.asData?.value;
-                final hasEnough = currentWallet != null && currentWallet.balance >= netTotal;
+                final hasEnough =
+                    currentWallet != null && currentWallet.balance >= netTotal;
+                final shortfall = (currentWallet != null && !hasEnough)
+                    ? (netTotal - currentWallet.balance)
+                    : 0.0;
 
                 return SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: (currentWallet != null && !hasEnough)
-                          ? AppColors.primary.withAlpha(220)
-                          : AppColors.primary,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: (_isLoading || netTotal > 0)
+                    onPressed: (!_hasAcceptedPolicy || _isLoading)
                         ? null
-                        : () => _handleJoin(netTotal, sportName: chosenSport),
+                        : () {
+                            if (currentWallet != null && !hasEnough) {
+                              context.push(AppRoutes.wallet);
+                              return;
+                            }
+                            _handleJoin(netTotal, sportName: chosenSport);
+                          },
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
-                                netTotal > 0
-                                    ? Icons.lock_outline_rounded
-                                    : Icons.check_circle_outline_rounded,
+                                (netTotal == 0)
+                                    ? Icons.check_circle_outline_rounded
+                                    : (hasEnough
+                                        ? Icons.account_balance_wallet_rounded
+                                        : Icons.add_circle_outline_rounded),
                                 size: 18,
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                netTotal > 0
-                                    ? context.tr('PAID ENROLLMENT UNAVAILABLE')
-                                    : context.tr('JOIN ACADEMY'),
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                (netTotal == 0)
+                                    ? context.tr('JOIN ACADEMY')
+                                    : (hasEnough
+                                        ? context.tr(
+                                            'Pay {totalRupees} via Wallet',
+                                            {'totalRupees': '₹$netTotal'},
+                                          )
+                                        : context.tr(
+                                            'Add ₹{toStringAsFixed} to Wallet to Pay',
+                                            {
+                                              'toStringAsFixed':
+                                                  shortfall.toStringAsFixed(2),
+                                            },
+                                          )),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ],
                           ),
@@ -540,6 +732,74 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFeeRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.bodySmall
+                  .copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            value,
+            style:
+                AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPolicyBullet(
+    String timeFrame,
+    String refundRule,
+    Color ruleColor,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 6, right: 6),
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: ruleColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textPrimary,
+                  height: 1.35,
+                ),
+                children: [
+                  TextSpan(text: '$timeFrame '),
+                  TextSpan(
+                    text: refundRule,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: ruleColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

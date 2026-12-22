@@ -62,8 +62,7 @@ class CartPage extends ConsumerWidget {
             subtotalPaise += i.subtotalInPaise;
           }
           final deliveryFeePaise = subtotalPaise > 150000 ? 0 : 9900;
-          final taxPaise = (subtotalPaise * 0.18).round();
-          final totalPaise = subtotalPaise + deliveryFeePaise + taxPaise;
+          final totalPaise = subtotalPaise + deliveryFeePaise;
 
           return Column(
             children: [
@@ -177,14 +176,6 @@ class CartPage extends ConsumerWidget {
                         Text(deliveryFeePaise == 0
                             ? context.tr('FREE')
                             : '₹${(deliveryFeePaise / 100.0).toStringAsFixed(0)}'),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(context.tr('GST Tax (18%)'), style: AppTypography.caption),
-                        Text('₹${(taxPaise / 100.0).toStringAsFixed(0)}'),
                       ],
                     ),
                     const Divider(),

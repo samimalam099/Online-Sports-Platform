@@ -190,10 +190,13 @@ class _GroundBookingSummaryPageState
                                     const Icon(Icons.access_time,
                                         size: 16, color: AppColors.textSecondary),
                                     const SizedBox(width: 6),
-                                    Text(
+                                    Expanded(
+                                      child: Text(
                                         'Slot Time: $sStart – $sEnd ($dur ${dur == 1 ? "Hour" : "Hours"})',
                                         style: AppTypography.bodySmall
-                                            .copyWith(fontWeight: FontWeight.w600)),
+                                            .copyWith(fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
                                   ],
                                 );
                               }),
@@ -204,10 +207,13 @@ class _GroundBookingSummaryPageState
                                 const Icon(Icons.aspect_ratio_rounded,
                                     size: 16, color: AppColors.textSecondary),
                                 const SizedBox(width: 6),
-                                Text(
+                                Expanded(
+                                  child: Text(
                                     context.tr('Playing Area: {groundAreaText}', {'groundAreaText': '${venue.groundAreaText}'}),
                                     style: AppTypography.bodySmall
-                                        .copyWith(fontWeight: FontWeight.w600)),
+                                        .copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -248,9 +254,6 @@ class _GroundBookingSummaryPageState
                         _buildRow(
                             'Equipment Rental', breakdown.equipmentFeeRupees),
                       _buildRow('Subtotal', breakdown.subtotalRupees),
-                      _buildRow(
-                          'Platform Fee (2%)', breakdown.platformFeeRupees),
-                      _buildRow('GST Tax (18%)', breakdown.taxRupees),
                       const Divider(height: AppSpacing.md),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,

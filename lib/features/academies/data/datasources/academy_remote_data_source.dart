@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/academy_model.dart';
@@ -242,10 +241,7 @@ class AcademyRemoteDataSourceImpl implements AcademyRemoteDataSource {
   @override
   Future<String> uploadPhoto(String filePath) async {
     try {
-      final fileName = filePath.split(RegExp(r'[\\/]')).last;
-      final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: fileName),
-      });
+      final formData = await buildImageUploadFormData(filePath);
       final res =
           await _apiClient.upload('/academies/upload', formData: formData);
       final obj = _unwrapObject(res);

@@ -1020,22 +1020,53 @@ class _AddEditGroundPageState extends ConsumerState<AddEditGroundPage> {
                   height: 260,
                   child: ClipRRect(
                     borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                    child: PlayxeraUnifiedMap(
-                      controller: _mapController,
-                      initialCenter: LatLng(_latitude, _longitude),
-                      initialZoom: 14.0,
-                      showControls: true,
-                      showLayerToggle: true,
-                      onTap: (point) {
-                        setState(() {
-                          _latitude = point.latitude;
-                          _longitude = point.longitude;
-                        });
-                      },
-                      markers: [
-                        PlayxeraMapMarkers.locationPickerMarker(
-                          position: LatLng(_latitude, _longitude),
-                          coordinatesText: '${_latitude.toStringAsFixed(4)}, ${_longitude.toStringAsFixed(4)}',
+                    child: Stack(
+                      children: [
+                        PlayxeraUnifiedMap(
+                          controller: _mapController,
+                          initialCenter: LatLng(_latitude, _longitude),
+                          initialZoom: 14.0,
+                          showControls: true,
+                          showLayerToggle: true,
+                          onTap: (point) {
+                            setState(() {
+                              _latitude = point.latitude;
+                              _longitude = point.longitude;
+                            });
+                          },
+                          markers: [
+                            PlayxeraMapMarkers.locationPickerMarker(
+                              position: LatLng(_latitude, _longitude),
+                              coordinatesText: '${_latitude.toStringAsFixed(4)}, ${_longitude.toStringAsFixed(4)}',
+                            ),
+                          ],
+                        ),
+                        Positioned(
+                          right: 12,
+                          bottom: 68,
+                          child: Material(
+                            color: Colors.white,
+                            elevation: 3,
+                            borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: _isFetchingLocation ? null : _useCurrentLocation,
+                              child: SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: _isFetchingLocation
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(10),
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      )
+                                    : const Icon(
+                                        Icons.my_location_rounded,
+                                        color: AppColors.primary,
+                                        size: 20,
+                                      ),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),

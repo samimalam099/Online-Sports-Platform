@@ -534,11 +534,51 @@ class CricketPlayerSelectionSheets {
     required int awayWickets,
     required String awayOvers,
     required bool isCricket,
+    String sportName = '',
     required Future<void> Function(String winnerId, String resultText)
         onDeclareWinner,
   }) {
-    String selectedWinnerId = homeTeamId;
-    String winnerResultText = '🏆 $homeTeamName won match!';
+    final lowerSport = sportName.toLowerCase();
+    final isGoalSport = lowerSport.contains('foot') ||
+        lowerSport.contains('soccer') ||
+        lowerSport.contains('hockey');
+    final isSetSport = lowerSport.contains('volley') ||
+        lowerSport.contains('badminton') ||
+        lowerSport.contains('tennis') ||
+        lowerSport.contains('table') ||
+        lowerSport.contains('ping');
+
+    String buildAutoMargin(String wId, String wName) {
+      if (wId == 'TIED') return 'Match Tied!';
+      final diff = (homeScore - awayScore).abs();
+      if (isCricket) {
+        final isChasingWinner = wId == awayTeamId && awayScore >= homeScore && homeScore > 0;
+        if (isChasingWinner) {
+          final wktsLeft = (10 - awayWickets).clamp(1, 10);
+          return '$wName won by $wktsLeft wicket${wktsLeft == 1 ? '' : 's'}';
+        }
+        return diff > 0
+            ? '$wName won by $diff run${diff == 1 ? '' : 's'}'
+            : '$wName won the match!';
+      }
+      if (isGoalSport) {
+        return diff > 0
+            ? '$wName won by $diff goal${diff == 1 ? '' : 's'}'
+            : '$wName won the match!';
+      }
+      return diff > 0
+          ? '$wName won by $diff point${diff == 1 ? '' : 's'}'
+          : '$wName won the match!';
+    }
+
+    String selectedWinnerId =
+        awayScore > homeScore ? awayTeamId : homeTeamId;
+    final initialWinnerName =
+        selectedWinnerId == awayTeamId ? awayTeamName : homeTeamName;
+    final resultController = TextEditingController(
+      text: buildAutoMargin(selectedWinnerId, initialWinnerName),
+    );
+    String winnerResultText = resultController.text;
 
     showModalBottomSheet(
       context: context,
@@ -601,7 +641,8 @@ class CricketPlayerSelectionSheets {
                           if (val != null) {
                             setSheetState(() {
                               selectedWinnerId = val;
-                              winnerResultText = '🏆 $homeTeamName won match!';
+                              winnerResultText = buildAutoMargin(val, homeTeamName);
+                              resultController.text = winnerResultText;
                             });
                           }
                         },
@@ -619,7 +660,8 @@ class CricketPlayerSelectionSheets {
                           if (val != null) {
                             setSheetState(() {
                               selectedWinnerId = val;
-                              winnerResultText = '🏆 $awayTeamName won match!';
+                              winnerResultText = buildAutoMargin(val, awayTeamName);
+                              resultController.text = winnerResultText;
                             });
                           }
                         },
@@ -634,13 +676,85 @@ class CricketPlayerSelectionSheets {
                           if (val != null) {
                             setSheetState(() {
                               selectedWinnerId = val;
-                              winnerResultText = '🤝 Match Tied!';
+                              winnerResultText = 'Match Tied!';
+                              resultController.text = winnerResultText;
                             });
                           }
                         },
                       ),
                     ],
                   ),
+                  if (selectedWinnerId != 'TIED') ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      context.tr('Result / Win Margin:'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Builder(
+                      builder: (_) {
+                        final wName = selectedWinnerId == homeTeamId
+                            ? homeTeamName
+                            : awayTeamName;
+                        final diff = (homeScore - awayScore).abs();
+                        final wktsLeft = (10 - (selectedWinnerId == awayTeamId ? awayWickets : homeWickets)).clamp(1, 10);
+                        final presets = <String>[
+                          if (isCricket) ...[
+                            '$wName won by ${diff > 0 ? diff : 1} run${diff == 1 ? '' : 's'}',
+                            '$wName won by $wktsLeft wicket${wktsLeft == 1 ? '' : 's'}',
+                          ] else if (isGoalSport) ...[
+                            '$wName won by ${diff > 0 ? diff : 1} goal${diff == 1 ? '' : 's'}',
+                          ] else ...[
+                            '$wName won by ${diff > 0 ? diff : 1} point${diff == 1 ? '' : 's'}',
+                            if (isSetSport) '$wName won by 2 sets',
+                          ],
+                          '$wName won (Walkover)',
+                        ];
+                        return Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: presets
+                              .map(
+                                (p) => ActionChip(
+                                  label: Text(
+                                    p,
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  onPressed: () {
+                                    setSheetState(() {
+                                      winnerResultText = p;
+                                      resultController.text = p;
+                                    });
+                                  },
+                                ),
+                              )
+                              .toList(),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: resultController,
+                      decoration: InputDecoration(
+                        labelText: context.tr('Edit Final Result Text'),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        winnerResultText = v.trim().isEmpty
+                            ? buildAutoMargin(
+                                selectedWinnerId,
+                                selectedWinnerId == homeTeamId
+                                    ? homeTeamName
+                                    : awayTeamName,
+                              )
+                            : v.trim();
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
@@ -651,9 +765,11 @@ class CricketPlayerSelectionSheets {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () async {
+                        final finalText = resultController.text.trim().isNotEmpty
+                            ? resultController.text.trim()
+                            : winnerResultText;
                         Navigator.pop(ctx);
-                        await onDeclareWinner(
-                            selectedWinnerId, winnerResultText);
+                        await onDeclareWinner(selectedWinnerId, finalText);
                       },
                       icon: const Icon(Icons.check_circle_rounded),
                       label: Text(context.tr('CONFIRM & END MATCH'),

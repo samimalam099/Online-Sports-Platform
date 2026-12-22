@@ -5,6 +5,7 @@ import '../../../academies/presentation/providers/academy_providers.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/player_avatar.dart';
 class AcademyBookingsModal {
   static void show(BuildContext context, WidgetRef ref, AcademyModel academy) {
     var membershipsFuture = ref
@@ -107,7 +108,12 @@ class AcademyBookingsModal {
                         final playerObj = mb['player'] as Map?;
                         final userMap = playerObj?['user'] as Map?;
                         final studentName =
-                            userMap?['name'] ?? 'Student Player';
+                            (userMap?['name'] ?? 'Student Player').toString();
+                        final studentAvatar = (playerObj?['profileImage'] ??
+                                userMap?['profileImage'] ??
+                                userMap?['avatar'] ??
+                                '')
+                            .toString();
                         final studentContact =
                             userMap?['mobile'] ?? userMap?['email'] ?? 'N/A';
                         final sportName = (mb['sport'] as Map?)?['name'] ??
@@ -142,9 +148,12 @@ class AcademyBookingsModal {
                                   children: [
                                     Row(
                                       children: [
-                                        const Icon(Icons.school_rounded,
-                                            color: Colors.purple, size: 20),
-                                        const SizedBox(width: 6),
+                                        PlayerAvatar(
+                                          name: studentName,
+                                          imageUrl: studentAvatar,
+                                          radius: 16,
+                                        ),
+                                        const SizedBox(width: 8),
                                         Text(
                                           studentName,
                                           style: const TextStyle(

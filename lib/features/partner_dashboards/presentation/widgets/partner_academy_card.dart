@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../../academies/data/models/academy_model.dart';
 import '../../../academies/presentation/providers/academy_providers.dart';
 import '../../../academies/presentation/widgets/academy_practice_slots_widget.dart';
@@ -63,23 +65,41 @@ class _PartnerAcademyCardState extends ConsumerState<PartnerAcademyCard> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    academy.coverImage,
-                    width: 76,
-                    height: 76,
-                    cacheWidth: 300,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 76,
-                      height: 76,
-                      color: Colors.purple.shade50,
-                      child: const Icon(
-                        Icons.school_rounded,
-                        color: Colors.purple,
-                        size: 36,
-                      ),
-                    ),
-                  ),
+                  child: academy.coverImage.startsWith('data:image')
+                      ? Image.memory(
+                          base64Decode(academy.coverImage.substring(
+                              academy.coverImage.indexOf(',') + 1)),
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 76,
+                            height: 76,
+                            color: Colors.purple.shade50,
+                            child: const Icon(
+                              Icons.school_rounded,
+                              color: Colors.purple,
+                              size: 36,
+                            ),
+                          ),
+                        )
+                      : Image.network(
+                          ImageUrlHelper.normalize(academy.coverImage),
+                          width: 76,
+                          height: 76,
+                          cacheWidth: 300,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 76,
+                            height: 76,
+                            color: Colors.purple.shade50,
+                            child: const Icon(
+                              Icons.school_rounded,
+                              color: Colors.purple,
+                              size: 36,
+                            ),
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -146,13 +166,17 @@ class _PartnerAcademyCardState extends ConsumerState<PartnerAcademyCard> {
                           const Icon(Icons.phone_outlined,
                               size: 14, color: Colors.grey),
                           const SizedBox(width: 2),
-                          Text(
-                            academy.contactPhone.isNotEmpty
-                                ? academy.contactPhone
-                                : context.tr('Contact N/A'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade700,
+                          Expanded(
+                            child: Text(
+                              academy.contactPhone.isNotEmpty
+                                  ? academy.contactPhone
+                                  : context.tr('Contact N/A'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade700,
+                              ),
                             ),
                           ),
                         ],
@@ -238,17 +262,21 @@ class _PartnerAcademyCardState extends ConsumerState<PartnerAcademyCard> {
                   builder: (context,
                       AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
                     final enrolledCount = snapshot.data?.length ?? 0;
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    return Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.school_outlined,
+                            const Icon(Icons.school_outlined,
                                 size: 14, color: Colors.purple),
-                            SizedBox(width: 6),
+                            const SizedBox(width: 6),
                             Text(
                               context.tr('Academy Slots Status:'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.purple,

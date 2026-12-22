@@ -31,6 +31,22 @@
           }
         },
         {
+          "client_id": "458117110733-opkigomkbarv2evue7vl4ddt3dj8336h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playxera.app",
+            "certificate_hash": "ac01a2d4fdaac896896ea9193fb57da4bf9cfce6"
+          }
+        },
+        {
+          "client_id": "458117110733-qsgdhgflsunpfeo43do63vq4b9kegir7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playxera.app",
+            "certificate_hash": "85d76be3154d48ff872baf457df105a3dcd05753"
+          }
+        },
+        {
           "client_id": "458117110733-arhk70cft90590kgelfeoum56ec76q5n.apps.googleusercontent.com",
           "client_type": 3
         }

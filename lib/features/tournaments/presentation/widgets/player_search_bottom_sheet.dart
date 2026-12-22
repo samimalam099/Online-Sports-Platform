@@ -98,6 +98,7 @@ class _PlayerSearchBottomSheetState
   String _currentQuery = '';
   Timer? _debounceTimer;
   final Map<String, SportRoleInfo> _selectedRolesByUserId = {};
+  late final Set<String> _addedUserIds = {...widget.existingUserIds};
 
   @override
   void dispose() {
@@ -356,7 +357,7 @@ class _PlayerSearchBottomSheetState
                                       .toString();
 
                                   final isAlreadyAdded =
-                                      widget.existingUserIds.contains(userId);
+                                      _addedUserIds.contains(userId);
 
                                   final selectedRole =
                                       _selectedRolesByUserId[userId] ??
@@ -590,6 +591,10 @@ class _PlayerSearchBottomSheetState
                                                           ? Colors.green
                                                           : AppColors.primary,
                                                   foregroundColor: Colors.white,
+                                                  disabledBackgroundColor:
+                                                      Colors.green,
+                                                  disabledForegroundColor:
+                                                      Colors.white,
                                                   padding: const EdgeInsets
                                                       .symmetric(
                                                     horizontal: 10,
@@ -622,7 +627,10 @@ class _PlayerSearchBottomSheetState
                                                           'icon':
                                                               selectedRole.icon,
                                                         });
-                                                        setState(() {});
+                                                        setState(() {
+                                                          _addedUserIds
+                                                              .add(userId);
+                                                        });
                                                         ScaffoldMessenger.of(
                                                           context,
                                                         ).hideCurrentSnackBar();

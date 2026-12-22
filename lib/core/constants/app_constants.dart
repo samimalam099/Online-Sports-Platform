@@ -1,6 +1,6 @@
 abstract class AppConstants {
   static const String appName = 'PlayXera';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.4';
 
   // Storage Keys
   static const String authTokenKey = 'AUTH_TOKEN';

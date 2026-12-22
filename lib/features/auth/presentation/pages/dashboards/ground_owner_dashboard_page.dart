@@ -10,6 +10,7 @@ import '../../../../grounds/presentation/pages/add_edit_ground_page.dart';
 import '../../../../grounds/presentation/providers/ground_providers.dart';
 import '../../../../payments/presentation/providers/payment_providers.dart';
 import '../../../../notifications/presentation/providers/notification_providers.dart';
+import '../../../../notifications/domain/entities/notification_enums.dart';
 import '../../../../partner_dashboards/presentation/widgets/partner_notification_bell.dart';
 import '../../providers/auth_notifier.dart';
 
@@ -155,7 +156,10 @@ class _GroundOwnerDashboardPageState extends ConsumerState<GroundOwnerDashboardP
               );
             },
           ),
-          PartnerNotificationBell(title: context.tr('Ground Notifications')),
+          PartnerNotificationBell(
+  title: context.tr('Ground Notifications'),
+  allowedCategories: const {NotificationCategory.booking},
+),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadMyGrounds,

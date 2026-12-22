@@ -6,6 +6,7 @@ import '../../domain/entities/device_token.dart';
 import '../../domain/entities/notification_enums.dart';
 import '../../domain/services/push_notification_service.dart';
 import '../datasources/notification_remote_data_source.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/logger.dart';
 
 @pragma('vm:entry-point')
@@ -92,7 +93,7 @@ class PushNotificationServiceImpl implements PushNotificationService {
             platform: defaultTargetPlatform == TargetPlatform.iOS
                 ? DevicePlatform.ios
                 : DevicePlatform.android,
-            appVersion: '1.0.1',
+            appVersion: AppConstants.appVersion,
             lastSeenAt: DateTime.now(),
           ));
         } catch (_) {}

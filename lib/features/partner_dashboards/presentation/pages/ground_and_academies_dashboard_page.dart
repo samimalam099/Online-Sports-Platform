@@ -18,6 +18,7 @@ import '../providers/business_owner_providers.dart';
 import '../widgets/academy_form_dialog.dart';
 import '../widgets/partner_academy_card.dart';
 import '../widgets/partner_ground_card.dart';
+import '../../../notifications/domain/entities/notification_enums.dart';
 import '../widgets/partner_notification_bell.dart';
 import '../widgets/ground_and_academy_booking_policy_modal.dart';
 
@@ -160,7 +161,13 @@ class _GroundAndAcademiesDashboardPageState
             ),
 
             // Live Partner Notification Bell
-            const PartnerNotificationBell(),
+            const PartnerNotificationBell(
+  allowedCategories: {
+    NotificationCategory.booking,
+    NotificationCategory.academy,
+    NotificationCategory.coach,
+  },
+),
 
             // Multi-Language Selector Pill
             Consumer(

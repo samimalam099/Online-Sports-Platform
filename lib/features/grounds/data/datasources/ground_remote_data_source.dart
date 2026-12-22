@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../academies/domain/entities/operating_hours.dart';
@@ -386,7 +385,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       final groundId = parts.length >= 2 ? parts[1] : resourceId;
 
       final query = <String, dynamic>{'date': date};
-      if (resourceId.isNotEmpty) {
+      if (resourceId.startsWith('res_')) {
         query['resourceId'] = resourceId;
       }
       final res = await _apiClient.get('/grounds/$groundId/slots',
@@ -1010,10 +1009,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
   @override
   Future<String> uploadPhoto(String filePath) async {
     try {
-      final fileName = filePath.split(RegExp(r'[\\/]')).last;
-      final formData = FormData.fromMap({
-        'file': await MultipartFile.fromFile(filePath, filename: fileName),
-      });
+      final formData = await buildImageUploadFormData(filePath);
       final res =
           await _apiClient.upload('/grounds/upload', formData: formData);
       final obj = _unwrapObject(res);

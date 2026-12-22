@@ -174,11 +174,6 @@ class CheckoutOrderSummarySection extends StatelessWidget {
             amountPaise: deliveryFeeInPaise,
             isFree: deliveryFeeInPaise == 0,
           ),
-          _buildCostRow(
-            context,
-            label: context.tr('Tax / GST (18%)'),
-            amountPaise: taxInPaise,
-          ),
           const Divider(height: 20),
           _buildCostRow(
             context,

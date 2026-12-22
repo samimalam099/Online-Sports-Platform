@@ -4,13 +4,14 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../organizer/presentation/providers/organizer_auth_providers.dart';
 import '../providers/tournament_providers.dart';
+import '../../../matches/presentation/providers/match_providers.dart';
 import '../widgets/scoring/cricket_active_batters_bowler_card.dart';
 import '../widgets/scoring/cricket_player_selection_sheets.dart';
 import '../widgets/scoring/cricket_quick_keypad.dart';
 import '../widgets/scoring/cricket_wicket_sheet.dart';
 import '../widgets/scoring/live_squad_scorecard_tables.dart';
 import '../widgets/scoring/match_scoring_header_desk.dart';
-import '../widgets/scoring/multi_sport_scoring_panels.dart';
+import '../widgets/scoring/sport_scoring_registry.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 class LiveMatchScoringPage extends ConsumerStatefulWidget {
@@ -33,6 +34,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   String _awayTeamName = 'Away Team';
   String _homeTeamId = '';
   String _awayTeamId = '';
+  String _tournamentId = '';
 
   int _homeScore = 0;
   int _homeWickets = 0;
@@ -122,8 +124,10 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     _loadScorecard();
   }
 
-  Future<void> _loadScorecard() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadScorecard({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
     try {
       final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
       final scorecard = await remoteDs.getLiveScorecard(widget.matchId);
@@ -159,6 +163,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         _awayOvers = (score['awayOvers'] ?? '0.0').toString();
         _maxOvers = (scorecard['maxOvers'] ?? score['maxOvers'] ?? _maxOvers) as int;
         _isOverComplete = (scorecard['isOverComplete'] ?? score['isOverComplete'] ?? false) as bool;
+        _tournamentId = (scorecard['tournamentId'] ?? _tournamentId).toString();
         _statusMessage =
             (score['statusText'] ?? scorecard['status'] ?? 'Live Match')
                 .toString();
@@ -174,6 +179,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
         _registeredPlayers =
             players.map((p) => Map<String, dynamic>.from(p as Map)).toList();
+        _syncSelectedScorer(targetTeamId: _isHomeTeamSelected ? _homeTeamId : _awayTeamId);
         _recentEvents = recentEvents
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
@@ -610,6 +616,10 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     final clientEventId =
         '${widget.matchId}_${DateTime.now().millisecondsSinceEpoch}';
 
+    final String? activePlayerId = isCricket
+        ? (_striker != null ? _striker!['id']?.toString() : null)
+        : _resolveActiveScorerId(targetTeamId);
+
     final metadata = <String, dynamic>{
       if (extraType != null) 'extraType': extraType,
       if (extraMetadata != null) ...extraMetadata,
@@ -617,17 +627,16 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       'isAway': !targetIsHome,
       'sport': _sportName,
       'period': isCricket ? _activeInnings : _matchPeriod,
-      'strikerId': _striker?['id'],
-      'nonStrikerId': _nonStriker?['id'],
-      'bowlerId': _bowler?['id'],
-      'battingTeamId': _currentBattingTeamId,
-      'bowlingTeamId': _currentBowlingTeamId,
+      if (isCricket) 'strikerId': _striker?['id'],
+      if (isCricket) 'nonStrikerId': _nonStriker?['id'],
+      if (isCricket) 'bowlerId': _bowler?['id'],
+      if (isCricket) 'battingTeamId': _currentBattingTeamId,
+      if (isCricket) 'bowlingTeamId': _currentBowlingTeamId,
+      if (!isCricket && activePlayerId != null)
+        'playerId': activePlayerId,
     };
 
     try {
-      final String? activePlayerId = isCricket
-          ? (_striker != null ? _striker!['id']?.toString() : null)
-          : _selectedScorerId;
       final remoteDs = ref.read(tournamentRemoteDataSourceProvider);
       final res = await remoteDs.postMatchEvent(
         matchId: widget.matchId,
@@ -733,8 +742,11 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
             _lastEventId = res['eventId'].toString();
           }
         });
+        await _loadScorecard(silent: true);
+        ref.invalidate(matchesListProvider);
       } else {
-        await _loadScorecard();
+        await _loadScorecard(silent: true);
+        ref.invalidate(matchesListProvider);
       }
 
       if (!mounted) return;
@@ -1216,6 +1228,7 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       awayWickets: _awayWickets,
       awayOvers: _awayOvers,
       isCricket: _getNormalizedSport(_sportName) == 'Cricket',
+      sportName: _sportName,
       onDeclareWinner: (winnerId, resultText) async {
         setState(() => _isSaving = true);
         try {
@@ -1244,6 +1257,14 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
               _statusMessage = resultText;
               _isSaving = false;
             });
+            await _loadScorecard(silent: true);
+            ref.invalidate(matchesListProvider);
+            if (_tournamentId.isNotEmpty) {
+              ref.invalidate(tournamentStandingsProvider(_tournamentId));
+              ref.invalidate(pointsTableProvider(_tournamentId));
+              ref.invalidate(tournamentFixturesProvider(_tournamentId));
+            }
+            if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(context.tr('Match finalized: {resultText}', {'resultText': '$resultText'})),
@@ -1273,20 +1294,36 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     );
   }
 
+  String? _resolveActiveScorerId(String targetTeamId) {
+    final teamPlayers = _registeredPlayers
+        .where((p) =>
+            p['teamId']?.toString() == targetTeamId || targetTeamId.isEmpty)
+        .toList();
+    if (teamPlayers.isEmpty) return _selectedScorerId;
+    if (_selectedScorerId != null &&
+        teamPlayers.any((p) => p['id']?.toString() == _selectedScorerId)) {
+      return _selectedScorerId;
+    }
+    return teamPlayers.first['id']?.toString();
+  }
+
+  void _syncSelectedScorer({required String targetTeamId}) {
+    _selectedScorerId = _resolveActiveScorerId(targetTeamId);
+  }
+
+  void _selectTeam(bool isHome) {
+    final targetTeamId = isHome ? _homeTeamId : _awayTeamId;
+    setState(() {
+      _isHomeTeamSelected = isHome;
+      _syncSelectedScorer(targetTeamId: targetTeamId);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final isOrganizer = ref.watch(organizerAuthStateProvider).isAuthenticated;
     final normSport = _getNormalizedSport(_sportName);
     final isCricket = normSport == 'Cricket';
-    final isFootball = normSport == 'Football';
-    final isHockey = normSport == 'Hockey';
-    final isBasketball = normSport == 'Basketball';
-    final isVolleyball = normSport == 'Volleyball';
-    final isTableTennis = normSport == 'Table Tennis';
-    final isBadmintonOrTennis = normSport == 'Badminton' || normSport == 'Tennis';
-    final isKabaddi = normSport == 'Kabaddi';
-    final isCombat = normSport == 'Combat Sports';
-    final isEsports = normSport == 'Esports';
 
     return Scaffold(
       appBar: AppBar(
@@ -1404,224 +1441,9 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                         onSyncNow: _loadScorecard,
                       ),
                     ],
-                  ] else if (isFootball) ...[
-                    FootballScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isHockey) ...[
-                    HockeyScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isBasketball) ...[
-                    BasketballScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isVolleyball) ...[
-                    VolleyballScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isTableTennis) ...[
-                    TableTennisScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isBadmintonOrTennis) ...[
-                    BadmintonTennisScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isKabaddi) ...[
-                    KabaddiScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isCombat) ...[
-                    CombatSportsScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
-                  ] else if (isEsports) ...[
-                    EsportsScoringPanel(
-                      isOrganizer: isOrganizer,
-                      isHomeTeamSelected: _isHomeTeamSelected,
-                      homeTeamName: _homeTeamName,
-                      awayTeamName: _awayTeamName,
-                      homeTeamId: _homeTeamId,
-                      awayTeamId: _awayTeamId,
-                      registeredPlayers: _registeredPlayers,
-                      selectedScorerId: _selectedScorerId,
-                      matchPeriod: _matchPeriod,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
-                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
-                      onScorerChanged: (id) =>
-                          setState(() => _selectedScorerId = id),
-                      onSendScoringEvent: ({
-                        required String eventType,
-                        required int eventValue,
-                      }) =>
-                          _sendScoringEvent(
-                              eventType: eventType, eventValue: eventValue),
-                      onUndoLastEvent: _undoLastEvent,
-                    ),
                   ] else ...[
-                    GeneralScoringPanel(
+                    TailoredSportScoringPanel(
+                      spec: SportScoringRegistry.resolve(_sportName),
                       isOrganizer: isOrganizer,
                       isHomeTeamSelected: _isHomeTeamSelected,
                       homeTeamName: _homeTeamName,
@@ -1630,8 +1452,9 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                       awayTeamId: _awayTeamId,
                       registeredPlayers: _registeredPlayers,
                       selectedScorerId: _selectedScorerId,
-                      onTeamSelected: (isHome) =>
-                          setState(() => _isHomeTeamSelected = isHome),
+                      matchPeriod: _matchPeriod,
+                      onTeamSelected: _selectTeam,
+                      onPeriodChanged: (p) => setState(() => _matchPeriod = p),
                       onScorerChanged: (id) =>
                           setState(() => _selectedScorerId = id),
                       onSendScoringEvent: ({
@@ -1641,6 +1464,32 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                           _sendScoringEvent(
                               eventType: eventType, eventValue: eventValue),
                       onUndoLastEvent: _undoLastEvent,
+                    ),
+                  ],
+                  if (isOrganizer &&
+                      _getNormalizedSport(_sportName) != 'Cricket') ...[
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryGreen,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: _openDeclareWinnerSheet,
+                        icon: const Icon(Icons.emoji_events_rounded),
+                        label: Text(
+                          context.tr('DECLARE WINNER / END MATCH'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                   const SizedBox(height: 20),

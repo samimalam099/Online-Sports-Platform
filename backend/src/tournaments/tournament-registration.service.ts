@@ -392,25 +392,83 @@ export class TournamentRegistrationService {
       orderBy: { registeredAt: 'desc' },
     });
 
-    return regs;
-    if (false) {
-      return this.prisma.tournamentRegistration.findMany({
-        include: {
-          tournament: { select: { id: true, name: true, entryFee: true } },
-          team: {
-            include: {
-              organizer: { select: { id: true, name: true, email: true, mobile: true } },
-              members: {
-                include: {
-                  player: {
-                    include: { user: { select: { id: true, name: true, email: true, mobile: true } } },
-                  },
-                },
-              },
-            },
-          },
+    // Enrich rosterDetails entries with PlayerProfile.profileImage using playerCode / userId / name
+    const playerCodes = new Set<string>();
+    const userIds = new Set<string>();
+    for (const reg of regs) {
+      const roster = Array.isArray((reg as any).rosterDetails) ? (reg as any).rosterDetails : [];
+      for (const p of roster) {
+        if (!p || typeof p !== 'object') continue;
+        const code = String(p.playerCode || '').trim();
+        const uid = String(p.userId || '').trim();
+        if (code) playerCodes.add(code);
+        if (uid) userIds.add(uid);
+      }
+      for (const m of reg.team?.members || []) {
+        const p = m.player;
+        if (p?.playerCode) playerCodes.add(p.playerCode.trim());
+        if (p?.userId) userIds.add(p.userId.trim());
+      }
+    }
+
+    const photoByCode = new Map<string, string>();
+    const photoByUserId = new Map<string, string>();
+    const photoByName = new Map<string, string>();
+
+    if (playerCodes.size > 0 || userIds.size > 0) {
+      const profiles = await this.prisma.playerProfile.findMany({
+        where: {
+          OR: [
+            ...(playerCodes.size > 0 ? [{ playerCode: { in: Array.from(playerCodes) } }] : []),
+            ...(userIds.size > 0 ? [{ userId: { in: Array.from(userIds) } }] : []),
+          ],
         },
-        orderBy: { registeredAt: 'desc' },
+        select: {
+          userId: true,
+          playerCode: true,
+          profileImage: true,
+          user: { select: { name: true } },
+        },
+      });
+      for (const prof of profiles) {
+        const img = (prof.profileImage || '').trim();
+        if (!img) continue;
+        if (prof.playerCode) photoByCode.set(prof.playerCode.trim(), img);
+        if (prof.userId) photoByUserId.set(prof.userId.trim(), img);
+        const nm = (prof.user?.name || '').trim().toLowerCase();
+        if (nm) photoByName.set(nm, img);
+      }
+    }
+
+    for (const reg of regs) {
+      const roster = Array.isArray((reg as any).rosterDetails) ? (reg as any).rosterDetails : null;
+      if (!roster) continue;
+      for (const m of reg.team?.members || []) {
+        const p = m.player;
+        const img = (p?.profileImage || '').trim();
+        if (!img) continue;
+        if (p?.playerCode && !photoByCode.has(p.playerCode.trim())) {
+          photoByCode.set(p.playerCode.trim(), img);
+        }
+        if (p?.userId && !photoByUserId.has(p.userId.trim())) {
+          photoByUserId.set(p.userId.trim(), img);
+        }
+        const nm = (p?.user?.name || '').trim().toLowerCase();
+        if (nm && !photoByName.has(nm)) photoByName.set(nm, img);
+      }
+      (reg as any).rosterDetails = roster.map((entry: any) => {
+        if (!entry || typeof entry !== 'object') return entry;
+        const existing = String(entry.profileImage || entry.avatar || entry.photoUrl || '').trim();
+        if (existing) return entry;
+        const code = String(entry.playerCode || '').trim();
+        const uid = String(entry.userId || '').trim();
+        const nm = String(entry.name || '').trim().toLowerCase();
+        const matched =
+          (code ? photoByCode.get(code) : '') ||
+          (uid ? photoByUserId.get(uid) : '') ||
+          (nm ? photoByName.get(nm) : '') ||
+          '';
+        return matched ? { ...entry, profileImage: matched, avatar: matched } : entry;
       });
     }
 

@@ -122,16 +122,6 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage> {
                     expandedHeight: 200,
                     pinned: true,
                     flexibleSpace: FlexibleSpaceBar(
-                      title: Text(
-                        tourn.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          shadows: [Shadow(color: Colors.black, blurRadius: 8)],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
                       background: _buildBannerImage(tourn),
                     ),
                     actions: [

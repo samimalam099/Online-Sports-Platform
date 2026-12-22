@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +15,7 @@ import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loading.dart';
 import '../../../../core/widgets/premium_card.dart';
 import '../../../../core/providers/core_providers.dart';
+import '../../../../core/utils/image_url_helper.dart';
 import '../../../auth/domain/entities/user_role.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../auth/presentation/widgets/role_switcher_dialog.dart';
@@ -43,25 +46,106 @@ class SportsProfilePage extends ConsumerStatefulWidget {
 class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
   String? _customAvatar;
   String? _customName;
+  String? _customSport;
   String? _profileImagePath;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final storage = ref.read(storageServiceProvider);
-      final savedPath = storage.getString('profile_image_path');
-      final savedEmoji = storage.getString('profile_avatar_emoji');
+      final userId = ref.read(currentUserProvider)?.id ?? '';
+      final savedPath = storage.getString('profile_image_path_$userId') ??
+          storage.getString('profile_image_path');
+      final savedEmoji = storage.getString('profile_avatar_emoji_$userId') ??
+          storage.getString('profile_avatar_emoji');
+      final savedSport = storage.getString('profile_custom_sport_$userId');
+      final isValidPath = savedPath != null &&
+          savedPath.isNotEmpty &&
+          (savedPath.startsWith('data:') ||
+              savedPath.startsWith('http') ||
+              savedPath.startsWith('/uploads/') ||
+              (!kIsWeb && File(savedPath).existsSync()));
       if (mounted) {
         setState(() {
-          if (savedPath != null && File(savedPath).existsSync()) {
+          if (isValidPath) {
             _profileImagePath = savedPath;
           } else if (savedEmoji != null) {
             _customAvatar = savedEmoji;
           }
+          if (savedSport != null && savedSport.trim().isNotEmpty) {
+            _customSport = savedSport.trim();
+          }
         });
       }
+      // Auto-sync any previously local-only base64 profile photo to MySQL once
+      if (userId.isNotEmpty &&
+          savedPath != null &&
+          savedPath.startsWith('data:image')) {
+        try {
+          final api = ref.read(apiClientProvider);
+          final res = await api.post('/players/me/avatar', data: {'imageBase64': savedPath});
+          if (res is Map) {
+            final d = res['data'] is Map ? res['data'] as Map : res;
+            final url = (d['profileImage'] ?? '').toString().trim();
+            if (url.isNotEmpty) {
+              await storage.setString('profile_image_path_$userId', url);
+              await storage.setString('profile_image_path', url);
+              if (mounted) setState(() => _profileImagePath = url);
+            }
+          }
+        } catch (e) {
+          debugPrint('[ProfileAvatarSync] Failed to sync avatar: $e');
+        }
+      }
     });
+  }
+
+  Future<String> _persistPickedImage(XFile file) async {
+    final storage = ref.read(storageServiceProvider);
+    final userId = ref.read(currentUserProvider)?.id ?? '';
+    final bytes = await file.readAsBytes();
+    final mime = file.mimeType ?? 'image/jpeg';
+    final dataUri = 'data:$mime;base64,${base64Encode(bytes)}';
+    String storedValue = kIsWeb ? dataUri : file.path;
+
+    // Also sync to backend PlayerProfile.profileImage so organizer & scoring show this photo
+    if (userId.isNotEmpty) {
+      try {
+        final api = ref.read(apiClientProvider);
+        final res = await api.post('/players/me/avatar', data: {'imageBase64': dataUri});
+        if (res is Map) {
+          final data = res['data'] is Map ? res['data'] as Map : res;
+          final uploadedUrl = (data['profileImage'] ?? '').toString().trim();
+          if (uploadedUrl.isNotEmpty) {
+            storedValue = uploadedUrl;
+          }
+        }
+      } catch (_) {}
+    }
+
+    await storage.setString('profile_image_path_$userId', storedValue);
+    await storage.setString('profile_image_path', storedValue);
+    await storage.remove('profile_avatar_emoji_$userId');
+    await storage.remove('profile_avatar_emoji');
+    return storedValue;
+  }
+
+  ImageProvider? _resolveProfileImageProvider() {
+    final p = _profileImagePath;
+    if (p == null || p.isEmpty) return null;
+    if (p.startsWith('data:')) {
+      final commaIdx = p.indexOf(',');
+      if (commaIdx != -1) {
+        return MemoryImage(base64Decode(p.substring(commaIdx + 1)));
+      }
+      return null;
+    }
+    if (kIsWeb || p.startsWith('http') || p.startsWith('/uploads/')) {
+      return NetworkImage(ImageUrlHelper.normalize(p));
+    }
+    final f = File(p);
+    return f.existsSync() ? FileImage(f) : null;
   }
 
   void _showPhotoPickerBottomSheet() {
@@ -115,12 +199,12 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                           imageQuality: 85,
                         );
                         if (photo != null) {
+                          final persisted = await _persistPickedImage(photo);
+                          if (!mounted) return;
                           setState(() {
-                            _profileImagePath = photo.path;
+                            _profileImagePath = persisted;
                             _customAvatar = null;
                           });
-                          ref.read(storageServiceProvider).setString('profile_image_path', photo.path);
-                          ref.read(storageServiceProvider).remove('profile_avatar_emoji');
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -163,12 +247,12 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                           imageQuality: 85,
                         );
                         if (image != null) {
+                          final persisted = await _persistPickedImage(image);
+                          if (!mounted) return;
                           setState(() {
-                            _profileImagePath = image.path;
+                            _profileImagePath = persisted;
                             _customAvatar = null;
                           });
-                          ref.read(storageServiceProvider).setString('profile_image_path', image.path);
-                          ref.read(storageServiceProvider).remove('profile_avatar_emoji');
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -303,6 +387,74 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                   backgroundColor: AppColors.primaryGreen,
                 ),
               );
+            },
+            child: Text(ctx.tr('Save')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditSportDialog(String currentSport) {
+    final controller = TextEditingController(text: currentSport);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(ctx.tr('Edit Your Sport')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: ctx.tr('Your Sport'),
+                hintText: ctx.tr('e.g. Volleyball, Football, Cricket'),
+                prefixIcon: const Icon(Icons.sports_rounded),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: ['Volleyball', 'Cricket', 'Football', 'Badminton', 'Kabaddi', 'Basketball']
+                  .map(
+                    (s) => ActionChip(
+                      label: Text(ctx.tr(s), style: const TextStyle(fontSize: 11)),
+                      onPressed: () => controller.text = s,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(ctx.tr('Cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final newSport = controller.text.trim();
+              final userId = ref.read(currentUserProvider)?.id ?? '';
+              setState(() => _customSport = newSport);
+              final storage = ref.read(storageServiceProvider);
+              if (newSport.isNotEmpty) {
+                await storage.setString('profile_custom_sport_$userId', newSport);
+              } else {
+                await storage.remove('profile_custom_sport_$userId');
+              }
+              try {
+                await ref
+                    .read(apiClientProvider)
+                    .patch('/players/me', data: {'preferredSport': newSport});
+                ref.invalidate(currentSportsProfileProvider);
+              } catch (e) {
+                debugPrint('Failed to save sport to backend: $e');
+              }
+              if (ctx.mounted) Navigator.of(ctx).pop();
             },
             child: Text(ctx.tr('Save')),
           ),
@@ -598,11 +750,12 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
       ),
       body: profileAsync.when(
         data: (profile) {
-          final primarySport = profile.primarySports.isNotEmpty
-              ? profile.primarySports.first
-              : 'Cricket';
-          final skillLevel =
-              profile.skillLevels[primarySport]?.displayName ?? 'Intermediate';
+          final primarySport = (_customSport != null
+                  ? _customSport!
+                  : (profile.primarySports.isNotEmpty
+                      ? profile.primarySports.first
+                      : ''))
+              .trim();
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -653,17 +806,17 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                         color: AppColors.primary,
                                         width: 2.5,
                                       ),
-                                      image: (_profileImagePath != null && File(_profileImagePath!).existsSync())
+                                      image: _resolveProfileImageProvider() != null
                                           ? DecorationImage(
-                                              image: FileImage(File(_profileImagePath!)),
+                                              image: _resolveProfileImageProvider()!,
                                               fit: BoxFit.cover,
                                             )
                                           : null,
                                     ),
-                                    child: (_profileImagePath == null || !File(_profileImagePath!).existsSync())
+                                    child: _resolveProfileImageProvider() == null
                                         ? Center(
                                             child: Text(
-                                              _customAvatar ?? '🏏',
+                                              _customAvatar ?? '🏅',
                                               style: const TextStyle(fontSize: 34),
                                             ),
                                           )
@@ -726,43 +879,39 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                     ],
                                   ),
                                   const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.primary,
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          context.tr(primarySport),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
+                                  InkWell(
+                                    onTap: () => _showEditSportDialog(primarySport),
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white12,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: Colors.white24),
                                       ),
-                                      const SizedBox(width: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white12,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: Colors.white24),
-                                        ),
-                                        child: Text(
-                                          context.tr(skillLevel),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.amber,
-                                            fontSize: 11,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            primarySport.isNotEmpty
+                                                ? context.tr(primarySport)
+                                                : context.tr('Add Sport'),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
-                                        ),
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.edit_outlined,
+                                            size: 12,
+                                            color: Colors.white70,
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
                                   const SizedBox(height: 8),
                                   Row(
@@ -782,30 +931,6 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1, color: Colors.white12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildCardActionButton(
-                              icon: Icons.edit_note_rounded,
-                              label: context.tr('Edit Goals'),
-                              onTap: _showEditPreferencesModal,
-                            ),
-                            _buildCardActionButton(
-                              icon: Icons.qr_code_2_rounded,
-                              label: context.tr('Sports ID'),
-                              onTap: () => context.push('/players/$userId'),
-                            ),
-                            _buildCardActionButton(
-                              icon: Icons.settings_rounded,
-                              label: context.tr('Settings'),
-                              onTap: () => context.push(AppRoutes.settings),
                             ),
                           ],
                         ),

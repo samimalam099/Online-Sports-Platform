@@ -15,5 +15,28 @@
     "strikerId": "36035b41-1faf-42ba-bc66-2cbafd6cb014",
     "bowlerId": "ac03cb7f-cbbd-412a-8bd9-a41de9008645",
     "innings": "INNINGS_1"
+  },
+  "badb6c64-301b-45fb-b1cc-3c458aa47a55": {
+    "strikerId": "e0bb5da5-0ae4-4802-9fa7-e4a29be195ce",
+    "nonStrikerId": "961c6951-410b-4873-92af-4e6314dbf195",
+    "bowlerId": "e0bb5da5-0ae4-4802-9fa7-e4a29be195ce",
+    "innings": "1st Half",
+    "battingTeamId": "a82f1574-a8b5-46a0-b65a-2a9b9ed7f946",
+    "bowlingTeamId": "c7b01038-cdb1-4a52-8c12-19de26b7f94c"
+  },
+  "681c5ba7-f486-41db-9902-9b0b7c3b2a69": {
+    "strikerId": "a8e43687-cae3-4cc7-a5de-4866aaa5541a",
+    "bowlerId": "4eb4c162-c566-4e86-b3aa-7962144a964a",
+    "innings": "1st Half",
+    "battingTeamId": "c7b01038-cdb1-4a52-8c12-19de26b7f94c",
+    "bowlingTeamId": "4c87998c-bbfe-4ed8-97d4-9b85853aed1a"
+  },
+  "aa24cfc8-21f4-4774-bc68-25468ba90bee": {
+    "strikerId": "e0bb5da5-0ae4-4802-9fa7-e4a29be195ce",
+    "innings": "1st Half"
+  },
+  "a11abf09-22d5-4181-9d57-9b64d01a004e": {
+    "strikerId": "4eb4c162-c566-4e86-b3aa-7962144a964a",
+    "innings": "1st Half"
   }
 }

@@ -15,6 +15,7 @@ enum LocationPermissionStatus {
 class LocationData {
   final String city;
   final String state;
+  final String address;
   final double? latitude;
   final double? longitude;
   final bool isMock;
@@ -22,6 +23,7 @@ class LocationData {
   const LocationData({
     required this.city,
     required this.state,
+    this.address = '',
     this.latitude,
     this.longitude,
     this.isMock = true,
@@ -71,6 +73,7 @@ class AppLocationServiceImpl implements LocationService {
         // Free reverse geocoding via OpenStreetMap Nominatim
         String city = '';
         String state = '';
+        String address = '';
 
         try {
           final res = await _dio.get(
@@ -82,6 +85,7 @@ class AppLocationServiceImpl implements LocationService {
             },
           );
           if (res.data is Map) {
+            address = (res.data['display_name'] ?? '').toString();
             final addr = res.data['address'] as Map?;
             city = (addr?['city'] ??
                     addr?['town'] ??
@@ -103,6 +107,7 @@ class AppLocationServiceImpl implements LocationService {
         return LocationData(
           city: city.isNotEmpty ? city : 'Jaipur',
           state: state.isNotEmpty ? state : 'Rajasthan',
+          address: address,
           latitude: lat,
           longitude: lng,
           isMock: false,

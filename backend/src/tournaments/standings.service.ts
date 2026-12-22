@@ -117,7 +117,20 @@ export class StandingsService {
           row2.scoreFor += s2;
           row2.scoreAgainst += s1;
 
-          if (s1 > s2) {
+          if (team1.result === 'WIN' || team2.result === 'LOSS') {
+            row1.won += 1;
+            row1.points += isCricket ? 2 : 3;
+            row2.lost += 1;
+          } else if (team2.result === 'WIN' || team1.result === 'LOSS') {
+            row2.won += 1;
+            row2.points += isCricket ? 2 : 3;
+            row1.lost += 1;
+          } else if (team1.result === 'DRAW' || team2.result === 'DRAW') {
+            row1.drawn += 1;
+            row1.points += 1;
+            row2.drawn += 1;
+            row2.points += 1;
+          } else if (s1 > s2) {
             row1.won += 1;
             row1.points += isCricket ? 2 : 3;
             row2.lost += 1;

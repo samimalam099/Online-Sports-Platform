@@ -12,6 +12,7 @@ import '../models/academy_model.dart';
 class AcademyRepositoryImpl implements AcademyRepository {
   final AcademyRemoteDataSource? _remoteDataSource;
   final AcademyLocalDataSource _localDataSource;
+  List<AcademyModel> _cachedModels = const [];
 
   AcademyRepositoryImpl({
     AcademyRemoteDataSource? remoteDataSource,
@@ -39,12 +40,18 @@ class AcademyRepositoryImpl implements AcademyRepository {
       List<AcademyModel> models;
       if (_remoteDataSource != null) {
         try {
-          models = await _remoteDataSource.getAllAcademies(
-            search: searchQuery,
-            sportId: sport,
-          );
+          // Fetch full list once and filter locally so sport/name/city/area
+          // searches never drop matches due to backend OR mismatch.
+          models = await _remoteDataSource.getAllAcademies(sportId: sport);
+          if (models.isNotEmpty) {
+            _cachedModels = models;
+          } else if (_cachedModels.isNotEmpty) {
+            models = _cachedModels;
+          }
         } catch (_) {
-          models = await _localDataSource.getAllAcademies();
+          models = _cachedModels.isNotEmpty
+              ? _cachedModels
+              : await _localDataSource.getAllAcademies();
         }
       } else {
         models = await _localDataSource.getAllAcademies();
@@ -83,16 +90,24 @@ class AcademyRepositoryImpl implements AcademyRepository {
         // Min rating filter
         if (minRating != null && model.rating < minRating) continue;
 
-        // Multi-Sport filter
+        // Multi-Sport filter (normalize hyphens/spaces so kho-kho == kho kho)
+        String normSportKey(String v) =>
+            v.toLowerCase().replaceAll(RegExp(r'[\s\-_]+'), '');
         if (targetSports.isNotEmpty) {
-          final hasMatchingSport = model.sports
-              .any((s) => targetSports.contains(s.toLowerCase()));
+          final normTargets = targetSports.map(normSportKey).toSet();
+          final hasMatchingSport = model.sports.any((s) {
+            final ns = normSportKey(s);
+            return normTargets.any((t) => ns == t || ns.contains(t) || t.contains(ns));
+          });
           if (!hasMatchingSport) continue;
         } else if (normSport != null &&
             normSport.isNotEmpty &&
             normSport != 'all') {
-          final hasSport =
-              model.sports.any((s) => s.toLowerCase() == normSport);
+          final nsTarget = normSportKey(normSport);
+          final hasSport = model.sports.any((s) {
+            final ns = normSportKey(s);
+            return ns == nsTarget || ns.contains(nsTarget) || nsTarget.contains(ns);
+          });
           if (!hasSport) continue;
         }
 

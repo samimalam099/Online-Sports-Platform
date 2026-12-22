@@ -120,7 +120,7 @@ final userInvoicesProvider = FutureProvider.autoDispose<List<Invoice>>((ref) asy
           (m['referenceType'] ?? m['category'] ?? 'WALLET').toString(),
       referenceId: (m['referenceId'] ?? m['id'] ?? '').toString(),
       amount: amt,
-      tax: amt * 0.18,
+      tax: 0.0,
       currency: 'INR',
       status: (m['status'] ?? 'paid').toString().toLowerCase(),
       issuedAt:
@@ -152,10 +152,7 @@ final userWalletProvider = FutureProvider.autoDispose<UserWallet>((ref) async {
     throw StateError('Please log in to view your wallet.');
   }
   final apiClient = ref.watch(apiClientProvider);
-  final res = await apiClient.get(
-    '/wallet',
-    queryParameters: {'userId': userId},
-  );
+  final res = await apiClient.get('/wallet');
   final data = _unwrapData(res);
   if (data.isEmpty) {
     throw StateError('Failed to load wallet data.');

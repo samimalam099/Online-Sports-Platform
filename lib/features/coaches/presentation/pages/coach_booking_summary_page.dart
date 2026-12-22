@@ -130,9 +130,6 @@ class _CoachBookingSummaryPageState
                     const SizedBox(height: AppSpacing.sm),
                     _buildPriceRow(
                         'Base Coaching Fee', breakdown.basePriceRupees),
-                    _buildPriceRow(
-                        'Platform Fee (2%)', breakdown.platformFeeRupees),
-                    _buildPriceRow('Taxes (GST 18%)', breakdown.taxRupees),
                     const Divider(height: AppSpacing.md),
                     _buildPriceRow('Total Payable', breakdown.totalRupees,
                         isTotal: true),

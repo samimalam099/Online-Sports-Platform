@@ -31,6 +31,18 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
   final List<VenueEquipment> _selectedEquipments = [];
   bool _isReserving = false;
 
+  int _slotStartMinutes(String time) {
+    final m = RegExp(r'(\d{1,2}):(\d{2})\s*(AM|PM)?', caseSensitive: false)
+        .firstMatch(time.trim());
+    if (m == null) return 0;
+    var h = int.parse(m.group(1)!);
+    final min = int.parse(m.group(2)!);
+    final ampm = m.group(3)?.toUpperCase();
+    if (ampm == 'PM' && h < 12) h += 12;
+    if (ampm == 'AM' && h == 12) h = 0;
+    return h * 60 + min;
+  }
+
   @override
   Widget build(BuildContext context) {
     final venueAsync = ref.watch(venueDetailsProvider(widget.groundId));
@@ -229,13 +241,17 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                               const Icon(Icons.aspect_ratio_rounded,
                                   size: 13, color: Colors.amber),
                               const SizedBox(width: 4),
-                              Text(
-                                context.tr('Area: {groundAreaText}', {
-                                  'groundAreaText': '${venue.groundAreaText}'
-                                }),
-                                style: AppTypography.caption.copyWith(
-                                  color: Colors.amber.shade900,
-                                  fontWeight: FontWeight.bold,
+                              Flexible(
+                                child: Text(
+                                  context.tr('Area: {groundAreaText}', {
+                                    'groundAreaText': venue.groundAreaText
+                                  }),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.caption.copyWith(
+                                    color: Colors.amber.shade900,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
@@ -249,14 +265,18 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                         const Icon(Icons.access_time_rounded,
                             size: 14, color: AppColors.textSecondary),
                         const SizedBox(width: 4),
-                        Text(
-                          context.tr(
-                              'Ground Booking Hours: {bookingHoursText}', {
-                            'bookingHoursText': '${venue.bookingHoursText}'
-                          }),
+                        Expanded(
+                          child: Text(
+                            context.tr(
+                                'Ground Booking Hours: {bookingHoursText}', {
+                              'bookingHoursText': venue.bookingHoursText
+                            }),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           style: AppTypography.caption.copyWith(
                             color: AppColors.textSecondary,
                             fontWeight: FontWeight.w600,
+                          ),
                           ),
                         ),
                       ],
@@ -461,9 +481,16 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(context.tr('Estimated Total'),
+                                  Flexible(
+                                    child: Text(
+                                      context.tr('Estimated Total'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: AppTypography.caption.copyWith(
-                                          color: AppColors.textSecondary)),
+                                          color: AppColors.textSecondary),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
                                   Chip(
                                     visualDensity: VisualDensity.compact,
                                     label: Text(
@@ -494,10 +521,16 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  Text(
-                                    context.tr('(Includes 2% fee & 18% GST)'),
-                                    style: AppTypography.caption.copyWith(
-                                        color: AppColors.textSecondary),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      context.tr('No extra fees or GST'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.right,
+                                      style: AppTypography.caption.copyWith(
+                                          color: AppColors.textSecondary),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -519,17 +552,28 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                 try {
                                   final bookingRepo =
                                       ref.read(groundBookingRepositoryProvider);
-                                  final firstSlot = _selectedSlots.first;
-                                  final lastSlot = _selectedSlots.last;
+                                  final sortedSelected =
+                                      List<TimeSlot>.from(_selectedSlots)
+                                        ..sort((a, b) =>
+                                            _slotStartMinutes(a.startTime)
+                                                .compareTo(_slotStartMinutes(
+                                                    b.startTime)));
+                                  final firstSlot = sortedSelected.first;
+                                  final lastSlot = sortedSelected.last;
                                   final activeDates = selectedDates.isNotEmpty
                                       ? selectedDates
                                       : [selectedDate];
                                   final reservationSlots =
                                       activeDates.map((date) {
-                                    final slots =
+                                    final rawSlots =
                                         _dateSlotsMap[date]?.isNotEmpty == true
                                             ? _dateSlotsMap[date]!
-                                            : _selectedSlots;
+                                            : sortedSelected;
+                                    final slots = List<TimeSlot>.from(rawSlots)
+                                      ..sort((a, b) =>
+                                          _slotStartMinutes(a.startTime)
+                                              .compareTo(_slotStartMinutes(
+                                                  b.startTime)));
                                     return {
                                       'bookingDate': date,
                                       'startTime': slots.first.startTime,
@@ -583,12 +627,15 @@ class _GroundBookPageState extends ConsumerState<GroundBookPage> {
                                   context
                                       .push('/ground/${venue.id}/book/summary');
                                 } catch (e) {
+                                  ref.invalidate(
+                                      multiDateResourceAvailabilityProvider);
                                   if (!context.mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                        content: Text(context.tr(
-                                            'Reservation failed: {e}',
-                                            {'e': '$e'}))),
+                                      content: Text(
+                                        AppErrorView.friendlyMessage(e),
+                                      ),
+                                    ),
                                   );
                                 } finally {
                                   if (mounted) {

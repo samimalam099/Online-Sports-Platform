@@ -62,6 +62,11 @@ class _TournamentRegistrationPageState
       existingUserIds:
           _rosterPlayers.map((p) => p['userId'].toString()).toSet(),
       onPlayerAdded: (player) {
+        final addedId = player['userId']?.toString();
+        if (addedId != null &&
+            _rosterPlayers.any((p) => p['userId']?.toString() == addedId)) {
+          return;
+        }
         setState(() {
           _rosterPlayers.add(player);
         });

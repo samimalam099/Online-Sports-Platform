@@ -15,8 +15,8 @@ class FeeBreakdown {
 
   factory FeeBreakdown.calculate({
     required double baseAmount,
-    double platformFeeRate = 0.02, // 2%
-    double taxRate = 0.18, // 18% GST
+    double platformFeeRate = 0.0, // No platform fee
+    double taxRate = 0.0, // No GST charged
   }) {
     final platformFee = baseAmount * platformFeeRate;
     final tax = (baseAmount + platformFee) * taxRate;

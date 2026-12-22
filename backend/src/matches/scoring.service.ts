@@ -13,6 +13,14 @@ import { ISportScoringStrategy } from './scoring-strategies/sport-scoring.interf
 import { CricketScoringStrategy } from './scoring-strategies/cricket-scoring.strategy';
 import { FootballScoringStrategy } from './scoring-strategies/football-scoring.strategy';
 import { DefaultSportsScoringStrategy } from './scoring-strategies/default-scoring.strategy';
+import {
+  SetBasedScoringStrategy,
+  PeriodTeamGoalScoringStrategy,
+  KabaddiScoringStrategy,
+  CombatScoringStrategy,
+  EsportsScoringStrategy,
+  TargetFrameRaceScoringStrategy,
+} from './scoring-strategies/multi-sport-scoring.strategy';
 import { Role } from '@prisma/client';
 
 export interface CreateScoringEventDto {
@@ -149,9 +157,79 @@ export class ScoringService {
   }
 
   private getStrategy(gameType?: string): ISportScoringStrategy {
-    const type = (gameType || '').toUpperCase();
+    const type = (gameType || '').toUpperCase().trim();
     if (type.includes('CRICKET')) return this.cricketStrategy;
     if (type.includes('FOOTBALL') || type.includes('SOCCER')) return this.footballStrategy;
+
+    // Set/Game-based net & racket sports
+    if (type.includes('VOLLEY')) return new SetBasedScoringStrategy('Volleyball', 'Set', 25, true);
+    if (type.includes('BADMINTON')) return new SetBasedScoringStrategy('Badminton', 'Game', 21, true);
+    if (type.includes('TABLE') || type.includes('PING')) return new SetBasedScoringStrategy('Table Tennis', 'Game', 11, true);
+    if (type.includes('PICKLE')) return new SetBasedScoringStrategy('Pickleball', 'Game', 11, true);
+    if (type.includes('SQUASH')) return new SetBasedScoringStrategy('Squash', 'Game', 11, true);
+    if (type.includes('PADEL')) return new SetBasedScoringStrategy('Padel', 'Set', 6, true);
+    if (type.includes('TENNIS')) return new SetBasedScoringStrategy('Tennis', 'Set', 6, true);
+
+    // Period/Goal/Point team sports
+    if (type.includes('HOCKEY')) return new PeriodTeamGoalScoringStrategy('Field Hockey', 'Q1', 'goal');
+    if (type.includes('BASKET')) return new PeriodTeamGoalScoringStrategy('Basketball', 'Q1', 'pt');
+    if (type.includes('HANDBALL')) return new PeriodTeamGoalScoringStrategy('Handball', '1st Half', 'goal');
+    if (type.includes('RUGBY')) return new PeriodTeamGoalScoringStrategy('Rugby', '1st Half', 'pt');
+    if (type.includes('KHO')) return new PeriodTeamGoalScoringStrategy('Kho-Kho', 'Inning 1', 'pt');
+
+    // Kabaddi
+    if (type.includes('KABADDI')) return new KabaddiScoringStrategy();
+
+    // Combat sports
+    if (type.includes('BOX')) return new CombatScoringStrategy('Boxing', 'Round 1');
+    if (type.includes('WRESTL')) return new CombatScoringStrategy('Wrestling', 'Period 1');
+    if (
+      type.includes('MMA') ||
+      type.includes('MARTIAL') ||
+      type.includes('KARATE') ||
+      type.includes('TAEKWONDO') ||
+      type.includes('COMBAT')
+    ) {
+      return new CombatScoringStrategy('MMA / Martial Arts', 'Round 1');
+    }
+
+    // Esports & Gaming
+    if (
+      type.includes('ESPORT') ||
+      type.includes('GAMING') ||
+      type.includes('BGMI') ||
+      type.includes('VALORANT') ||
+      type.includes('FIFA')
+    ) {
+      return new EsportsScoringStrategy();
+    }
+
+    // Target, Frame, Race, Precision, & Judging sports
+    if (type.includes('ARCHERY')) return new TargetFrameRaceScoringStrategy('Archery', 'End 1', 'pt');
+    if (type.includes('SHOOT')) return new TargetFrameRaceScoringStrategy('Shooting', 'Series 1', 'pt');
+    if (type.includes('GOLF')) return new TargetFrameRaceScoringStrategy('Golf', 'Front 9', 'pt');
+    if (type.includes('SNOOKER') || type.includes('BILLIARD') || type.includes('POOL')) {
+      return new TargetFrameRaceScoringStrategy('Billiard & Snooker', 'Frame 1', 'pt');
+    }
+    if (type.includes('SWIM')) return new TargetFrameRaceScoringStrategy('Swimming', 'Heat', 'pt');
+    if (type.includes('ATHLETIC') || type.includes('TRACK')) {
+      return new TargetFrameRaceScoringStrategy('Athletics & Track', 'Heat', 'pt');
+    }
+    if (type.includes('CYCL')) return new TargetFrameRaceScoringStrategy('Cycling', 'Stage 1', 'pt');
+    if (type.includes('SKAT') || type.includes('ROLLER')) {
+      return new TargetFrameRaceScoringStrategy('Skating', 'Heat', 'pt');
+    }
+    if (type.includes('MOTOR') || type.includes('KART') || type.includes('RACE')) {
+      return new TargetFrameRaceScoringStrategy('Motor Sport', 'Practice', 'pt');
+    }
+    if (type.includes('CHESS')) return new TargetFrameRaceScoringStrategy('Chess', 'Game 1', 'pt');
+    if (type.includes('FITNESS') || type.includes('CROSSFIT')) {
+      return new TargetFrameRaceScoringStrategy('Fitness & Crossfit', 'WOD 1', 'pt');
+    }
+    if (type.includes('YOGA') || type.includes('WELLNESS')) {
+      return new TargetFrameRaceScoringStrategy('Yoga & Wellness', 'Round 1', 'pt');
+    }
+
     return this.defaultStrategy;
   }
 
@@ -773,12 +851,15 @@ export class ScoringService {
     // 1. From matchPlayers
     for (const mp of match.matchPlayers || []) {
       if (mp.player?.id) {
+        const avatar = (mp.player as any).profileImage || '';
         playersMap.set(mp.player.id, {
           id: mp.player.id,
           userId: mp.player.userId,
           name: mp.player.user?.name || 'Player',
           role: mp.role || (mp.player as any).primaryPosition || 'PLAYER',
           teamId: mp.teamId,
+          avatar,
+          profileImage: avatar,
           code: `PX-IND-${mp.player.id.substring(0, 4).toUpperCase()}`,
         });
       }
@@ -788,12 +869,15 @@ export class ScoringService {
     for (const mt of match.matchTeams || []) {
       for (const mem of mt.team?.members || []) {
         if (mem.player?.id && !playersMap.has(mem.player.id)) {
+          const avatar = (mem.player as any).profileImage || '';
           playersMap.set(mem.player.id, {
             id: mem.player.id,
             userId: mem.player.userId,
             name: mem.player.user?.name || 'Player',
             role: (mem.player as any).primaryPosition || 'PLAYER',
             teamId: mt.team.id,
+            avatar,
+            profileImage: avatar,
             code: `PX-IND-${mem.player.id.substring(0, 4).toUpperCase()}`,
           });
         }
@@ -812,12 +896,15 @@ export class ScoringService {
             );
             if (!exists && pName) {
               const idToUse = rPlayer.userId || `p_${reg.teamId}_${pName.replace(/\s+/g, '_')}`;
+              const avatar = rPlayer.profileImage || rPlayer.avatar || rPlayer.photoUrl || '';
               playersMap.set(idToUse, {
                 id: idToUse,
                 userId: rPlayer.userId || idToUse,
                 name: pName,
                 role: rPlayer.role || 'PLAYER',
                 teamId: reg.teamId,
+                avatar,
+                profileImage: avatar,
                 code: rPlayer.playerCode || `PX-IND-${idToUse.substring(0, 4).toUpperCase()}`,
               });
             }
@@ -863,6 +950,7 @@ export class ScoringService {
         // Kabaddi Stats
         touchPoints: 0,
         bonusPoints: 0,
+        raidPoints: 0,
         tacklePoints: 0,
         superRaids: 0,
 
@@ -884,12 +972,14 @@ export class ScoringService {
       return null;
     };
 
+    const isCricketSport = sportName.toLowerCase().includes('cricket');
+
     for (const evt of events) {
       const type = (evt.eventType || '').toUpperCase();
       const val = evt.eventValue || 0;
       const meta = evt.metadata || {};
-      const striker = getPlayer(meta.strikerId || evt.playerId);
-      const bowler = getPlayer(meta.bowlerId);
+      const striker = isCricketSport ? getPlayer(meta.strikerId || evt.playerId) : null;
+      const bowler = isCricketSport ? getPlayer(meta.bowlerId) : null;
       const extraType = (meta.extraType || '').toUpperCase();
 
       // 1. Cricket Batsman Stats
@@ -967,8 +1057,15 @@ export class ScoringService {
       }
 
       // 4. Football / Basketball / Kabaddi / Multi-Sport Player Event Attribution
-      const activePlayer = getPlayer(evt.playerId || meta.playerId);
+      const activePlayer = !isCricketSport
+        ? getPlayer(evt.playerId || meta.playerId)
+        : null;
       if (activePlayer) {
+        if (type === 'SCORE' || type === 'RUN') {
+          const inc = val || 1;
+          activePlayer.points += inc;
+          activePlayer.score += inc;
+        }
         // Football
         if (type === 'GOAL' || type === 'PENALTY') {
           activePlayer.goals += 1;
@@ -982,14 +1079,21 @@ export class ScoringService {
           activePlayer.redCards += 1;
         }
 
-        // Basketball
+        // Basketball & Hockey
         if (type === 'POINT_1' || type === 'FREE_THROW') {
           activePlayer.points += 1;
           activePlayer.freeThrows += 1;
           activePlayer.score += 1;
-        } else if (type === 'POINT_2' || type === 'FIELD_GOAL') {
+        } else if (type === 'POINT_2') {
           activePlayer.points += 2;
           activePlayer.score += 2;
+        } else if (type === 'FIELD_GOAL') {
+          const fgInc = val > 0 ? val : 1;
+          activePlayer.points += fgInc;
+          activePlayer.score += fgInc;
+          if (!sportName.toLowerCase().includes('basket')) {
+            activePlayer.goals += 1;
+          }
         } else if (type === 'POINT_3' || type === 'THREE_POINTER') {
           activePlayer.points += 3;
           activePlayer.threePointers += 1;
@@ -1001,19 +1105,73 @@ export class ScoringService {
         // Kabaddi
         if (type === 'TOUCH' || type === 'RAID') {
           activePlayer.touchPoints += val || 1;
+          activePlayer.raidPoints += val || 1;
           activePlayer.points += val || 1;
+          activePlayer.score += val || 1;
         } else if (type === 'BONUS') {
           activePlayer.bonusPoints += 1;
+          activePlayer.raidPoints += 1;
           activePlayer.points += 1;
+          activePlayer.score += 1;
         } else if (type === 'TACKLE') {
           activePlayer.tacklePoints += val || 1;
           activePlayer.points += val || 1;
+          activePlayer.score += val || 1;
         } else if (type === 'SUPER_RAID') {
           activePlayer.touchPoints += 3;
+          activePlayer.raidPoints += 3;
           activePlayer.points += 3;
+          activePlayer.score += 3;
         } else if (type === 'SUPER_TACKLE') {
           activePlayer.tacklePoints += 2;
           activePlayer.points += 2;
+          activePlayer.score += 2;
+        }
+
+        // Volleyball / Badminton / Tennis / Table Tennis / Hockey / Combat / Esports / General points
+        if (
+          type === 'POINT' ||
+          type === 'ACE' ||
+          type === 'SMASH' ||
+          type === 'SPIKE' ||
+          type === 'SPIKE_KILL' ||
+          type === 'BLOCK' ||
+          type === 'BLOCK_POINT' ||
+          type === 'EDGE_BALL' ||
+          type === 'WINNER' ||
+          type === 'DROP' ||
+          type === 'SERVICE_WINNER' ||
+          type === 'SET_WON' ||
+          type === 'GAME_WON' ||
+          type === 'MAP_WON' ||
+          type === 'ROUND_WON' ||
+          type === 'PENALTY_CORNER_GOAL' ||
+          type === 'PENALTY_STROKE' ||
+          type === 'SHOOTOUT_GOAL' ||
+          type === 'STRIKE' ||
+          type === 'KICK_STRIKE' ||
+          type === 'TAKEDOWN' ||
+          type === 'KNOCKDOWN' ||
+          type === 'KILL_FRAG' ||
+          type === 'PLACEMENT_POINT' ||
+          type === 'OBJECTIVE' ||
+          type === 'TRY' ||
+          type === 'BASKET'
+        ) {
+          const inc = val || 1;
+          activePlayer.points += inc;
+          activePlayer.score += inc;
+          if (
+            type === 'PENALTY_CORNER_GOAL' ||
+            type === 'PENALTY_STROKE' ||
+            type === 'SHOOTOUT_GOAL'
+          ) {
+            activePlayer.goals += 1;
+          }
+        } else if (type === 'DEDUCT' || type === 'POINT_MINUS') {
+          const dec = Math.abs(val || 1);
+          activePlayer.points = Math.max(0, activePlayer.points - dec);
+          activePlayer.score = Math.max(0, activePlayer.score - dec);
         }
       }
     }
@@ -1028,6 +1186,7 @@ export class ScoringService {
 
     return {
       matchId: match.id,
+      tournamentId: match.tournamentId || null,
       title: match.title,
       status: match.status,
       isCompleted,

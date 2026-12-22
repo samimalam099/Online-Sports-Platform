@@ -58,6 +58,9 @@ export function rateLimiterMiddleware(
   } else if (path.includes('/upload')) {
     bucket = 'upload';
     maxRequests = 20;
+  } else if (path.includes('/exports/')) {
+    bucket = 'exports';
+    maxRequests = 15;
   }
 
   const storeKey = `${clientIp}:${bucket}`;

@@ -33,7 +33,22 @@ export class TournamentsService {
     const rawSportId = (dto.sportId || '').trim();
     if (!rawSportId) throw new BadRequestException('A sport is required');
     const cleanSlug = rawSportId.toLowerCase().replace(/_/g, '-');
-    const cleanName = rawSportId.replace(/_/g, ' ').replace(/-/g, ' ');
+    const sportAliases: Record<string, string> = {
+      'tennis-cricket': 'cricket',
+      'tennis-ball-cricket': 'cricket',
+      'box-cricket': 'cricket',
+      'leather-cricket': 'cricket',
+      'leather-ball-cricket': 'cricket',
+      futsal: 'football',
+      soccer: 'football',
+      'ping-pong': 'table-tennis',
+      billiard: 'snooker',
+      billiards: 'snooker',
+      pool: 'snooker',
+      'custom-game': 'multi-sport',
+    };
+    const canonicalSlug = sportAliases[cleanSlug] || cleanSlug;
+    const cleanName = canonicalSlug.replace(/-/g, ' ');
 
     const sport = await this.prisma.sport.findFirst({
       where: {
@@ -41,6 +56,7 @@ export class TournamentsService {
           { id: rawSportId },
           { slug: rawSportId.toLowerCase() },
           { slug: cleanSlug },
+          { slug: canonicalSlug },
           { name: { equals: cleanName } },
         ],
       },

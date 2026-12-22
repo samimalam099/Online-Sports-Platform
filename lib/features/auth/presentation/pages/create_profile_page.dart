@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -280,10 +281,14 @@ class _CreateProfilePageState extends State<CreateProfilePage> {
                         CircleAvatar(
                           radius: 52,
                           backgroundColor: AppColors.primary.withAlpha(30),
-                          backgroundImage: (_pickedImagePath != null && File(_pickedImagePath!).existsSync())
-                              ? FileImage(File(_pickedImagePath!))
-                              : null,
-                          child: (_pickedImagePath == null || !File(_pickedImagePath!).existsSync())
+                          backgroundImage: _pickedImagePath == null
+                              ? null
+                              : (kIsWeb
+                                  ? NetworkImage(_pickedImagePath!) as ImageProvider
+                                  : (File(_pickedImagePath!).existsSync()
+                                      ? FileImage(File(_pickedImagePath!))
+                                      : null)),
+                          child: (_pickedImagePath == null || (!kIsWeb && !File(_pickedImagePath!).existsSync()))
                               ? (_selectedAvatarAsset != null
                                   ? Text(
                                       _selectedAvatarAsset!,

@@ -121,9 +121,14 @@ async function bootstrap() {
       'baggage',
       'sentry-trace',
     ],
+    exposedHeaders: ['Content-Disposition'],
     credentials: true,
     optionsSuccessStatus: 200,
   });
+
+  // Allow 10MB raw photos encoded as base64 (~13.3MB payload) beyond Express's 100kb default
+  app.use(express.json({ limit: '20mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
   // Serve static uploaded files
   const uploadPath = join(process.cwd(), 'uploads');

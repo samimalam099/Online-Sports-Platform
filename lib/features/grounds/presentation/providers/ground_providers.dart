@@ -207,6 +207,10 @@ class MyGroundBookingsNotifier
   }
 
   Future<void> fetchBookings() async {
+    if (_userId.isEmpty) {
+      state = const AsyncValue.data([]);
+      return;
+    }
     try {
       if (!mounted) return;
       state = const AsyncValue.loading();

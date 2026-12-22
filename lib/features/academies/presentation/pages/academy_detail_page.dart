@@ -14,7 +14,6 @@ import '../providers/favorite_academies_provider.dart';
 import '../widgets/academy_practice_slots_widget.dart';
 import '../widgets/batch_card_widget.dart';
 import '../widgets/pricing_plan_card.dart';
-import '../widgets/reviews_section_widget.dart';
 import '../../../../core/utils/image_url_helper.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -224,35 +223,65 @@ class AcademyDetailPage extends ConsumerWidget {
                   ),
                   AppSpacing.gapLg,
 
-                  // About Section
-                  Text(context.tr('About Academy'),
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  AppSpacing.gapSm,
-                  Text(
-                    academy.description,
-                    style: theme.textTheme.bodyMedium,
+                  // Enrollment Month & Practice Slots Section (kept intact, front & center like Ground Booking)
+                  AcademyPracticeSlotsWidget(
+                    academyId: academy.id,
+                    baseMonthlyFee: academy.startingPrice,
                   ),
                   AppSpacing.gapLg,
 
-                  // Available Batches & Schedule Section
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(context.tr('Available Batches'),
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold)),
-                      Text(
-                        context.tr('{length} active', {'length': '${academy.batches.length}'}),
-                        style: theme.textTheme.labelMedium
-                            ?.copyWith(color: AppColors.primary),
-                      ),
-                    ],
+                  // About Section (strip internal meta lines for clean display)
+                  Builder(
+                    builder: (_) {
+                      const metaKeys = [
+                        'playing area:',
+                        'head coach:',
+                        'monthly fee:',
+                        'admission fee:',
+                        'trial fee:',
+                        'environment:',
+                        'available days:',
+                        'postal code:',
+                        'opening time:',
+                        'closing time:',
+                      ];
+                      final cleanDesc = academy.description
+                          .split('\n')
+                          .where((l) => !metaKeys
+                              .any((k) => l.trim().toLowerCase().startsWith(k)))
+                          .join('\n')
+                          .trim();
+                      if (cleanDesc.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(context.tr('About Academy'),
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold)),
+                          AppSpacing.gapSm,
+                          Text(cleanDesc, style: theme.textTheme.bodyMedium),
+                          AppSpacing.gapLg,
+                        ],
+                      );
+                    },
                   ),
-                  AppSpacing.gapSm,
-                  if (academy.batches.isEmpty)
-                    Text(context.tr('This academy currently has no open batches.'))
-                  else
+
+                  // Available Batches (only when present)
+                  if (academy.batches.isNotEmpty) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(context.tr('Available Batches'),
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          context.tr('{length} active', {'length': '${academy.batches.length}'}),
+                          style: theme.textTheme.labelMedium
+                              ?.copyWith(color: AppColors.primary),
+                        ),
+                      ],
+                    ),
+                    AppSpacing.gapSm,
                     ListView.separated(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
@@ -261,29 +290,25 @@ class AcademyDetailPage extends ConsumerWidget {
                       itemBuilder: (ctx, i) =>
                           BatchCardWidget(batch: academy.batches[i]),
                     ),
-                  AppSpacing.gapLg,
+                    AppSpacing.gapLg,
+                  ],
 
-                  // Pricing Plans
-                  Text(context.tr('Membership & Fees'),
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  AppSpacing.gapSm,
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: academy.pricingPlans.length,
-                    separatorBuilder: (_, __) => AppSpacing.gapSm,
-                    itemBuilder: (ctx, i) =>
-                        PricingPlanCard(plan: academy.pricingPlans[i]),
-                  ),
-                  AppSpacing.gapLg,
-
-                  // Enrollment Month & Practice Slots Section
-                  AcademyPracticeSlotsWidget(
-                    academyId: academy.id,
-                    baseMonthlyFee: academy.startingPrice,
-                  ),
-                  AppSpacing.gapLg,
+                  // Pricing Plans (only when present)
+                  if (academy.pricingPlans.isNotEmpty) ...[
+                    Text(context.tr('Membership & Fees'),
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold)),
+                    AppSpacing.gapSm,
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: academy.pricingPlans.length,
+                      separatorBuilder: (_, __) => AppSpacing.gapSm,
+                      itemBuilder: (ctx, i) =>
+                          PricingPlanCard(plan: academy.pricingPlans[i]),
+                    ),
+                    AppSpacing.gapLg,
+                  ],
 
                   // Facilities Grid
                   Text(context.tr('Facilities & Amenities'),
@@ -302,51 +327,6 @@ class AcademyDetailPage extends ConsumerWidget {
                     }).toList(),
                   ),
                   AppSpacing.gapLg,
-
-                  // Photo Gallery Section if multiple images
-                  if (academy.gallery.length > 1) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(context.tr('Photo Gallery'),
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold)),
-                        Text(
-                          context.tr('{length} photos', {'length': '${academy.gallery.length}'}),
-                          style: theme.textTheme.labelMedium
-                              ?.copyWith(color: AppColors.primary),
-                        ),
-                      ],
-                    ),
-                    AppSpacing.gapSm,
-                    SizedBox(
-                      height: 110,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: academy.gallery.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemBuilder: (ctx, i) {
-                          final photoUrl = academy.gallery[i];
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              width: 140,
-                              height: 110,
-                              color: AppColors.primary.withAlpha(20),
-                              child: Image.network(
-                                ImageUrlHelper.normalize(photoUrl),
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Center(
-                                  child: Icon(Icons.broken_image, color: Colors.grey),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    AppSpacing.gapLg,
-                  ],
 
                   // Coaches Preview Section
                   Text(context.tr('Coaching Staff'),
@@ -382,18 +362,6 @@ class AcademyDetailPage extends ConsumerWidget {
                         ),
                       );
                     }).toList(),
-                  ),
-                  AppSpacing.gapLg,
-
-                  // Ratings & Verified Reviews
-                  Text(context.tr('Ratings & Reviews'),
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  AppSpacing.gapSm,
-                  ReviewsSectionWidget(
-                    rating: academy.rating,
-                    reviewCount: academy.reviewCount,
-                    reviews: academy.reviews,
                   ),
                   AppSpacing.gapLg,
 

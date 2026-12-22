@@ -1,6 +1,6 @@
 abstract class AdmissionPriceCalculator {
-  static const double platformFeePercentage = 0.02; // 2% platform fee
-  static const double gstPercentage = 0.18; // 18% GST
+  static const double platformFeePercentage = 0.0; // No platform fee
+  static const double gstPercentage = 0.0; // No GST charged
 
   /// Converts INR Rupees to minor currency units (Paise).
   static int rupeesToPaise(double rupees) {

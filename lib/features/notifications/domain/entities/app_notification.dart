@@ -37,6 +37,40 @@ class AppNotification {
     this.groupId,
   });
 
+  bool matchesDashboardScope({
+    required Set<NotificationCategory> allowedCategories,
+    bool allowSystemKeywords = true,
+  }) {
+    if (allowedCategories.contains(category)) return true;
+    if (allowedCategories.contains(NotificationCategory.booking) &&
+        type == NotificationType.venue) {
+      return true;
+    }
+    if (!allowSystemKeywords) return false;
+    final text = '$title $body'.toLowerCase();
+    if (allowedCategories.contains(NotificationCategory.tournament) ||
+        allowedCategories.contains(NotificationCategory.match)) {
+      if (RegExp(r'\b(tournament|event|team|fixture|match|score|squad|registration|organizer|standings|points table)\b')
+          .hasMatch(text)) {
+        return true;
+      }
+    }
+    if (allowedCategories.contains(NotificationCategory.booking)) {
+      if (RegExp(r'\b(ground|turf|slot|booking|venue|court|pitch)\b')
+          .hasMatch(text)) {
+        return true;
+      }
+    }
+    if (allowedCategories.contains(NotificationCategory.academy) ||
+        allowedCategories.contains(NotificationCategory.coach)) {
+      if (RegExp(r'\b(academy|batch|student|admission|coach|enrollment|training)\b')
+          .hasMatch(text)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   AppNotification copyWith({
     String? id,
     String? userId,

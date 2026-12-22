@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../domain/entities/sports_match.dart';
 import '../providers/match_providers.dart';
 import '../widgets/live_scoreboard_widget.dart';
+import '../../../tournaments/presentation/widgets/scoring/live_squad_scorecard_tables.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 class MatchDetailPage extends ConsumerStatefulWidget {
@@ -205,7 +206,9 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
                                   ),
                                 ),
                                 title: Text(
-                                  context.tr('{type} (+ {val} runs) • {period}', {'type': '$type', 'val': '$val', 'period': '$period'}),
+                                  match.sportName.toLowerCase().contains('cricket')
+                                      ? context.tr('{type} (+ {val} runs) • {period}', {'type': '$type', 'val': '$val', 'period': '$period'})
+                                      : '$type${val != 0 ? ' ($val)' : ''} • $period',
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                                 subtitle: Text(
@@ -299,29 +302,50 @@ class _MatchDetailPageState extends ConsumerState<MatchDetailPage> {
             ),
             const SizedBox(height: 14),
 
-            // 1. Batting Performance Table
-            Row(
-              children: [
-                Text(context.tr('🏏 Batting Performance'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                const Spacer(),
-                Text(battingTeamName, style: const TextStyle(fontSize: 11.5, color: AppColors.primary, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            _buildBattingTable(players.cast<Map<String, dynamic>>(), selectedBattingTeamId),
-            const SizedBox(height: 16),
-            const Divider(),
+            if (match.sportName.toLowerCase().contains('cricket')) ...[
+              // 1. Batting Performance Table
+              Row(
+                children: [
+                  Text(context.tr('🏏 Batting Performance'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                  const Spacer(),
+                  Text(battingTeamName, style: const TextStyle(fontSize: 11.5, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _buildBattingTable(players.cast<Map<String, dynamic>>(), selectedBattingTeamId),
+              const SizedBox(height: 16),
+              const Divider(),
 
-            // 2. Bowling Performance Table
-            Row(
-              children: [
-                Text(context.tr('⚾ Bowling Performance'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                const Spacer(),
-                Text(bowlingTeamName, style: const TextStyle(fontSize: 11.5, color: Colors.deepOrange, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            _buildBowlingTable(players.cast<Map<String, dynamic>>(), selectedBowlingTeamId),
+              // 2. Bowling Performance Table
+              Row(
+                children: [
+                  Text(context.tr('⚾ Bowling Performance'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                  const Spacer(),
+                  Text(bowlingTeamName, style: const TextStyle(fontSize: 11.5, color: Colors.deepOrange, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _buildBowlingTable(players.cast<Map<String, dynamic>>(), selectedBowlingTeamId),
+            ] else ...[
+              Builder(
+                builder: (_) {
+                  final s = match.sportName.toLowerCase();
+                  final sportType = (s.contains('foot') || s.contains('soccer'))
+                      ? 'football'
+                      : s.contains('basket')
+                          ? 'basketball'
+                          : s.contains('kabaddi')
+                              ? 'kabaddi'
+                              : 'general';
+                  return SportSquadTable(
+                    title: battingTeamName,
+                    teamId: selectedBattingTeamId,
+                    sportType: sportType,
+                    registeredPlayers: players.cast<Map<String, dynamic>>(),
+                  );
+                },
+              ),
+            ],
           ],
         ),
       ),

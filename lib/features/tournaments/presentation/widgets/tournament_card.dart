@@ -143,13 +143,14 @@ class TournamentCard extends StatelessWidget {
                         color: AppColors.primary,
                       ),
                     ),
-                    Text(
-                      tournament.prizePoolText,
-                      style: AppTypography.caption.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.orangeAccent,
+                    if (tournament.prizePoolText.trim().isNotEmpty)
+                      Text(
+                        tournament.prizePoolText,
+                        style: AppTypography.caption.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.orangeAccent,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],

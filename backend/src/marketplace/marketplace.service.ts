@@ -735,7 +735,7 @@ export class MarketplaceService {
     }
 
     const deliveryFee = subtotal >= 999 ? 0 : 49;
-    const tax = Math.round(subtotal * 0.05); // 5% GST included/indicated
+    const tax = 0; // No GST charged
 
     const couponDiscount = this.calculateCouponDiscount(dto.couponCode, subtotal);
 
@@ -932,7 +932,7 @@ export class MarketplaceService {
 
       // 2. Compute final amounts
       const deliveryFee = subtotal >= 999 ? 0 : 49;
-      const tax = Math.round(subtotal * 0.05);
+      const tax = 0;
 
       const couponDiscount = this.calculateCouponDiscount(dto.couponCode, subtotal);
 

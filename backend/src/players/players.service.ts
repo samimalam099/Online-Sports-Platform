@@ -1,4 +1,6 @@
 import { CreatePlayerGoalDto } from './dto/create-player-goal.dto';
+import * as fs from 'fs';
+import * as path from 'path';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlayerFilterDto } from './dto/player-filter.dto';
@@ -28,9 +30,22 @@ export class PlayersService {
     return profile;
   }
 
+  async updatePreferredSport(userId: string, preferredSport: string) {
+    const value = preferredSport.trim() || null;
+    return this.prisma.playerProfile.upsert({
+      where: { userId },
+      update: { preferredSport: value },
+      create: { userId, preferredSport: value },
+    });
+  }
+
   async searchPlayers(q?: string) {
     const searchStr = (q || '').trim();
-    const where: any = {};
+    const where: any = {
+      user: {
+        role: { not: 'ADMIN' },
+      },
+    };
 
     if (searchStr) {
       where.OR = [
@@ -65,7 +80,7 @@ export class PlayersService {
         playerCode: ensured.playerCode || `PX-IND-${ensured.id.substring(0, 6).toUpperCase()}`,
         name: ensured.user?.name || 'Registered Player',
         profileImage: ensured.profileImage || null,
-        preferredSport: ensured.preferredSport || 'Cricket',
+        preferredSport: ensured.preferredSport || null,
         primaryPosition: ensured.primaryPosition || null,
         isVerified: ensured.user?.isVerified ?? true,
         registered: true,
@@ -75,12 +90,40 @@ export class PlayersService {
     return results;
   }
 
+  async updateAvatar(userId: string, imageBase64: string) {
+    const raw = (imageBase64 || '').trim();
+    const match = raw.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
+    if (!match) {
+      throw new NotFoundException('Invalid base64 image format');
+    }
+    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+    const buffer = Buffer.from(match[2], 'base64');
+    const dir = path.join(process.cwd(), 'uploads', 'avatars');
+    fs.mkdirSync(dir, { recursive: true });
+    const filename = `avatar-${userId}.${ext}`;
+    fs.writeFileSync(path.join(dir, filename), buffer);
+    const relativeUrl = `/uploads/avatars/${filename}`;
+
+    return this.prisma.playerProfile.upsert({
+      where: { userId },
+      update: { profileImage: relativeUrl },
+      create: {
+        userId,
+        profileImage: relativeUrl,
+      },
+    });
+  }
+
   async findAll(filter: PlayerFilterDto) {
     const page = parseInt(filter.page || '1', 10) || 1;
     const limit = parseInt(filter.limit || '20', 10) || 20;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: any = {
+      user: {
+        role: { not: 'ADMIN' },
+      },
+    };
 
     if (filter.city) {
       where.city = { contains: filter.city };
@@ -415,7 +458,7 @@ export class PlayersService {
           setsLost: m.setsLost,
           isPlayerOfMatch: m.isPlayerOfMatch,
           dismissalText: m.dismissalText,
-          sportName: m.sport?.name || 'Cricket',
+          sportName: m.sport?.name || 'Sport',
         };
       }),
       trends,
@@ -480,7 +523,7 @@ export class PlayersService {
           date: m.match?.scheduledAt || m.createdAt,
           venue: m.match?.venue,
           tournament: m.match?.tournament?.name,
-          sportName: m.sport?.name || m.match?.sport?.name || 'Cricket',
+          sportName: m.sport?.name || m.match?.sport?.name || 'Sport',
           teamName: m.team?.name,
           opponentName: opponentTeam?.name || 'Opponent',
           isWinner: m.isWinner,

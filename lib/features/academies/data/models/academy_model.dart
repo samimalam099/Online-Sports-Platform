@@ -132,15 +132,57 @@ class AcademyModel {
       }
     }
 
+    final rawDescription = (json['description'] ?? '').toString();
+    final monthlyFeeMatch = RegExp(
+      r'^Monthly Fee:\s*₹?\s*([\d,]+(?:\.\d+)?)',
+      multiLine: true,
+      caseSensitive: false,
+    ).firstMatch(rawDescription);
+    final parsedMonthlyFee = monthlyFeeMatch != null
+        ? double.tryParse(monthlyFeeMatch.group(1)!.replaceAll(',', ''))
+        : null;
+    final lowestBatchPrice = batchList
+        .map((b) => (b['price'] as num?)?.toDouble())
+        .whereType<double>()
+        .where((p) => p > 0)
+        .fold<double?>(null, (min, p) => min == null || p < min ? p : min);
+
+    final coachMetaMatch = RegExp(
+      r'^Head Coach:\s*(.+)',
+      multiLine: true,
+      caseSensitive: false,
+    ).firstMatch(rawDescription);
+    final parsedCoachNames = coachMetaMatch != null
+        ? coachMetaMatch
+            .group(1)!
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList()
+        : <String>[];
+
+    final resolvedCoaches = parsedCoachNames.isNotEmpty
+        ? parsedCoachNames
+        : ((json['coachNames'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .where((s) => s.trim().isNotEmpty)
+                .toList() ??
+            ['Head Coach']);
+
     final nameHash = name.hashCode.abs();
     final defaultRating = 4.5 + ((nameHash % 5) * 0.1);
     final defaultReviews = 15 + (nameHash % 45);
-    final defaultPrice = 1800.0 + ((nameHash % 6) * 400.0);
+    final resolvedPrice = parsedMonthlyFee ??
+        (json['startingPrice'] as num?)?.toDouble() ??
+        lowestBatchPrice ??
+        0.0;
 
     return AcademyModel(
       id: (json['id'] ?? '').toString(),
       name: name,
-      description: (json['description'] ?? 'Professional coaching academy.').toString(),
+      description: rawDescription.isNotEmpty
+          ? rawDescription
+          : 'Professional coaching academy.',
       coverImage: cover,
       gallery: images.isNotEmpty ? images : [cover],
       isVerified: isVer,
@@ -154,7 +196,7 @@ class AcademyModel {
       longitude: (json['longitude'] as num?)?.toDouble() ?? 75.7873,
       sports: sportsList,
       facilities: facList,
-      coachNames: (json['coachNames'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? ['Head Coach'],
+      coachNames: resolvedCoaches.isNotEmpty ? resolvedCoaches : ['Head Coach'],
       batches: batchList,
       pricingPlans: json['pricingPlans'] is List ? List<Map<String, dynamic>>.from(json['pricingPlans'] as List) : [],
       operatingHours: json['operatingHours'] is List ? List<Map<String, dynamic>>.from(json['operatingHours'] as List) : [],
@@ -163,7 +205,7 @@ class AcademyModel {
       contactEmail: (json['contactEmail'] ?? json['email'])?.toString(),
       website: json['website']?.toString(),
       establishedYear: (json['establishedYear'] as num?)?.toInt() ?? 2018,
-      startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? defaultPrice,
+      startingPrice: resolvedPrice,
     );
   }
 

@@ -1023,7 +1023,7 @@ class _OrganizerDashboardPageState
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: statCrossAxisCount,
-              childAspectRatio: screenWidth < 600 ? 1.44 : 1.35,
+              childAspectRatio: screenWidth < 600 ? 1.22 : 1.3,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               children: [
@@ -1663,7 +1663,17 @@ class _OrganizerDashboardPageState
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryGreen),
-                onPressed: () => context.push(AppRoutes.liveScoring.replaceAll(':id', matches.isNotEmpty ? matches.first.id : 'match_101')),
+                onPressed: () {
+                  if (matches.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(context.tr('No match fixtures created yet. Create a fixture first.')),
+                      ),
+                    );
+                    return;
+                  }
+                  context.push(AppRoutes.liveScoring.replaceAll(':id', matches.first.id));
+                },
                 icon: const Icon(Icons.score_rounded, color: Colors.white),
                 label: Text(context.tr('Live Scorekeeper'), style: const TextStyle(color: Colors.white)),
               ),

@@ -73,16 +73,8 @@ class InvoiceDetailPage extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(context.tr('Base Amount:'), style: AppTypography.body1),
-                        Text('₹${(inv.amount - inv.tax).toStringAsFixed(2)}',
+                        Text('₹${inv.amount.toStringAsFixed(2)}',
                             style: AppTypography.body1),
-                      ],
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(context.tr('GST Tax (18%):'), style: AppTypography.caption),
-                        Text('₹${inv.tax.toStringAsFixed(2)}',
-                            style: AppTypography.caption),
                       ],
                     ),
                     const Divider(height: 32),

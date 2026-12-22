@@ -4,15 +4,18 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../notifications/domain/entities/app_notification.dart';
+import '../../../notifications/domain/entities/notification_enums.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 class PartnerNotificationBell extends ConsumerWidget {
   final String title;
+  final Set<NotificationCategory>? allowedCategories;
 
   const PartnerNotificationBell({
     super.key,
     this.title = 'Partner Notifications',
+    this.allowedCategories,
   });
 
   String _formatRelativeTime(DateTime dt) {
@@ -29,8 +32,17 @@ class PartnerNotificationBell extends ConsumerWidget {
     final unreadCountAsync = ref.watch(unreadNotificationCountProvider);
     final notificationsAsync = ref.watch(notificationsListProvider);
 
-    final unreadCount = unreadCountAsync.valueOrNull ?? 0;
-    final notifications = notificationsAsync.valueOrNull ?? <AppNotification>[];
+    final allNotifications =
+        notificationsAsync.valueOrNull ?? <AppNotification>[];
+    final notifications = allowedCategories == null
+        ? allNotifications
+        : allNotifications
+            .where((n) =>
+                n.matchesDashboardScope(allowedCategories: allowedCategories!))
+            .toList();
+    final unreadCount = allowedCategories == null
+        ? (unreadCountAsync.valueOrNull ?? 0)
+        : notifications.where((n) => !n.isRead).length;
 
     return PopupMenuButton<String>(
       tooltip: context.tr('Notifications'),

@@ -11,7 +11,6 @@ class NotificationsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationsAsync = ref.watch(notificationsListProvider);
-    final selectedCategory = ref.watch(selectedNotificationCategoryProvider);
     final unreadCountAsync = ref.watch(unreadNotificationCountProvider);
 
     return Scaffold(
@@ -64,37 +63,20 @@ class NotificationsPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          // Category Filter Chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          // Filter Chip (All only — category chips hidden)
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                FilterChip(
-                  label: Text(context.tr('All')),
-                  selected: selectedCategory == null,
-                  onSelected: (_) {
-                    ref
-                        .read(selectedNotificationCategoryProvider.notifier)
-                        .state = null;
-                  },
-                ),
-                const SizedBox(width: 8),
-                ...NotificationCategory.values.map((cat) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(cat.label),
-                      selected: selectedCategory == cat,
-                      onSelected: (selected) {
-                        ref
-                            .read(selectedNotificationCategoryProvider.notifier)
-                            .state = selected ? cat : null;
-                      },
-                    ),
-                  );
-                }),
-              ],
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: Text(context.tr('All')),
+                selected: true,
+                onSelected: (_) {
+                  ref
+                      .read(selectedNotificationCategoryProvider.notifier)
+                      .state = null;
+                },
+              ),
             ),
           ),
           const Divider(height: 1),

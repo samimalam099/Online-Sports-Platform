@@ -1,6 +1,53 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import '../errors/app_exception.dart';
 import 'dio_client.dart';
+
+/// Builds a multipart FormData payload for image uploads on both Web and native platforms.
+/// Uses in-memory bytes on Web (where dart:io / MultipartFile.fromFile are unavailable)
+/// and detects image extension/MIME from magic bytes so backend multer filters pass.
+Future<FormData> buildImageUploadFormData(String filePath) async {
+  if (!kIsWeb) {
+    final fileName = filePath.split(RegExp(r'[\\/]')).last;
+    return FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath, filename: fileName),
+    });
+  }
+
+  final xFile = XFile(filePath);
+  final bytes = await xFile.readAsBytes();
+  String ext = 'jpg';
+  String mimeSubtype = 'jpeg';
+
+  if (bytes.length >= 8 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4E &&
+      bytes[3] == 0x47) {
+    ext = 'png';
+    mimeSubtype = 'png';
+  } else if (bytes.length >= 12 &&
+      bytes[0] == 0x52 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x46 &&
+      bytes[8] == 0x57 &&
+      bytes[9] == 0x45 &&
+      bytes[10] == 0x42 &&
+      bytes[11] == 0x50) {
+    ext = 'webp';
+    mimeSubtype = 'webp';
+  }
+
+  return FormData.fromMap({
+    'file': MultipartFile.fromBytes(
+      bytes,
+      filename: 'upload_${DateTime.now().millisecondsSinceEpoch}.$ext',
+      contentType: DioMediaType('image', mimeSubtype),
+    ),
+  });
+}
 
 class ApiClient {
   final DioClient _dioClient;

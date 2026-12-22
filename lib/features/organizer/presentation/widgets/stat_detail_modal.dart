@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/widgets/player_avatar.dart';
 import '../../../tournaments/presentation/providers/tournament_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
@@ -315,6 +316,7 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                 'team': act.teamName ?? 'Registered Team',
                 'contact': p['contactNo'] ?? act.captainMobile ?? 'N/A',
                 'code': p['playerCode'] ?? '',
+                'avatar': (p['profileImage'] ?? p['avatar'] ?? p['photoUrl'] ?? '').toString(),
               });
             }
           }
@@ -346,7 +348,11 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                leading: const Icon(Icons.person_pin_outlined, color: Colors.teal),
+                leading: PlayerAvatar(
+                  name: p['name'].toString(),
+                  imageUrl: p['avatar']?.toString(),
+                  radius: 20,
+                ),
                 title: Text(p['name'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('Role: ${p['role']} • Team: ${p['team']}\nContact: ${p['contact']} ${p['code'].isNotEmpty ? "• Code: ${p['code']}" : ""}'),
                 isThreeLine: true,
