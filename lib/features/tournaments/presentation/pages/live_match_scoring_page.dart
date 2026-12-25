@@ -32,6 +32,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   String _statusMessage = 'In Progress';
   String _homeTeamName = 'Home Team';
   String _awayTeamName = 'Away Team';
+  String? _homeTeamLogo;
+  String? _awayTeamLogo;
   String _homeTeamId = '';
   String _awayTeamId = '';
   String _tournamentId = '';
@@ -171,10 +173,14 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         if (teams.isNotEmpty && teams[0] is Map) {
           _homeTeamName = (teams[0]['name'] ?? 'Home Team').toString();
           _homeTeamId = (teams[0]['id'] ?? '').toString();
+          final hLogo = (teams[0]['logo'] ?? '').toString().trim();
+          _homeTeamLogo = hLogo.isNotEmpty ? hLogo : null;
         }
         if (teams.length > 1 && teams[1] is Map) {
           _awayTeamName = (teams[1]['name'] ?? 'Away Team').toString();
           _awayTeamId = (teams[1]['id'] ?? '').toString();
+          final aLogo = (teams[1]['logo'] ?? '').toString().trim();
+          _awayTeamLogo = aLogo.isNotEmpty ? aLogo : null;
         }
 
         _registeredPlayers =
@@ -363,7 +369,17 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   }) {
     if (_bowler == null) return;
 
-    final isLegal = extraType != 'WIDE' && extraType != 'NO_BALL';
+    final evUpper = eventType.toUpperCase();
+    final isDeliveryType = evUpper == 'RUN' ||
+        evUpper == 'FOUR' ||
+        evUpper == 'SIX' ||
+        evUpper == 'DOT' ||
+        evUpper == 'SCORE' ||
+        evUpper == 'BYE' ||
+        evUpper == 'LEG_BYE' ||
+        evUpper == 'WICKET' ||
+        evUpper == 'EXTRA';
+    final isLegal = isDeliveryType && extraType != 'WIDE' && extraType != 'NO_BALL';
     final currentOversStr = (_bowler!['overs'] ?? '0.0').toString();
     final parts = currentOversStr.split('.');
     final completedOvers = int.tryParse(parts[0]) ?? 0;
@@ -620,6 +636,16 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         ? (_striker != null ? _striker!['id']?.toString() : null)
         : _resolveActiveScorerId(targetTeamId);
 
+    final evTypeUpper = eventType.toUpperCase();
+    final isCricketDelivery = evTypeUpper == 'RUN' ||
+        evTypeUpper == 'FOUR' ||
+        evTypeUpper == 'SIX' ||
+        evTypeUpper == 'DOT' ||
+        evTypeUpper == 'SCORE' ||
+        evTypeUpper == 'BYE' ||
+        evTypeUpper == 'LEG_BYE' ||
+        evTypeUpper == 'WICKET' ||
+        evTypeUpper == 'EXTRA';
     final metadata = <String, dynamic>{
       if (extraType != null) 'extraType': extraType,
       if (extraMetadata != null) ...extraMetadata,
@@ -629,7 +655,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
       'period': isCricket ? _activeInnings : _matchPeriod,
       if (isCricket) 'strikerId': _striker?['id'],
       if (isCricket) 'nonStrikerId': _nonStriker?['id'],
-      if (isCricket) 'bowlerId': _bowler?['id'],
+      if (isCricket && isCricketDelivery) 'bowlerId': _bowler?['id'],
+      if (isCricket && !isCricketDelivery) 'bowlerId': null,
       if (isCricket) 'battingTeamId': _currentBattingTeamId,
       if (isCricket) 'bowlingTeamId': _currentBowlingTeamId,
       if (!isCricket && activePlayerId != null)
@@ -673,7 +700,17 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
 
       // Update local team overs and bowler stats dynamically
       if (isCricket) {
-        final isLegal = extraType != 'WIDE' && extraType != 'NO_BALL';
+        final evUpper = eventType.toUpperCase();
+    final isDeliveryType = evUpper == 'RUN' ||
+        evUpper == 'FOUR' ||
+        evUpper == 'SIX' ||
+        evUpper == 'DOT' ||
+        evUpper == 'SCORE' ||
+        evUpper == 'BYE' ||
+        evUpper == 'LEG_BYE' ||
+        evUpper == 'WICKET' ||
+        evUpper == 'EXTRA';
+    final isLegal = isDeliveryType && extraType != 'WIDE' && extraType != 'NO_BALL';
         if (isLegal) {
           final currentOversStr = targetIsHome ? _homeOvers : _awayOvers;
           final parts = currentOversStr.split('.');
@@ -849,7 +886,6 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
         'isStriker': isStriker,
         'strikerId': isStriker ? pId : _striker?['id'],
         'nonStrikerId': !isStriker ? pId : _nonStriker?['id'],
-        'bowlerId': _bowler?['id'],
       },
     );
 
@@ -878,10 +914,20 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
     }
   }
 
+  bool get _isCurrentInningsOverComplete {
+    if (_maxOvers <= 0) return false;
+    final oversStr = _activeInnings == 'INNINGS_1' ? _homeOvers : _awayOvers;
+    final parts = oversStr.split('.');
+    final ov = int.tryParse(parts[0]) ?? 0;
+    final balls = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    return (ov * 6 + balls) >= (_maxOvers * 6);
+  }
+
   void _toggleInnings() {
     setState(() {
       _activeInnings =
           _activeInnings == 'INNINGS_1' ? 'INNINGS_2' : 'INNINGS_1';
+      _isOverComplete = _isCurrentInningsOverComplete;
       final prevBatting = _currentBattingTeamId;
       final prevBowling = _currentBowlingTeamId;
       _battingTeamId = prevBowling;
@@ -1359,6 +1405,8 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     sportName: _sportName,
                     homeTeamName: _homeTeamName,
                     awayTeamName: _awayTeamName,
+                    homeTeamLogo: _homeTeamLogo,
+                    awayTeamLogo: _awayTeamLogo,
                     homeScore: _homeScore,
                     homeWickets: _homeWickets,
                     homeOvers: _homeOvers,
@@ -1429,17 +1477,88 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
                     const SizedBox(height: 16),
 
                     if (isOrganizer) ...[
-                      CricketQuickKeypad(
-                        isSaving: _isSaving,
-                        recentEvents: _recentEvents,
-                        onSendScoringEvent: _sendScoringEvent,
-                        onUndoLastEvent: _undoLastEvent,
-                        onOpenWicketSheet: _openWicketSheet,
-                        onOpenBallByBall: _openBallByBallSheet,
-                        onOpenFullScorecard: _openFullScorecardSheet,
-                        onOpenDeclareWinner: _openDeclareWinnerSheet,
-                        onSyncNow: _loadScorecard,
-                      ),
+                      if (_isCurrentInningsOverComplete)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.amber.shade400),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(Icons.check_circle_rounded,
+                                  color: Colors.amber.shade900, size: 32),
+                              const SizedBox(height: 6),
+                              Text(
+                                _activeInnings == 'INNINGS_1'
+                                    ? context.tr('1st Innings Completed ({maxOvers} / {maxOvers} ov)', {'maxOvers': '$_maxOvers'})
+                                    : context.tr('2nd Innings Completed ({maxOvers} / {maxOvers} ov)', {'maxOvers': '$_maxOvers'}),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: Colors.amber.shade900,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                context.tr('Scoring buttons are locked so no extra over can be added by mistake.'),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 12, color: Colors.black54),
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 44,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _activeInnings == 'INNINGS_1'
+                                        ? AppColors.primary
+                                        : Colors.orange.shade800,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: _activeInnings == 'INNINGS_1'
+                                      ? _toggleInnings
+                                      : _openDeclareWinnerSheet,
+                                  icon: Icon(
+                                    _activeInnings == 'INNINGS_1'
+                                        ? Icons.swap_horiz_rounded
+                                        : Icons.emoji_events_rounded,
+                                  ),
+                                  label: Text(
+                                    _activeInnings == 'INNINGS_1'
+                                        ? context.tr('SWITCH TO 2ND INNINGS')
+                                        : context.tr('DECLARE WINNER / END MATCH'),
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextButton.icon(
+                                onPressed: _undoLastEvent,
+                                icon: const Icon(Icons.undo_rounded, size: 16),
+                                label: Text(context.tr('Undo Last Ball')),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        CricketQuickKeypad(
+                          isSaving: _isSaving,
+                          recentEvents: _recentEvents,
+                          onSendScoringEvent: _sendScoringEvent,
+                          onUndoLastEvent: _undoLastEvent,
+                          onOpenWicketSheet: _openWicketSheet,
+                          onOpenBallByBall: _openBallByBallSheet,
+                          onOpenFullScorecard: _openFullScorecardSheet,
+                          onOpenDeclareWinner: _openDeclareWinnerSheet,
+                          onSyncNow: _loadScorecard,
+                        ),
                     ],
                   ] else ...[
                     TailoredSportScoringPanel(

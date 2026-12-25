@@ -192,9 +192,10 @@ class AcademiesPage extends ConsumerWidget {
                         label: Text(sport == 'all' ? context.tr('All Sports') : sport),
                         selected: isSelected,
                         selectedColor: AppColors.primary,
+                        checkmarkColor: Colors.white,
                         backgroundColor: theme.cardTheme.color,
                         labelStyle: TextStyle(
-                          color: isSelected ? AppColors.darkBackground : null,
+                          color: isSelected ? Colors.white : AppColors.textPrimary,
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.normal,
                         ),

@@ -78,20 +78,39 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
           }
         });
       }
-      // Auto-sync any previously local-only base64 profile photo to MySQL once
+      // Auto-sync any previously local-only photo (base64 on Web OR device file path on Android/iOS) to MySQL
       if (userId.isNotEmpty &&
           savedPath != null &&
-          savedPath.startsWith('data:image')) {
+          savedPath.isNotEmpty &&
+          !savedPath.startsWith('http') &&
+          !savedPath.startsWith('/uploads/')) {
         try {
-          final api = ref.read(apiClientProvider);
-          final res = await api.post('/players/me/avatar', data: {'imageBase64': savedPath});
-          if (res is Map) {
-            final d = res['data'] is Map ? res['data'] as Map : res;
-            final url = (d['profileImage'] ?? '').toString().trim();
-            if (url.isNotEmpty) {
-              await storage.setString('profile_image_path_$userId', url);
-              await storage.setString('profile_image_path', url);
-              if (mounted) setState(() => _profileImagePath = url);
+          String? dataUri;
+          if (savedPath.startsWith('data:image')) {
+            dataUri = savedPath;
+          } else if (!kIsWeb) {
+            final localFile = File(savedPath);
+            if (localFile.existsSync()) {
+              final bytes = await localFile.readAsBytes();
+              final lower = savedPath.toLowerCase();
+              final mime = lower.endsWith('.png')
+                  ? 'image/png'
+                  : (lower.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+              dataUri = 'data:$mime;base64,${base64Encode(bytes)}';
+            }
+          }
+          if (dataUri != null) {
+            final api = ref.read(apiClientProvider);
+            final res = await api
+                .post('/players/me/avatar', data: {'imageBase64': dataUri});
+            if (res is Map) {
+              final d = res['data'] is Map ? res['data'] as Map : res;
+              final url = (d['profileImage'] ?? '').toString().trim();
+              if (url.isNotEmpty) {
+                await storage.setString('profile_image_path_$userId', url);
+                await storage.setString('profile_image_path', url);
+                if (mounted) setState(() => _profileImagePath = url);
+              }
             }
           }
         } catch (e) {
@@ -105,7 +124,12 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
     final storage = ref.read(storageServiceProvider);
     final userId = ref.read(currentUserProvider)?.id ?? '';
     final bytes = await file.readAsBytes();
-    final mime = file.mimeType ?? 'image/jpeg';
+    final lower = file.path.toLowerCase();
+    final mime = (file.mimeType != null && file.mimeType!.startsWith('image/'))
+        ? file.mimeType!
+        : (lower.endsWith('.png')
+            ? 'image/png'
+            : (lower.endsWith('.webp') ? 'image/webp' : 'image/jpeg'));
     final dataUri = 'data:$mime;base64,${base64Encode(bytes)}';
     String storedValue = kIsWeb ? dataUri : file.path;
 
@@ -121,7 +145,9 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
             storedValue = uploadedUrl;
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[ProfileAvatarUpload] Failed to upload avatar: $e');
+      }
     }
 
     await storage.setString('profile_image_path_$userId', storedValue);

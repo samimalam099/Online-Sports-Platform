@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../../core/widgets/player_avatar.dart';
 class MatchScoringHeaderDesk extends StatelessWidget {
   final bool isOrganizer;
   final String sportName;
   final String homeTeamName;
   final String awayTeamName;
+  final String? homeTeamLogo;
+  final String? awayTeamLogo;
   final int homeScore;
   final int homeWickets;
   final String homeOvers;
@@ -24,6 +27,8 @@ class MatchScoringHeaderDesk extends StatelessWidget {
     required this.sportName,
     required this.homeTeamName,
     required this.awayTeamName,
+    this.homeTeamLogo,
+    this.awayTeamLogo,
     required this.homeScore,
     required this.homeWickets,
     required this.homeOvers,
@@ -184,6 +189,14 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
+                      if ((homeTeamLogo ?? '').trim().isNotEmpty) ...[
+                        PlayerAvatar(
+                          name: homeTeamName,
+                          imageUrl: homeTeamLogo,
+                          radius: 18,
+                        ),
+                        const SizedBox(height: 4),
+                      ],
                       Text(
                         homeTeamName,
                         style: const TextStyle(
@@ -264,6 +277,14 @@ class MatchScoringHeaderDesk extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
+                      if ((awayTeamLogo ?? '').trim().isNotEmpty) ...[
+                        PlayerAvatar(
+                          name: awayTeamName,
+                          imageUrl: awayTeamLogo,
+                          radius: 18,
+                        ),
+                        const SizedBox(height: 4),
+                      ],
                       Text(
                         awayTeamName,
                         style: const TextStyle(

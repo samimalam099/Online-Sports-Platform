@@ -141,20 +141,50 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                   child: Row(
                     children: [
                       ChoiceChip(
-                        label: Text(context.tr('Current Innings'),
-                            style: TextStyle(fontSize: 10.5)),
+                        label: Text(
+                          context.tr('Current Innings'),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: _scorecardViewTeamId.isEmpty
+                                ? AppColors.primary
+                                : Colors.black87,
+                          ),
+                        ),
                         selected: _scorecardViewTeamId.isEmpty,
-                        selectedColor: AppColors.primary.withAlpha(40),
+                        checkmarkColor: AppColors.primary,
+                        selectedColor: AppColors.primary.withAlpha(32),
+                        backgroundColor: Colors.grey.shade100,
+                        side: BorderSide(
+                          color: _scorecardViewTeamId.isEmpty
+                              ? AppColors.primary
+                              : Colors.grey.shade300,
+                        ),
                         onSelected: (val) {
                           if (val) setState(() => _scorecardViewTeamId = '');
                         },
                       ),
                       const SizedBox(width: 6),
                       ChoiceChip(
-                        label: Text(widget.homeTeamName,
-                            style: const TextStyle(fontSize: 10.5)),
+                        label: Text(
+                          widget.homeTeamName,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: _scorecardViewTeamId == widget.homeTeamId
+                                ? AppColors.primary
+                                : Colors.black87,
+                          ),
+                        ),
                         selected: _scorecardViewTeamId == widget.homeTeamId,
-                        selectedColor: AppColors.primary.withAlpha(40),
+                        checkmarkColor: AppColors.primary,
+                        selectedColor: AppColors.primary.withAlpha(32),
+                        backgroundColor: Colors.grey.shade100,
+                        side: BorderSide(
+                          color: _scorecardViewTeamId == widget.homeTeamId
+                              ? AppColors.primary
+                              : Colors.grey.shade300,
+                        ),
                         onSelected: (val) {
                           if (val) {
                             setState(
@@ -164,10 +194,25 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                       ),
                       const SizedBox(width: 6),
                       ChoiceChip(
-                        label: Text(widget.awayTeamName,
-                            style: const TextStyle(fontSize: 10.5)),
+                        label: Text(
+                          widget.awayTeamName,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: _scorecardViewTeamId == widget.awayTeamId
+                                ? AppColors.primary
+                                : Colors.black87,
+                          ),
+                        ),
                         selected: _scorecardViewTeamId == widget.awayTeamId,
-                        selectedColor: AppColors.primary.withAlpha(40),
+                        checkmarkColor: AppColors.primary,
+                        selectedColor: AppColors.primary.withAlpha(32),
+                        backgroundColor: Colors.grey.shade100,
+                        side: BorderSide(
+                          color: _scorecardViewTeamId == widget.awayTeamId
+                              ? AppColors.primary
+                              : Colors.grey.shade300,
+                        ),
                         onSelected: (val) {
                           if (val) {
                             setState(

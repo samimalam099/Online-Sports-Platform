@@ -65,8 +65,20 @@ class AcademyModel {
   factory AcademyModel.fromJson(Map<String, dynamic> json) {
     final name = (json['name'] ?? json['academyName'] ?? 'Sports Academy').toString();
     final isVer = json['isVerified'] == true || json['verificationStatus'] == 'VERIFIED';
-    final images = (json['images'] as List?)?.map((e) => e.toString()).toList() ?? [];
-    final cover = (json['coverImage'] ?? json['logoUrl'] ?? (images.isNotEmpty ? images.first : 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=800&q=80')).toString();
+    final images = (json['images'] as List?)
+            ?.map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        [];
+    final rawCover = (json['coverImage'] ?? '').toString().trim();
+    final rawLogo = (json['logoUrl'] ?? '').toString().trim();
+    final cover = rawCover.isNotEmpty
+        ? rawCover
+        : (rawLogo.isNotEmpty
+            ? rawLogo
+            : (images.isNotEmpty
+                ? images.first
+                : 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=800&q=80'));
 
     List<Map<String, dynamic>> facList = [];
     if (json['facilities'] is List) {

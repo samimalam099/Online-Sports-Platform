@@ -540,25 +540,58 @@ class CricketCurrentBattersSection extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => onOpenSelectBatter(true),
-                  icon: const Icon(Icons.person_add_rounded, size: 14),
-                  label: Text(context.tr('Change Striker'),
-                      style: TextStyle(fontSize: 11)),
+                child: SizedBox(
+                  height: 40,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: () => onOpenSelectBatter(true),
+                    icon: const Icon(Icons.person_add_rounded, size: 14),
+                    label: Text(
+                      context.tr('Striker'),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: onSwapStriker,
-                child: Text(context.tr('Swap ⇄'), style: TextStyle(fontSize: 11)),
+              SizedBox(
+                height: 40,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: onSwapStriker,
+                  child: Text(
+                    context.tr('Swap ⇄'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => onOpenSelectBatter(false),
-                  icon: const Icon(Icons.person_add_rounded, size: 14),
-                  label: Text(context.tr('Change Non-Striker'),
-                      style: TextStyle(fontSize: 11)),
+                child: SizedBox(
+                  height: 40,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: () => onOpenSelectBatter(false),
+                    icon: const Icon(Icons.person_add_rounded, size: 14),
+                    label: Text(
+                      context.tr('Non-Striker'),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.clip,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
               ),
             ],

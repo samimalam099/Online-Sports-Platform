@@ -65,15 +65,28 @@ class _AcademyCardState extends ConsumerState<AcademyCard> {
   }
 
   Widget _buildImageItem(String rawUrl) {
+    final fallback = Container(
+      height: 160,
+      color: AppColors.surfaceContainerHigh,
+      child: const Center(
+        child: Icon(
+          Icons.school_rounded,
+          size: 42,
+          color: AppColors.primary,
+        ),
+      ),
+    );
     if (rawUrl.startsWith('data:image')) {
       final comma = rawUrl.indexOf(',');
       if (comma > -1) {
         try {
+          final cleaned = rawUrl.substring(comma + 1).replaceAll(RegExp(r'\s+'), '');
           return Image.memory(
-            base64Decode(rawUrl.substring(comma + 1)),
+            base64Decode(cleaned),
             height: 160,
             width: double.infinity,
             fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => fallback,
           );
         } catch (_) {}
       }
@@ -101,17 +114,7 @@ class _AcademyCardState extends ConsumerState<AcademyCard> {
           ),
         );
       },
-      errorBuilder: (_, __, ___) => Container(
-        height: 160,
-        color: AppColors.surfaceContainerHigh,
-        child: const Center(
-          child: Icon(
-            Icons.school_rounded,
-            size: 42,
-            color: AppColors.primary,
-          ),
-        ),
-      ),
+      errorBuilder: (_, __, ___) => fallback,
     );
   }
 

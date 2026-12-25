@@ -40,6 +40,47 @@ class _PartnerAcademyCardState extends ConsumerState<PartnerAcademyCard> {
     }
   }
 
+  Widget _buildAcademyThumb(List<String> candidates, int index) {
+    final fallback = Container(
+      width: 76,
+      height: 76,
+      color: Colors.purple.shade50,
+      child: const Icon(
+        Icons.school_rounded,
+        color: Colors.purple,
+        size: 36,
+      ),
+    );
+    if (index >= candidates.length) return fallback;
+    final raw = candidates[index];
+    if (raw.startsWith('data:image')) {
+      final comma = raw.indexOf(',');
+      if (comma > -1) {
+        try {
+          final cleaned = raw.substring(comma + 1).replaceAll(RegExp(r'\s+'), '');
+          return Image.memory(
+            base64Decode(cleaned),
+            width: 76,
+            height: 76,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _buildAcademyThumb(candidates, index + 1),
+          );
+        } catch (_) {
+          return _buildAcademyThumb(candidates, index + 1);
+        }
+      }
+      return _buildAcademyThumb(candidates, index + 1);
+    }
+    return Image.network(
+      ImageUrlHelper.normalize(raw),
+      width: 76,
+      height: 76,
+      cacheWidth: 300,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => _buildAcademyThumb(candidates, index + 1),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final academy = widget.academy;
@@ -47,6 +88,12 @@ class _PartnerAcademyCardState extends ConsumerState<PartnerAcademyCard> {
     final statusColor =
         isVerified ? Colors.green.shade700 : Colors.amber.shade900;
     final statusText = isVerified ? 'VERIFIED' : 'PENDING';
+    final imageCandidates = <String>[
+      if (academy.coverImage.trim().isNotEmpty) academy.coverImage.trim(),
+      ...academy.gallery
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty && e != academy.coverImage.trim()),
+    ];
 
     return Card(
       elevation: 2,
@@ -65,41 +112,7 @@ class _PartnerAcademyCardState extends ConsumerState<PartnerAcademyCard> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: academy.coverImage.startsWith('data:image')
-                      ? Image.memory(
-                          base64Decode(academy.coverImage.substring(
-                              academy.coverImage.indexOf(',') + 1)),
-                          width: 76,
-                          height: 76,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 76,
-                            height: 76,
-                            color: Colors.purple.shade50,
-                            child: const Icon(
-                              Icons.school_rounded,
-                              color: Colors.purple,
-                              size: 36,
-                            ),
-                          ),
-                        )
-                      : Image.network(
-                          ImageUrlHelper.normalize(academy.coverImage),
-                          width: 76,
-                          height: 76,
-                          cacheWidth: 300,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 76,
-                            height: 76,
-                            color: Colors.purple.shade50,
-                            child: const Icon(
-                              Icons.school_rounded,
-                              color: Colors.purple,
-                              size: 36,
-                            ),
-                          ),
-                        ),
+                  child: _buildAcademyThumb(imageCandidates, 0),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

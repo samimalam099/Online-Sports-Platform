@@ -81,6 +81,7 @@ class PendingActionItem {
   final String actionLabel;
   final bool isApproved;
   final String? teamName;
+  final String? teamLogo;
   final String? tournamentName;
   final String? captainName;
   final String? captainMobile;
@@ -95,6 +96,7 @@ class PendingActionItem {
     required this.actionLabel,
     this.isApproved = false,
     this.teamName,
+    this.teamLogo,
     this.tournamentName,
     this.captainName,
     this.captainMobile,

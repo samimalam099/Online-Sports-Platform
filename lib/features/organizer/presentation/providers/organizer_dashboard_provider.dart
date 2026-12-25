@@ -185,6 +185,9 @@ final organizerDashboardDataProvider =
           actionLabel: status == 'APPROVED' ? 'Approved ✓' : 'Approve Team',
           isApproved: status == 'APPROVED',
           teamName: teamName,
+          teamLogo: (team['logo'] ?? reg['teamLogo'] ?? '').toString().trim().isNotEmpty
+              ? (team['logo'] ?? reg['teamLogo']).toString().trim()
+              : null,
           tournamentName: tournTitle,
           captainName: captName,
           captainMobile: captMobile,

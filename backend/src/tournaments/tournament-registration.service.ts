@@ -8,6 +8,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
 import { WalletService } from '../wallet/wallet.service';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class TournamentRegistrationService {
@@ -170,15 +172,38 @@ export class TournamentRegistrationService {
       },
     });
 
+    const resolveTeamLogo = (raw?: string | null): string | null => {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return null;
+      const match = trimmed.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
+      if (!match) return trimmed;
+      try {
+        const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+        const dir = path.join(process.cwd(), 'uploads', 'teams');
+        fs.mkdirSync(dir, { recursive: true });
+        const filename = `team-${Date.now()}-${Math.floor(Math.random() * 100000)}.${ext}`;
+        fs.writeFileSync(path.join(dir, filename), Buffer.from(match[2], 'base64'));
+        return `/uploads/teams/${filename}`;
+      } catch {
+        return null;
+      }
+    };
+    const savedLogo = resolveTeamLogo(dto.logo);
+
     if (!team) {
       team = await this.prisma.team.create({
         data: {
           name: dto.teamName.trim(),
           sportId: tournament.sportId,
           organizerId: validCaptainId,
-          logo: dto.logo || null,
+          logo: savedLogo,
           city: dto.homeLocation || tournament.city || null,
         },
+      });
+    } else if (savedLogo) {
+      team = await this.prisma.team.update({
+        where: { id: team.id },
+        data: { logo: savedLogo },
       });
     }
 

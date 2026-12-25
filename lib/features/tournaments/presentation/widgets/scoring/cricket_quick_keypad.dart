@@ -520,7 +520,7 @@ class CricketQuickKeypad extends StatelessWidget {
             onPressed: onOpenDeclareWinner,
             icon: const Icon(Icons.emoji_events_rounded, size: 17),
             label: Text(
-              context.tr('🏆 DECLARE WINNER / END MATCH'),
+              context.tr('DECLARE WINNER / END MATCH'),
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,

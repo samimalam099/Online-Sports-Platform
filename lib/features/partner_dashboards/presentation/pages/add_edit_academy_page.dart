@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -357,32 +356,41 @@ class _AddEditAcademyPageState extends ConsumerState<AddEditAcademyPage> {
     }
   }
 
+  Future<void> _uploadAndAddImage(XFile f) async {
+    final ds = ref.read(academyRemoteDataSourceProvider);
+    final uploadedUrl = await ds.uploadPhoto(f.path);
+    if (uploadedUrl.trim().isNotEmpty && !_images.contains(uploadedUrl.trim())) {
+      if (mounted) setState(() => _images.add(uploadedUrl.trim()));
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Photo upload failed. Please try again.')),
+      );
+    }
+  }
+
   Future<void> _pickImages(ImageSource source) async {
     final picker = ImagePicker();
-    if (source == ImageSource.gallery) {
-      final files = await picker.pickMultiImage(imageQuality: 80);
-      for (final f in files) {
-        final bytes = await f.readAsBytes();
-        final mime = f.mimeType ?? 'image/jpeg';
-        final url = kIsWeb
-            ? 'data:$mime;base64,${base64Encode(bytes)}'
-            : f.path;
-        if (!_images.contains(url)) {
-          setState(() => _images.add(url));
+    try {
+      if (source == ImageSource.gallery) {
+        final files = await picker.pickMultiImage(maxWidth: 1200, imageQuality: 80);
+        for (final f in files) {
+          await _uploadAndAddImage(f);
+        }
+      } else {
+        final f = await picker.pickImage(
+          source: source,
+          maxWidth: 1200,
+          imageQuality: 80,
+        );
+        if (f != null) {
+          await _uploadAndAddImage(f);
         }
       }
-    } else {
-      final f = await picker.pickImage(source: source, imageQuality: 80);
-      if (f != null) {
-        final bytes = await f.readAsBytes();
-        final mime = f.mimeType ?? 'image/jpeg';
-        final url = kIsWeb
-            ? 'data:$mime;base64,${base64Encode(bytes)}'
-            : f.path;
-        if (!_images.contains(url)) {
-          setState(() => _images.add(url));
-        }
-      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Photo upload failed: $e')),
+      );
     }
   }
 
@@ -1148,8 +1156,14 @@ class _AddEditAcademyPageState extends ConsumerState<AddEditAcademyPage> {
                     borderRadius: BorderRadius.circular(10),
                     child: img.startsWith('data:image')
                         ? Image.memory(
-                            base64Decode(img.substring(img.indexOf(',') + 1)),
+                            base64Decode(
+                              img
+                                  .substring(img.indexOf(',') + 1)
+                                  .replaceAll(RegExp(r'\s+'), ''),
+                            ),
                             fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const Icon(Icons.broken_image_outlined),
                           )
                         : Image.network(
                             ImageUrlHelper.normalize(img),

@@ -292,7 +292,11 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                leading: const Icon(Icons.groups_rounded, color: Colors.purple),
+                leading: PlayerAvatar(
+                  name: act.teamName ?? act.title,
+                  imageUrl: act.teamLogo,
+                  radius: 18,
+                ),
                 title: Text(act.teamName ?? act.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('Event: ${act.tournamentName ?? "Tournament"} • Captain: ${act.captainName ?? "Captain"}'),
                 trailing: Chip(

@@ -189,10 +189,25 @@ class MatchRemoteDataSourceImpl implements MatchRemoteDataSource {
         summaryText.contains('Home team') ||
         summaryText.contains('Away team')) {
       if (isCricket) {
-        if (aOv > 0 || aRuns > 0) {
+        if (matchStatus == MatchStatus.completed) {
+          final margin = (hRuns - aRuns).abs();
+          final wRemA = (10 - hWkts).clamp(0, 10);
+          final wRemB = (10 - aWkts).clamp(0, 10);
+          if (t1Result == 'WIN' || (t2Result != 'WIN' && hRuns > aRuns)) {
+            summaryText = margin > 0
+                ? '$teamAName won by $margin run${margin == 1 ? '' : 's'}!'
+                : (wRemA > 0 ? '$teamAName won by $wRemA wicket${wRemA == 1 ? '' : 's'}!' : '$teamAName won!');
+          } else if (t2Result == 'WIN' || aRuns > hRuns) {
+            summaryText = wRemB > 0
+                ? '$teamBName won by $wRemB wicket${wRemB == 1 ? '' : 's'}!'
+                : (margin > 0 ? '$teamBName won by $margin run${margin == 1 ? '' : 's'}!' : '$teamBName won!');
+          } else {
+            summaryText = 'Match Tied!';
+          }
+        } else if (aOv > 0 || aRuns > 0) {
           final target = hRuns + 1;
           if (aRuns >= target) {
-            final wRem = 10 - aWkts;
+            final wRem = (10 - aWkts).clamp(0, 10);
             summaryText = '$teamBName won by $wRem wicket${wRem == 1 ? '' : 's'}!';
           } else if (aWkts >= 10 || aOv >= 20.0) {
             final margin = hRuns - aRuns;

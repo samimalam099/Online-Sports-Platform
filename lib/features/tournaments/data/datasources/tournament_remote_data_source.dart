@@ -146,6 +146,33 @@ abstract class TournamentRemoteDataSource {
 }
 
 class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
+  static const Map<String, String> _sportSlugAliases = <String, String>{
+    'tennis-cricket': 'cricket',
+    'tennis-ball-cricket': 'cricket',
+    'box-cricket': 'cricket',
+    'leather-cricket': 'cricket',
+    'leather-ball-cricket': 'cricket',
+    'futsal': 'football',
+    'soccer': 'football',
+    'ping-pong': 'table-tennis',
+    'billiard': 'snooker',
+    'billiards': 'snooker',
+    'pool': 'snooker',
+    'motor-sport': 'multi-sport',
+    'motorsport': 'multi-sport',
+    'go-kart': 'multi-sport',
+    'karting': 'multi-sport',
+    'karate': 'mma',
+    'taekwondo': 'mma',
+    'judo': 'wrestling',
+    'custom-game': 'multi-sport',
+  };
+
+  static String _canonicalSportSlug(String raw) {
+    final normalized = raw.trim().toLowerCase().replaceAll('_', '-');
+    return _sportSlugAliases[normalized] ?? normalized;
+  }
+
   final ApiClient _apiClient;
   final Set<String> _followed = {};
 
@@ -355,7 +382,9 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
   }) async {
     try {
       final queryParams = <String, dynamic>{'limit': 50};
-      if (sportId != null && sportId.isNotEmpty) queryParams['sportId'] = sportId;
+      if (sportId != null && sportId.isNotEmpty) {
+        queryParams['sportId'] = _canonicalSportSlug(sportId);
+      }
       if (city != null && city.isNotEmpty) queryParams['city'] = city;
       if (status != null && status.isNotEmpty) queryParams['status'] = status;
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
@@ -431,12 +460,14 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
       ];
       final combinedDesc = descParts.join('\n');
 
+      final apiSportId = _canonicalSportSlug(tournament.sportId);
+
       final payload = {
         'name': tournament.name,
         'slug': slug,
         if (organizerIdVal != null && organizerIdVal.isNotEmpty) 'organizerId': organizerIdVal,
         'description': combinedDesc.isEmpty ? null : combinedDesc,
-        'sportId': tournament.sportId,
+        'sportId': apiSportId,
         'format': fmtStr,
         'startDate': startDt.toIso8601String(),
         'endDate': endDt.toIso8601String(),

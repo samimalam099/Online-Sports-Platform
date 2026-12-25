@@ -45,6 +45,13 @@ export class TournamentsService {
       billiard: 'snooker',
       billiards: 'snooker',
       pool: 'snooker',
+      'motor-sport': 'multi-sport',
+      motorsport: 'multi-sport',
+      'go-kart': 'multi-sport',
+      karting: 'multi-sport',
+      karate: 'mma',
+      taekwondo: 'mma',
+      judo: 'wrestling',
       'custom-game': 'multi-sport',
     };
     const canonicalSlug = sportAliases[cleanSlug] || cleanSlug;

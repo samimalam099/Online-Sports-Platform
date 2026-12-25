@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
 import '../../../../core/widgets/app_error_view.dart';
+import '../../../../core/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,8 +45,33 @@ class _TournamentRegistrationPageState
   bool _hasPrefilledHomeCity = false;
 
   final List<Map<String, dynamic>> _rosterPlayers = [];
+  String? _teamLogoBase64;
   bool _isSubmitting = false;
   bool _agreedToRules = true;
+
+  Future<void> _pickTeamLogo() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final mime = picked.mimeType ?? 'image/jpeg';
+      final dataUri = 'data:$mime;base64,${base64Encode(bytes)}';
+      if (mounted) {
+        setState(() => _teamLogoBase64 = dataUri);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not pick team logo: $e')),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -315,6 +343,68 @@ class _TournamentRegistrationPageState
                   validator: (val) => (val == null || val.trim().isEmpty)
                       ? 'Team name is required'
                       : null,
+                ),
+                AppSpacing.gapMd,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withAlpha(10),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.primary.withAlpha(45)),
+                  ),
+                  child: Row(
+                    children: [
+                      PlayerAvatar(
+                        name: _teamNameController.text.trim().isNotEmpty
+                            ? _teamNameController.text.trim()
+                            : 'Team',
+                        imageUrl: _teamLogoBase64,
+                        radius: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr('Team Logo (Optional)'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Text(
+                              context.tr('Shown in Organizer Dashboard & Live Scoring'),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_teamLogoBase64 != null)
+                        IconButton(
+                          tooltip: context.tr('Remove Logo'),
+                          onPressed: () => setState(() => _teamLogoBase64 = null),
+                          icon: const Icon(Icons.close_rounded, size: 18, color: Colors.red),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: _pickTeamLogo,
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.upload_rounded, size: 15),
+                        label: Text(
+                          _teamLogoBase64 == null
+                              ? context.tr('Add Logo')
+                              : context.tr('Change'),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 AppSpacing.gapMd,
                 Row(
@@ -780,6 +870,7 @@ class _TournamentRegistrationPageState
         tournamentId: widget.tournamentId,
         teamName: _teamNameController.text.trim(),
         captainName: _captainNameController.text.trim(),
+        logo: _teamLogoBase64,
         homeLocation: _homeLocationController.text.trim(),
         playerUserIds: playerIds,
         rosterDetails: _rosterPlayers,

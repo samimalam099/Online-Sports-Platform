@@ -1042,7 +1042,17 @@ export class ScoringService {
 
       // 3. Cricket Bowler Stats
       if (bowler) {
-        const isLegal = extraType !== 'WIDE' && extraType !== 'NO_BALL';
+        const isDeliveryType =
+          type === 'RUN' ||
+          type === 'FOUR' ||
+          type === 'SIX' ||
+          type === 'DOT' ||
+          type === 'SCORE' ||
+          type === 'BYE' ||
+          type === 'LEG_BYE' ||
+          type === 'WICKET' ||
+          type === 'EXTRA';
+        const isLegal = isDeliveryType && extraType !== 'WIDE' && extraType !== 'NO_BALL';
         if (isLegal) {
           bowler.bowlerLegalBalls += 1;
         }
@@ -1050,6 +1060,11 @@ export class ScoringService {
           bowler.runsConceded += val;
         } else if (extraType === 'WIDE' || extraType === 'NO_BALL') {
           bowler.runsConceded += 1 + val;
+        } else if (type === 'DEDUCT_RUN') {
+          const ded = val < 0 ? Math.abs(val) : (val || 1);
+          bowler.runsConceded = Math.max(0, bowler.runsConceded - ded);
+        } else if (type === 'DEDUCT_WICKET') {
+          bowler.wicketsTaken = Math.max(0, bowler.wicketsTaken - 1);
         }
         const oversFloat = Math.floor(bowler.bowlerLegalBalls / 6) + (bowler.bowlerLegalBalls % 6) / 6;
         bowler.overs = `${Math.floor(bowler.bowlerLegalBalls / 6)}.${bowler.bowlerLegalBalls % 6}`;
