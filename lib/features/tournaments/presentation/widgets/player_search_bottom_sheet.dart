@@ -152,7 +152,7 @@ class _PlayerSearchBottomSheetState
                         ),
                       ),
                       Text(
-                        context.tr('Search by Name, Player ID (PX-IND-xxxxxx), or Mobile'),
+                        context.tr('Search by Name, ID (e.g. PX12345), or Mobile'),
                         style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
@@ -174,7 +174,7 @@ class _PlayerSearchBottomSheetState
               controller: _searchQueryController,
               autofocus: true,
               decoration: InputDecoration(
-                hintText: context.tr('Type Name, PX-IND ID, or Mobile...'),
+                hintText: context.tr('Type Name, ID (PX12345), or Mobile...'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _currentQuery.isNotEmpty
                     ? IconButton(
@@ -234,7 +234,7 @@ class _PlayerSearchBottomSheetState
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                context.tr('Enter Name, PX-IND Player ID (e.g. PX-IND-787831), or Mobile number to search registered Playxera user accounts.'),
+                                context.tr('Enter Name, Player ID (e.g. PX12345), or Mobile number to search registered Playxera user accounts.'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 12,
@@ -349,7 +349,7 @@ class _PlayerSearchBottomSheetState
                                           'Registered Player')
                                       .toString();
                                   final playerCode = (p['playerCode'] ??
-                                          'PX-IND-${userId.substring(0, 6).toUpperCase()}')
+                                          'PX${userId.substring(0, 5).toUpperCase()}')
                                       .toString();
                                   final mobile = (p['mobile'] ??
                                           p['user']?['mobile'] ??

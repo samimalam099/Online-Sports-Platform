@@ -716,13 +716,17 @@ class TournamentRemoteDataSourceImpl implements TournamentRemoteDataSource {
         final remoteRegs = rawList.whereType<Map>().map((r) {
           final id = (r['id'] ?? '').toString();
           final tName = (r['tournament']?['name'] ?? 'Tournament').toString();
-          final teamName = (r['team']?['name'] ?? 'My Team').toString();
+          final teamMap = r['team'] is Map ? r['team'] as Map : null;
+          final orgMap = teamMap?['organizer'] is Map ? teamMap!['organizer'] as Map : null;
+          final captainUserId = (teamMap?['organizerId'] ?? orgMap?['id'] ?? '').toString().trim();
+          final teamName = (teamMap?['name'] ?? 'My Team').toString();
           final statusStr = (r['status'] ?? 'PENDING').toString().toUpperCase();
           return TournamentRegistration(
             id: id,
             tournamentId: (r['tournamentId'] ?? '').toString(),
             tournamentName: tName,
             userId: userId,
+            captainUserId: captainUserId.isNotEmpty ? captainUserId : null,
             teamId: (r['teamId'] ?? '').toString(),
             teamName: teamName,
             registrationType: RegistrationType.team,

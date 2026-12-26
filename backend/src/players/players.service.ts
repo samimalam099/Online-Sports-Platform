@@ -10,13 +10,23 @@ export class PlayersService {
   constructor(private readonly prisma: PrismaService) {}
 
   private generatePlayerCode(): string {
-    const randomNum = Math.floor(100000 + Math.random() * 900000);
-    return `PX-IND-${randomNum}`;
+    const randomNum = Math.floor(10000 + Math.random() * 90000);
+    return `PX${randomNum}`;
   }
 
   private async ensurePlayerCode(profile: any) {
-    if (!profile.playerCode) {
-      const code = this.generatePlayerCode();
+    if (!profile.playerCode || /^PX-IND-/i.test(profile.playerCode)) {
+      let code = this.generatePlayerCode();
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const exists = await this.prisma.playerProfile.findFirst({
+          where: { playerCode: code },
+          select: { id: true },
+        });
+        if (!exists) break;
+        code = attempt < 5
+          ? this.generatePlayerCode()
+          : `PX${Math.floor(100000 + Math.random() * 900000)}`;
+      }
       try {
         const updated = await this.prisma.playerProfile.update({
           where: { id: profile.id },
@@ -51,7 +61,8 @@ export class PlayersService {
       where.OR = [
         { playerCode: { contains: searchStr } },
         { user: { name: { contains: searchStr } } },
-        ];
+        { user: { mobile: { contains: searchStr } } },
+      ];
     }
 
     const profiles = await this.prisma.playerProfile.findMany({
@@ -77,7 +88,7 @@ export class PlayersService {
       results.push({
         id: ensured.id,
         userId: ensured.userId,
-        playerCode: ensured.playerCode || `PX-IND-${ensured.id.substring(0, 6).toUpperCase()}`,
+        playerCode: ensured.playerCode || `PX${ensured.id.substring(0, 5).toUpperCase()}`,
         name: ensured.user?.name || 'Registered Player',
         profileImage: ensured.profileImage || null,
         preferredSport: ensured.preferredSport || null,

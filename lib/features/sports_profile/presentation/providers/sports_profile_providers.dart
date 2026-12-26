@@ -76,3 +76,58 @@ final sportsStatsProvider =
   final repo = ref.watch(sportsProfileRepositoryProvider);
   return repo.getSportsStats(userId);
 });
+
+final playerCodeProvider =
+    FutureProvider.family<String?, String>((ref, userId) async {
+  if (userId.isEmpty) return null;
+  try {
+    final apiClient = ref.watch(apiClientProvider);
+    final res = await apiClient.get('/players/$userId');
+    final data = res is Map && res['data'] is Map ? res['data'] as Map : res;
+    if (data is Map) {
+      final code = (data['playerCode'] ?? '').toString().trim();
+      if (code.isNotEmpty) return code;
+    }
+  } catch (_) {}
+  return null;
+});
+
+final playerPublicHistoryProvider =
+    FutureProvider.autoDispose.family<Map<String, dynamic>, String>(
+        (ref, playerId) async {
+  final apiClient = ref.watch(apiClientProvider);
+  Map<String, dynamic> profile = {};
+  Map<String, dynamic> career = {};
+  List<Map<String, dynamic>> matches = [];
+
+  Map<String, dynamic> unwrapMap(dynamic res) {
+    if (res is Map && res['data'] is Map) {
+      return Map<String, dynamic>.from(res['data'] as Map);
+    }
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return {};
+  }
+
+  List<Map<String, dynamic>> unwrapList(dynamic res) {
+    final raw = res is Map && res['data'] is List
+        ? res['data'] as List
+        : (res is List ? res : []);
+    return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  final results = await Future.wait([
+    apiClient.get('/players/$playerId').catchError((_) => null),
+    apiClient.get('/players/$playerId/career-statistics').catchError((_) => null),
+    apiClient.get('/players/$playerId/match-statistics').catchError((_) => null),
+  ]);
+
+  profile = unwrapMap(results[0]);
+  career = unwrapMap(results[1]);
+  matches = unwrapList(results[2]);
+
+  return {
+    'profile': profile,
+    'career': career,
+    'matches': matches,
+  };
+});

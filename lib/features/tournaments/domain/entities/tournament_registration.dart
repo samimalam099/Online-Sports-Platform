@@ -5,6 +5,7 @@ class TournamentRegistration {
   final String tournamentId;
   final String tournamentName;
   final String userId;
+  final String? captainUserId;
   final String? teamId;
   final String? teamName;
   final RegistrationType registrationType;
@@ -21,6 +22,7 @@ class TournamentRegistration {
     required this.tournamentId,
     required this.tournamentName,
     required this.userId,
+    this.captainUserId,
     this.teamId,
     this.teamName,
     required this.registrationType,
