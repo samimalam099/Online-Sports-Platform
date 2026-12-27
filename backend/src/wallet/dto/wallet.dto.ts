@@ -252,7 +252,12 @@ export class UpdateWalletPinSettingsDto {
   @IsBoolean()
   isPinEnabled?: boolean;
 
-  @ApiPropertyOptional({ description: 'Current wallet PIN (required when disabling PIN protection)' })
+  @ApiPropertyOptional({ description: 'Remove configured wallet PIN completely' })
+  @IsOptional()
+  @IsBoolean()
+  removePin?: boolean;
+
+  @ApiPropertyOptional({ description: 'Current wallet PIN (required when disabling or removing PIN protection)' })
   @IsOptional()
   @IsString()
   pin?: string;

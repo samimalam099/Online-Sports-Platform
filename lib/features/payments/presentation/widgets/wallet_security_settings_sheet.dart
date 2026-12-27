@@ -158,8 +158,10 @@ class WalletSecuritySettingsSheet {
                             foregroundColor: Colors.red,
                           ),
                           onPressed: () async {
-                            await secService.removePin();
-                            setModalState(() {});
+                            final removed = await promptRemovePin(context, ref);
+                            if (removed == true) {
+                              setModalState(() {});
+                            }
                           },
                           icon: const Icon(Icons.delete_outline, size: 18),
                           label: Text(ctx.tr('Remove Security PIN')),
@@ -173,6 +175,101 @@ class WalletSecuritySettingsSheet {
           },
         );
       },
+    );
+  }
+
+  static Future<bool?> promptRemovePin(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final pinController = TextEditingController();
+    final secService = ref.read(walletSecurityServiceProvider);
+    final userId = ref.read(activeUserIdProvider);
+
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          ctx.tr('Remove Security PIN'),
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              ctx.tr('Enter your current 4-digit PIN to remove wallet PIN protection.'),
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: pinController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              obscureText: true,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 22,
+                letterSpacing: 8,
+                fontWeight: FontWeight.bold,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                labelText: ctx.tr('Current 4-Digit PIN'),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ctx.tr('Cancel')),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final pin = pinController.text.trim();
+              if (pin.length != 4) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(ctx.tr('Please enter your 4-digit current PIN')),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+                return;
+              }
+              try {
+                await secService.removePin(pin: pin, userId: userId);
+                if (ctx.mounted) Navigator.pop(ctx, true);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(context.tr('Wallet PIN removed successfully!')),
+                      backgroundColor: AppColors.primaryGreen,
+                    ),
+                  );
+                }
+              } catch (e) {
+                final msg = e.toString().replaceFirst(RegExp(r'^Exception: '), '');
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(msg),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              }
+            },
+            child: Text(ctx.tr('Remove PIN')),
+          ),
+        ],
+      ),
     );
   }
 
@@ -268,20 +365,6 @@ class WalletSecuritySettingsSheet {
                     ),
                   ),
                 ),
-                if (isChanging && !isResetMode) ...[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () {
-                        setDialogState(() {
-                          isResetMode = true;
-                        });
-                      },
-                      child: Text(ctx.tr('Forgot PIN? Reset PIN'), style: TextStyle(fontSize: 12)),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

@@ -847,21 +847,17 @@ class _MyActivityBookingsSection extends ConsumerStatefulWidget {
 class __MyActivityBookingsSectionState
     extends ConsumerState<_MyActivityBookingsSection> {
   int _selectedCategory = 0; // 0: All, 1: Grounds, 2: Academies, 3: Tournaments, 4: Coaches
-  final Map<String, String> _customNames = {};
 
-  void _showBookingDetailAndEditModal({
+  void _showBookingDetailModal({
     required String id,
     required String title,
     required String subtitle,
-    required String currentName,
     required String status,
     required IconData icon,
     required Color color,
     VoidCallback? onOpenPage,
     VoidCallback? onCancel,
-    bool canEdit = true,
   }) {
-    final controller = TextEditingController(text: _customNames[id] ?? currentName);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -915,73 +911,24 @@ class __MyActivityBookingsSectionState
                 const Divider(height: 24),
                 Text('${ctx.tr('Details')}: $subtitle',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-                if (canEdit) ...[
-                  const SizedBox(height: 16),
-                  Text(ctx.tr('Edit Team / Booking Name or Notes:'),
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: controller,
-                    decoration: InputDecoration(
-                      labelText: ctx.tr('Team / Display Name'),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      prefixIcon: const Icon(Icons.edit_note_rounded),
+                const SizedBox(height: 20),
+                if (onOpenPage != null)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        onOpenPage();
+                      },
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: Text(ctx.tr('Open Page')),
                     ),
                   ),
-                ],
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    if (onOpenPage != null)
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: () {
-                            Navigator.of(ctx).pop();
-                            onOpenPage();
-                          },
-                          icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                          label: Text(ctx.tr('Open Page')),
-                        ),
-                      ),
-                    if (canEdit) ...[
-                      if (onOpenPage != null) const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: () {
-                            final newName = controller.text.trim();
-                            if (newName.isNotEmpty) {
-                              setState(() {
-                                _customNames[id] = newName;
-                              });
-                            }
-                            Navigator.of(ctx).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(context.tr('Details saved successfully!')),
-                                backgroundColor: AppColors.primaryGreen,
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.save_rounded, size: 16),
-                          label: Text(ctx.tr('Save Changes')),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
                 if (onCancel != null) ...[
                   const SizedBox(height: 12),
                   SizedBox(
@@ -1214,7 +1161,7 @@ class __MyActivityBookingsSectionState
 
   Widget _buildGroundCard(GroundBooking gb) {
     final amount = (gb.totalAmountInPaise / 100).toStringAsFixed(0);
-    final displayName = _customNames[gb.id] ?? gb.venueName;
+    final displayName = gb.venueName;
     final isCancelled = gb.status == GroundBookingStatus.cancelled;
     final isConfirmed = gb.status == GroundBookingStatus.confirmed;
 
@@ -1230,11 +1177,10 @@ class __MyActivityBookingsSectionState
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 1,
       child: ListTile(
-        onTap: () => _showBookingDetailAndEditModal(
+        onTap: () => _showBookingDetailModal(
           id: gb.id,
           title: displayName,
           subtitle: '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
-          currentName: displayName,
           status: gb.status.name.toUpperCase(),
           icon: isCancelled ? Icons.event_busy_rounded : Icons.stadium_rounded,
           color: isCancelled ? Colors.red : Colors.green,
@@ -1298,28 +1244,12 @@ class __MyActivityBookingsSectionState
                 ),
               ],
             ),
-            const SizedBox(width: 4),
             if (isConfirmed)
               IconButton(
                 icon: const Icon(Icons.cancel_outlined, size: 20, color: Colors.red),
                 tooltip: context.tr('Cancel Booking'),
                 onPressed: () => _handleCancelGroundBooking(gb),
               ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
-              tooltip: context.tr('Edit / Details'),
-              onPressed: () => _showBookingDetailAndEditModal(
-                id: gb.id,
-                title: displayName,
-                subtitle: '${gb.resourceName} • ${gb.sportName}\n📅 ${gb.date} (${gb.startTime} - ${gb.endTime})',
-                currentName: displayName,
-                status: gb.status.name.toUpperCase(),
-                icon: isCancelled ? Icons.event_busy_rounded : Icons.stadium_rounded,
-                color: isCancelled ? Colors.red : Colors.green,
-                onOpenPage: () => context.push('/ground/${gb.venueId}'),
-                onCancel: isConfirmed ? () => _handleCancelGroundBooking(gb) : null,
-              ),
-            ),
           ],
         ),
       ),
@@ -1327,18 +1257,17 @@ class __MyActivityBookingsSectionState
   }
 
   Widget _buildMembershipCard(AcademyMembership m) {
-    final displayName = _customNames[m.id] ?? m.academyName;
+    final displayName = m.academyName;
     final isActive = m.status == MembershipStatus.active;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 1,
       child: ListTile(
-        onTap: () => _showBookingDetailAndEditModal(
+        onTap: () => _showBookingDetailModal(
           id: m.id,
           title: displayName,
           subtitle: context.tr('{sportName} • {planName} ({batchName})\nRef: {membershipNumber}', {'sportName': m.sportName, 'planName': m.planName, 'batchName': m.batchName, 'membershipNumber': m.membershipNumber}),
-          currentName: displayName,
           status: m.status.name.toUpperCase(),
           icon: Icons.school_rounded,
           color: Colors.blue,
@@ -1383,20 +1312,6 @@ class __MyActivityBookingsSectionState
                 tooltip: context.tr('Cancel Enrollment'),
                 onPressed: () => _handleCancelAcademyMembership(m),
               ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
-              onPressed: () => _showBookingDetailAndEditModal(
-                id: m.id,
-                title: displayName,
-                subtitle: context.tr('{sportName} • {planName} ({batchName})\nRef: {membershipNumber}', {'sportName': m.sportName, 'planName': m.planName, 'batchName': m.batchName, 'membershipNumber': m.membershipNumber}),
-                currentName: displayName,
-                status: m.status.name.toUpperCase(),
-                icon: Icons.school_rounded,
-                color: Colors.blue,
-                onOpenPage: () => context.push('/academy/${m.academyId}'),
-                onCancel: isActive ? () => _handleCancelAcademyMembership(m) : null,
-              ),
-            ),
           ],
         ),
       ),
@@ -1405,17 +1320,16 @@ class __MyActivityBookingsSectionState
 
   Widget _buildAcademyBookingCard(AcademyBooking b) {
     final amount = (b.totalAmountInPaise / 100).toStringAsFixed(0);
-    final displayName = _customNames[b.id] ?? b.academyName;
+    final displayName = b.academyName;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 1,
       child: ListTile(
-        onTap: () => _showBookingDetailAndEditModal(
+        onTap: () => _showBookingDetailModal(
           id: b.id,
           title: displayName,
           subtitle: context.tr('{sportName} • {batchName}\nBooking #: {id}', {'sportName': b.sportName, 'batchName': b.batchName, 'id': b.id}),
-          currentName: displayName,
           status: b.status.name.toUpperCase(),
           icon: Icons.fitness_center_rounded,
           color: Colors.teal,
@@ -1436,46 +1350,28 @@ class __MyActivityBookingsSectionState
           style: const TextStyle(fontSize: 12),
         ),
         isThreeLine: true,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('₹$amount',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                        fontSize: 14)),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.teal.shade100,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    context.tr(b.status.name.toUpperCase()),
-                    style: TextStyle(
-                        color: Colors.teal.shade800,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
-              onPressed: () => _showBookingDetailAndEditModal(
-                id: b.id,
-                title: displayName,
-                subtitle: context.tr('{sportName} • {batchName}\nBooking #: {id}', {'sportName': b.sportName, 'batchName': b.batchName, 'id': b.id}),
-                currentName: displayName,
-                status: b.status.name.toUpperCase(),
-                icon: Icons.fitness_center_rounded,
-                color: Colors.teal,
-                onOpenPage: () => context.push('/academy/${b.academyId}'),
+            Text('₹$amount',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                    fontSize: 14)),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.teal.shade100,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                context.tr(b.status.name.toUpperCase()),
+                style: TextStyle(
+                    color: Colors.teal.shade800,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -1486,26 +1382,20 @@ class __MyActivityBookingsSectionState
 
   Widget _buildTournamentRegCard(TournamentRegistration tr) {
     final amount = (tr.totalAmountInPaise / 100).toStringAsFixed(0);
-    final displayName = _customNames[tr.id] ?? tr.teamName ?? 'Individual';
-    final currentUserId = ref.watch(currentUserProvider)?.id ?? '';
-    final isCaptain = tr.captainUserId != null &&
-        tr.captainUserId!.isNotEmpty &&
-        tr.captainUserId == currentUserId;
+    final displayName = tr.teamName ?? 'Individual';
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 1,
       child: ListTile(
-        onTap: () => _showBookingDetailAndEditModal(
+        onTap: () => _showBookingDetailModal(
           id: tr.id,
           title: tr.tournamentName,
           subtitle: 'Team: $displayName • Reg Date: ${tr.createdAt.toString().split(" ")[0]}',
-          currentName: displayName,
           status: tr.status.name.toUpperCase(),
           icon: Icons.emoji_events_rounded,
           color: Colors.amber,
           onOpenPage: () => context.push('/tournament/${tr.tournamentId}'),
-          canEdit: isCaptain,
         ),
         leading: Container(
           padding: const EdgeInsets.all(10),
@@ -1522,50 +1412,30 @@ class __MyActivityBookingsSectionState
           style: const TextStyle(fontSize: 12),
         ),
         isThreeLine: true,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('₹$amount',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                        fontSize: 14)),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade100,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    context.tr(tr.status.name.toUpperCase()),
-                    style: TextStyle(
-                        color: Colors.amber.shade900,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            if (isCaptain)
-              IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
-                onPressed: () => _showBookingDetailAndEditModal(
-                  id: tr.id,
-                  title: tr.tournamentName,
-                  subtitle: 'Team: $displayName • Reg Date: ${tr.createdAt.toString().split(" ")[0]}',
-                  currentName: displayName,
-                  status: tr.status.name.toUpperCase(),
-                  icon: Icons.emoji_events_rounded,
-                  color: Colors.amber,
-                  onOpenPage: () => context.push('/tournament/${tr.tournamentId}'),
-                  canEdit: isCaptain,
-                ),
+            Text('₹$amount',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                    fontSize: 14)),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade100,
+                borderRadius: BorderRadius.circular(6),
               ),
+              child: Text(
+                context.tr(tr.status.name.toUpperCase()),
+                style: TextStyle(
+                    color: Colors.amber.shade900,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold),
+              ),
+            ),
           ],
         ),
       ),
@@ -1574,17 +1444,16 @@ class __MyActivityBookingsSectionState
 
   Widget _buildCoachBookingCard(CoachBooking cb) {
     final amount = (cb.totalAmountInPaise / 100).toStringAsFixed(0);
-    final displayName = _customNames[cb.id] ?? cb.coachName;
+    final displayName = cb.coachName;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 1,
       child: ListTile(
-        onTap: () => _showBookingDetailAndEditModal(
+        onTap: () => _showBookingDetailModal(
           id: cb.id,
           title: displayName,
           subtitle: '${cb.sportName} • ${cb.coachingType.name}\n📅 ${cb.date} (${cb.startTime} - ${cb.endTime})',
-          currentName: displayName,
           status: cb.status.name.toUpperCase(),
           icon: Icons.sports_rounded,
           color: Colors.purple,
@@ -1605,46 +1474,28 @@ class __MyActivityBookingsSectionState
           style: const TextStyle(fontSize: 12),
         ),
         isThreeLine: true,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('₹$amount',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                        fontSize: 14)),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.purple.shade100,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    context.tr(cb.status.name.toUpperCase()),
-                    style: TextStyle(
-                        color: Colors.purple.shade800,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
-              onPressed: () => _showBookingDetailAndEditModal(
-                id: cb.id,
-                title: displayName,
-                subtitle: '${cb.sportName} • ${cb.coachingType.name}\n📅 ${cb.date} (${cb.startTime} - ${cb.endTime})',
-                currentName: displayName,
-                status: cb.status.name.toUpperCase(),
-                icon: Icons.sports_rounded,
-                color: Colors.purple,
-                onOpenPage: () => context.push('/coach/${cb.coachId}'),
+            Text('₹$amount',
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                    fontSize: 14)),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.purple.shade100,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                context.tr(cb.status.name.toUpperCase()),
+                style: TextStyle(
+                    color: Colors.purple.shade800,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold),
               ),
             ),
           ],

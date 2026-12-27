@@ -219,33 +219,45 @@ class AcademyBookingsModal {
                                     const Icon(
                                       Icons.calendar_month_outlined,
                                       size: 14,
-                                      color: Colors.grey,
+                                      color: Colors.purple,
                                     ),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      'Duration: $startDate ${endDate != null ? 'to $endDate' : ''}',
-                                      style: const TextStyle(fontSize: 12),
+                                    Expanded(
+                                      child: Text(
+                                        endDate != null && endDate.isNotEmpty
+                                            ? 'Booked: $startDate  •  Valid till: $endDate'
+                                            : 'Booked Date: $startDate',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.purple,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 6),
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      context.tr('Fee Paid: ₹{toStringAsFixed}', {'toStringAsFixed': '${fee.toStringAsFixed(0)}'}),
+                                      context.tr('Fee Paid: ₹{toStringAsFixed}', {'toStringAsFixed': fee.toStringAsFixed(0)}),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: Colors.purple,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    Text(
-                                      context.tr('Enrolled: {startDate}', {'startDate': '$startDate'}),
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.grey,
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        'ID: ${mb['id'] ?? 'N/A'}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.grey,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],

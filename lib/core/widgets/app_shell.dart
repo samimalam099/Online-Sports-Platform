@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../localization/app_localizations.dart';
 
@@ -78,7 +77,9 @@ class AppShell extends StatelessWidget {
       },
       child: Scaffold(
         body: navigationShell,
-        bottomNavigationBar: Padding(
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           child: Container(
             height: 64,
@@ -184,6 +185,7 @@ class AppShell extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

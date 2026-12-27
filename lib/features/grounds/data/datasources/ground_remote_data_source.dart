@@ -458,6 +458,8 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       throw UnknownError(message: 'Backend returned an invalid ground reservation');
     }
 
+    final totalAmountPaise = (reservation?['totalAmountPaise'] as num?)?.toInt();
+
     return SlotReservation(
       id: id,
       userId: userId,
@@ -468,6 +470,7 @@ class GroundRemoteDataSourceImpl implements GroundRemoteDataSource {
       endTime: endTime,
       expiresAt: expiresAt,
       status: ReservationStatus.reserved,
+      totalAmountPaise: totalAmountPaise,
     );
   }
 

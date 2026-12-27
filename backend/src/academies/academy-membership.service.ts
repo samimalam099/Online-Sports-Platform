@@ -8,7 +8,12 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { JoinAcademyDto } from './dto/academy-membership.dto';
 import { NotificationsService } from '../notifications/notifications.service';
-import { Role } from '@prisma/client';
+import {
+  Role,
+  TransactionStatus,
+  TransactionType,
+  WalletTransactionCategory,
+} from '@prisma/client';
 
 @Injectable()
 export class AcademyMembershipService {
@@ -23,11 +28,12 @@ export class AcademyMembershipService {
       throw new UnauthorizedException('Authentication required. Please log in to join an academy.');
     }
 
-    if (dto.fee && dto.fee > 0) {
-      throw new BadRequestException(
-        'Paid academy enrollment is unavailable until verified server-side payment processing is enabled.',
-      );
-    }
+    // ponytail: academy fee comes from dto.fee until plans/fees move into a dedicated DB table.
+    const feeRupees =
+      dto.fee !== undefined && dto.fee !== null && Number.isFinite(Number(dto.fee))
+        ? Math.max(0, Math.round(Number(dto.fee) * 100) / 100)
+        : 0;
+    const feePaise = Math.round(feeRupees * 100);
 
     let playerProfile = await this.prisma.playerProfile.findUnique({
       where: { userId },
@@ -123,6 +129,49 @@ export class AcademyMembershipService {
         return existing;
       }
 
+      if (feePaise > 0) {
+        const wallet = await tx.wallet.findUnique({ where: { userId } });
+        if (!wallet) {
+          throw new BadRequestException('Wallet not found. Please add money to your Playxera Wallet.');
+        }
+        const walletBalancePaise = Math.round(wallet.balance * 100);
+        if (walletBalancePaise < feePaise) {
+          const shortfall = (feePaise - walletBalancePaise) / 100;
+          throw new BadRequestException(
+            `Insufficient wallet balance (₹${wallet.balance.toFixed(2)}). Total payable is ₹${feeRupees.toFixed(2)}. Shortfall: ₹${shortfall.toFixed(2)}. Please add money.`,
+          );
+        }
+        const deducted = await tx.wallet.updateMany({
+          where: { id: wallet.id, balance: { gte: feeRupees } },
+          data: {
+            balance: { decrement: feeRupees },
+            totalSpent: { increment: feeRupees },
+          },
+        });
+        if (deducted.count !== 1) {
+          throw new BadRequestException('Concurrent transaction conflict: Insufficient wallet balance.');
+        }
+        const updatedWallet = await tx.wallet.findUniqueOrThrow({
+          where: { id: wallet.id },
+        });
+        await tx.walletTransaction.create({
+          data: {
+            walletId: wallet.id,
+            userId,
+            type: TransactionType.DEBIT,
+            category: WalletTransactionCategory.BOOKING_PAYMENT,
+            amount: feeRupees,
+            amountPaise: feePaise,
+            balanceAfter: updatedWallet.balance,
+            description: `Academy Enrollment - ${academy.academyName} (${dto.planName || 'Standard Plan'})`,
+            referenceId: academyId,
+            referenceType: 'ACADEMY_ENROLLMENT',
+            idempotencyKey: `academy-enroll-${userId}-${academyId}-${targetSportId}-${Date.now()}`,
+            status: TransactionStatus.SUCCESS,
+          },
+        });
+      }
+
       return tx.academyMembership.create({
         data: {
           academyId,
@@ -130,7 +179,7 @@ export class AcademyMembershipService {
           sportId: targetSportId,
           status: initialStatus as any,
           planName: dto.planName || 'Standard Plan',
-          fee: dto.fee || 0.0,
+          fee: feeRupees,
         },
         include: {
           academy: true,

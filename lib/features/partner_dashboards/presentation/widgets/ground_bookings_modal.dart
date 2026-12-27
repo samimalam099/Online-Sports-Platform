@@ -203,47 +203,43 @@ class GroundBookingsModal {
                                     const Icon(
                                       Icons.calendar_month_outlined,
                                       size: 14,
-                                      color: Colors.grey,
+                                      color: AppColors.primary,
                                     ),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      context.tr('Date: {bookingDate}', {'bookingDate': '$bookingDate'}),
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    const Icon(
-                                      Icons.access_time_rounded,
-                                      size: 14,
-                                      color: Colors.grey,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      context.tr('Slot: {startTime} - {endTime}', {'startTime': '$startTime', 'endTime': '$endTime'}),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                                    Expanded(
+                                      child: Text(
+                                        '$bookingDate  •  $startTime - $endTime',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primary,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 6),
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      context.tr('Paid: ₹{toStringAsFixed}', {'toStringAsFixed': '${amount.toStringAsFixed(0)}'}),
+                                      context.tr('Paid: ₹{toStringAsFixed}', {'toStringAsFixed': amount.toStringAsFixed(0)}),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primaryGreen,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    Text(
-                                      'ID: ${bk['id'] ?? 'N/A'}',
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.grey,
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        'ID: ${bk['id'] ?? 'N/A'}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.grey,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],

@@ -2417,26 +2417,34 @@ export class WalletService {
       );
     }
 
-    if (dto.isPinEnabled === false && wallet.pinHash) {
+    if ((dto.isPinEnabled === false || dto.removePin === true) && wallet.pinHash) {
       if (!dto.pin) {
         throw new BadRequestException(
-          'Current wallet PIN is required to disable PIN protection',
+          'Current wallet PIN is required to disable or remove PIN protection',
         );
       }
       await this.assertAndVerifyWalletPin(
         wallet,
         userId,
         dto.pin,
-        'Invalid Wallet PIN. Cannot disable PIN protection.',
+        'Invalid Wallet PIN. Cannot update PIN protection.',
       );
     }
 
     const updated = await this.prisma.wallet.update({
       where: { userId },
-      data: {
-        isPinEnabled:
-          dto.isPinEnabled !== undefined ? dto.isPinEnabled : wallet.isPinEnabled,
-      },
+      data: dto.removePin
+        ? {
+            pinHash: null,
+            isPinEnabled: false,
+            pinSetAt: null,
+            pinFailedAttempts: 0,
+            pinLockedUntil: null,
+          }
+        : {
+            isPinEnabled:
+              dto.isPinEnabled !== undefined ? dto.isPinEnabled : wallet.isPinEnabled,
+          },
     });
 
     this.clearUserWalletCache(userId);

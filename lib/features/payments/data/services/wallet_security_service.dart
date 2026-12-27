@@ -166,22 +166,24 @@ class WalletSecurityService {
     return ok;
   }
 
-  Future<void> removePin({String? userId}) async {
+  Future<void> removePin({required String pin, String? userId}) async {
     if (_apiClient != null) {
-      try {
-        await _apiClient.patch(
-          '/wallet/pin/settings',
-          data: {
-            'isPinEnabled': false,
-            if (userId != null && userId.isNotEmpty) 'userId': userId,
-          },
-        );
-      } catch (_) {}
+      await _apiClient.patch(
+        '/wallet/pin/settings',
+        data: {
+          'isPinEnabled': false,
+          'removePin': true,
+          'pin': pin,
+          if (userId != null && userId.isNotEmpty) 'userId': userId,
+        },
+      );
     }
     await _storage.delete(_pinKey(userId));
     await _storage.delete(_enabledKey(userId));
     await _storage.delete(_requireWithdrawKey);
     await _storage.delete(_requireHighValueKey);
+    _lastVerifiedPin = null;
+    resetAuthorization();
   }
 
   Future<void> setPinEnabled(bool enabled, {String? userId}) async {

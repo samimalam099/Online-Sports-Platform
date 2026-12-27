@@ -52,17 +52,6 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
   Future<void> _handleJoin(int netTotal, {String? sportName}) async {
     if (_isLoading) return;
 
-    if (netTotal > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr('Paid academy enrollment is temporarily unavailable until secure server-side payment is enabled.'),
-          ),
-        ),
-      );
-      return;
-    }
-
     setState(() => _isLoading = true);
     try {
       await _executeAcademyAdmission(netTotal, sportName: sportName);
@@ -122,6 +111,7 @@ class _JoinAcademyPageState extends ConsumerState<JoinAcademyPage> {
     }
 
     ref.invalidate(academyDetailProvider(widget.academyId));
+    ref.invalidate(userWalletProvider);
 
     if (!mounted) return;
     setState(() => _isLoading = false);

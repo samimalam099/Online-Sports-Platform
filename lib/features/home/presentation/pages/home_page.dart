@@ -50,8 +50,6 @@ class HomePage extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(personalizedHomeFeedProvider);
-            ref.invalidate(filteredSportsProvider);
-            ref.invalidate(userPreferredSportsProvider);
             ref.invalidate(venuesListProvider);
             ref.invalidate(searchedVenuesProvider);
             ref.invalidate(unreadNotificationCountProvider);
@@ -702,25 +700,45 @@ class HomePage extends ConsumerWidget {
                             children: [
                               venuesAsync.when(
                                 data: (venues) {
-                                  final initialCenter = venues.isNotEmpty
-                                      ? LatLng(venues.first.latitude,
-                                          venues.first.longitude)
-                                      : const LatLng(26.8920, 75.8050);
+                                  final loc = locationAsync.valueOrNull;
+                                  final userLatLng = (loc?.latitude != null &&
+                                          loc?.longitude != null &&
+                                          loc!.latitude != 0.0 &&
+                                          loc.longitude != 0.0)
+                                      ? LatLng(loc.latitude!, loc.longitude!)
+                                      : null;
+                                  final validVenues = venues
+                                      .where((v) => v.latitude != 0.0 && v.longitude != 0.0)
+                                      .toList();
+                                  final initialCenter = userLatLng ??
+                                      (validVenues.isNotEmpty
+                                          ? LatLng(validVenues.first.latitude,
+                                              validVenues.first.longitude)
+                                          : const LatLng(26.8920, 75.8050));
 
-                                  final validVenues = venues.where((v) => v.latitude != 0.0 && v.longitude != 0.0).toList();
+                                  final mapKey =
+                                      'home_map_${initialCenter.latitude.toStringAsFixed(3)}_${initialCenter.longitude.toStringAsFixed(3)}';
+
                                   return Stack(
                                     children: [
                                       PlayxeraUnifiedMap(
+                                        key: ValueKey(mapKey),
                                         initialCenter: initialCenter,
-                                        initialZoom: 12.0,
+                                        initialZoom: 12.5,
                                         showControls: false,
                                         showLayerToggle: false,
-                                        markers: validVenues.map((venue) {
-                                          return PlayxeraMapMarkers.groundMarker(
-                                            point: LatLng(venue.latitude, venue.longitude),
-                                            title: venue.name,
-                                          );
-                                        }).toList(),
+                                        markers: [
+                                          if (userLatLng != null)
+                                            PlayxeraMapMarkers.userLocationMarker(
+                                              position: userLatLng,
+                                            ),
+                                          ...validVenues.map((venue) {
+                                            return PlayxeraMapMarkers.groundMarker(
+                                              point: LatLng(venue.latitude, venue.longitude),
+                                              title: venue.name,
+                                            );
+                                          }),
+                                        ],
                                       ),
                                       Positioned.fill(
                                         child: Material(

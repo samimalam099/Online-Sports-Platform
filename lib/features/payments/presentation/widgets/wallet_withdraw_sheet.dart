@@ -410,13 +410,15 @@ class WalletWithdrawSheet {
 
                               setModalState(() => isSubmitting = true);
 
-                              // Check if PIN is configured/required
+                              // Check if PIN is configured and required for withdrawals
                               final secService = ref.read(walletSecurityServiceProvider);
                               final userId = ref.read(activeUserIdProvider);
                               final isPinSet = await secService.isPinSet(userId: userId);
+                              final requireWithdrawPin =
+                                  await secService.requirePinForWithdrawals();
 
                               String? enteredPin;
-                              if (isPinSet && context.mounted) {
+                              if (isPinSet && requireWithdrawPin && context.mounted) {
                                 enteredPin = await WalletPinDialog.requestPin(
                                   context,
                                   ref,

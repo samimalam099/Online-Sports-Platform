@@ -41,8 +41,8 @@ abstract class LocationService {
 
 class AppLocationServiceImpl implements LocationService {
   final Dio _dio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 4),
-    receiveTimeout: const Duration(seconds: 4),
+    connectTimeout: const Duration(seconds: 2),
+    receiveTimeout: const Duration(seconds: 2),
     headers: {
       if (!kIsWeb) 'User-Agent': 'PlayXeraSportsApp/1.0',
     },
@@ -62,10 +62,12 @@ class AppLocationServiceImpl implements LocationService {
       if (serviceEnabled &&
           (permission == LocationPermission.whileInUse ||
               permission == LocationPermission.always)) {
-        final position = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.medium,
-          timeLimit: const Duration(seconds: 5),
-        );
+        // Use cached OS position first for instant startup/refresh; fall back to live GPS.
+        final position = await Geolocator.getLastKnownPosition() ??
+            await Geolocator.getCurrentPosition(
+              desiredAccuracy: LocationAccuracy.low,
+              timeLimit: const Duration(seconds: 3),
+            );
 
         final lat = position.latitude;
         final lng = position.longitude;
