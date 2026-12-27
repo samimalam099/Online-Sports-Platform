@@ -726,14 +726,8 @@ class _SportsProfilePageState extends ConsumerState<SportsProfilePage> {
                                   ),
                                   const SizedBox(height: 8),
                                   Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
-                                      const Icon(Icons.location_on_rounded, size: 13, color: Colors.white70),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        user.city ?? 'Bengaluru, KA',
-                                        style: const TextStyle(fontSize: 12, color: Colors.white70),
-                                      ),
-                                      const Spacer(),
                                       Text(
                                         'ID: ${ref.watch(playerCodeProvider(userId)).valueOrNull ?? 'PX${userId.length >= 5 ? userId.substring(0, 5).toUpperCase() : '10099'}'}',
                                         style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.bold),

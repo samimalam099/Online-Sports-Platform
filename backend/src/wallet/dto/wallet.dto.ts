@@ -110,10 +110,9 @@ export class PayFromWalletDto {
 }
 
 export class CreateWithdrawalDto {
-  @ApiProperty({ description: 'Withdrawal amount in INR', example: 1000 })
+  @ApiProperty({ description: 'Withdrawal amount in INR', example: 100 })
   @IsNumber()
-  @Min(100, { message: 'Minimum withdrawal amount is ₹100' })
-  @Max(50000, { message: 'Maximum single withdrawal amount is ₹50,000' })
+  @Min(0.01, { message: 'Withdrawal amount must be greater than ₹0' })
   amount: number;
 
   @ApiPropertyOptional({ description: 'Saved Bank Account ID' })

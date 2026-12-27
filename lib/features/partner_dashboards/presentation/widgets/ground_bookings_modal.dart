@@ -121,6 +121,11 @@ class GroundBookingsModal {
                                 .toString()
                                 .split('T')
                                 .first;
+                        final bookedOnDate =
+                            (bk['createdAt'] ?? bk['bookingDate'] ?? '')
+                                .toString()
+                                .split('T')
+                                .first;
                         final startTime =
                             bk['startTime']?.toString() ?? '06:00';
                         final endTime = bk['endTime']?.toString() ?? '07:00';
@@ -208,7 +213,7 @@ class GroundBookingsModal {
                                     const SizedBox(width: 4),
                                     Expanded(
                                       child: Text(
-                                        '$bookingDate  •  $startTime - $endTime',
+                                        'For: $bookingDate  •  $startTime - $endTime\nBooked on: $bookedOnDate',
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,

@@ -1235,11 +1235,8 @@ export class WalletService {
   // 6. Request Withdrawal
   async requestWithdrawal(rawUserId: string, dto: CreateWithdrawalDto) {
     const userId = await this.resolveValidUserId(rawUserId);
-    if (dto.amount < 100) {
-      throw new BadRequestException('Minimum withdrawal amount is ₹100');
-    }
-    if (dto.amount > 50000) {
-      throw new BadRequestException('Maximum single withdrawal amount is ₹50,000');
+    if (dto.amount <= 0) {
+      throw new BadRequestException('Withdrawal amount must be greater than ₹0');
     }
     const amountPaise = Math.round(dto.amount * 100);
     if (!Number.isSafeInteger(amountPaise) || Math.abs(amountPaise - dto.amount * 100) > 1e-6) {

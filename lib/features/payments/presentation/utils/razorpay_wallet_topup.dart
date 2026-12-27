@@ -57,7 +57,7 @@ class RazorpayWalletTopUp {
       if (response.orderId != null && response.orderId != orderId) {
         throw StateError('Razorpay returned a different order than requested.');
       }
-      return actions.verifyTopup(
+      return await actions.verifyTopup(
         orderId: orderId,
         paymentId: paymentId,
         signature: signature,

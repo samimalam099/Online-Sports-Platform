@@ -232,7 +232,7 @@ class GroundSlotsModal {
 
                         final activeBookings = rawBookings.where((b) {
                           final s = (b['status'] ?? '').toString().toUpperCase();
-                          return s != 'CANCELLED' && s != 'REJECTED';
+                          return s == 'CONFIRMED';
                         }).toList();
                         final bookedDateCounts = <String, int>{};
                         for (final b in activeBookings) {

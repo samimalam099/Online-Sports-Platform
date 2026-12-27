@@ -1744,8 +1744,8 @@ export class MarketplaceService {
         : o.items;
 
       const subtotal = relevantItems.reduce((sum, item) => sum + item.price, 0);
-      const commission = Math.round(subtotal * 0.02 * 100) / 100;
-      const net = subtotal - commission;
+      const commission = 0;
+      const net = subtotal;
 
       return {
         id: o.id,
@@ -1925,8 +1925,8 @@ export class MarketplaceService {
             ? Math.round((couponDiscountPaise * sellerSubtotalPaise) / orderSubtotalPaise)
             : 0;
         const sellerTaxablePaise = Math.max(0, sellerSubtotalPaise - sellerDiscountSharePaise);
-        const commissionPaise = Math.round(sellerTaxablePaise * 0.02);
-        const sellerNetPaise = Math.max(0, sellerTaxablePaise - commissionPaise);
+        const commissionPaise = 0;
+        const sellerNetPaise = Math.max(0, sellerTaxablePaise);
 
         if (sellerNetPaise > 0) {
           await this.walletService.creditMarketplaceSellerEarnings(tx, {
@@ -1934,7 +1934,7 @@ export class MarketplaceService {
             orderId: order.id,
             orderNumber: order.orderNumber,
             amountPaise: sellerNetPaise,
-            description: `Seller earnings for Order #${order.orderNumber} (net of 2% platform fee)`,
+            description: `Seller earnings for Order #${order.orderNumber}`,
           });
         }
       }
