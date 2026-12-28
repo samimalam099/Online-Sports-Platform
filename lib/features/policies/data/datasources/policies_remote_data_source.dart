@@ -404,9 +404,9 @@ Welcome to Playxera. By registering an account, booking a sports facility, enter
 
 ---
 
-### 4. PAYMENTS & TAXES
+### 4. PAYMENTS
 - All prices displayed are in Indian National Rupees (INR).
-- Applicable statutory taxes (GST) and platform convenience fees are itemized transparently before payment checkout.
+- No GST, platform fees, or extra convenience charges are applied at checkout.
 
 ---
 

@@ -439,12 +439,12 @@ class _CoachBookPageState extends ConsumerState<CoachBookPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(context.tr('Taxes & Platform Fees'),
-                              style: TextStyle(
+                          Text(context.tr('Extra Charges'),
+                              style: const TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary)),
-                          Text(context.tr('Included'),
-                              style: TextStyle(
+                          Text(context.tr('₹0 (Free)'),
+                              style: const TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF16A34A),
                                   fontWeight: FontWeight.bold)),

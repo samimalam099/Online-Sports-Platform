@@ -364,12 +364,12 @@ class WalletWithdrawSheet {
                           ? null
                           : () async {
                               final amt =
-                                  double.tryParse(amountController.text.trim()) ?? 0;
-                              if (amt <= 0) {
+                                  double.tryParse(amountController.text) ?? 0;
+                              if (amt < 100) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      ctx.tr('Withdrawal amount must be greater than ₹0'),
+                                      ctx.tr('Minimum withdrawal amount is ₹100'),
                                     ),
                                     backgroundColor: AppColors.error,
                                   ),
@@ -410,16 +410,13 @@ class WalletWithdrawSheet {
 
                               setModalState(() => isSubmitting = true);
 
-                              // Check if PIN is configured and required (client toggle OR server-side PIN enforcement)
+                              // Check if PIN is configured/required
                               final secService = ref.read(walletSecurityServiceProvider);
                               final userId = ref.read(activeUserIdProvider);
                               final isPinSet = await secService.isPinSet(userId: userId);
-                              final isPinEnabled = await secService.isPinEnabled(userId: userId);
-                              final requireWithdrawPin =
-                                  await secService.requirePinForWithdrawals();
 
                               String? enteredPin;
-                              if (isPinSet && (requireWithdrawPin || isPinEnabled) && context.mounted) {
+                              if (isPinSet && context.mounted) {
                                 enteredPin = await WalletPinDialog.requestPin(
                                   context,
                                   ref,

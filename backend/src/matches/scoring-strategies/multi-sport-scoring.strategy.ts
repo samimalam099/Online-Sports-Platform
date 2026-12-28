@@ -539,3 +539,394 @@ export class TargetFrameRaceScoringStrategy implements ISportScoringStrategy {
     };
   }
 }
+
+
+/**
+ * Timed race sports (Swimming, Athletics, Cycling, Skating):
+ * Lower positive finish/lap time wins; DQ excludes a participant from winning.
+ */
+export class TimedLowerWinsScoringStrategy implements ISportScoringStrategy {
+  constructor(
+    private readonly sportLabel: string,
+    private readonly defaultPeriod: string,
+  ) {}
+
+  calculateScore(events: any[], snapshot?: any): ScoringResult {
+    const homeName = snapshot?.homeTeamName || 'Home';
+    const awayName = snapshot?.awayTeamName || 'Away';
+    const active = (events || []).filter((e) => !e.isReversed);
+
+    let homeTime = 0;
+    let awayTime = 0;
+    let homeHasTime = false;
+    let awayHasTime = false;
+    let homeBestMark = 0;
+    let awayBestMark = 0;
+    let homeDQ = false;
+    let awayDQ = false;
+    let homePenalties = 0;
+    let awayPenalties = 0;
+
+    for (const evt of active) {
+      const type = (evt.eventType || '').toUpperCase();
+      const val = Number(evt.eventValue ?? 0);
+      const away = isAwayEvent(evt);
+
+      if (type === 'DQ') {
+        if (away) awayDQ = true;
+        else homeDQ = true;
+      } else if (type === 'FALSE_START' || type === 'FALL' || type === 'PENALTY' || type === 'FOUL') {
+        if (away) awayPenalties += 1;
+        else homePenalties += 1;
+      } else if (type === 'FINISH_TIME' || type === 'LAP_TIME' || type === 'SPLIT_TIME') {
+        if (val > 0) {
+          if (away) {
+            awayTime += val;
+            awayHasTime = true;
+          } else {
+            homeTime += val;
+            homeHasTime = true;
+          }
+        }
+      } else if (type === 'MARK' && val > 0) {
+        if (away) awayBestMark = Math.max(awayBestMark, val);
+        else homeBestMark = Math.max(homeBestMark, val);
+      }
+    }
+
+    const useTime = homeHasTime || awayHasTime;
+    const homeScore = Number((useTime ? homeTime : homeBestMark).toFixed(3));
+    const awayScore = Number((useTime ? awayTime : awayBestMark).toFixed(3));
+
+    let statusText = 'No timing records';
+    if (homeDQ && !awayDQ) statusText = `${awayName} wins (opponent DQ)`;
+    else if (awayDQ && !homeDQ) statusText = `${homeName} wins (opponent DQ)`;
+    else if (homeHasTime && awayHasTime) {
+      statusText =
+        homeTime === awayTime
+          ? `Dead heat (${homeScore}s)`
+          : `${homeTime < awayTime ? homeName : awayName} leads (${homeScore}s vs ${awayScore}s)`;
+    } else if (homeBestMark > 0 || awayBestMark > 0) {
+      statusText = leadStatus(homeName, awayName, homeBestMark, awayBestMark, 'm');
+    }
+
+    return {
+      homeScore,
+      awayScore,
+      homeWickets: homeDQ ? 1 : 0,
+      awayWickets: awayDQ ? 1 : 0,
+      homeOversText: useTime ? `${homeScore}s` : `${homeScore}`,
+      awayOversText: useTime ? `${awayScore}s` : `${awayScore}`,
+      periodText: lastPeriod(active, this.defaultPeriod),
+      statusText,
+      stateData: {
+        sport: this.sportLabel,
+        lowerIsBetter: useTime,
+        homeDQ,
+        awayDQ,
+        homePenalties,
+        awayPenalties,
+      },
+    };
+  }
+}
+
+/**
+ * Precision target sports (Archery, Shooting):
+ * Supports decimal ring scores and X / Inner-10 tie-breakers.
+ */
+export class PrecisionRingScoringStrategy implements ISportScoringStrategy {
+  constructor(
+    private readonly sportLabel: string,
+    private readonly defaultPeriod: string,
+  ) {}
+
+  calculateScore(events: any[], snapshot?: any): ScoringResult {
+    const homeName = snapshot?.homeTeamName || 'Home';
+    const awayName = snapshot?.awayTeamName || 'Away';
+    const active = (events || []).filter((e) => !e.isReversed);
+
+    let homeScore = 0;
+    let awayScore = 0;
+    let homeTens = 0;
+    let awayTens = 0;
+    let homeMisses = 0;
+    let awayMisses = 0;
+
+    for (const evt of active) {
+      const type = (evt.eventType || '').toUpperCase();
+      const val = Number(evt.eventValue ?? 0);
+      const away = isAwayEvent(evt);
+
+      if (type === 'MISS') {
+        if (away) awayMisses += 1;
+        else homeMisses += 1;
+        continue;
+      }
+      if (type === 'PENALTY' || type === 'DEDUCT') {
+        const d = Math.abs(val || 1);
+        if (away) awayScore = Math.max(0, awayScore - d);
+        else homeScore = Math.max(0, homeScore - d);
+        continue;
+      }
+      if (type === 'TEN' || type === 'X_RING' || type === 'INNER_TEN') {
+        if (away) {
+          awayTens += 1;
+          awayScore += val > 0 ? val : 10;
+        } else {
+          homeTens += 1;
+          homeScore += val > 0 ? val : 10;
+        }
+      } else if (type === 'ARROW' || type === 'SHOT' || type === 'SCORE') {
+        if (away) awayScore += val;
+        else homeScore += val;
+      }
+    }
+
+    homeScore = Number(homeScore.toFixed(1));
+    awayScore = Number(awayScore.toFixed(1));
+    let statusText = leadStatus(homeName, awayName, homeScore, awayScore, 'pt');
+    if (homeScore === awayScore && homeTens !== awayTens) {
+      statusText = `${homeTens > awayTens ? homeName : awayName} leads on Xs/10s (${homeTens}-${awayTens})`;
+    }
+
+    return {
+      homeScore,
+      awayScore,
+      homeWickets: homeTens,
+      awayWickets: awayTens,
+      homeOversText: `${homeTens} X/10`,
+      awayOversText: `${awayTens} X/10`,
+      periodText: lastPeriod(active, this.defaultPeriod),
+      statusText,
+      stateData: {
+        sport: this.sportLabel,
+        homeTens,
+        awayTens,
+        homeMisses,
+        awayMisses,
+      },
+    };
+  }
+}
+
+/**
+ * Golf stroke-play: lower total strokes wins.
+ */
+export class GolfStrokePlayScoringStrategy implements ISportScoringStrategy {
+  calculateScore(events: any[], snapshot?: any): ScoringResult {
+    const homeName = snapshot?.homeTeamName || 'Home';
+    const awayName = snapshot?.awayTeamName || 'Away';
+    const active = (events || []).filter((e) => !e.isReversed);
+
+    let homeStrokes = 0;
+    let awayStrokes = 0;
+    let homeBirdies = 0;
+    let awayBirdies = 0;
+
+    for (const evt of active) {
+      const type = (evt.eventType || '').toUpperCase();
+      const val = Number(evt.eventValue ?? 1);
+      const away = isAwayEvent(evt);
+      if (type === 'BIRDIE' || type === 'EAGLE') {
+        if (away) awayBirdies += 1;
+        else homeBirdies += 1;
+      }
+      if (type === 'STROKE' || type === 'SCORE' || type === 'PENALTY') {
+        if (away) awayStrokes += Math.max(0, val);
+        else homeStrokes += Math.max(0, val);
+      }
+    }
+
+    const statusText =
+      homeStrokes === awayStrokes
+        ? `Tied (${homeStrokes} strokes)`
+        : `${homeStrokes < awayStrokes ? homeName : awayName} leading (${homeStrokes} vs ${awayStrokes} strokes)`;
+
+    return {
+      homeScore: homeStrokes,
+      awayScore: awayStrokes,
+      homeWickets: homeBirdies,
+      awayWickets: awayBirdies,
+      homeOversText: `${homeStrokes} str`,
+      awayOversText: `${awayStrokes} str`,
+      periodText: lastPeriod(active, 'Hole 1'),
+      statusText,
+      stateData: { sport: 'Golf', lowerIsBetter: true, homeBirdies, awayBirdies },
+    };
+  }
+}
+
+/**
+ * Chess: WIN (+1), DRAW (+0.5 each), LOSS/RESIGNATION (+1 to opponent).
+ */
+export class ChessMatchScoringStrategy implements ISportScoringStrategy {
+  calculateScore(events: any[], snapshot?: any): ScoringResult {
+    const homeName = snapshot?.homeTeamName || 'White';
+    const awayName = snapshot?.awayTeamName || 'Black';
+    const active = (events || []).filter((e) => !e.isReversed);
+
+    let homePts = 0;
+    let awayPts = 0;
+    for (const evt of active) {
+      const type = (evt.eventType || '').toUpperCase();
+      const away = isAwayEvent(evt);
+      if (type === 'WIN') {
+        if (away) awayPts += 1;
+        else homePts += 1;
+      } else if (type === 'DRAW') {
+        homePts += 0.5;
+        awayPts += 0.5;
+      } else if (type === 'LOSS' || type === 'RESIGNATION') {
+        if (away) homePts += 1;
+        else awayPts += 1;
+      }
+    }
+
+    const statusText =
+      homePts === awayPts
+        ? `Drawn (${homePts}-${awayPts})`
+        : `${homePts > awayPts ? homeName : awayName} leads (${homePts}-${awayPts})`;
+
+    return {
+      homeScore: homePts,
+      awayScore: awayPts,
+      homeWickets: 0,
+      awayWickets: 0,
+      homeOversText: `${homePts}`,
+      awayOversText: `${awayPts}`,
+      periodText: lastPeriod(active, 'Game 1'),
+      statusText,
+      stateData: { sport: 'Chess', homePts, awayPts },
+    };
+  }
+}
+
+/**
+ * Snooker / Billiards: tracks frames won, frame points, highest break, and foul points to opponent.
+ */
+export class SnookerFrameScoringStrategy implements ISportScoringStrategy {
+  calculateScore(events: any[], snapshot?: any): ScoringResult {
+    const homeName = snapshot?.homeTeamName || 'Home';
+    const awayName = snapshot?.awayTeamName || 'Away';
+    const active = (events || []).filter((e) => !e.isReversed);
+
+    let homeFrames = 0;
+    let awayFrames = 0;
+    let homePts = 0;
+    let awayPts = 0;
+    let homeHighBreak = 0;
+    let awayHighBreak = 0;
+
+    for (const evt of active) {
+      const type = (evt.eventType || '').toUpperCase();
+      const val = Number(evt.eventValue ?? 0);
+      const away = isAwayEvent(evt);
+
+      if (type === 'FRAME_WON') {
+        if (away) awayFrames += 1;
+        else homeFrames += 1;
+        homePts = 0;
+        awayPts = 0;
+      } else if (type === 'FOUL') {
+        const foulPts = val > 0 ? val : 4;
+        if (away) homePts += foulPts;
+        else awayPts += foulPts;
+      } else if (type === 'POT' || type === 'BREAK' || type === 'SCORE') {
+        if (away) {
+          awayPts += val;
+          if (type === 'BREAK') awayHighBreak = Math.max(awayHighBreak, val);
+        } else {
+          homePts += val;
+          if (type === 'BREAK') homeHighBreak = Math.max(homeHighBreak, val);
+        }
+      }
+    }
+
+    const statusText =
+      homeFrames !== awayFrames
+        ? `Frames ${homeFrames}-${awayFrames} · ${homeFrames > awayFrames ? homeName : awayName} leads`
+        : `Frames ${homeFrames}-${awayFrames} · ${leadStatus(homeName, awayName, homePts, awayPts, 'pt')}`;
+
+    return {
+      homeScore: homePts,
+      awayScore: awayPts,
+      homeWickets: homeFrames,
+      awayWickets: awayFrames,
+      homeOversText: `${homeFrames} Fr`,
+      awayOversText: `${awayFrames} Fr`,
+      periodText: lastPeriod(active, 'Frame 1'),
+      statusText,
+      stateData: { sport: 'Snooker', homeFrames, awayFrames, homeHighBreak, awayHighBreak },
+    };
+  }
+}
+
+/**
+ * Judge & multi-discipline scoring (Gymnastics D+E-Ded, Yoga Asana+Hold-Ded,
+ * Fitness Rounds/Reps, Multi-Sport Segments/Scores).
+ */
+export class JudgeAndMultiScoringStrategy implements ISportScoringStrategy {
+  constructor(
+    private readonly sportLabel: string,
+    private readonly defaultPeriod: string,
+    private readonly mode: 'GYMNASTICS' | 'YOGA' | 'FITNESS' | 'MULTI',
+  ) {}
+
+  calculateScore(events: any[], snapshot?: any): ScoringResult {
+    const homeName = snapshot?.homeTeamName || 'Home';
+    const awayName = snapshot?.awayTeamName || 'Away';
+    const active = (events || []).filter((e) => !e.isReversed);
+
+    let homeScore = 0;
+    let awayScore = 0;
+    let homeCount = 0;
+    let awayCount = 0;
+
+    for (const evt of active) {
+      const type = (evt.eventType || '').toUpperCase();
+      const val = Number(evt.eventValue ?? 0);
+      const away = isAwayEvent(evt);
+
+      if (type === 'DEDUCTION' || type === 'PENALTY' || type === 'DEDUCT') {
+        const d = Math.abs(val);
+        if (away) awayScore = Math.max(0, awayScore - d);
+        else homeScore = Math.max(0, homeScore - d);
+      } else if (type === 'ROUND_COMPLETE' || type === 'SEGMENT_WIN') {
+        if (away) awayCount += 1;
+        else homeCount += 1;
+      } else if (
+        type === 'D_SCORE' ||
+        type === 'E_SCORE' ||
+        type === 'ASANA_SCORE' ||
+        type === 'HOLD_BONUS' ||
+        type === 'REP' ||
+        type === 'DISCIPLINE_SCORE' ||
+        type === 'SCORE'
+      ) {
+        if (away) awayScore += val;
+        else homeScore += val;
+      }
+    }
+
+    homeScore = Number(homeScore.toFixed(2));
+    awayScore = Number(awayScore.toFixed(2));
+    const unit = this.mode === 'FITNESS' ? 'rep' : 'pt';
+    const statusText =
+      (this.mode === 'FITNESS' || this.mode === 'MULTI') && homeCount !== awayCount
+        ? `${homeCount > awayCount ? homeName : awayName} leads (${homeCount}-${awayCount} ${this.mode === 'FITNESS' ? 'rounds' : 'segments'})`
+        : leadStatus(homeName, awayName, homeScore, awayScore, unit);
+
+    return {
+      homeScore,
+      awayScore,
+      homeWickets: homeCount,
+      awayWickets: awayCount,
+      homeOversText: `${homeCount}`,
+      awayOversText: `${awayCount}`,
+      periodText: lastPeriod(active, this.defaultPeriod),
+      statusText,
+      stateData: { sport: this.sportLabel, mode: this.mode, homeCount, awayCount },
+    };
+  }
+}

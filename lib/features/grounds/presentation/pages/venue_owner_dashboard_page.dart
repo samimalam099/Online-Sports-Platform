@@ -12,6 +12,7 @@ import '../../../auth/presentation/providers/auth_notifier.dart';
 import '../../../partner_dashboards/presentation/providers/business_owner_providers.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/export_excel_sheet.dart';
 class VenueOwnerDashboardPage extends ConsumerWidget {
   const VenueOwnerDashboardPage({super.key});
 
@@ -34,6 +35,18 @@ class VenueOwnerDashboardPage extends ConsumerWidget {
             const AppBackButton(fallbackRoute: AppRoutes.workspaceSelection),
         title: Text(context.tr('Ground Owner & Turf Hub')),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.table_chart_outlined),
+            tooltip: context.tr('Export Excel'),
+            onPressed: () => ExcelExportSheet.show(
+              context,
+              role: ExportDashboardRole.groundOwner,
+              grounds: myVenues
+                  .map((v) => ExportEntityOption(id: v.id, label: v.name))
+                  .toList(),
+              initialGroundId: venueId.isNotEmpty ? venueId : null,
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.swap_horiz_rounded),
             tooltip: context.tr('Switch Workspace'),

@@ -21,6 +21,8 @@ import '../widgets/partner_ground_card.dart';
 import '../../../notifications/domain/entities/notification_enums.dart';
 import '../widgets/partner_notification_bell.dart';
 import '../widgets/ground_and_academy_booking_policy_modal.dart';
+import '../../../../core/widgets/export_excel_sheet.dart';
+import '../../../academies/presentation/widgets/academy_daily_attendance_sheet.dart';
 
 class GroundAndAcademiesDashboardPage extends ConsumerStatefulWidget {
   const GroundAndAcademiesDashboardPage({super.key});
@@ -215,6 +217,35 @@ class _GroundAndAcademiesDashboardPageState
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (val) {
                 switch (val) {
+                  case 'export_ground_excel':
+                    final gList = groundsAsync.valueOrNull ?? [];
+                    ExcelExportSheet.show(
+                      context,
+                      role: ExportDashboardRole.groundOwner,
+                      grounds: gList
+                          .map((g) => ExportEntityOption(id: g.id, label: g.name))
+                          .toList(),
+                    );
+                    break;
+                  case 'academy_daily_attendance':
+                    final attAcademies = academiesAsync.valueOrNull ?? [];
+                    AcademyDailyAttendanceSheet.show(
+                      context,
+                      academies: attAcademies
+                          .map((a) => ExportEntityOption(id: a.id, label: a.name))
+                          .toList(),
+                    );
+                    break;
+                  case 'export_academy_excel':
+                    final aList = academiesAsync.valueOrNull ?? [];
+                    ExcelExportSheet.show(
+                      context,
+                      role: ExportDashboardRole.academyOwner,
+                      academies: aList
+                          .map((a) => ExportEntityOption(id: a.id, label: a.name))
+                          .toList(),
+                    );
+                    break;
                   case 'booking_policy':
                     GroundAndAcademyBookingPolicyModal.show(context);
                     break;
@@ -239,6 +270,42 @@ class _GroundAndAcademiesDashboardPageState
                 }
               },
               itemBuilder: (ctx) => [
+                PopupMenuItem(
+                  value: 'export_ground_excel',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.table_chart_outlined,
+                          color: AppColors.primaryGreen, size: 20),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Export Ground Excel'),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'academy_daily_attendance',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.fact_check_rounded,
+                          color: AppColors.primaryGreen, size: 20),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Daily Attendance'),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'export_academy_excel',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.table_chart_outlined,
+                          color: AppColors.primary, size: 20),
+                      const SizedBox(width: 10),
+                      Text(ctx.tr('Export Academy Excel'),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
                 PopupMenuItem(
                   value: 'booking_policy',
                   child: Row(

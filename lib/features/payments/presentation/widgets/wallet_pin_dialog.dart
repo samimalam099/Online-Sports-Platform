@@ -56,17 +56,7 @@ class WalletPinDialog extends ConsumerStatefulWidget {
 
     if (!context.mounted) return false;
 
-    // 2. Respect "Require PIN for Large Spends (> ₹1,000)" toggle when enabled
-    if (!force) {
-      final requireHighValue = await secService.requirePinForHighValue();
-      if (requireHighValue && amount <= 1000) {
-        return true;
-      }
-    }
-
-    if (!context.mounted) return false;
-
-    // 3. Prompt user to enter their 4-digit PIN before proceeding to payment
+    // 2. Prompt user to enter their 4-digit PIN before proceeding to payment
     final result = await showDialog<dynamic>(
       context: context,
       barrierDismissible: false,

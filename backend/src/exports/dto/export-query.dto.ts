@@ -30,11 +30,43 @@ export class ExportQueryDto {
   @MaxLength(40)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Optional ground ID filter (for ground owner bookings export)' })
+  @ApiPropertyOptional({
+    description: 'Optional payment status filter (SUCCESS, PENDING, FAILED, REFUNDED, UNRECORDED)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  paymentStatus?: string;
+
+  @ApiPropertyOptional({ description: 'Optional ground ID filter (for ground owner exports)' })
   @IsOptional()
   @IsString()
   @MaxLength(64)
   groundId?: string;
+
+  @ApiPropertyOptional({ description: 'Optional training session/batch ID filter (for academy attendance exports)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  batchId?: string;
+
+  @ApiPropertyOptional({ description: 'Optional single-date filter (YYYY-MM-DD, for academy attendance exports)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  date?: string;
+
+  @ApiPropertyOptional({ description: 'Optional month filter (YYYY-MM, for academy monthly attendance exports)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(7)
+  month?: string;
+
+  @ApiPropertyOptional({ description: 'Optional student user ID filter (for student-wise attendance exports)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  studentId?: string;
 
   @ApiPropertyOptional({
     description: `Maximum rows per sheet (1-${MAX_EXPORT_LIMIT})`,

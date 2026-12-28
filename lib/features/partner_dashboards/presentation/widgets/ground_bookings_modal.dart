@@ -121,11 +121,6 @@ class GroundBookingsModal {
                                 .toString()
                                 .split('T')
                                 .first;
-                        final bookedOnDate =
-                            (bk['createdAt'] ?? bk['bookingDate'] ?? '')
-                                .toString()
-                                .split('T')
-                                .first;
                         final startTime =
                             bk['startTime']?.toString() ?? '06:00';
                         final endTime = bk['endTime']?.toString() ?? '07:00';
@@ -208,43 +203,47 @@ class GroundBookingsModal {
                                     const Icon(
                                       Icons.calendar_month_outlined,
                                       size: 14,
-                                      color: AppColors.primary,
+                                      color: Colors.grey,
                                     ),
                                     const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        'For: $bookingDate  •  $startTime - $endTime\nBooked on: $bookedOnDate',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primary,
-                                        ),
+                                    Text(
+                                      context.tr('Date: {bookingDate}', {'bookingDate': '$bookingDate'}),
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const Icon(
+                                      Icons.access_time_rounded,
+                                      size: 14,
+                                      color: Colors.grey,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      context.tr('Slot: {startTime} - {endTime}', {'startTime': '$startTime', 'endTime': '$endTime'}),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      context.tr('Paid: ₹{toStringAsFixed}', {'toStringAsFixed': amount.toStringAsFixed(0)}),
+                                      context.tr('Paid: ₹{toStringAsFixed}', {'toStringAsFixed': '${amount.toStringAsFixed(0)}'}),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primaryGreen,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: Text(
-                                        'ID: ${bk['id'] ?? 'N/A'}',
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.grey,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
+                                    Text(
+                                      'ID: ${bk['id'] ?? 'N/A'}',
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: Colors.grey,
                                       ),
                                     ),
                                   ],

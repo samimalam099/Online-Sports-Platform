@@ -48,7 +48,7 @@ Welcome to Playxera ("Platform", "we", "us", or "our"), an online sports managem
 
 ### 4. BOOKINGS, PAYMENTS & ESCROW FACILITATION
 4.1 Playxera acts as a digital technology intermediary facilitating sports services between independent service providers (Ground Owners, Coaches, Organizers) and users.
-4.2 All fees are quoted in Indian Rupees (INR). Applicable taxes (e.g. GST) and convenience fees are itemized before checkout.
+4.2 All fees are quoted in Indian Rupees (INR). No GST, platform fees, or extra convenience charges are applied at checkout.
 4.3 Payment processing is handled via authorized and compliant payment aggregators. Playxera does not store complete card credentials.
 
 ### 5. CANCELLATION & REFUNDS
@@ -263,7 +263,7 @@ If a payment fails or times out, but funds are debited from the customer's accou
    - **Refund Percentage:** 100%, 50%, or 0%.
    - **Refund Amount (in ₹ and paise):** Calculated as \`Math.round(EligibleAmount * (Percent / 100))\`.
    - **Retained Amount:** Balance retained.
-   - **Taxes & Platform Fees:** Government GST and platform convenience fees are subject to statutory compliance and clearly itemized.
+   - **Taxes & Platform Fees:** Zero GST, platform fees, or extra convenience charges apply.
 
 ---
 

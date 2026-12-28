@@ -26,4 +26,18 @@ abstract class ApiEndpoints {
 
   // Universal Search
   static const String search = '/search';
+
+  // Excel Exports
+  static const String exportOrganizerTournaments = '/exports/organizer/tournaments';
+  static const String exportOrganizerTournamentReport =
+      '/exports/organizer/tournaments/{id}/report';
+  static const String exportOrganizerSportReport =
+      '/exports/organizer/sports/{sport}/report';
+  static const String exportGroundOwnerGrounds = '/exports/ground-owner/grounds';
+  static const String exportGroundOwnerBookings = '/exports/ground-owner/bookings';
+  static const String exportGroundOwnerSchedule = '/exports/ground-owner/schedule';
+  static const String exportGroundOwnerPayments = '/exports/ground-owner/payments';
+  static const String exportAcademyOwnerAcademies = '/exports/academy-owner/academies';
+  static const String exportAcademyReport =
+      '/exports/academy-owner/academies/{id}/report';
 }

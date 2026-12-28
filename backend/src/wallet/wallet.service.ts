@@ -1235,8 +1235,11 @@ export class WalletService {
   // 6. Request Withdrawal
   async requestWithdrawal(rawUserId: string, dto: CreateWithdrawalDto) {
     const userId = await this.resolveValidUserId(rawUserId);
-    if (dto.amount <= 0) {
-      throw new BadRequestException('Withdrawal amount must be greater than ₹0');
+    if (dto.amount < 100) {
+      throw new BadRequestException('Minimum withdrawal amount is ₹100');
+    }
+    if (dto.amount > 50000) {
+      throw new BadRequestException('Maximum single withdrawal amount is ₹50,000');
     }
     const amountPaise = Math.round(dto.amount * 100);
     if (!Number.isSafeInteger(amountPaise) || Math.abs(amountPaise - dto.amount * 100) > 1e-6) {
@@ -2414,34 +2417,26 @@ export class WalletService {
       );
     }
 
-    if ((dto.isPinEnabled === false || dto.removePin === true) && wallet.pinHash) {
+    if (dto.isPinEnabled === false && wallet.pinHash) {
       if (!dto.pin) {
         throw new BadRequestException(
-          'Current wallet PIN is required to disable or remove PIN protection',
+          'Current wallet PIN is required to disable PIN protection',
         );
       }
       await this.assertAndVerifyWalletPin(
         wallet,
         userId,
         dto.pin,
-        'Invalid Wallet PIN. Cannot update PIN protection.',
+        'Invalid Wallet PIN. Cannot disable PIN protection.',
       );
     }
 
     const updated = await this.prisma.wallet.update({
       where: { userId },
-      data: dto.removePin
-        ? {
-            pinHash: null,
-            isPinEnabled: false,
-            pinSetAt: null,
-            pinFailedAttempts: 0,
-            pinLockedUntil: null,
-          }
-        : {
-            isPinEnabled:
-              dto.isPinEnabled !== undefined ? dto.isPinEnabled : wallet.isPinEnabled,
-          },
+      data: {
+        isPinEnabled:
+          dto.isPinEnabled !== undefined ? dto.isPinEnabled : wallet.isPinEnabled,
+      },
     });
 
     this.clearUserWalletCache(userId);

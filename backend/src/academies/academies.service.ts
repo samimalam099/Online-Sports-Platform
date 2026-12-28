@@ -638,25 +638,70 @@ export class AcademiesService {
     return updated;
   }
 
-  private static sessionAttendanceStore = new Map<string, Array<{ playerId: string; playerName?: string; status: string; remarks?: string; markedAt: string }>>();
-
   async getSessionAttendance(academyId: string, sessionId: string) {
-    const key = `${academyId}_${sessionId}`;
-    return AcademiesService.sessionAttendanceStore.get(key) || [];
+    const rows = await this.prisma.academySessionAttendance.findMany({
+      where: { academyId, sessionId },
+      orderBy: [{ attendanceDate: 'desc' }, { updatedAt: 'desc' }],
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      playerId: r.playerId,
+      attendanceDate: r.attendanceDate,
+      status: r.status,
+      remarks: r.remarks ?? undefined,
+      markedAt: r.updatedAt.toISOString(),
+    }));
   }
 
   async markSessionAttendance(
     academyId: string,
     sessionId: string,
-    records: Array<{ playerId: string; playerName?: string; status: string; remarks?: string }>,
+    records: Array<{ playerId: string; playerName?: string; status: string; remarks?: string; attendanceDate?: string }>,
+    markedBy?: string,
   ) {
-    const key = `${academyId}_${sessionId}`;
-    const now = new Date().toISOString();
-    const updated = records.map((r) => ({
-      ...r,
-      markedAt: now,
-    }));
-    AcademiesService.sessionAttendanceStore.set(key, updated);
-    return updated;
+    const today = new Date().toISOString().slice(0, 10);
+    const results = [];
+    for (const r of records) {
+      const attendanceDate = r.attendanceDate && /^\d{4}-\d{2}-\d{2}$/.test(r.attendanceDate)
+        ? r.attendanceDate
+        : today;
+      const normalizedStatus = String(r.status || 'PRESENT').toUpperCase();
+      const status = (['PRESENT', 'ABSENT', 'LATE'].includes(normalizedStatus)
+        ? normalizedStatus
+        : 'PRESENT') as 'PRESENT' | 'ABSENT' | 'LATE';
+      const row = await this.prisma.academySessionAttendance.upsert({
+        where: {
+          sessionId_playerId_attendanceDate: {
+            sessionId,
+            playerId: r.playerId,
+            attendanceDate,
+          },
+        },
+        update: {
+          status,
+          remarks: r.remarks ?? null,
+          markedBy: markedBy ?? null,
+        },
+        create: {
+          academyId,
+          sessionId,
+          playerId: r.playerId,
+          attendanceDate,
+          status,
+          remarks: r.remarks ?? null,
+          markedBy: markedBy ?? null,
+        },
+      });
+      results.push({
+        id: row.id,
+        playerId: row.playerId,
+        playerName: r.playerName,
+        attendanceDate: row.attendanceDate,
+        status: row.status,
+        remarks: row.remarks ?? undefined,
+        markedAt: row.updatedAt.toISOString(),
+      });
+    }
+    return results;
   }
 }

@@ -72,6 +72,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           break;
         case UserRole.player:
         case UserRole.captain:
+        default:
           context.go(AppRoutes.home);
       }
     } else {

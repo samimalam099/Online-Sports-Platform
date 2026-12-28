@@ -63,6 +63,15 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
     return [];
   }
 
+  Map<String, dynamic>? _unwrapObject(dynamic res) {
+    if (res == null || res is! Map) return null;
+    var current = Map<String, dynamic>.from(res);
+    while (current.containsKey('data') && current['data'] is Map) {
+      current = Map<String, dynamic>.from(current['data'] as Map);
+    }
+    return current;
+  }
+
   NotificationType _mapType(String? typeStr) {
     final t = (typeStr ?? '').toLowerCase();
     if (t.contains('match')) return NotificationType.match;

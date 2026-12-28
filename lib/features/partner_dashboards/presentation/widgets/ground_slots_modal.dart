@@ -12,13 +12,6 @@ class GroundSlotsModal {
   static final Map<String, TimeSlot> _groundSlotOverrides = {};
   static final Map<String, double> _groundBasePriceOverrides = {};
 
-  static int _toMinutes(String hhmm) {
-    final parts = hhmm.trim().split(':');
-    final h = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 0) : 0;
-    final m = parts.length > 1 ? (int.tryParse(parts[1].split(' ').first) ?? 0) : 0;
-    return h * 60 + m;
-  }
-
   static void show(BuildContext context, WidgetRef ref, SportsVenue venue) {
     String selectedDateStr = DateTime.now().toString().split(' ').first;
     final remoteDs = ref.read(groundRemoteDataSourceProvider);
@@ -230,107 +223,9 @@ class GroundSlotsModal {
                           );
                         }
 
-                        final activeBookings = rawBookings.where((b) {
-                          final s = (b['status'] ?? '').toString().toUpperCase();
-                          return s == 'CONFIRMED';
-                        }).toList();
-                        final bookedDateCounts = <String, int>{};
-                        for (final b in activeBookings) {
-                          final d = (b['bookingDate'] ?? b['date'] ?? b['createdAt'] ?? '')
-                              .toString()
-                              .split('T')
-                              .first;
-                          if (d.isNotEmpty) {
-                            bookedDateCounts[d] = (bookedDateCounts[d] ?? 0) + 1;
-                          }
-                        }
-                        final bookedDatesList = bookedDateCounts.keys.toList()..sort();
-
-                        int isSlotBookedCount = 0;
-                        final slotMatches = slots.map((rawSlot) {
-                          final sStart = _toMinutes(rawSlot.startTime);
-                          final sEnd = _toMinutes(rawSlot.endTime);
-                          final match = activeBookings.firstWhere(
-                            (b) {
-                              final bDate = (b['bookingDate'] ??
-                                      b['date'] ??
-                                      b['createdAt'] ??
-                                      '')
-                                  .toString()
-                                  .split('T')
-                                  .first;
-                              if (bDate != selectedDateStr) return false;
-                              final bStart = _toMinutes(b['startTime']?.toString() ?? '');
-                              final bEnd = _toMinutes(b['endTime']?.toString() ?? '');
-                              if (bEnd > bStart) {
-                                return bStart < sEnd && bEnd > sStart;
-                              }
-                              return bStart == sStart;
-                            },
-                            orElse: () => <String, dynamic>{},
-                          );
-                          final booked = rawSlot.isBooked ||
-                              rawSlot.status == SlotStatus.booked ||
-                              match.isNotEmpty;
-                          if (booked) isSlotBookedCount++;
-                          return match;
-                        }).toList();
-                        final availableCount = slots.length - isSlotBookedCount;
-
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (bookedDatesList.isNotEmpty) ...[
-                              Text(
-                                context.tr('Booked Dates (tap to view):'),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.red,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: bookedDatesList.map((d) {
-                                    final isSel = d == selectedDateStr;
-                                    final cnt = bookedDateCounts[d] ?? 1;
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 6),
-                                      child: ActionChip(
-                                        avatar: Icon(
-                                          Icons.event_busy_rounded,
-                                          size: 14,
-                                          color: isSel ? Colors.white : Colors.red.shade700,
-                                        ),
-                                        label: Text(
-                                          '$d ($cnt)',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: isSel ? Colors.white : Colors.red.shade800,
-                                          ),
-                                        ),
-                                        backgroundColor: isSel
-                                            ? Colors.red.shade700
-                                            : Colors.red.shade50,
-                                        onPressed: () {
-                                          setSheetState(() {
-                                            selectedDateStr = d;
-                                            availabilityFuture = remoteDs.getAvailability(
-                                              resourceId: venue.id,
-                                              date: selectedDateStr,
-                                            );
-                                          });
-                                        },
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -353,11 +248,10 @@ class GroundSlotsModal {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      '$availableCount Available',
-                                      style: const TextStyle(
+                                      context.tr('Available'),
+                                      style: TextStyle(
                                         fontSize: 11,
                                         color: Colors.green,
-                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     const SizedBox(width: 10),
@@ -371,11 +265,10 @@ class GroundSlotsModal {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      '$isSlotBookedCount Booked',
+                                      context.tr('Booked'),
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: Colors.red.shade700,
-                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ],
@@ -391,7 +284,29 @@ class GroundSlotsModal {
                                   const SizedBox(height: 8),
                               itemBuilder: (context, index) {
                                 final rawSlot = slots[index];
-                                final matchedBooking = slotMatches[index];
+
+                                final matchedBooking = rawBookings.firstWhere(
+                                  (b) {
+                                    final bDate = (b['bookingDate'] ??
+                                            b['date'] ??
+                                            b['createdAt'] ??
+                                            '')
+                                        .toString()
+                                        .split('T')
+                                        .first;
+                                    final bStart =
+                                        b['startTime']?.toString() ?? '';
+                                    final bStatus =
+                                        b['status']?.toString().toUpperCase() ??
+                                            '';
+                                    return bDate == selectedDateStr &&
+                                        bStart.startsWith(
+                                          rawSlot.startTime.substring(0, 2),
+                                        ) &&
+                                        bStatus != 'CANCELLED';
+                                  },
+                                  orElse: () => <String, dynamic>{},
+                                );
 
                                 final hasMatchingBooking =
                                     matchedBooking.isNotEmpty;

@@ -126,11 +126,6 @@ class AcademyBookingsModal {
                                 .toString()
                                 .split('T')
                                 .first;
-                        final bookedOnDate =
-                            (mb['joinedAt'] ?? mb['createdAt'] ?? startDate)
-                                .toString()
-                                .split('T')
-                                .first;
                         final endDate =
                             mb['endDate']?.toString().split('T').first;
                         final status =
@@ -224,45 +219,33 @@ class AcademyBookingsModal {
                                     const Icon(
                                       Icons.calendar_month_outlined,
                                       size: 14,
-                                      color: Colors.purple,
+                                      color: Colors.grey,
                                     ),
                                     const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        endDate != null && endDate.isNotEmpty
-                                            ? 'For: $startDate to $endDate\nBooked on: $bookedOnDate'
-                                            : 'For: $startDate\nBooked on: $bookedOnDate',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.purple,
-                                        ),
-                                      ),
+                                    Text(
+                                      'Duration: $startDate ${endDate != null ? 'to $endDate' : ''}',
+                                      style: const TextStyle(fontSize: 12),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      context.tr('Fee Paid: ₹{toStringAsFixed}', {'toStringAsFixed': fee.toStringAsFixed(0)}),
+                                      context.tr('Fee Paid: ₹{toStringAsFixed}', {'toStringAsFixed': '${fee.toStringAsFixed(0)}'}),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: Colors.purple,
                                         fontSize: 13,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: Text(
-                                        'ID: ${mb['id'] ?? 'N/A'}',
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.grey,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
+                                    Text(
+                                      context.tr('Enrolled: {startDate}', {'startDate': '$startDate'}),
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: Colors.grey,
                                       ),
                                     ),
                                   ],

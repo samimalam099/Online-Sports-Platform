@@ -8,6 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/core_providers.dart';
+import '../../../../core/widgets/export_excel_sheet.dart';
 import '../providers/organizer_auth_providers.dart';
 import '../providers/organizer_dashboard_provider.dart';
 import '../../domain/entities/organizer_dashboard_data.dart';
@@ -88,6 +89,13 @@ class _OrganizerDashboardPageState
   void _onSelectTab(String tabKey) {
     if (tabKey == 'create_event') {
       context.push(AppRoutes.organizerEventsCreate);
+      return;
+    }
+    if (tabKey == 'excel_export') {
+      ExcelExportSheet.show(
+        context,
+        role: ExportDashboardRole.organizer,
+      );
       return;
     }
     if (tabKey == 'wallet') {

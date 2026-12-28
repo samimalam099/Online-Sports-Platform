@@ -20,6 +20,12 @@ import {
   CombatScoringStrategy,
   EsportsScoringStrategy,
   TargetFrameRaceScoringStrategy,
+  TimedLowerWinsScoringStrategy,
+  PrecisionRingScoringStrategy,
+  GolfStrokePlayScoringStrategy,
+  ChessMatchScoringStrategy,
+  SnookerFrameScoringStrategy,
+  JudgeAndMultiScoringStrategy,
 } from './scoring-strategies/multi-sport-scoring.strategy';
 import { Role } from '@prisma/client';
 
@@ -205,29 +211,35 @@ export class ScoringService {
     }
 
     // Target, Frame, Race, Precision, & Judging sports
-    if (type.includes('ARCHERY')) return new TargetFrameRaceScoringStrategy('Archery', 'End 1', 'pt');
-    if (type.includes('SHOOT')) return new TargetFrameRaceScoringStrategy('Shooting', 'Series 1', 'pt');
-    if (type.includes('GOLF')) return new TargetFrameRaceScoringStrategy('Golf', 'Front 9', 'pt');
+    if (type.includes('ARCHERY')) return new PrecisionRingScoringStrategy('Archery', 'End 1');
+    if (type.includes('SHOOT')) return new PrecisionRingScoringStrategy('Shooting', 'Series 1');
+    if (type.includes('GOLF')) return new GolfStrokePlayScoringStrategy();
     if (type.includes('SNOOKER') || type.includes('BILLIARD') || type.includes('POOL')) {
-      return new TargetFrameRaceScoringStrategy('Billiard & Snooker', 'Frame 1', 'pt');
+      return new SnookerFrameScoringStrategy();
     }
-    if (type.includes('SWIM')) return new TargetFrameRaceScoringStrategy('Swimming', 'Heat', 'pt');
+    if (type.includes('SWIM')) return new TimedLowerWinsScoringStrategy('Swimming', 'Heat');
     if (type.includes('ATHLETIC') || type.includes('TRACK')) {
-      return new TargetFrameRaceScoringStrategy('Athletics & Track', 'Heat', 'pt');
+      return new TimedLowerWinsScoringStrategy('Athletics & Track', 'Heat');
     }
-    if (type.includes('CYCL')) return new TargetFrameRaceScoringStrategy('Cycling', 'Stage 1', 'pt');
+    if (type.includes('CYCL')) return new TimedLowerWinsScoringStrategy('Cycling', 'Stage 1');
     if (type.includes('SKAT') || type.includes('ROLLER')) {
-      return new TargetFrameRaceScoringStrategy('Skating', 'Heat', 'pt');
+      return new TimedLowerWinsScoringStrategy('Skating', 'Heat');
     }
     if (type.includes('MOTOR') || type.includes('KART') || type.includes('RACE')) {
       return new TargetFrameRaceScoringStrategy('Motor Sport', 'Practice', 'pt');
     }
-    if (type.includes('CHESS')) return new TargetFrameRaceScoringStrategy('Chess', 'Game 1', 'pt');
+    if (type.includes('CHESS')) return new ChessMatchScoringStrategy();
+    if (type.includes('GYMNAST')) {
+      return new JudgeAndMultiScoringStrategy('Gymnastics', 'Rotation 1', 'GYMNASTICS');
+    }
     if (type.includes('FITNESS') || type.includes('CROSSFIT')) {
-      return new TargetFrameRaceScoringStrategy('Fitness & Crossfit', 'WOD 1', 'pt');
+      return new JudgeAndMultiScoringStrategy('Fitness & Crossfit', 'WOD 1', 'FITNESS');
     }
     if (type.includes('YOGA') || type.includes('WELLNESS')) {
-      return new TargetFrameRaceScoringStrategy('Yoga & Wellness', 'Round 1', 'pt');
+      return new JudgeAndMultiScoringStrategy('Yoga & Wellness', 'Round 1', 'YOGA');
+    }
+    if (type.includes('MULTI')) {
+      return new JudgeAndMultiScoringStrategy('Multi-Sport', 'Segment 1', 'MULTI');
     }
 
     return this.defaultStrategy;

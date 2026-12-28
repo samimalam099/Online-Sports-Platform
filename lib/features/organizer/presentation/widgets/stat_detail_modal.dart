@@ -8,6 +8,7 @@ import '../../domain/entities/organizer_dashboard_data.dart';
 import 'event_details_modal.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/excel_export_service.dart';
 enum StatType {
   totalEvents,
   activeEvents,
@@ -49,6 +50,8 @@ class StatDetailModal extends ConsumerStatefulWidget {
 class _StatDetailModalState extends ConsumerState<StatDetailModal> {
   final Set<String> _processingKeys = {};
   final Map<String, String> _resolvedStatuses = {};
+  String? _downloadStatus;
+  bool _isDownloadError = false;
 
   OrganizerDashboardData get data =>
       ref.watch(organizerDashboardDataProvider).valueOrNull ?? widget.data;
@@ -169,6 +172,17 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                TextButton.icon(
+                  icon: const Icon(Icons.download_rounded, size: 18),
+                  label: Text(
+                    context.tr('Download'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onPressed: () => _downloadCurrentList(context),
+                ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => Navigator.pop(context),
@@ -177,6 +191,23 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
             ),
           ),
           const Divider(height: 1),
+          if (_downloadStatus != null)
+            Container(
+              width: double.infinity,
+              color: (_isDownloadError ? Colors.red : AppColors.primaryGreen)
+                  .withAlpha(25),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(
+                _downloadStatus!,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: _isDownloadError
+                      ? Colors.red.shade700
+                      : AppColors.primaryGreen,
+                ),
+              ),
+            ),
 
           // Body List View
           Expanded(
@@ -185,6 +216,112 @@ class _StatDetailModalState extends ConsumerState<StatDetailModal> {
         ],
       ),
     );
+  }
+
+  Future<void> _downloadCurrentList(BuildContext context) async {
+    final service = ref.read(excelExportServiceProvider);
+    List<String> headers;
+    List<List<Object?>> rows;
+    String filename;
+
+    switch (widget.type) {
+      case StatType.totalEvents:
+      case StatType.activeEvents:
+        final list = widget.type == StatType.activeEvents
+            ? data.upcomingEvents
+                .where((e) => e.status.toLowerCase() != 'draft')
+                .toList()
+            : data.upcomingEvents;
+        filename = widget.type == StatType.activeEvents
+            ? 'active_events'
+            : 'total_events';
+        headers = const ['Tournament', 'Sport', 'Format', 'Date', 'Venue', 'Teams', 'Status'];
+        rows = list
+            .map((e) => [e.title, e.sport, e.format, e.date, e.venue, e.teamsCount, e.status])
+            .toList();
+        break;
+      case StatType.registeredTeams:
+      case StatType.pendingApprovals:
+        final list = widget.type == StatType.pendingApprovals
+            ? data.pendingActions
+                .where((a) => _resolvedStatuses[a.id] == null && !a.isApproved)
+                .toList()
+            : data.pendingActions;
+        filename = widget.type == StatType.pendingApprovals
+            ? 'pending_approvals'
+            : 'registered_teams';
+        headers = const ['Tournament', 'Team Name', 'Captain', 'Mobile', 'Players'];
+        rows = list
+            .map((a) => [
+                  a.tournamentName ?? '',
+                  a.teamName ?? a.title,
+                  a.captainName ?? '',
+                  a.captainMobile ?? '',
+                  a.rosterPlayers?.length ?? 0,
+                ])
+            .toList();
+        break;
+      case StatType.registeredPlayers:
+        filename = 'registered_players';
+        headers = const ['Team Name', 'Player Code', 'Player Name', 'Role', 'Mobile'];
+        rows = [];
+        for (final action in data.pendingActions) {
+          final team = action.teamName ?? action.title;
+          for (final p in action.rosterPlayers ?? const <Map<String, dynamic>>[]) {
+            rows.add([
+              team,
+              p['playerCode'] ?? '',
+              p['name'] ?? p['playerName'] ?? '',
+              p['role'] ?? p['position'] ?? '',
+              p['mobile'] ?? p['phone'] ?? '',
+            ]);
+          }
+        }
+        break;
+      case StatType.upcomingMatches:
+      case StatType.completedMatches:
+      case StatType.totalMatches:
+        final list = widget.type == StatType.completedMatches
+            ? data.upcomingMatches
+                .where((m) => m.status.toUpperCase() == 'COMPLETED')
+                .toList()
+            : data.upcomingMatches;
+        filename = widget.type == StatType.completedMatches
+            ? 'completed_matches'
+            : 'matches_list';
+        headers = const ['Sport', 'Team A', 'Team B', 'Date', 'Time', 'Venue', 'Status'];
+        rows = list
+            .map((m) => [m.sport, m.teamA, m.teamB, m.date, m.time, m.venue, m.status])
+            .toList();
+        break;
+    }
+
+    if (rows.isEmpty) {
+      setState(() {
+        _downloadStatus = 'No records to download';
+        _isDownloadError = true;
+      });
+      return;
+    }
+
+    try {
+      await service.exportRowsAsCsv(
+        filename: filename,
+        headers: headers,
+        rows: rows,
+      );
+      if (!mounted) return;
+      setState(() {
+        _downloadStatus = 'Downloaded $filename.xlsx (${rows.length} rows)';
+        _isDownloadError = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _downloadStatus = 'Download failed: $e';
+        _isDownloadError = true;
+      });
+    }
   }
 
   Widget _buildBodyContent(BuildContext context, bool isDark) {

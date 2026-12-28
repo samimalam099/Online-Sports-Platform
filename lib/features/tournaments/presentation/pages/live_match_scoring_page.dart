@@ -14,6 +14,7 @@ import '../widgets/scoring/match_scoring_header_desk.dart';
 import '../widgets/scoring/sport_scoring_registry.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/widgets/export_excel_sheet.dart';
 class LiveMatchScoringPage extends ConsumerStatefulWidget {
   final String matchId;
   const LiveMatchScoringPage({super.key, required this.matchId});
@@ -1090,22 +1091,142 @@ class _LiveMatchScoringPageState extends ConsumerState<LiveMatchScoringPage> {
   }
 
   void _openFullScorecardSheet() {
-    CricketPlayerSelectionSheets.openFullScorecardSheet(
+    if (_sportName.toLowerCase().contains('cricket')) {
+      CricketPlayerSelectionSheets.openFullScorecardSheet(
+        context: context,
+        homeTeamId: _homeTeamId,
+        homeTeamName: _homeTeamName,
+        awayTeamId: _awayTeamId,
+        awayTeamName: _awayTeamName,
+        homeScore: _homeScore,
+        homeWickets: _homeWickets,
+        homeOvers: _homeOvers,
+        awayScore: _awayScore,
+        awayWickets: _awayWickets,
+        awayOvers: _awayOvers,
+        registeredPlayers: _registeredPlayers,
+        striker: _striker,
+        nonStriker: _nonStriker,
+        bowler: _bowler,
+      );
+      return;
+    }
+
+    // Non-cricket sports (Kabaddi, Football, Basketball, etc.):
+    // reuse the existing sport-specific LiveSquadScorecardSection instead of the Cricket batting/bowling sheet.
+    showModalBottomSheet(
       context: context,
-      homeTeamId: _homeTeamId,
-      homeTeamName: _homeTeamName,
-      awayTeamId: _awayTeamId,
-      awayTeamName: _awayTeamName,
-      homeScore: _homeScore,
-      homeWickets: _homeWickets,
-      homeOvers: _homeOvers,
-      awayScore: _awayScore,
-      awayWickets: _awayWickets,
-      awayOvers: _awayOvers,
-      registeredPlayers: _registeredPlayers,
-      striker: _striker,
-      nonStriker: _nonStriker,
-      bowler: _bowler,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        height: MediaQuery.of(sheetCtx).size.height * 0.85,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.bar_chart_rounded,
+                    color: AppColors.primary, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    sheetCtx.tr('FULL MATCH SCORECARD'),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.download_rounded, size: 18),
+                  label: Text(
+                    sheetCtx.tr('Download'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onPressed: () => ExcelExportSheet.show(
+                    sheetCtx,
+                    role: ExportDashboardRole.organizer,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.of(sheetCtx).pop(),
+                ),
+              ],
+            ),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$_homeTeamName: $_homeScore',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    sheetCtx.tr('VS'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      '$_awayTeamName: $_awayScore',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: LiveSquadScorecardSection(
+                  sportName: _sportName,
+                  homeTeamName: _homeTeamName,
+                  awayTeamName: _awayTeamName,
+                  homeTeamId: _homeTeamId,
+                  awayTeamId: _awayTeamId,
+                  activeInnings: _activeInnings,
+                  striker: _striker,
+                  nonStriker: _nonStriker,
+                  bowler: _bowler,
+                  registeredPlayers: _registeredPlayers,
+                  isFullView: true,
+                  onOpenFullScorecard: () => Navigator.of(sheetCtx).pop(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

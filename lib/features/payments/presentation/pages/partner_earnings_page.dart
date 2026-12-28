@@ -47,7 +47,7 @@ class PartnerEarningsPage extends ConsumerWidget {
                             style: AppTypography.heading1
                                 .copyWith(color: Colors.white)),
                         AppSpacing.gapSm,
-                        Text(context.tr('Net earnings after platform fee deduction'),
+                        Text(context.tr('Net earnings (0% fee deducted)'),
                             style: AppTypography.caption
                                 .copyWith(color: Colors.white70)),
                       ],

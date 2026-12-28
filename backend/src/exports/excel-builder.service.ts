@@ -123,9 +123,14 @@ export class ExcelBuilderService implements OnModuleInit {
         ws.mergeCells(headerRowIndex, 1, headerRowIndex, colCount);
         const titleCell = ws.getCell(headerRowIndex, 1);
         titleCell.value = sanitizeExcelCell(sheetSpec.title);
-        titleCell.font = { bold: true, size: 14, color: { argb: 'FF0F172A' } };
-        titleCell.alignment = { vertical: 'middle', horizontal: 'left' };
-        ws.getRow(headerRowIndex).height = 24;
+        titleCell.font = { name: 'Calibri', bold: true, size: 15, color: { argb: 'FF0F172A' } };
+        titleCell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFE2E8F0' },
+        };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws.getRow(headerRowIndex).height = 28;
         headerRowIndex += 1;
       }
 
@@ -133,9 +138,9 @@ export class ExcelBuilderService implements OnModuleInit {
         ws.mergeCells(headerRowIndex, 1, headerRowIndex, colCount);
         const subCell = ws.getCell(headerRowIndex, 1);
         subCell.value = sanitizeExcelCell(sheetSpec.subtitle);
-        subCell.font = { italic: true, size: 10, color: { argb: 'FF475569' } };
-        subCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-        ws.getRow(headerRowIndex).height = 18;
+        subCell.font = { name: 'Calibri', italic: true, size: 10, color: { argb: 'FF475569' } };
+        subCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true, indent: 1 };
+        ws.getRow(headerRowIndex).height = 20;
         headerRowIndex += 1;
       }
 
@@ -143,10 +148,24 @@ export class ExcelBuilderService implements OnModuleInit {
         headerRowIndex += 1;
       }
 
-      // Configure column widths and number formats
+      const thinBorder: Partial<ExcelJS.Borders> = {
+        top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      };
+
+      // Configure column widths so headers + auto-filter dropdown arrow never truncate
       sheetSpec.columns.forEach((col, idx) => {
         const column = ws.getColumn(idx + 1);
-        column.width = col.width ?? Math.max(14, Math.min(40, col.header.length + 6));
+        const maxDataLen = sheetSpec.rows.reduce((max, r) => {
+          const val = r[col.key];
+          if (val === null || val === undefined) return max;
+          const len = val instanceof Date ? 16 : String(val).length;
+          return Math.max(max, Math.min(36, len));
+        }, 0);
+        const minForHeader = Math.max(12, col.header.length + 6);
+        column.width = Math.min(42, Math.max(col.width ?? 0, minForHeader, maxDataLen + 3));
         if (col.numFmt) {
           column.numFmt = col.numFmt;
         }
@@ -157,29 +176,34 @@ export class ExcelBuilderService implements OnModuleInit {
       sheetSpec.columns.forEach((col, idx) => {
         const cell = headerRow.getCell(idx + 1);
         cell.value = sanitizeExcelCell(col.header);
-        cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+        cell.font = { name: 'Calibri', bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
         cell.fill = {
           type: 'pattern',
           pattern: 'solid',
-          fgColor: { argb: 'FF1E293B' },
+          fgColor: { argb: 'FF0F172A' },
         };
-        cell.alignment = { vertical: 'middle', horizontal: 'left' };
-        cell.border = {
-          bottom: { style: 'thin', color: { argb: 'FF0F172A' } },
-        };
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        cell.border = thinBorder;
       });
-      headerRow.height = 22;
+      headerRow.height = 26;
 
       // Data rows
       sheetSpec.rows.forEach((rowObj, rowOffset) => {
         const excelRow = ws.getRow(headerRowIndex + 1 + rowOffset);
+        excelRow.height = 21;
         sheetSpec.columns.forEach((col, colIdx) => {
           const cell = excelRow.getCell(colIdx + 1);
-          cell.value = sanitizeExcelCell(rowObj[col.key]);
+          const rawVal = rowObj[col.key];
+          cell.value = sanitizeExcelCell(rawVal);
+          cell.font = { name: 'Calibri', size: 10.5, color: { argb: 'FF1E293B' } };
           if (col.numFmt) {
             cell.numFmt = col.numFmt;
           }
-          cell.alignment = { vertical: 'middle', horizontal: 'left' };
+          cell.alignment = {
+            vertical: 'middle',
+            horizontal: typeof rawVal === 'number' ? 'right' : 'left',
+          };
+          cell.border = thinBorder;
           if (rowOffset % 2 === 1) {
             cell.fill = {
               type: 'pattern',

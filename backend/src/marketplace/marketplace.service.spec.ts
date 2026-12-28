@@ -67,8 +67,8 @@ describe('MarketplaceService order validation', () => {
     expect(result.data).toMatchObject({
       subtotal: 1000,
       deliveryFee: 0,
-      tax: 50,
-      finalPayableAmount: 1050,
+      tax: 0,
+      finalPayableAmount: 1000,
     });
   });
 
@@ -440,13 +440,13 @@ describe('MarketplaceService order validation', () => {
     const service = new MarketplaceService(prisma as unknown as PrismaService, walletStub);
 
     await service.updateSellerOrderStatus('seller-1', 'ord-settle-1', { status: 'DELIVERED' as any });
-    // seller-1 subtotal 1000 (50% of 2000) -> 50% of 200 coupon = 100 -> taxable 900 -> 2% fee (18) -> net 882 (88200 paise)
+    // seller-1 subtotal 1000 (50% of 2000) -> 50% of 200 coupon = 100 -> 0% fee -> net 900 (90000 paise)
     expect(creditSpy).toHaveBeenCalledWith(
       prisma,
       expect.objectContaining({
         sellerId: 'seller-1',
         orderId: 'ord-settle-1',
-        amountPaise: 88200,
+        amountPaise: 90000,
       }),
     );
 

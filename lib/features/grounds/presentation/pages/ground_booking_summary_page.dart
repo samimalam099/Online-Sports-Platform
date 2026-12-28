@@ -71,13 +71,6 @@ class _GroundBookingSummaryPageState
       baseSlotPricePaise = slot.priceInPaise * datesCount;
     }
 
-    // Always prefer the server-calculated reservation.totalAmountPaise so the
-    // displayed Total Payable and wallet payment match backend validation
-    // (including multi-hour duration, weekend, and peak-hour pricing).
-    if (reservation.totalAmountPaise != null && reservation.totalAmountPaise! > 0) {
-      baseSlotPricePaise = reservation.totalAmountPaise!;
-    }
-
     // Backend /grounds/:id/bookings prices slots only; equipment rentals are
     // not billed online by the server, so keep client total aligned to prevent
     // wallet overcharges and refund mismatches.

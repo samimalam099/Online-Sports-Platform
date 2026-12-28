@@ -88,35 +88,27 @@ class _VenueMapPageState extends ConsumerState<VenueMapPage> {
         ? validVenues.firstWhere((v) => v.id == _selectedVenue!.id)
         : (validVenues.isNotEmpty ? validVenues.first : null);
 
-    // Initial camera centering: always prioritize the user's real GPS location
-    // so every user sees their own nearby map instead of a distant city default.
-    if (!_hasCenteredOnInitialVenues && (userLatLng != null || validVenues.isNotEmpty)) {
+    // Initial camera centering on first venues data load
+    if (validVenues.isNotEmpty && !_hasCenteredOnInitialVenues) {
       _hasCenteredOnInitialVenues = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (userLatLng != null) {
-          try {
-            _mapController.move(userLatLng, 12.5);
-          } catch (_) {}
-        } else if (validVenues.isNotEmpty) {
-          final target = activeVenue ?? validVenues.first;
-          if (_selectedVenue?.id != target.id) {
-            setState(() => _selectedVenue = target);
-          }
-          try {
-            _mapController.move(
-              LatLng(target.latitude, target.longitude),
-              validVenues.length == 1 ? 14.5 : 13.0,
-            );
-          } catch (_) {}
+        final target = activeVenue ?? validVenues.first;
+        if (_selectedVenue?.id != target.id) {
+          setState(() => _selectedVenue = target);
         }
+        try {
+          _mapController.move(
+            LatLng(target.latitude, target.longitude),
+            validVenues.length == 1 ? 14.5 : 13.0,
+          );
+        } catch (_) {}
       });
     }
 
-    final initialCenter = userLatLng ??
-        (activeVenue != null
-            ? LatLng(activeVenue.latitude, activeVenue.longitude)
-            : _defaultCenter);
+    final initialCenter = activeVenue != null
+        ? LatLng(activeVenue.latitude, activeVenue.longitude)
+        : (userLatLng ?? _defaultCenter);
 
     final markers = <Marker>[
       // User GPS pulse marker

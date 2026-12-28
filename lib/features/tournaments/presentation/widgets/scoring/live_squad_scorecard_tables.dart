@@ -15,6 +15,7 @@ class LiveSquadScorecardSection extends StatefulWidget {
   final Map<String, dynamic>? bowler;
   final List<Map<String, dynamic>> registeredPlayers;
   final VoidCallback onOpenFullScorecard;
+  final bool isFullView;
 
   const LiveSquadScorecardSection({
     super.key,
@@ -29,6 +30,7 @@ class LiveSquadScorecardSection extends StatefulWidget {
     required this.bowler,
     required this.registeredPlayers,
     required this.onOpenFullScorecard,
+    this.isFullView = false,
   });
 
   @override
@@ -125,13 +127,14 @@ class _LiveSquadScorecardSectionState extends State<LiveSquadScorecardSection> {
                             letterSpacing: 0.5),
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: widget.onOpenFullScorecard,
-                      icon: const Icon(Icons.fullscreen_rounded, size: 14),
-                      label: Text(context.tr('Full View'),
-                          style: TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.bold)),
-                    ),
+                    if (!widget.isFullView)
+                      TextButton.icon(
+                        onPressed: widget.onOpenFullScorecard,
+                        icon: const Icon(Icons.fullscreen_rounded, size: 14),
+                        label: Text(context.tr('Full View'),
+                            style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),

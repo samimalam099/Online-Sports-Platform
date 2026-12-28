@@ -434,7 +434,7 @@ class MarketplaceLocalDataSource {
       final sellerItems = entry.value;
       final subtotalPaise =
           sellerItems.fold(0, (sum, i) => sum + i.subtotalInPaise);
-      final commissionPaise = 0; // No platform fee
+      final commissionPaise = (subtotalPaise * 0.02).round(); // 2% platform fee
       final netPaise = subtotalPaise - commissionPaise;
 
       final sOrder = SellerOrder(

@@ -1,9 +1,23 @@
 import { BadRequestException } from '@nestjs/common';
 import { CricketScoringStrategy } from '../matches/scoring-strategies/cricket-scoring.strategy';
 import { FootballScoringStrategy } from '../matches/scoring-strategies/football-scoring.strategy';
+import { ISportScoringStrategy } from '../matches/scoring-strategies/sport-scoring.interface';
+import {
+  ChessMatchScoringStrategy,
+  CombatScoringStrategy,
+  EsportsScoringStrategy,
+  GolfStrokePlayScoringStrategy,
+  JudgeAndMultiScoringStrategy,
+  KabaddiScoringStrategy,
+  PeriodTeamGoalScoringStrategy,
+  PrecisionRingScoringStrategy,
+  SetBasedScoringStrategy,
+  SnookerFrameScoringStrategy,
+  TimedLowerWinsScoringStrategy,
+} from '../matches/scoring-strategies/multi-sport-scoring.strategy';
 import { ExcelColumnSpec } from './excel-builder.service';
 
-export type SportEngineStatus = 'STRATEGY' | 'EVENT_STATS_ONLY' | 'EVENT_LOG_ONLY';
+export type SportEngineStatus = 'STRATEGY' | 'EVENT_STATS_ONLY' | 'EVENT_LOG_ONLY' | 'BLOCKED';
 
 export interface ScoringEventRecord {
   id: string;
@@ -117,6 +131,21 @@ export interface AggregatedPlayerStat {
 
 const cricketStrategy = new CricketScoringStrategy();
 const footballStrategy = new FootballScoringStrategy();
+const basketballStrategy = new PeriodTeamGoalScoringStrategy('Basketball', 'Q1', 'pt');
+const kabaddiStrategy = new KabaddiScoringStrategy();
+
+function normalizeEventsForStrategy(
+  events: ScoringEventRecord[],
+  ctx: MatchExportContext,
+): ScoringEventRecord[] {
+  return events.map((evt) => ({
+    ...evt,
+    metadata: {
+      ...(evt.metadata && typeof evt.metadata === 'object' ? evt.metadata : {}),
+      teamType: isAwayEvent(evt, ctx) ? 'AWAY' : 'HOME',
+    },
+  }));
+}
 
 const DATE_FMT = 'yyyy-mm-dd hh:mm';
 
@@ -221,6 +250,7 @@ function buildDisciplineProfile(cfg: {
   aliases?: string[];
   engineStatus?: SportEngineStatus;
   engineNote: string;
+  strategy?: ISportScoringStrategy;
   periodLabel: string;
   participantLabel: string;
   eventTypesHint: string;
@@ -275,11 +305,19 @@ function buildDisciplineProfile(cfg: {
     );
   }
 
+  const strategyColumns: ExcelColumnSpec[] = cfg.strategy
+    ? [
+        { header: 'Team A Calc Score', key: 'calcA', width: 17 },
+        { header: 'Team B Calc Score', key: 'calcB', width: 17 },
+        { header: 'Result Summary', key: 'statusText', width: 32 },
+      ]
+    : [];
+
   return {
     key: cfg.key,
     displayName: cfg.displayName,
     aliases: cfg.aliases ?? [],
-    engineStatus: cfg.engineStatus ?? 'EVENT_LOG_ONLY',
+    engineStatus: cfg.strategy ? 'STRATEGY' : (cfg.engineStatus ?? 'BLOCKED'),
     engineNote: cfg.engineNote,
     playerStatColumns,
     liveScoringColumns: [
@@ -296,6 +334,7 @@ function buildDisciplineProfile(cfg: {
       ...BASE_RESULT_PREFIX,
       { header: 'Team A Stored Score', key: 'storedA', width: 17 },
       { header: 'Team B Stored Score', key: 'storedB', width: 17 },
+      ...strategyColumns,
       ...resultMetrics,
       ...BASE_RESULT_SUFFIX,
     ],
@@ -341,10 +380,26 @@ function buildDisciplineProfile(cfg: {
       const mD = cfg.metricD
         ? countByType(ctx.events, ctx, cfg.metricD.types, cfg.metricD.mode ?? 'COUNT')
         : null;
+      const calc = cfg.strategy
+        ? cfg.strategy.calculateScore(normalizeEventsForStrategy(ctx.events, ctx), {
+            homeTeamName: ctx.homeTeam?.teamName || 'Team A',
+            awayTeamName: ctx.awayTeam?.teamName || 'Team B',
+          })
+        : null;
       return {
         ...baseResultFields(ctx),
         storedA: ctx.homeTeam?.score ?? '',
         storedB: ctx.awayTeam?.score ?? '',
+        ...(calc
+          ? {
+              calcA: ctx.events.length ? calc.homeScore : '',
+              calcB: ctx.events.length ? calc.awayScore : '',
+              statusText:
+                ctx.homeTeam?.result ||
+                ctx.awayTeam?.result ||
+                (ctx.events.length ? calc.statusText : 'No scoring events'),
+            }
+          : {}),
         mA_a: mA.a,
         mA_b: mA.b,
         ...(mB ? { mB_a: mB.a, mB_b: mB.b } : {}),
@@ -550,7 +605,7 @@ const FOOTBALL_PROFILE: SportExportProfile = {
     };
   },
   mapMatchResult: (ctx) => {
-    const res = footballStrategy.calculateScore(ctx.events);
+    const res = footballStrategy.calculateScore(normalizeEventsForStrategy(ctx.events, ctx));
     const pens = countByType(ctx.events, ctx, ['PENALTY']);
     const og = countByType(ctx.events, ctx, ['OWN_GOAL']);
     const yc = countByType(ctx.events, ctx, ['YELLOW_CARD']);
@@ -583,9 +638,9 @@ const BASKETBALL_PROFILE: SportExportProfile = {
   key: 'basketball',
   displayName: 'Basketball',
   aliases: [],
-  engineStatus: 'EVENT_STATS_ONLY',
+  engineStatus: 'STRATEGY',
   engineNote:
-    'Aggregated directly from MySQL match_scoring_events (no dedicated BasketballScoringStrategy class exists; DefaultSportsScoringStrategy is NOT used).',
+    'Uses real PeriodTeamGoalScoringStrategy (Basketball) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
   playerStatColumns: [
     { header: 'Points', key: 'ps_points', width: 10 },
     { header: '3-Pointers', key: 'ps_threePt', width: 12 },
@@ -649,7 +704,13 @@ const BASKETBALL_PROFILE: SportExportProfile = {
     };
   },
   mapMatchResult: (ctx) => {
-    const pts = sumAllPositiveScoreEvents(ctx.events, ctx, ['FOUL', 'TIMEOUT']);
+    const res = basketballStrategy.calculateScore(
+      normalizeEventsForStrategy(ctx.events, ctx),
+      {
+        homeTeamName: ctx.homeTeam?.teamName || 'Team A',
+        awayTeamName: ctx.awayTeam?.teamName || 'Team B',
+      },
+    );
     const t3 = countByType(ctx.events, ctx, ['POINT_3', 'THREE_POINTER']);
     const ft = countByType(ctx.events, ctx, ['POINT_1', 'FREE_THROW']);
     const fouls = countByType(ctx.events, ctx, ['FOUL']);
@@ -657,13 +718,13 @@ const BASKETBALL_PROFILE: SportExportProfile = {
     return {
       ...baseResultFields(ctx),
       storedA: ctx.homeTeam?.score ?? '',
-      ptsA: pts.a,
+      ptsA: ctx.events.length ? res.homeScore : 0,
       t3A: t3.a,
       ftA: ft.a,
       foulA: fouls.a,
       toA: tos.a,
       storedB: ctx.awayTeam?.score ?? '',
-      ptsB: pts.b,
+      ptsB: ctx.events.length ? res.awayScore : 0,
       t3B: t3.b,
       ftB: ft.b,
       foulB: fouls.b,
@@ -676,9 +737,9 @@ const KABADDI_PROFILE: SportExportProfile = {
   key: 'kabaddi',
   displayName: 'Kabaddi',
   aliases: [],
-  engineStatus: 'EVENT_STATS_ONLY',
+  engineStatus: 'STRATEGY',
   engineNote:
-    'Aggregated directly from MySQL match_scoring_events (no dedicated KabaddiScoringStrategy class exists; DefaultSportsScoringStrategy is NOT used).',
+    'Uses real KabaddiScoringStrategy from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
   playerStatColumns: [
     { header: 'Total Points', key: 'ps_points', width: 13 },
     { header: 'Touch Points', key: 'ps_touch', width: 13 },
@@ -740,6 +801,13 @@ const KABADDI_PROFILE: SportExportProfile = {
     };
   },
   mapMatchResult: (ctx) => {
+    const res = kabaddiStrategy.calculateScore(
+      normalizeEventsForStrategy(ctx.events, ctx),
+      {
+        homeTeamName: ctx.homeTeam?.teamName || 'Team A',
+        awayTeamName: ctx.awayTeam?.teamName || 'Team B',
+      },
+    );
     const touch = countByType(ctx.events, ctx, ['TOUCH', 'RAID'], 'SUM');
     const bonus = countByType(ctx.events, ctx, ['BONUS']);
     const sr = countByType(ctx.events, ctx, ['SUPER_RAID']);
@@ -748,14 +816,14 @@ const KABADDI_PROFILE: SportExportProfile = {
     const ao = countByType(ctx.events, ctx, ['ALL_OUT']);
     return {
       ...baseResultFields(ctx),
-      storedA: ctx.homeTeam?.score ?? '',
+      storedA: ctx.homeTeam?.score ?? (ctx.events.length ? String(res.homeScore) : ''),
       touchA: touch.a,
       bonusA: bonus.a,
       srA: sr.a,
       tackleA: tackle.a,
       stA: st.a,
       aoA: ao.a,
-      storedB: ctx.awayTeam?.score ?? '',
+      storedB: ctx.awayTeam?.score ?? (ctx.events.length ? String(res.awayScore) : ''),
       touchB: touch.b,
       bonusB: bonus.b,
       srB: sr.b,
@@ -775,7 +843,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'hockey',
     displayName: 'Hockey',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated HockeyScoringStrategy implemented in backend yet).',
+    strategy: new PeriodTeamGoalScoringStrategy('Field Hockey', 'Q1', 'goal'),
+    engineNote: 'Uses PeriodTeamGoalScoringStrategy (Field Hockey) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Quarter / Period',
     participantLabel: 'Player',
     eventTypesHint: 'FIELD_GOAL/PC_GOAL/STROKE/CARD/SHOOTOUT',
@@ -789,7 +858,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'badminton',
     displayName: 'Badminton',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no 21-pt/deuce/set-win rule engine implemented in backend yet).',
+    strategy: new SetBasedScoringStrategy('Badminton', 'Game', 21, true),
+    engineNote: 'Uses SetBasedScoringStrategy (Badminton, 21-pt, win-by-2) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Set #',
     participantLabel: 'Player / Pair',
     eventTypesHint: 'SCORE/ACE/SET_WON/FAULT',
@@ -803,7 +873,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'tennis',
     displayName: 'Tennis',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no 15/30/40/ad/tiebreak engine implemented in backend yet).',
+    strategy: new SetBasedScoringStrategy('Tennis', 'Set', 6, true),
+    engineNote: 'Uses SetBasedScoringStrategy (Tennis, 6-game set, win-by-2) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Set #',
     participantLabel: 'Player / Pair',
     eventTypesHint: 'SCORE/ACE/GAME_WON/SET_WON/FAULT',
@@ -817,7 +888,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'volleyball',
     displayName: 'Volleyball',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no 25/15-pt set-win rule engine implemented in backend yet).',
+    strategy: new SetBasedScoringStrategy('Volleyball', 'Set', 25, true),
+    engineNote: 'Uses SetBasedScoringStrategy (Volleyball, 25-pt set, win-by-2) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Set #',
     participantLabel: 'Player',
     eventTypesHint: 'SPIKE_KILL/BLOCK_POINT/ACE/SET_WON/FAULT/TIMEOUT',
@@ -832,7 +904,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
     key: 'table-tennis',
     displayName: 'Table Tennis',
     aliases: ['table tennis', 'ping pong', 'ping-pong'],
-    engineNote: 'Event-log export from MySQL match_scoring_events (no 11-pt/deuce/serve-rotation engine implemented in backend yet).',
+    strategy: new SetBasedScoringStrategy('Table Tennis', 'Game', 11, true),
+    engineNote: 'Uses SetBasedScoringStrategy (Table Tennis, 11-pt game, win-by-2) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Game #',
     participantLabel: 'Player / Pair',
     eventTypesHint: 'SCORE/ACE/EDGE_BALL/GAME_WON/FAULT/TIMEOUT',
@@ -846,7 +919,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'squash',
     displayName: 'Squash',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated Squash rule engine implemented in backend yet).',
+    strategy: new SetBasedScoringStrategy('Squash', 'Game', 11, true),
+    engineNote: 'Uses SetBasedScoringStrategy (Squash, 11-pt game, win-by-2) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Game #',
     participantLabel: 'Player',
     eventTypesHint: 'SCORE/GAME_WON/STROKE/LET/FAULT',
@@ -860,7 +934,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'pickleball',
     displayName: 'Pickleball',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated Pickleball rule engine implemented in backend yet).',
+    strategy: new SetBasedScoringStrategy('Pickleball', 'Game', 11, true),
+    engineNote: 'Uses SetBasedScoringStrategy (Pickleball, 11-pt game, win-by-2) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Game #',
     participantLabel: 'Player / Pair',
     eventTypesHint: 'SCORE/ACE/GAME_WON/SIDE_OUT/FAULT',
@@ -874,7 +949,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'padel',
     displayName: 'Padel',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated Padel golden-point/set engine implemented in backend yet).',
+    strategy: new SetBasedScoringStrategy('Padel', 'Set', 6, true),
+    engineNote: 'Uses SetBasedScoringStrategy (Padel, 6-game set, win-by-2) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Set #',
     participantLabel: 'Pair / Player',
     eventTypesHint: 'SCORE/ACE/GAME_WON/SET_WON/FAULT',
@@ -888,7 +964,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'boxing',
     displayName: 'Boxing',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no 10-point-must/KO/TKO engine implemented in backend yet).',
+    strategy: new CombatScoringStrategy('Boxing', 'Round 1'),
+    engineNote: 'Uses CombatScoringStrategy (Boxing) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Round #',
     participantLabel: 'Boxer',
     eventTypesHint: 'STRIKE/KNOCKDOWN/WARNING/DEDUCT',
@@ -901,7 +978,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'mma',
     displayName: 'MMA',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no round-card/KO/submission engine implemented in backend yet).',
+    strategy: new CombatScoringStrategy('MMA / Martial Arts', 'Round 1'),
+    engineNote: 'Uses CombatScoringStrategy (MMA) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Round #',
     participantLabel: 'Fighter',
     eventTypesHint: 'STRIKE/KICK_STRIKE/TAKEDOWN/REVERSAL/KNOCKDOWN',
@@ -915,7 +993,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'wrestling',
     displayName: 'Wrestling',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no pin/tech-fall engine implemented in backend yet).',
+    strategy: new CombatScoringStrategy('Wrestling', 'Period 1'),
+    engineNote: 'Uses CombatScoringStrategy (Wrestling) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Period #',
     participantLabel: 'Wrestler',
     eventTypesHint: 'TAKEDOWN/REVERSAL/ESCAPE/FALL',
@@ -930,7 +1009,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
     key: 'esports',
     displayName: 'Esports',
     aliases: ['gaming', 'bgmi', 'valorant', 'fifa'],
-    engineNote: 'Event-log export from MySQL match_scoring_events (no map/round/placement rule engine implemented in backend yet).',
+    strategy: new EsportsScoringStrategy(),
+    engineNote: 'Uses EsportsScoringStrategy from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Map / Lobby',
     participantLabel: 'Player / Roster',
     eventTypesHint: 'MAP_WON/ROUND_WON/KILL_FRAG/OBJECTIVE/PLACEMENT_POINT',
@@ -945,7 +1025,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
     key: 'kho-kho',
     displayName: 'Kho-Kho',
     aliases: ['kho kho'],
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated Kho-Kho innings/turn rule engine implemented in backend yet).',
+    strategy: new PeriodTeamGoalScoringStrategy('Kho-Kho', 'Inning 1', 'pt'),
+    engineNote: 'Uses PeriodTeamGoalScoringStrategy (Kho-Kho) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Innings / Turn',
     participantLabel: 'Chaser / Runner',
     eventTypesHint: 'DEFENDER_OUT/SCORE/FOUL',
@@ -958,7 +1039,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'handball',
     displayName: 'Handball',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated Handball rule engine implemented in backend yet).',
+    strategy: new PeriodTeamGoalScoringStrategy('Handball', '1st Half', 'goal'),
+    engineNote: 'Uses PeriodTeamGoalScoringStrategy (Handball) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Half / Period',
     participantLabel: 'Player',
     eventTypesHint: 'GOAL/PENALTY_7M/SUSPENSION_2M/CARD',
@@ -972,7 +1054,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'rugby',
     displayName: 'Rugby',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated Rugby try/conversion rule engine implemented in backend yet).',
+    strategy: new PeriodTeamGoalScoringStrategy('Rugby', '1st Half', 'pt'),
+    engineNote: 'Uses PeriodTeamGoalScoringStrategy (Rugby) from multi-sport-scoring.strategy.ts with MySQL match_scoring_events.',
     periodLabel: 'Half / Period',
     participantLabel: 'Player',
     eventTypesHint: 'TRY/CONVERSION/PENALTY_GOAL/DROP_GOAL',
@@ -987,7 +1070,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
     key: 'snooker',
     displayName: 'Snooker',
     aliases: ['billiards', 'pool'],
-    engineNote: 'Event-log export from MySQL match_scoring_events (no dedicated Snooker frame/break engine implemented in backend yet).',
+    strategy: new SnookerFrameScoringStrategy(),
+    engineNote: 'Uses SnookerFrameScoringStrategy (frames, points, highest break, foul-to-opponent) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Frame #',
     participantLabel: 'Player',
     eventTypesHint: 'FRAME_WON/POT/BREAK/FOUL',
@@ -1000,7 +1084,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'golf',
     displayName: 'Golf',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no par/stroke-play/leaderboard engine implemented in backend yet).',
+    strategy: new GolfStrokePlayScoringStrategy(),
+    engineNote: 'Uses GolfStrokePlayScoringStrategy (lower-strokes-wins, birdies/eagles) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Hole #',
     participantLabel: 'Golfer',
     eventTypesHint: 'STROKE/BIRDIE/EAGLE/PENALTY',
@@ -1013,7 +1098,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'chess',
     displayName: 'Chess',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no PGN/clock/1-0/0-1/draw rule engine implemented in backend yet).',
+    strategy: new ChessMatchScoringStrategy(),
+    engineNote: 'Uses ChessMatchScoringStrategy (WIN=1, DRAW=0.5, LOSS/RESIGNATION=opponent+1) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Game / Round',
     participantLabel: 'Player',
     eventTypesHint: 'WIN/DRAW/LOSS/RESIGNATION',
@@ -1026,7 +1112,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'swimming',
     displayName: 'Swimming',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no lane/heat/timing engine implemented in backend yet).',
+    strategy: new TimedLowerWinsScoringStrategy('Swimming', 'Heat'),
+    engineNote: 'Uses TimedLowerWinsScoringStrategy (lower-time-wins, DQ exclusion) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Heat / Lap',
     participantLabel: 'Swimmer',
     eventTypesHint: 'SPLIT_TIME/FINISH_TIME/FALSE_START/DQ',
@@ -1039,7 +1126,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'athletics',
     displayName: 'Athletics',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no track-time/field-distance engine implemented in backend yet).',
+    strategy: new TimedLowerWinsScoringStrategy('Athletics & Track', 'Heat'),
+    engineNote: 'Uses TimedLowerWinsScoringStrategy (lower-time-wins / best mark, DQ exclusion) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Heat / Attempt',
     participantLabel: 'Athlete',
     eventTypesHint: 'FINISH_TIME/MARK/FOUL/DQ',
@@ -1052,7 +1140,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'cycling',
     displayName: 'Cycling',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no stage/lap/timing engine implemented in backend yet).',
+    strategy: new TimedLowerWinsScoringStrategy('Cycling', 'Stage 1'),
+    engineNote: 'Uses TimedLowerWinsScoringStrategy (lower-time-wins, penalties) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Stage / Lap',
     participantLabel: 'Rider',
     eventTypesHint: 'LAP_TIME/FINISH_TIME/SPRINT_PTS/PENALTY',
@@ -1065,7 +1154,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'skating',
     displayName: 'Skating',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no heat/lap/timing engine implemented in backend yet).',
+    strategy: new TimedLowerWinsScoringStrategy('Skating', 'Heat'),
+    engineNote: 'Uses TimedLowerWinsScoringStrategy (lower-time-wins, falls/penalties) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Heat / Lap',
     participantLabel: 'Skater',
     eventTypesHint: 'LAP_TIME/FINISH_TIME/FALL/PENALTY',
@@ -1078,7 +1168,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'archery',
     displayName: 'Archery',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no end/arrow/10s-Xs engine implemented in backend yet).',
+    strategy: new PrecisionRingScoringStrategy('Archery', 'End 1'),
+    engineNote: 'Uses PrecisionRingScoringStrategy (decimal ring total, X/10 tie-break) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'End #',
     participantLabel: 'Archer',
     eventTypesHint: 'ARROW/TEN/X_RING/MISS',
@@ -1091,7 +1182,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'shooting',
     displayName: 'Shooting',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no series/decimal-ring engine implemented in backend yet).',
+    strategy: new PrecisionRingScoringStrategy('Shooting', 'Series 1'),
+    engineNote: 'Uses PrecisionRingScoringStrategy (decimal ring total, Inner-10 tie-break) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Series #',
     participantLabel: 'Shooter',
     eventTypesHint: 'SHOT/INNER_TEN/PENALTY',
@@ -1104,7 +1196,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'gymnastics',
     displayName: 'Gymnastics',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no D/E judge scoring engine implemented in backend yet).',
+    strategy: new JudgeAndMultiScoringStrategy('Gymnastics', 'Rotation 1', 'GYMNASTICS'),
+    engineNote: 'Uses JudgeAndMultiScoringStrategy (D+E-Deduction) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Apparatus / Rot.',
     participantLabel: 'Gymnast',
     eventTypesHint: 'D_SCORE/E_SCORE/DEDUCTION',
@@ -1117,7 +1210,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'fitness',
     displayName: 'Fitness',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no WOD/rep/time-cap engine implemented in backend yet).',
+    strategy: new JudgeAndMultiScoringStrategy('Fitness & Crossfit', 'WOD 1', 'FITNESS'),
+    engineNote: 'Uses JudgeAndMultiScoringStrategy (rounds completed, reps/load) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Round / WOD',
     participantLabel: 'Athlete',
     eventTypesHint: 'REP/WEIGHT/TIME/ROUND_COMPLETE',
@@ -1129,7 +1223,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
   buildDisciplineProfile({
     key: 'yoga',
     displayName: 'Yoga',
-    engineNote: 'Event-log export from MySQL match_scoring_events (no posture/judge scoring engine implemented in backend yet).',
+    strategy: new JudgeAndMultiScoringStrategy('Yoga & Wellness', 'Round 1', 'YOGA'),
+    engineNote: 'Uses JudgeAndMultiScoringStrategy (asana score + hold bonus - deduction) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Round / Asana',
     participantLabel: 'Participant',
     eventTypesHint: 'ASANA_SCORE/HOLD_BONUS/DEDUCTION',
@@ -1142,7 +1237,8 @@ const OTHER_PROFILES: SportExportProfile[] = [
     key: 'multi-sport',
     displayName: 'Multi-Sport',
     aliases: ['multi sport', 'multisport'],
-    engineNote: 'Event-log export from MySQL match_scoring_events across multiple disciplines (no unified scoring engine implemented in backend yet).',
+    strategy: new JudgeAndMultiScoringStrategy('Multi-Sport', 'Segment 1', 'MULTI'),
+    engineNote: 'Uses JudgeAndMultiScoringStrategy (segment wins, discipline scores - penalties) from multi-sport-scoring.strategy.ts.',
     periodLabel: 'Segment / Period',
     participantLabel: 'Participant',
     eventTypesHint: 'SEGMENT_WIN/DISCIPLINE_SCORE/PENALTY',
