@@ -596,7 +596,7 @@ export class GroundsService {
           ...(resourceId ? [{ OR: [{ resourceId }, { resourceId: null }] }] : []),
         ],
         bookingDate: { gte: startWindow, lte: endWindow },
-        status: { in: ['PENDING', 'CONFIRMED'] },
+        status: 'CONFIRMED',
       },
     });
 
@@ -604,14 +604,6 @@ export class GroundsService {
       const bDateStr = b.bookingDate.toISOString().split('T')[0];
       const bLocalStr = new Date(b.bookingDate.getTime() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
       return bDateStr === dStr || bLocalStr === dStr;
-    });
-    const activeReservations = await this.prisma.groundBookingReservation.findMany({
-      where: {
-        groundId: ground.id,
-        resourceId: resourceId || `res_${ground.id}_main`,
-        status: 'HELD',
-        expiresAt: { gt: new Date() },
-      },
     });
 
     const parseMins = (str: string) => {
@@ -654,13 +646,7 @@ export class GroundsService {
         const bStart = parseMins(b.startTime);
         const bEnd = parseMins(b.endTime);
         return bStart < slotEndMins && bEnd > slotStartMins;
-      }) || activeReservations.some((reservation) =>
-        (reservation.slots as GroundReservationSlot[]).some((reserved) =>
-          reserved.bookingDate === dStr &&
-          parseMins(reserved.startTime) < slotEndMins &&
-          parseMins(reserved.endTime) > slotStartMins,
-        ),
-      );
+      });
 
       const isPast = isPastDate || (isToday && slotStartMins <= currentMins);
       const isAvailable = !isBooked && !isPast;
@@ -740,15 +726,6 @@ export class GroundsService {
         where: { groundId: ground.id, status: 'HELD', expiresAt: { lte: now } },
       });
 
-      const heldReservations = await tx.groundBookingReservation.findMany({
-        where: {
-          groundId: ground.id,
-          resourceId: dto.resourceId,
-          status: 'HELD',
-          expiresAt: { gt: now },
-        },
-      });
-
       for (const slot of slots) {
         const startMins = this.parseTimeMinutes(slot.startTime);
         const endMins = this.parseTimeMinutes(slot.endTime);
@@ -765,7 +742,7 @@ export class GroundsService {
               { OR: [{ resourceId: dto.resourceId }, { resourceId: null }] },
             ],
             bookingDate: { gte: startWindow, lte: endWindow },
-            status: { in: ['PENDING', 'CONFIRMED'] },
+            status: 'CONFIRMED',
           },
         });
         const booked = bookings.some((booking) => {
@@ -779,14 +756,7 @@ export class GroundsService {
             this.parseTimeMinutes(booking.endTime) > startMins
           );
         });
-        const held = heldReservations.some((reservation) =>
-          (reservation.slots as GroundReservationSlot[]).some((reserved) =>
-            reserved.bookingDate === slot.bookingDate &&
-            this.parseTimeMinutes(reserved.startTime) < endMins &&
-            this.parseTimeMinutes(reserved.endTime) > startMins,
-          ),
-        );
-        if (booked || held) {
+        if (booked) {
           throw new BadRequestException(`Selected slot on ${slot.bookingDate} is no longer available`);
         }
       }

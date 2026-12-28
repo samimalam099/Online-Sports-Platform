@@ -99,8 +99,8 @@ describe('GroundsService slot reservations', () => {
       status: TransactionStatus.SUCCESS,
       referenceType: 'GROUND_BOOKING',
       referenceId: 'reservation-id',
-      amount: 120.36,
-      amountPaise: 12036,
+      amount: 100,
+      amountPaise: 10000,
     };
     const reservation = {
       id: 'reservation-id',
@@ -109,7 +109,7 @@ describe('GroundsService slot reservations', () => {
       resourceId: `res_${ground.id}_main`,
       status: 'HELD',
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-      totalAmountPaise: 12036,
+      totalAmountPaise: 10000,
       slots: [{ bookingDate, startTime: '08:00', endTime: '09:00' }],
     };
     const bookingTx = {
@@ -174,7 +174,7 @@ describe('GroundsService slot reservations', () => {
     expect(walletService.processRefundToWallet).toHaveBeenCalledWith(
       'user-id',
       'reservation-id',
-      12036,
+      10000,
       expect.any(String),
     );
     expect(prisma.groundBookingReservation.updateMany).toHaveBeenCalledWith({

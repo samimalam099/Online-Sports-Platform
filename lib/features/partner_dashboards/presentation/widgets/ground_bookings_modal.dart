@@ -121,6 +121,11 @@ class GroundBookingsModal {
                                 .toString()
                                 .split('T')
                                 .first;
+                        final bookedOnDate =
+                            (bk['createdAt'] ?? bk['bookingDate'] ?? '')
+                                .toString()
+                                .split('T')
+                                .first;
                         final startTime =
                             bk['startTime']?.toString() ?? '06:00';
                         final endTime = bk['endTime']?.toString() ?? '07:00';
@@ -206,22 +211,13 @@ class GroundBookingsModal {
                                       color: Colors.grey,
                                     ),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      context.tr('Date: {bookingDate}', {'bookingDate': '$bookingDate'}),
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    const Icon(
-                                      Icons.access_time_rounded,
-                                      size: 14,
-                                      color: Colors.grey,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      context.tr('Slot: {startTime} - {endTime}', {'startTime': '$startTime', 'endTime': '$endTime'}),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                                    Flexible(
+                                      child: Text(
+                                        'For: $bookingDate  •  $startTime - $endTime\nBooked on: $bookedOnDate',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
                                   ],

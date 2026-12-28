@@ -303,7 +303,7 @@ class GroundSlotsModal {
                                         bStart.startsWith(
                                           rawSlot.startTime.substring(0, 2),
                                         ) &&
-                                        bStatus != 'CANCELLED';
+                                        bStatus == 'CONFIRMED';
                                   },
                                   orElse: () => <String, dynamic>{},
                                 );

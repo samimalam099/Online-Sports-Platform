@@ -6,14 +6,10 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/providers/core_providers.dart';
 import '../../../auth/presentation/providers/auth_notifier.dart';
-import '../../../grounds/domain/entities/sports_venue.dart';
-import '../../../grounds/presentation/providers/ground_providers.dart';
 import '../../domain/entities/rbac_models.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_kpi_card.dart';
-import '../widgets/admin_status_badge.dart';
 import 'admin_ground_verification_page.dart';
 
 class AdminDashboardPage extends ConsumerStatefulWidget {
@@ -1058,14 +1054,7 @@ class _AdminDashboardPageState extends ConsumerState<AdminDashboardPage> {
   }
 
   void _showAdminAddManagementModal(BuildContext context, WidgetRef ref) {
-    final formKey = GlobalKey<FormState>();
     final field1Ctrl = TextEditingController();
-    final field2Ctrl = TextEditingController();
-    final field3Ctrl = TextEditingController();
-    final field4Ctrl = TextEditingController();
-    final field5Ctrl = TextEditingController();
-    int selectedTab = 0;
-    bool isSaving = false;
 
     showModalBottomSheet(
       context: context,

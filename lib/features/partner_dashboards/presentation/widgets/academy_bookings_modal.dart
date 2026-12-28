@@ -126,6 +126,11 @@ class AcademyBookingsModal {
                                 .toString()
                                 .split('T')
                                 .first;
+                        final bookedOnDate =
+                            (mb['joinedAt'] ?? mb['createdAt'] ?? startDate)
+                                .toString()
+                                .split('T')
+                                .first;
                         final endDate =
                             mb['endDate']?.toString().split('T').first;
                         final status =
@@ -222,9 +227,16 @@ class AcademyBookingsModal {
                                       color: Colors.grey,
                                     ),
                                     const SizedBox(width: 4),
-                                    Text(
-                                      'Duration: $startDate ${endDate != null ? 'to $endDate' : ''}',
-                                      style: const TextStyle(fontSize: 12),
+                                    Expanded(
+                                      child: Text(
+                                        endDate != null && endDate.isNotEmpty
+                                            ? 'For: $startDate to $endDate\nBooked on: $bookedOnDate'
+                                            : 'For: $startDate\nBooked on: $bookedOnDate',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
